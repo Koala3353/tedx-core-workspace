@@ -21,22 +21,22 @@ export type UpdateWorkInput = { workItemId: string; title: string; safeSummary: 
 export type GrantWorkInput = { workItemId: string; principal: RecordPrincipal; grantKind: 'read' | 'edit'; expiresAt: string; expectedVersion: number; requestId: string }
 
 const messages: Record<CommandErrorKind, string> = {
-  permission_denied: 'Your current access does not allow this action.',
-  validation_failed: 'Check the supplied fields and try again.',
+  permission_denied: 'You can\'t do this with your current role. Ask your committee head if you think you should.',
+  validation_failed: 'Something in the form needs a look. Check the highlighted fields, then try again.',
   stale_version: 'Someone else changed this while you were working on it. Reload to see their change. What you typed is kept here.',
-  dependency_blocked: 'This action needs a prerequisite or a later workflow step.',
-  missing_approver: 'An eligible approver must be assigned before this action.',
-  quota_limit: 'You\'ve reached the limit for this. Check the limit, then try again.',
+  dependency_blocked: 'This can\'t happen yet because an earlier step isn\'t finished. Finish that step first, or ask your head what\'s holding it up.',
+  missing_approver: 'Nobody is set to approve this yet. Ask your committee head to choose who approves it, then try again.',
+  quota_limit: 'You\'ve reached the limit for this. Remove or finish an older one, then try again.',
   conflict: 'Someone else made a change at the same time. Reload to see it, then try again. What you typed is kept here.',
-  idempotency_conflict: 'This request key was already used with different details. Review the earlier request before starting a new one.',
-  unavailable: 'The result could not be confirmed. Check access or connection, then retry the same request key and details.',
-  unexpected: 'The service returned an unexpected result. Reload and review before retrying.',
+  idempotency_conflict: 'This looks like a copy of something you already sent with different details. Check your earlier one before sending a new one.',
+  unavailable: 'We couldn\'t confirm that it went through. Check your connection, then try again.',
+  unexpected: 'Something went wrong on our side. Reload the page and check before trying again.',
 }
 export function mapCommandError(error: unknown): CommandError {
   const value = error && typeof error === 'object' ? error as { code?: unknown; message?: unknown } : {}
   const code = typeof value.code === 'string' ? value.code : ''
-  if(code==='55000'&&value.message==='work_reference_backfill_pending')return{kind:'dependency_blocked',message:'Work references are being prepared for this term. Your inputs are kept. Ask the workspace maintainer to finish setup, then try again.',retryable:false}
-  if(code==='55000'&&value.message==='command_room_booking_open')return{kind:'dependency_blocked',message:'Close the room booking before cancelling this request. Ask Logistics to release a hold or an official reservation.',retryable:false}
+  if(code==='55000'&&value.message==='work_reference_backfill_pending')return{kind:'dependency_blocked',message:'This term is still being set up. What you typed is kept. Message the developer, then try again later.',retryable:false}
+  if(code==='55000'&&value.message==='command_room_booking_open')return{kind:'dependency_blocked',message:'Close the room booking before you cancel this request. Ask Logistics to release the room first.',retryable:false}
   let kind: CommandErrorKind = 'unexpected'
   if (value.message === 'command_idempotency_conflict') kind = 'idempotency_conflict'
   else if (value.message === 'command_missing_approver') kind = 'missing_approver'

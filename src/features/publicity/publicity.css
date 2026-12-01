@@ -1,0 +1,36 @@
+/* Publicity sign-off: Stage cards. Members see versions and people; hashes live under Technical details. */
+.pub-page { display: grid; gap: var(--sp-5); min-width: 0; }
+.pub-page > * { margin-block: 0; }
+.pub-page > .page-heading { margin-bottom: 0; }
+.pub-page > .page-actions { margin: 0; }
+.pub-page .card { min-width: 0; overflow-wrap: anywhere; }
+.pub-page .card h2 { font-size: var(--fs-h3); margin: 0; }
+.pub-new { display: grid; gap: var(--sp-3); }
+.pub-new > p { margin: 0; }
+.pub-note { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--warn-soft); color: var(--ink); }
+.pub-summary, .pub-version-card { display: grid; gap: var(--sp-3); }
+.pub-summary__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.pub-summary__head h2 { margin-right: auto; }
+.pub-version { margin: 0; color: var(--ink-2); }
+.pub-match { white-space: normal; }
+.pub-retry { display: grid; gap: var(--sp-2); justify-items: start; }
+.pub-retry p { margin: 0; }
+.pub-history { margin: 0; display: grid; gap: var(--sp-2); justify-items: start; }
+.pub-history select { max-width: 16rem; }
+.pub-facts { display: grid; gap: var(--sp-3); margin: 0; }
+.pub-facts > div { display: grid; gap: 2px; min-width: 0; }
+.pub-facts dt { font-size: var(--fs-sm); color: var(--muted); }
+.pub-facts dd { margin: 0; color: var(--ink); }
+@media (min-width: 40rem) {
+  .pub-facts { grid-template-columns: minmax(9rem, 12rem) 1fr; column-gap: var(--sp-5); }
+  .pub-facts > div { display: contents; }
+}
+.pub-files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.pub-files > li { display: flex; flex-wrap: wrap; gap: var(--sp-2); min-width: 0; max-width: 100%; }
+.pub-files .button { max-width: 100%; }
+.pub-hashes { display: grid; gap: var(--sp-2); margin: var(--sp-2) 0 0; }
+.pub-hashes dt { font-size: var(--fs-sm); color: var(--muted); }
+.pub-hashes dd { margin: 0; }
+.pub-hashes code { font-size: var(--fs-min); word-break: break-all; }
+.pub-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+.pub-actions > * { flex: 1 1 11rem; }

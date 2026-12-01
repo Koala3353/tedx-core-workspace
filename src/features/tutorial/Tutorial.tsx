@@ -2,6 +2,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { Link, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { RotateCcw } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
+import { tabSetFor, type NavigationCapability, type TabSet } from '../../app/navigation'
 import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
 import { safeStorage } from '../../lib/clientState'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
@@ -10,17 +11,31 @@ import { onSetupGate, readSetupGate } from '../setup-wizard/gate'
 import { replayEvent, replayTour, setTourActive, setTourSettled, tutorialVersion } from './events'
 import './tutorial.css'
 
-type Stop = { id: string; anchor: string; path?: string; title: string; body: string; capability?: string; optional?: boolean }
+type Stop = { id: string; anchor: string; path?: string; title: string; body: string; capability?: string; optional?: boolean; set?: TabSet
+  /** Copy for regular members when the default speaks to heads (approvals, reviews). */
+  memberBody?: string }
 
 // About two minutes. Anchors are data-tour attributes on real elements in the shell and pages.
+// Regular members and heads have different bottom bars (src/app/navigation.ts), so some stops
+// belong to one set only. Tab anchors ("tab-…") are the tab itself in the sidebar or bottom bar.
 const allStops: Stop[] = [
-  { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Everything you owe, approvals waiting on you and announcements to read land here. Start your day on this screen.' },
-  { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. Finish the work and it leaves your list. Your head sees the progress.' },
-  { id: 'ask', path: '/work', anchor: 'work-ask', title: 'Need something from another committee?', body: 'Work holds your tasks and deliverables. Ask a committee when you need a room, budget, a poster or a hand from another team.' },
-  { id: 'team', path: '/team', anchor: 'team-people', title: 'Not sure who to ask?', body: 'Team has every committee and who is on point, plus the Start here guides.' },
-  { id: 'committee', path: '/team', anchor: 'team-committee', capability: 'committee.manage', title: 'Your committee', body: 'As a head, My committee shows what your members owe and what other committees asked of you.' },
-  { id: 'desk', path: '/desk', anchor: 'desk-admin', capability: 'admin.configure', title: 'Your desk', body: 'Admin tools live under Desk, away from everyday work: roles, imports, services and site setup.' },
-  { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. Turn on reminders so deadlines reach your phone.' },
+  { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Everything you owe, approvals waiting on you and announcements to read land here. Start your day on this screen.',
+    memberBody: 'Your tasks, what is coming up and announcements to read land here. Start your day on this screen.' },
+  { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. Finish the work and it leaves your list. Your head sees the progress.',
+    memberBody: 'Each row has one button, like Open or Acknowledge. Finish the work and it leaves your list. Your head sees the progress.' },
+  // Members: Today, Tasks, Calendar, Help, Team.
+  { id: 'tasks', set: 'member', path: '/tasks', anchor: 'tab-tasks', title: 'Your tasks', body: 'Tasks lists everything assigned to you, with its due date. Mark one done and your head sees it.' },
+  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'tab-calendar', title: 'Calendar', body: 'Meetings, deadlines and event dates. The event boards and the timeline are linked from here too.' },
+  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Not sure who to ask?', body: 'Pick what you need, like a poster or a room, and Help shows the committee and the person to ask. Your requests are tracked here as well.' },
+  { id: 'team-member', set: 'member', path: '/team', anchor: 'team-people', title: 'Your team', body: 'Team has every committee and who is on point, plus the Start here guides.' },
+  // Heads and admins: Today, Work, Event, Team, Desk.
+  { id: 'ask', set: 'head', path: '/work', anchor: 'work-ask', title: 'Need something from another committee?', body: 'Work holds tasks and deliverables for you and your committee. Send a request when you need a room, budget, a poster or a hand from another team.' },
+  { id: 'event', set: 'head', path: '/event', anchor: 'tab-event', title: 'The event', body: 'Event has the countdown, what is coming up, the run of show and the event boards.' },
+  { id: 'team', set: 'head', path: '/team', anchor: 'team-ask', title: 'Not sure who to ask?', body: 'Team has every committee and who is on point. Who do I ask? finds the right person for a poster, a room or money.' },
+  { id: 'committee', set: 'head', path: '/team', anchor: 'team-committee', capability: 'committee.manage', title: 'Your committee', body: 'As a head, My committee shows what your members owe and what other committees asked of you.' },
+  { id: 'desk', set: 'head', path: '/desk', anchor: 'desk-admin', capability: 'admin.configure', title: 'Your desk', body: 'Admin tools live under Desk, away from everyday work: roles, imports, services and site setup.' },
+  { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. Turn on reminders so deadlines reach your phone.',
+    memberBody: 'The bell shows new tasks, replies and mentions. Turn on reminders so deadlines reach your phone.' },
 ]
 
 const localKey = 'tedx-tour'
@@ -58,7 +73,12 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
   // re-ran that effect on every navigation tick, calling navigate() again and aborting the
   // page's access check each time (the tour hung on "Checking access").
   const capabilityKey = capabilities.join(',')
-  const stops = useMemo(() => allStops.filter(stop => !stop.capability || capabilityKey.split(',').includes(stop.capability)), [capabilityKey])
+  const stops = useMemo(() => {
+    const held = capabilityKey ? capabilityKey.split(',') : []
+    const set = tabSetFor({ audience: 'core', capabilities: held as NavigationCapability[] })
+    return allStops.filter(stop => (!stop.capability || held.includes(stop.capability)) && (!stop.set || stop.set === set))
+      .map(stop => set === 'member' && stop.memberBody ? { ...stop, body: stop.memberBody } : stop)
+  }, [capabilityKey])
   const requested = useRef<number | null>(null)
   const settled = navigation.state === 'idle' && revalidation === 'idle'
   const [index, setIndex] = useState<number | null>(null)
@@ -66,6 +86,10 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
   // The stop the tour still has to start from, once known; null while checking or when done.
   const [needed, setNeeded] = useState<number | null>(null)
   const started = useRef(false)
+  // Optional stops that turned out not to apply (no anchor on the page). The counter leaves them
+  // out, so it reads 1, 2, 3 instead of jumping from 1 to 3.
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
+  const skip = useCallback((ids: string[]) => setSkipped(prev => ids.every(id => prev.has(id)) ? prev : new Set([...prev, ...ids])), [])
   const direction = useRef<1 | -1>(1)
 
   const save = useCallback((step: number, done: boolean) => {
@@ -131,8 +155,14 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
     // required ones get a little longer for the page to render.
     const patience = stop.optional ? 500 : 3000
     const look = () => {
-      if (findAnchor(stop.anchor)) { setIndex(pending); setPending(null); save(pending, false); return }
+      if (findAnchor(stop.anchor)) {
+        // Other optional stops on this page that aren't there: count them out before the counter shows.
+        const absent = stops.filter(other => other.optional && other !== stop && (other.path ?? stop.path) === stop.path && !findAnchor(other.anchor)).map(other => other.id)
+        if (absent.length) skip(absent)
+        setIndex(pending); setPending(null); save(pending, false); return
+      }
       if (performance.now() - started > patience) {
+        if (stop.optional) skip([stop.id])
         const skipTo = pending + direction.current
         if (skipTo >= 0 && skipTo < stops.length) setPending(skipTo)
         else { setPending(null); setIndex(null) }
@@ -142,7 +172,7 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
     }
     frame = requestAnimationFrame(look)
     return () => cancelAnimationFrame(frame)
-  }, [pending, pathname, navigate, stops, save, settled])
+  }, [pending, pathname, navigate, stops, save, settled, skip])
 
   function finish(step: number) { setIndex(null); setPending(null); save(step, true) }
   // Hide the current bubble while the next stop is located, so it never looks frozen
@@ -155,7 +185,9 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
   }
 
   if (index === null || !stops[index]) return null
-  return <CoachMark key={stops[index].id} stop={stops[index]} position={index} total={stops.length} setupNext={gate.status === 'open'}
+  const position = stops.slice(0, index).filter(stop => !skipped.has(stop.id)).length
+  const total = stops.filter(stop => !skipped.has(stop.id)).length
+  return <CoachMark key={stops[index].id} stop={stops[index]} position={position} total={total} setupNext={gate.status === 'open'}
     onBack={() => go(index - 1)} onNext={() => go(index + 1)} onClose={() => finish(index)} />
 }
 
@@ -253,7 +285,7 @@ function CoachMark({ stop, position, total, setupNext, onBack, onNext, onClose }
         {!isStandalone() ? <button className="button button--secondary" type="button" onClick={() => void startInstall()}>Install the app</button> : null}
       </div> : null}
       <div className="tour-bubble__controls">
-        {last && setupNext ? <span /> : <button className="tour-bubble__skip" type="button" onClick={onClose}>{last ? 'Close' : 'Skip tour'}</button>}
+        <button className="tour-bubble__skip" type="button" onClick={onClose}>{last ? 'Skip' : 'Skip tour'}</button>
         <span className="tour-bubble__nav">
           {position > 0 ? <button className="button button--secondary" type="button" onClick={onBack}>Back</button> : null}
           <button className="button" type="button" data-tour-primary onClick={last ? onClose : onNext}>{last ? setupNext ? 'Set up notifications' : 'Finish' : 'Next'}</button>

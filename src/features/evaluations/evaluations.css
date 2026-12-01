@@ -1,12 +1,38 @@
-.evaluations { max-width: 70rem; }
-.evaluations .panel { margin-block: 1.25rem; }
-.evaluations fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.evaluations .form-field { display: grid; gap: .4rem; margin-block: 1rem; }
-.evaluations input, .evaluations select, .evaluations textarea { width: 100%; min-height: 44px; padding: .65rem; border: 1px solid var(--color-line-strong); border-radius: .25rem; font: inherit; background: var(--color-surface); color: inherit; }
-.evaluations textarea { min-height: 7rem; resize: vertical; }
-.evaluations article { padding-block: .75rem; border-bottom: 1px solid var(--color-line); overflow-wrap: anywhere; }
-.evaluation-list { list-style: none; margin: 0; padding: 0; }
-.evaluation-list li { padding-block: .75rem; border-bottom: 1px solid var(--color-line); }
-.evaluations .button, .evaluations summary { min-height: 44px; }
+/* PRISM check-ins, Stage layout: title, hero, grouped rows, cards, disclosures. */
+.evaluations { max-width: 44rem; min-width: 0; }
+.evaluations .prism-stack { display: grid; gap: var(--stack, 20px); min-width: 0; }
+.evaluations .prism-anchor { outline: none; }
+.evaluations fieldset { border: 0; padding: 0; margin: 0; min-width: 0; display: grid; gap: var(--sp-4); }
+.evaluations .prism-section { display: grid; gap: var(--sp-3); min-width: 0; }
+.evaluations .prism-section > h3 { margin: var(--sp-2) 0 0; font-size: var(--fs-h3); }
+.evaluations .prism-muted { color: var(--muted); font-size: var(--fs-sm); }
+.evaluations .prism-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); }
+.evaluations .prism-line > span:first-child:not(.status) { flex: 1 1 12rem; min-width: 0; }
+.evaluations .prism-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-start; margin-top: var(--sp-3); }
+.evaluations .prism-actions > * { flex: 0 1 auto; max-width: 100%; }
+.evaluations .prism-action { display: grid; gap: var(--sp-1); }
+.evaluations .prism-pager { justify-content: center; }
+.evaluations .prism-entry { padding-block: var(--sp-3); border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.evaluations .prism-entry:first-child { border-top: 0; padding-top: 0; }
+.evaluations .card > .prism-entry:first-of-type { border-top: 1px solid var(--line); padding-top: var(--sp-3); margin-top: var(--sp-3); }
+.evaluations .prism-entry h3, .evaluations .prism-entry h4 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-1); font-size: var(--fs-body); }
+.evaluations .prism-entry p { margin-block: var(--sp-1); }
 .evaluations .record-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.evaluations .prism-quote { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--fill-1); }
+.evaluations .prism-editor { display: grid; gap: var(--sp-3); outline: none; }
+.evaluations .prism-editor__title { margin: 0; font-size: var(--fs-h2); }
+.evaluations .prism-editor textarea { min-height: 7rem; resize: vertical; }
+.evaluations .prism-error { margin: 0; }
+.evaluations .prism-note { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--warn-soft); }
+.evaluations .prism-note p { margin: 0; }
 .evaluations [hidden] { display: none; }
+@media (max-width: 30rem) {
+  .evaluations .prism-actions > .button, .evaluations .prism-actions > button, .evaluations .prism-actions > .prism-action { flex: 1 1 100%; }
+}
+/* Phones: a row's status pill drops under its title so the title keeps the width. */
+@media (max-width: 30rem) {
+  .evaluations .st-row { flex-wrap: wrap; row-gap: 6px; }
+  .evaluations .st-row__txt { flex: 1 1 calc(100% - 80px); }
+  .evaluations .st-row__chev { order: 2; }
+  .evaluations .st-row__val { order: 3; flex: 1 1 100%; max-width: none; text-align: left; padding-left: 46px; }
+}

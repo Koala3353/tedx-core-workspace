@@ -1,0 +1,20 @@
+/* Files and links (Stage). Hashes only for MCD reviewers and admins. */
+.fl { display: grid; gap: var(--sp-3); min-width: 0; }
+.fl--panel { margin-block: var(--sp-5); }
+.fl__h { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h3); letter-spacing: -0.01em; }
+.fl__lead, .fl__empty { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
+.fl__list { display: grid; margin: 0; padding: 0; list-style: none; }
+.fl__row { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; min-width: 0; }
+.fl__row + .fl__row { box-shadow: 0 -1px 0 var(--line); }
+.fl__ic { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--fill-2); color: var(--ink); }
+.fl__ic svg { width: 18px; height: 18px; }
+.fl__txt { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: var(--fs-sm); color: var(--muted); }
+.fl__txt b { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-body); color: var(--ink); overflow-wrap: anywhere; }
+.fl__tech { margin-top: 4px; font-size: var(--fs-xs); }
+.fl__tech code { overflow-wrap: anywhere; }
+.fl__sets h3 { margin: 0 0 4px; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); color: var(--ink); }
+.fl__form { display: grid; gap: var(--sp-2); min-width: 0; }
+.fl__tools { margin: 0; padding: 4px 0; border: 0; min-width: 0; }
+.fl__stack { display: grid; gap: var(--sp-2); min-width: 0; }
+.fl__stack > .button { justify-self: start; }
+.st-xp__inner .fl__tools { box-shadow: none; background: var(--fill-1); }

@@ -4,6 +4,7 @@ import { Printer } from 'lucide-react'
 import { PageHeading, Panel } from '../../components/Page'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { Status } from '../../components/Status'
+import { Button, confirmSheet, toast } from '../../components/stage'
 import { formatDateTime, formatTime } from '../../lib/format'
 import type { WorkspaceContext } from '../auth/gateway'
 import type { InventoryApi, StockItem } from '../inventory/api'
@@ -79,7 +80,7 @@ function ItemLabels({ term, inventory }: { term: string; inventory: InventoryApi
 
   if (state === 'loading') return <LoadingState title="Loading inventory items" />
   if (state === 'failed') return <ErrorState title="Couldn't load inventory" description="Check your connection and try again."
-    action={<button className="button button--secondary" onClick={() => void load()}>Try again</button>} />
+    action={<Button variant="secondary" onClick={() => load()}>Try again</Button>} />
   if (state === 'none' || !items?.length) return <EmptyState illustration={<EmptyInbox />} title="No items to label yet"
     description="Logistics adds items on the Inventory page. Their labels show up here." />
 
@@ -117,7 +118,6 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
   const [arrivals, setArrivals] = useState<CrewArrivals | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'failed' | 'unavailable'>('loading')
   const [busy, setBusy] = useState(false)
-  const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
   const [showArrived, setShowArrived] = useState(false)
   const pending = useRef<string | null>(null)
@@ -137,7 +137,7 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     return () => { window.clearInterval(timer); document.removeEventListener('visibilitychange', check) }
   }, [load])
 
-  async function rotate() {
+  async function rotate(fresh = false) {
     const key = pending.current ?? crypto.randomUUID()
     pending.current = key
     setBusy(true); setError('')
@@ -145,13 +145,13 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     setBusy(false)
     if (!result.ok) { setError(result.error.message); if (!result.error.retryable) pending.current = null; return }
     pending.current = null
-    setConfirm(false); setLink(result.value); void load()
+    setLink(result.value); void load(); toast(fresh ? 'New door code made. Print it for the crew door.' : 'Door code made. Print it for the crew door.')
   }
 
   if (state === 'loading') return <LoadingState title="Loading crew check-in" />
   if (state === 'unavailable') return <EmptyState illustration={<NotSwitchedOn />} title="Crew check-in isn't set up yet" description="It needs a workspace update. Ask the WebDev head to finish setup." />
-  if (state === 'failed' || !link || !arrivals) return <ErrorState title="Couldn't load crew check-in" description="Check your connection and try again."
-    action={<button className="button button--secondary" onClick={() => void load()}>Try again</button>} />
+  if (state === 'failed' || !link || !arrivals || !Array.isArray(arrivals.people)) return <ErrorState title="Couldn't load crew check-in" description="Check your connection and try again."
+    action={<Button variant="secondary" onClick={() => load()}>Try again</Button>} />
 
   const people = arrivals.people
   const here = people.filter(p => p.checkedInAt).length
@@ -173,12 +173,11 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
         <p className="eqr-muted eqr-noprint">Made {formatDateTime(link.rotatedAt)}. Anyone with this code and a core account can check in, so keep it at the crew door.</p>
       </> : <p>No door code yet. {link.canRotate ? 'Make one before the dry run and print it for the crew door.' : 'Ask an admin to make one.'}</p>}
       {link.canRotate ? <div className="eqr-actions eqr-noprint">
-        {!link.token ? <button type="button" className="button" disabled={busy} onClick={() => void rotate()}>{busy ? 'Making the code…' : 'Make the door code'}</button>
-          : confirm ? <>
-            <p>A new code starts a fresh arrival list and the printed code stops working. Do this between the dry run and event day.</p>
-            <button type="button" className="button button--secondary" disabled={busy} onClick={() => void rotate()}>{busy ? 'Making a new code…' : 'Yes, make a new code'}</button>
-            <button type="button" className="button button--secondary" disabled={busy} onClick={() => setConfirm(false)}>Keep this code</button>
-          </> : <button type="button" className="button button--secondary" onClick={() => setConfirm(true)}>Make a new code</button>}
+        {!link.token ? <Button pending={busy} pendingLabel="Making the code…" onClick={() => void rotate()}>Make the door code</Button>
+          : <Button variant="secondary" pending={busy} pendingLabel="Making a new code…" onClick={() => void (async () => {
+            if (!await confirmSheet({ title: 'Make a new door code?', body: 'A new code starts a fresh arrival list and the printed code stops working. Do this between the dry run and event day.', confirmLabel: 'Make a new code', cancelLabel: 'Keep this code', tone: 'danger' })) return
+            await rotate(true)
+          })()}>Make a new code</Button>}
       </div> : null}
       {error ? <p className="field-error" role="alert">{error}</p> : null}
     </Panel>

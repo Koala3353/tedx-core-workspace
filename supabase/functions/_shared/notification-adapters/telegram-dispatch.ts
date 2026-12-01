@@ -1,10 +1,34 @@
 import { importDriveKey,isDriveUuid,openDriveToken } from '../../google-oauth/protocol.ts'
 import { matchesTelegramSecret,type TelegramRpc } from './backend.ts'
-import { telegramAlert,validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
-import { parseTelegramItems,telegramItemsMessage,telegramLink } from './telegram-items.ts'
+import { validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
+import { parseTelegramItems,TEST_MESSAGE,telegramAlertMessage,telegramItemsMessage,telegramLink,workspaceButton,
+  type TelegramLink } from './telegram-items.ts'
 
 type Delivery={id:string;lease:string;chatHash:string;sealedChat:string;mode:'immediate'|'digest'}
 type Daily={id:string;lease:string;chatHash:string;sealedChat:string;items:unknown}
+type Lease={id:string;lease:string;chatHash:string;sealedChat:string}
+
+const validLease=(job:Lease)=>isDriveUuid(job.id)&&isDriveUuid(job.lease)&&/^[a-f0-9]{64}$/.test(job.chatHash)
+  &&typeof job.sealedChat==='string'
+
+// One test message (public.telegram_test). Returns whether it was sent; null when there was none to send.
+async function sendTest(rpc:TelegramRpc,bot:TelegramBot,key:CryptoKey,link:TelegramLink,testId?:string):Promise<boolean|null> {
+  const job=await rpc('telegram_test',testId?{p_action:'prepare',p_test_id:testId}:{p_action:'prepare'}) as Lease|{skipped:true}|null
+  if(job===null)return null
+  if('skipped'in job)return false
+  if(!validLease(job))throw Error()
+  let result:TelegramOutcome
+  try {
+    const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
+    result=await bot.send(chat,TEST_MESSAGE,workspaceButton(link,'account'))
+  } catch {
+    result={outcome:'uncertain'}
+  }
+  const recording=await rpc('telegram_test',{p_action:'finish',p_id:job.id,p_lease:job.lease,p_outcome:result.outcome,
+    p_delay:result.outcome==='retry'?result.delay:null}) as {recorded?:boolean}|null
+  if(recording?.recorded!==true)throw Error()
+  return result.outcome==='sent'
+}
 
 export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
   config:{origin:string;basePath?:string;secret:string;encryptionKey:string}) {
@@ -13,32 +37,60 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
   if(!/^[A-Za-z0-9_-]{32,128}$/.test(config.secret))throw Error('Telegram dispatch configuration is invalid')
   const key=await importDriveKey(config.encryptionKey)
   return async(request:Request)=>{
-    const reply=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
+    const headers:Record<string,string>={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
+    const fromApp=request.headers.get('origin')===config.origin
+    if(fromApp)Object.assign(headers,{'Access-Control-Allow-Origin':config.origin,'Vary':'Origin'})
+    const reply=(value:unknown,status=200)=>Response.json(value,{status,headers})
+    // The app's "Send a test message" asks for its own queued test right away. The test id is an
+    // unguessable capability returned only to that member by telegram_send_test; it can only release
+    // that member's own queued test to their own linked chat, so no other secret is needed here.
+    if(request.method==='OPTIONS') {
+      if(!fromApp)return new Response(null,{status:403})
+      return new Response(null,{status:204,headers:{...headers,'Access-Control-Allow-Methods':'POST',
+        'Access-Control-Allow-Headers':'authorization, x-client-info, apikey, content-type','Access-Control-Max-Age':'600'}})
+    }
     if(request.method!=='POST')return reply({error:'method_not_allowed'},405)
+    if(!request.headers.has('x-telegram-dispatch-secret')) {
+      let testId:unknown
+      try {
+        const raw=await request.text()
+        if(raw.length>200)return reply({error:'invalid_request'},400)
+        testId=(JSON.parse(raw) as {testId?:unknown}|null)?.testId
+      } catch {return reply({error:'invalid_request'},400)}
+      if(!isDriveUuid(testId))return reply({error:'invalid_request'},400)
+      try {
+        const sent=await sendTest(rpc,bot,key,link,testId)
+        return reply({sent:sent===true})
+      } catch {return reply({error:'dispatch_unavailable'},503)}
+    }
     if(!matchesTelegramSecret(request.headers.get('x-telegram-dispatch-secret'),config.secret))
       return reply({error:'dispatch_denied'},403)
     if(request.body&&(await request.text()).length)return reply({error:'empty_body_required'},400)
     try {
-      let checked=0,sent=0,deferred=0
+      // Record the bot's username (the app builds its t.me link from it) and that this sender ran.
+      let botState='unavailable'
+      try {
+        const name=await bot.me()
+        if(name&&await rpc('telegram_bot_seen',{p_username:name})===true)botState='ok'
+        else if(!name)botState='token_rejected_or_unreachable'
+      } catch {botState='unavailable'}
+      let checked=0,sent=0,deferred=0,tests=0
       while(checked<6) {
         const job=await rpc('telegram_delivery',{p_action:'prepare'}) as Delivery|{skipped:true}|null
         if(job===null)break
         checked++
         if('skipped'in job){deferred++;continue}
-        if(!isDriveUuid(job.id)||!isDriveUuid(job.lease)||!/^[a-f0-9]{64}$/.test(job.chatHash)
-          ||typeof job.sealedChat!=='string'||!['immediate','digest'].includes(job.mode))throw Error()
+        if(!validLease(job)||!['immediate','digest'].includes(job.mode))throw Error()
         let result:TelegramOutcome
         try {
           const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
           // Items carry fresh action tokens; with none (or an unreadable reply) the plain alert still goes out.
           let items:ReturnType<typeof parseTelegramItems>=[]
           try {items=parseTelegramItems(await rpc('telegram_job_items',{p_id:job.id,p_lease:job.lease}))} catch {items=[]}
-          if(items.length) {
-            const message=telegramItemsMessage(link,job.mode==='digest'?'You have workspace updates.':'You have a workspace update.',items)
-            result=await bot.send(chat,message.text,message.keyboard)
-          } else {
-            result=await bot.send(chat,telegramAlert(config.origin,job.mode))
-          }
+          const message=items.length
+            ?telegramItemsMessage(link,job.mode==='digest'?'You have workspace updates.':'You have a workspace update.',items)
+            :telegramAlertMessage(link,job.mode)
+          result=await bot.send(chat,message.text,message.keyboard)
         } catch {
           result={outcome:'uncertain'}
         }
@@ -56,8 +108,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         const job=await rpc('telegram_daily',{p_action:'prepare'}) as Daily|{skipped:true}|null
         if(job===null)break
         if('skipped'in job)continue
-        if(!isDriveUuid(job.id)||!isDriveUuid(job.lease)||!/^[a-f0-9]{64}$/.test(job.chatHash)
-          ||typeof job.sealedChat!=='string')throw Error()
+        if(!validLease(job))throw Error()
         let result:TelegramOutcome
         let items:ReturnType<typeof parseTelegramItems>=[]
         try {items=parseTelegramItems(job.items)} catch {items=[]}
@@ -80,7 +131,14 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(result.outcome==='sent')daily++
         else deferred++
       }
-      return reply({checked,sent,deferred,daily})
+      // Test messages the app could not release right away (or that are waiting to retry).
+      for(let attempt=0;attempt<3;attempt++) {
+        const result=await sendTest(rpc,bot,key,link)
+        if(result===null)break
+        if(result)tests++
+        else deferred++
+      }
+      return reply({bot:botState,checked,sent,deferred,daily,tests})
     } catch {
       return reply({error:'dispatch_unavailable'},503)
     }

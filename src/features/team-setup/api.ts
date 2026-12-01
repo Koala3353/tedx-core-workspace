@@ -58,6 +58,40 @@ export type PositionOutcome = { ok: true; value: { changed: boolean } } | { ok: 
 export type Failure = 'not_deployed' | 'denied' | 'invalid' | 'unavailable'
 export type Outcome<T> = { ok: true; value: T } | { ok: false; reason: Failure }
 
+/** Something the person still does that must be handed over before they can be removed. */
+export type RemovalBlocker = { kind: 'request_contact' | 'reviewer' | string; id: string; title: string }
+/** Open work that stays theirs (for history) and is flagged for their committee heads to reassign. */
+export type RemovalWork = { id: string; kind: 'task' | 'deliverable'; title: string; committee: string | null; headsNotified?: number }
+/** What removing someone would do. Pass `version` to removeMember. From public.preview_member_removal. */
+export type RemovalPreview = {
+  membershipId: string; memberId: string; name: string; email: string; version: number; state: string
+  removed: boolean; self: boolean; needsFullAdmin: boolean
+  positions: { roleCode: string; roleName: string; committee: string | null; tier: PositionTier }[]
+  openTasks: number; openDeliverables: number; work: RemovalWork[]; blockers: RemovalBlocker[]; canRemove: boolean
+}
+export type RemoveResult = {
+  removalId: string; membershipId: string; version: number; endedPositions: number; endedPlacements: number
+  flaggedWork: number; headsNotified: number; workWithoutHead: number
+}
+export type RestoreResult = { removalId: string; membershipId: string; version: number; restoredPositions: number; skippedPositions: number; restoredPlacements: number }
+export type RemovedMember = {
+  removalId: string; membershipId: string; memberId: string; name: string; email: string
+  /** Pass to restoreMember. */
+  version: number
+  removedAt: string; removedByName: string | null; reason: string | null; positions: string[]
+  /** Their open work still waiting for a new owner (only items the viewer can see). */
+  work: RemovalWork[]
+  canRestore: boolean
+}
+export type RemovalEvent = { kind: 'removed' | 'restored'; at: string; membershipId: string; name: string; byName: string; reason: string | null }
+export type RemovedMembers = { members: RemovedMember[]; history: RemovalEvent[]; canRestore: boolean }
+/**
+ * `not_allowed`: needs a full admin. `blocked`: hand over their request contacts or reviews first, or the term has ended.
+ * `stale`: someone changed this person since the preview; reload. `not_removed`: they are not removed (restore).
+ */
+export type RemovalFailure = Failure | 'not_allowed' | 'blocked' | 'stale' | 'not_on_roster' | 'not_removed'
+export type RemovalOutcome<T> = { ok: true; value: T } | { ok: false; reason: RemovalFailure }
+
 export interface TeamSetupApi {
   read(termId: string): Promise<Outcome<TeamSetup>>
   committees(termId: string): Promise<Outcome<Committee[]>>
@@ -66,6 +100,13 @@ export interface TeamSetupApi {
   nudge(termId: string, membershipIds: string[], kind: NudgeKind): Promise<Outcome<{ queued: number }>>
   /** Give, change or clear (roleCode null) someone's position. Works before they sign in. Reuse `requestId` to retry safely. */
   setPosition(termId: string, membershipId: string, roleCode: string | null, requestId: string): Promise<PositionOutcome>
+  /** What removing this person would do; show it before confirming. */
+  previewRemoval(termId: string, membershipId: string): Promise<RemovalOutcome<RemovalPreview>>
+  /** End their membership for this term (access stops, positions end, open work is flagged). `version` comes from previewRemoval. */
+  removeMember(termId: string, membershipId: string, version: number, reason: string | null, requestId: string): Promise<RemovalOutcome<RemoveResult>>
+  /** Undo a removal in the same term. `version` comes from removedMembers. */
+  restoreMember(termId: string, membershipId: string, version: number, reason: string | null, requestId: string): Promise<RemovalOutcome<RestoreResult>>
+  removedMembers(termId: string): Promise<RemovalOutcome<RemovedMembers>>
 }
 
 type RpcError = { code?: string; message?: string } | null
@@ -152,6 +193,103 @@ function parseAdd(data: unknown): AddResult | null {
   return { added, skipped }
 }
 
+const isVersion = (v: unknown): v is number => Number.isSafeInteger(v) && (v as number) > 0
+
+function removalFailure(error: RpcError): RemovalFailure {
+  const message = error?.message ?? ''
+  if (message === 'role_not_allowed') return 'not_allowed'
+  if (message === 'member_not_on_roster') return 'not_on_roster'
+  if (message === 'member_not_removed') return 'not_removed'
+  if (message === 'command_dependency_blocked' || error?.code === '55000') return 'blocked'
+  if (message === 'command_stale_version' || error?.code === '40001') return 'stale'
+  return failure(error)
+}
+
+function removalWork(value: unknown): RemovalWork | null {
+  const w = value as Record<string, unknown> | null
+  if (!w || !isString(w.id) || (w.kind !== 'task' && w.kind !== 'deliverable') || !isString(w.title) || !isNullableString(w.committee)) return null
+  return { id: w.id, kind: w.kind, title: w.title, committee: w.committee ?? null, ...(isCount(w.headsNotified) ? { headsNotified: w.headsNotified } : {}) }
+}
+
+function workList(value: unknown): RemovalWork[] | null {
+  if (!Array.isArray(value)) return null
+  const list = value.map(removalWork)
+  return list.some(w => !w) ? null : list as RemovalWork[]
+}
+
+function parsePreview(data: unknown): RemovalPreview | null {
+  const v = data as Record<string, unknown> | null
+  if (!v || typeof v !== 'object' || !isString(v.membershipId) || !isString(v.memberId) || !isString(v.email) || !isVersion(v.version)
+    || !isString(v.state) || !isBool(v.removed) || !isBool(v.self) || !isBool(v.needsFullAdmin) || !isBool(v.canRemove)
+    || !isCount(v.openTasks) || !isCount(v.openDeliverables) || !Array.isArray(v.positions) || !Array.isArray(v.blockers)) return null
+  const work = workList(v.work)
+  if (!work) return null
+  const positions: RemovalPreview['positions'] = []
+  for (const raw of v.positions) {
+    const p = raw as Record<string, unknown> | null
+    if (!p || !isString(p.roleCode) || !isString(p.roleName) || !isNullableString(p.committee) || !isString(p.tier) || !tiers.includes(p.tier)) return null
+    positions.push({ roleCode: p.roleCode, roleName: p.roleName, committee: p.committee ?? null, tier: p.tier as PositionTier })
+  }
+  const blockers: RemovalBlocker[] = []
+  for (const raw of v.blockers) {
+    const b = raw as Record<string, unknown> | null
+    if (!b || !isString(b.kind) || !isString(b.id) || !isString(b.title)) return null
+    blockers.push({ kind: b.kind, id: b.id, title: b.title })
+  }
+  return {
+    membershipId: v.membershipId, memberId: v.memberId, name: isString(v.name) && v.name ? v.name : v.email, email: v.email,
+    version: v.version, state: v.state, removed: v.removed, self: v.self, needsFullAdmin: v.needsFullAdmin,
+    positions, openTasks: v.openTasks, openDeliverables: v.openDeliverables, work, blockers, canRemove: v.canRemove,
+  }
+}
+
+function parseRemove(data: unknown): RemoveResult | null {
+  const v = data as Record<string, unknown> | null
+  if (!v || typeof v !== 'object' || !isString(v.removalId) || !isString(v.membershipId) || !isVersion(v.version)) return null
+  const counts = ['endedPositions', 'endedPlacements', 'flaggedWork', 'headsNotified', 'workWithoutHead'] as const
+  if (!counts.every(key => isCount(v[key]))) return null
+  return {
+    removalId: v.removalId, membershipId: v.membershipId, version: v.version,
+    endedPositions: v.endedPositions as number, endedPlacements: v.endedPlacements as number, flaggedWork: v.flaggedWork as number,
+    headsNotified: v.headsNotified as number, workWithoutHead: v.workWithoutHead as number,
+  }
+}
+
+function parseRestore(data: unknown): RestoreResult | null {
+  const v = data as Record<string, unknown> | null
+  if (!v || typeof v !== 'object' || !isString(v.removalId) || !isString(v.membershipId) || !isVersion(v.version)
+    || !isCount(v.restoredPositions) || !isCount(v.skippedPositions) || !isCount(v.restoredPlacements)) return null
+  return { removalId: v.removalId, membershipId: v.membershipId, version: v.version, restoredPositions: v.restoredPositions,
+    skippedPositions: v.skippedPositions, restoredPlacements: v.restoredPlacements }
+}
+
+function parseRemoved(data: unknown): RemovedMembers | null {
+  const v = data as Record<string, unknown> | null
+  if (!v || typeof v !== 'object' || !Array.isArray(v.members) || !Array.isArray(v.history) || !isBool(v.canRestore)) return null
+  const members: RemovedMember[] = []
+  for (const raw of v.members) {
+    const m = raw as Record<string, unknown> | null
+    if (!m || !isString(m.removalId) || !isString(m.membershipId) || !isString(m.memberId) || !isString(m.email) || !isVersion(m.version)
+      || !isString(m.removedAt) || !isNullableString(m.removedByName) || !isNullableString(m.reason) || !isBool(m.canRestore)
+      || !Array.isArray(m.positions) || !m.positions.every(isString)) return null
+    const work = workList(m.work)
+    if (!work) return null
+    members.push({
+      removalId: m.removalId, membershipId: m.membershipId, memberId: m.memberId, name: isString(m.name) && m.name ? m.name : m.email,
+      email: m.email, version: m.version, removedAt: m.removedAt, removedByName: m.removedByName ?? null, reason: m.reason ?? null,
+      positions: m.positions as string[], work, canRestore: m.canRestore,
+    })
+  }
+  const history: RemovalEvent[] = []
+  for (const raw of v.history) {
+    const h = raw as Record<string, unknown> | null
+    if (!h || (h.kind !== 'removed' && h.kind !== 'restored') || !isString(h.at) || !isString(h.membershipId) || !isString(h.name)
+      || !isString(h.byName) || !isNullableString(h.reason)) return null
+    history.push({ kind: h.kind, at: h.at, membershipId: h.membershipId, name: h.name, byName: h.byName, reason: h.reason ?? null })
+  }
+  return { members, history, canRestore: v.canRestore }
+}
+
 /**
  * Team setup data for project managers: public.read_team_setup, public.add_roster_members,
  * public.nudge_members and public.set_member_position, plus the term's committees for the pickers. Every method resolves; a
@@ -171,7 +309,29 @@ export function createTeamSetupApi(ready: ReturnType<typeof createSupabaseClient
       return { ok: false, reason: 'unavailable' }
     }
   }
+  // Member removal (20261130100000_member_removal.sql): same shape, with removal-specific reasons.
+  async function removal<T>(name: string, args: Record<string, unknown>, parse: (data: unknown) => T | null): Promise<RemovalOutcome<T>> {
+    try {
+      const client = await ready
+      if (!client) return { ok: false, reason: 'unavailable' }
+      const rpc = client.rpc.bind(client) as unknown as Rpc
+      const { data, error } = await rpc(name, args)
+      if (error) return { ok: false, reason: removalFailure(error) }
+      const value = parse(data)
+      return value === null ? { ok: false, reason: 'unavailable' } : { ok: true, value }
+    } catch {
+      return { ok: false, reason: 'unavailable' }
+    }
+  }
   return {
+    previewRemoval: (termId, membershipId) => removal('preview_member_removal', { p_term_id: termId, p_membership_id: membershipId }, parsePreview),
+    removeMember: (termId, membershipId, version, reason, requestId) => removal('remove_member', {
+      p_term_id: termId, p_membership_id: membershipId, p_expected_version: version, p_reason: reason?.trim() || null, p_request_id: requestId,
+    }, parseRemove),
+    restoreMember: (termId, membershipId, version, reason, requestId) => removal('restore_member', {
+      p_term_id: termId, p_membership_id: membershipId, p_expected_version: version, p_reason: reason?.trim() || null, p_request_id: requestId,
+    }, parseRestore),
+    removedMembers: termId => removal('read_removed_members', { p_term_id: termId }, parseRemoved),
     read: termId => call('read_team_setup', { p_term_id: termId }, parseSetup),
     async committees(termId) {
       try {

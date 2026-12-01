@@ -18,8 +18,13 @@ export type NavigationContext = {
   connected?: readonly string[]
 }
 
-/** The five places in the workspace. Desk only appears for people with a desk capability. */
-export type TabId = 'today' | 'work' | 'event' | 'team' | 'desk'
+/**
+ * The bottom-bar places. Heads and admins (Desk capability or committee.manage) get Today, Work,
+ * Event, Team and Desk. Regular members get Today, Tasks, Calendar, Help and Team (owner decision,
+ * round 10): their work is a task list, their event is a calendar, and "who do I ask" is a tab.
+ */
+export type TabId = 'today' | 'work' | 'event' | 'team' | 'desk' | 'tasks' | 'calendar' | 'help'
+export type TabSet = 'member' | 'head'
 
 export type NavigationItem = {
   id: string
@@ -30,10 +35,14 @@ export type NavigationItem = {
   group: 'workspace' | 'role' | 'account'
   audiences: readonly NavigationAudience[]
   capability?: NavigationCapability
-  /** Tab this page belongs to. Pages without a tab (Account) live in the header menu. */
+  /** Tab this page belongs to in the heads' set. Pages without a tab (Account) live in the header menu. */
   tab?: TabId
+  /** Tab in the members' set when it differs from `tab`. */
+  memberTab?: TabId
   /** True for the tab's own landing page. */
   hub?: boolean
+  /** True for the landing page of its members' tab (when that differs from `hub`). */
+  memberHub?: boolean
 }
 
 export type Tab = { id: TabId; label: string; href: string; description: string }
@@ -41,9 +50,18 @@ export type Tab = { id: TabId; label: string; href: string; description: string 
 export const tabs: readonly Tab[] = [
   { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
   { id: 'work', label: 'Work', href: '/work', description: 'Tasks, deliverables and asks between committees' },
-  { id: 'event', label: 'Event', href: '/event', description: 'Dates, publicity, inventory and guests for the event' },
+  { id: 'event', label: 'Event', href: '/event', description: 'Dates, the run of show, equipment and guests for the event' },
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
   { id: 'desk', label: 'Desk', href: '/desk', description: 'Budget, sign-off, check-ins, reports and admin' },
+]
+
+/** The regular member's five tabs. */
+export const memberTabs: readonly Tab[] = [
+  { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
+  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines' },
+  { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and event dates' },
+  { id: 'help', label: 'Help', href: '/help', description: 'Who to ask, and what you asked for' },
+  { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
 ]
 
 /** Any one of these shows the Desk tab. */
@@ -62,20 +80,24 @@ export const navigationItems: readonly NavigationItem[] = [
   { id: 'notifications', label: 'Notifications', href: '/notifications', description: 'Updates and reminder settings', group: 'account', audiences: ['setup', 'core', 'guest'], tab: 'today' },
   { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages from the PMs and committees', group: 'workspace', audiences: member, tab: 'today' },
   // Work
-  { id: 'work', label: 'Work', href: '/work', description: "Yours, your committee's and everyone's", group: 'workspace', audiences: member, tab: 'work', hub: true },
-  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'work' },
-  { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, tab: 'work' },
-  { id: 'working', label: 'Working together', href: '/working-together', description: 'Deals and handoffs between committees', group: 'workspace', audiences: member, tab: 'work' },
-  { id: 'requests', label: 'Ask a committee', href: '/requests', description: 'Request help from another committee', group: 'workspace', audiences: member, tab: 'work' },
+  { id: 'work', label: 'Work', href: '/work', description: "Yours, your committee's and everyone's", group: 'workspace', audiences: member, tab: 'work', hub: true, memberTab: 'tasks' },
+  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'work', memberTab: 'tasks', memberHub: true },
+  { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, tab: 'work', memberTab: 'tasks' },
+  { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member, tab: 'work', memberTab: 'help' },
+  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, tab: 'work', memberTab: 'help' },
   { id: 'department', label: 'Inbox', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review', tab: 'work' },
-  { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core, tab: 'work' },
+  { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core, tab: 'work', memberTab: 'tasks' },
   // Event
-  { id: 'event', label: 'Event', href: '/event', description: 'The event at a glance', group: 'workspace', audiences: member, tab: 'event', hub: true },
-  { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and event dates', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event' },
-  { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member, tab: 'event' },
-  { id: 'publicity', label: 'Publicity sign-off', href: '/publicity', description: 'Final publicity and its sign-off', group: 'role', audiences: core, capability: 'committee.manage', tab: 'event' },
-  { id: 'inventory', label: 'Inventory', href: '/inventory', description: 'Equipment and borrowed items', group: 'workspace', audiences: core, tab: 'event' },
+  { id: 'event', label: 'Event', href: '/event', description: 'The event at a glance', group: 'workspace', audiences: member, tab: 'event', hub: true, memberTab: 'calendar' },
+  { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and event dates', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', memberTab: 'calendar', memberHub: true },
+  { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member, tab: 'event', memberTab: 'calendar' },
+  // Publicity sign-off left Event (owner decision D1): MCD keeps it under Desk ("signoff" below),
+  // heads reach it from Today. The id stays for site wording; with no tab it shows in no tab list.
+  { id: 'publicity', label: 'Publicity sign-off', href: '/publicity', description: 'Final publicity and its sign-off', group: 'role', audiences: core, capability: 'committee.manage' },
+  { id: 'inventory', label: 'Inventory', href: '/inventory', description: 'Equipment and borrowed items', group: 'workspace', audiences: core, tab: 'event', memberTab: 'calendar' },
   { id: 'guests', label: 'Guests & speakers', href: '/guests', description: 'Guest invitations you sponsor', group: 'role', audiences: core, capability: 'roles.manage', tab: 'event' },
+  // Help (members' tab; heads find the same things under Team and Work)
+  { id: 'help', label: 'Help', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member, tab: 'team', memberTab: 'help', memberHub: true },
   // Team
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start', group: 'workspace', audiences: member, tab: 'team', hub: true },
   { id: 'people', label: 'People', href: '/people', description: 'Committee contacts and the member directory', group: 'workspace', audiences: member, tab: 'team' },
@@ -112,17 +134,28 @@ export function hasDesk(context: NavigationContext): boolean {
   return context.audience === 'core' && context.capabilities.some(capability => deskCapabilities.includes(capability))
 }
 
+/** Regular members (no Desk capability, not a head) get the members' five tabs; guests get none. */
+export function tabSetFor(context: NavigationContext): TabSet {
+  return context.audience !== 'guest' && !hasDesk(context) && !context.capabilities.includes('committee.manage') ? 'member' : 'head'
+}
+
 /** Tabs shown to this person. Guests do not use tabs (see getGuestNavigation). */
 export function getVisibleTabs(context: NavigationContext): Tab[] {
   if (context.audience === 'guest') return []
+  if (tabSetFor(context) === 'member') return [...memberTabs]
   return tabs.filter(tab => tab.id !== 'desk' || hasDesk(context))
 }
 
+const tabOf = (item: NavigationItem, set: TabSet) => set === 'member' ? item.memberTab ?? item.tab : item.tab
+const hubOf = (item: NavigationItem, set: TabSet) => set === 'member' ? item.memberHub ?? (item.hub && !item.memberTab) : item.hub
+
 /** Sub-pages under a tab, without the tab's own landing page. */
 export function getTabItems(context: NavigationContext, tab: TabId, visible = getVisibleNavigation(context)): NavigationItem[] {
+  const set = tabSetFor(context)
+  const landing = getVisibleTabs(context).find(t => t.id === tab)?.href
   const seen = new Set<string>()
   return visible.filter(item => {
-    if (item.tab !== tab || item.hub || seen.has(item.href)) return false
+    if (tabOf(item, set) !== tab || hubOf(item, set) || item.href === landing || seen.has(item.href)) return false
     seen.add(item.href)
     return true
   })
@@ -135,19 +168,29 @@ export function getGuestNavigation(context: NavigationContext): NavigationItem[]
   return ids.flatMap(id => visible.filter(item => item.id === id))
 }
 
-const tabPrefixes: [RegExp, TabId][] = [
+const headPrefixes: [RegExp, TabId][] = [
   [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
   [/^\/working-together\/timeline(?:\/|$)/, 'event'],
   [/^\/(?:work|tasks|deliverables|working-together|requests|reviews|department|search)(?:\/|$)/, 'work'],
-  [/^\/(?:event|calendar|publicity|inventory|guests)(?:\/|$)/, 'event'],
-  [/^\/(?:team|people|committee|resources)(?:\/|$)/, 'team'],
-  [/^\/(?:desk|finance|prism|feedback|mentoring|reports|admin|archive|handover)(?:\/|$)/, 'desk'],
+  [/^\/(?:event|calendar|inventory|guests)(?:\/|$)/, 'event'],
+  [/^\/(?:team|people|committee|resources|help)(?:\/|$)/, 'team'],
+  [/^\/(?:desk|finance|publicity|prism|feedback|mentoring|reports|admin|archive|handover)(?:\/|$)/, 'desk'],
 ]
 
-/** Which tab a path belongs to; null for Account, privacy and other header pages. */
-export function tabForPath(path: string): TabId | null {
+const memberPrefixes: [RegExp, TabId][] = [
+  [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
+  [/^\/working-together\/timeline(?:\/|$)/, 'calendar'],
+  [/^\/team\/ask(?:\/|$)/, 'help'],
+  [/^\/(?:help|requests|working-together)(?:\/|$)/, 'help'],
+  [/^\/(?:tasks|work|deliverables|search)(?:\/|$)/, 'tasks'],
+  [/^\/(?:calendar|event|inventory)(?:\/|$)/, 'calendar'],
+  [/^\/(?:team|people|committee|resources)(?:\/|$)/, 'team'],
+]
+
+/** Which tab a path belongs to; null for Account, privacy and other header pages. Heads' set unless told otherwise. */
+export function tabForPath(path: string, set: TabSet = 'head'): TabId | null {
   if (path === '/' || path === '') return 'today'
-  return tabPrefixes.find(([pattern]) => pattern.test(path))?.[1] ?? null
+  return (set === 'member' ? memberPrefixes : headPrefixes).find(([pattern]) => pattern.test(path))?.[1] ?? null
 }
 
 // Kept for older imports: the mobile bar is now the tab bar.

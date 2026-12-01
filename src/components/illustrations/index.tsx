@@ -1,18 +1,24 @@
 import type { ReactNode } from 'react'
+import { StageArt } from '../stage/states/StageArt'
+import '../stage/states/states.css'
 import './illustrations.css'
 
 /**
- * Spot illustrations for empty states. Line art in currentColor (muted grey from the parent),
- * one small accent in the brand red. Decorative only: always aria-hidden.
+ * Spot illustrations for empty states, in the Stage line style (round 10): each drawing stands in
+ * a soft spotlight cone on a stage floor, thin ink lines, and the red carpet ellipse as the only
+ * red. They draw in once when first seen. Decorative only: always aria-hidden.
+ * The names and the `size` prop are unchanged, so existing pages keep working. New pages should
+ * prefer the scenes in components/stage/states (StageEmptyState art="...").
  */
 export type IllustrationProps = { size?: number; className?: string }
 
 function Art({ size = 112, className, children }: IllustrationProps & { children: ReactNode }) {
-  return <svg className={`illo${className ? ' ' + className : ''}`} viewBox="0 0 120 96" width={size} height={Math.round(size * 0.8)}
-    fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-    <path className="illo-soft" d="M18 88h84" />
-    {children}
-  </svg>
+  // The old 120-wide drawing sits inside the 200x140 stage frame at the same visual size.
+  return <StageArt width={Math.round(size * 1.6)} className={`illo${className ? ' ' + className : ''}`}>
+    <g className="ln-legacy illo-lines" transform="translate(40 22)" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      {children}
+    </g>
+  </StageArt>
 }
 /** Zero-length strokes with round caps draw as dots. */
 const Dots = ({ d, className }: { d: string; className?: string }) => <path className={className} d={d} strokeWidth={3.5} />

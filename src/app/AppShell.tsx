@@ -1,24 +1,28 @@
 import '../styles/motion.css'
+import '../styles/shell.css'
 import { Toaster } from '../components/Toast'
 import { NotificationBadge } from '../features/notifications/Notifications'
-import { ChevronLeft, CircleUser, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
-import { DeveloperMessageDialog } from '../features/developer-message/DeveloperMessageDialog'
+import { ChevronLeft, CircleUser, Eye, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
+import { DeveloperMessageHost } from '../features/developer-message/DeveloperMessageDialog'
+import { openDeveloperMessage } from '../features/developer-message/request'
 import { DeveloperMessageError, type DeveloperMessageApi } from '../features/developer-message/api'
-import { TedxLockup, licenseLine } from '../components/TedxLockup'
+import { TedxLockup, developerContact, licenseLine } from '../components/TedxLockup'
 import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
-import { navIcon, tabIcon } from './navIcons'
+import { barIcons, navIcon, tabIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigation, useRevalidator } from 'react-router'
-import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, type NavigationContext, type NavigationItem, type TabId } from './navigation'
+import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type TabId } from './navigation'
 import { pageTitleFor } from './pageTitle'
 import { useShellServices, useTheme } from './shellServices'
 import { appPath } from '../lib/basePath'
 import { useDelayedFlag } from '../lib/useDelayedFlag'
 import { CommandPalette, openPalette } from '../features/palette/Palette'
 import { Tutorial } from '../features/tutorial/Tutorial'
+import { FirstRunWelcome, useWelcomeSettled } from '../features/welcome/FirstRun'
 import { SetupWizard } from '../features/setup-wizard/SetupWizard'
+import { HeadSetupOnboarding } from '../features/onboarding/head-setup'
 import { countVisit, useInstalledReport } from '../features/install/InstallBanner'
 
 type AppShellProps = {
@@ -71,6 +75,103 @@ function PlainLink({ item, compact = false }: { item: NavigationItem; compact?: 
   </NavLink>
 }
 
+const phoneQuery = '(max-width: 60rem)'
+function subscribePhone(listener: () => void) {
+  const query = window.matchMedia(phoneQuery)
+  query.addEventListener('change', listener)
+  return () => query.removeEventListener('change', listener)
+}
+/** True at the bottom-bar breakpoint (phones and small tablets). */
+function usePhone(): boolean {
+  return useSyncExternalStore(subscribePhone, () => window.matchMedia(phoneQuery).matches, () => false)
+}
+
+type Spring = { x: number; v: number; t: number; k: number; c: number }
+const spring = (): Spring => ({ x: 0, v: 0, t: 0, k: 520, c: 34 })
+const POP = 'linear(0, 0.174, 0.541, 0.919, 1.187, 1.301, 1.282, 1.182, 1.062, 0.966, 0.914, 0.908, 0.932, 0.969, 1.002, 1.023, 1.029, 1.024, 1.014, 1.003, 0.995, 0.991, 0.992, 0.995, 0.998, 1.001, 1.002, 1.003, 1)'
+const LINE_W = 30
+
+/**
+ * Option A, Spotlight: a 2px red line slides along the top edge to the active tab. Two springs,
+ * one per edge: the edge facing the move is stiff and the trailing edge soft, so the line
+ * stretches on the way and lands without a bounce. The new tab's icon pops in once.
+ * Reduced motion: the line jumps, nothing pops.
+ */
+function useSpotlight(row: RefObject<HTMLDivElement | null>, line: RefObject<HTMLSpanElement | null>, active: number) {
+  const state = useRef({ a: spring(), b: spring(), cur: -1, frame: 0, last: 0 })
+  useLayoutEffect(() => {
+    const host = row.current, pill = line.current
+    if (!host || !pill) return
+    const s = state.current
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const tabs = () => Array.from(host.querySelectorAll<HTMLElement>('[data-bar-tab]'))
+    const render = () => {
+      pill.style.transform = `translateX(${s.a.x.toFixed(2)}px)`
+      pill.style.width = `${Math.max(0, s.b.x - s.a.x).toFixed(2)}px`
+    }
+    const step = (now: number) => {
+      const dt = Math.min((now - s.last) / 1000, 1 / 30); s.last = now
+      for (let i = 0; i < 4; i++) for (const e of [s.a, s.b]) { const acc = -e.k * (e.x - e.t) - e.c * e.v; e.v += acc * dt / 4; e.x += e.v * dt / 4 }
+      render()
+      const settled = [s.a, s.b].every(e => Math.abs(e.x - e.t) < .05 && Math.abs(e.v) < .05)
+      if (settled) { s.a.x = s.a.t; s.b.x = s.b.t; s.a.v = s.b.v = 0; render(); s.frame = 0; return }
+      s.frame = requestAnimationFrame(step)
+    }
+    const place = (snap: boolean) => {
+      const target = tabs()[active]
+      pill.dataset.on = target ? 'true' : 'false'
+      if (!target) { s.cur = -1; return }
+      const left = target.offsetLeft + (target.offsetWidth - LINE_W) / 2
+      const dir = s.cur < 0 || active >= s.cur ? 1 : -1
+      s.a.t = left; s.b.t = left + LINE_W
+      if (dir > 0) { s.b.k = 620; s.b.c = 40; s.a.k = 190; s.a.c = 20 } else { s.a.k = 620; s.a.c = 40; s.b.k = 190; s.b.c = 20 }
+      if (snap || reduce || s.cur < 0) {
+        cancelAnimationFrame(s.frame); s.frame = 0
+        s.a.x = s.a.t; s.b.x = s.b.t; s.a.v = s.b.v = 0; render()
+      } else {
+        if (s.cur !== active) {
+          const icon = target.querySelector<HTMLElement>('.spot-bar__ico')
+          try { icon?.animate([{ transform: 'scale(.72)' }, { transform: 'scale(1)' }], { duration: 770, easing: POP }) } catch { /* linear() unsupported: no pop. */ }
+        }
+        if (!s.frame) { s.last = performance.now(); s.frame = requestAnimationFrame(step) }
+      }
+      s.cur = active
+    }
+    place(false)
+    // ResizeObserver also fires once on observe: only a real width change snaps the line.
+    let width = host.offsetWidth
+    const resize = new ResizeObserver(() => { if (host.offsetWidth !== width) { width = host.offsetWidth; place(true) } })
+    resize.observe(host)
+    return () => { resize.disconnect() }
+  }, [row, line, active])
+  useEffect(() => () => cancelAnimationFrame(state.current.frame), [])
+}
+
+function BarIcon({ id }: { id: TabId }) {
+  return <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    {barIcons[id].map(({ tag: Tag, part, attrs }, index) => <Tag key={index} className={part} {...attrs} />)}
+  </svg>
+}
+
+/** The phone bottom bar. Names always show (13px, up to 14px at large text). */
+function SpotlightBar({ entries, active, guest }: { entries: { key: string; href: string; label: string; tab?: TabId; icon?: string; tour?: string }[]; active: number; guest: boolean }) {
+  const row = useRef<HTMLDivElement>(null)
+  const line = useRef<HTMLSpanElement>(null)
+  useSpotlight(row, line, active)
+  return <nav className={`spot-bar${guest ? ' spot-bar--guest' : ''}`} aria-label="Workspace tabs">
+    <div className="spot-bar__row" ref={row}>
+      <span className="spot-bar__line" ref={line} aria-hidden="true" />
+      {entries.map((entry, index) => {
+        const Icon = entry.tab ? null : navIcon(entry.icon ?? entry.key)
+        return <Link key={entry.key} className="spot-bar__tab" to={entry.href} data-bar-tab aria-current={index === active ? 'page' : undefined} data-tour={entry.tour}>
+          <span className="spot-bar__ico">{entry.tab ? <BarIcon id={entry.tab} /> : Icon ? <Icon size={23} strokeWidth={1.75} aria-hidden="true" /> : null}</span>
+          <span className="spot-bar__lbl">{entry.label}</span>
+        </Link>
+      })}
+    </div>
+  </nav>
+}
+
 export function AppShell({ context = setupNavigation, identity, content, preview = true, sitePresentation, siteUnavailable = false, siteEditor, siteLogo, memberPreviewPath, headerAction }: AppShellProps) {
   const location = useLocation()
   const navigation = useNavigation()
@@ -82,12 +183,12 @@ export function AppShell({ context = setupNavigation, identity, content, preview
   const { theme, setChoice: setThemeChoice } = useTheme()
   const [siteEditing, setSiteEditing] = useState(false)
   const [signOutError, setSignOutError] = useState(false)
-  const [messaging, setMessaging] = useState(false)
   const mainRef = useRef<HTMLElement>(null)
   const siteSlot = useRef<HTMLDivElement>(null)
   const previousPath = useRef(location.pathname)
   const live = !preview && !memberPreviewPath
   const guest = context.audience === 'guest'
+  const welcomeSettled = useWelcomeSettled()
 
   const destination = (href: string) => memberPreviewPath ? memberPreviewPath + (href === '/' ? '' : href) : href
   const path = memberPreviewPath && location.pathname.toLowerCase().startsWith(memberPreviewPath)
@@ -99,13 +200,19 @@ export function AppShell({ context = setupNavigation, identity, content, preview
   const blocks = presentation?.blocks.filter(b => b.kind === 'text' || visible.some(item => item.href === b.href)) ?? []
   const showGuidance = ['/', '/shared', '/resources'].includes(path)
   const tabs = getVisibleTabs(context)
-  const activeTab = tabForPath(path)
+  const tabSet = tabSetFor(context)
+  const activeTab = tabForPath(path, tabSet)
+  const phone = usePhone()
   const subItems = activeTab ? getTabItems(context, activeTab, items) : []
   const guestItems = guest ? getGuestNavigation(context).map(item => items.find(x => x.id === item.id) ?? item) : []
-  const title = pageTitleFor(path, worded)
+  const title = pageTitleFor(path, worded, tabSetFor(context))
   const admin = context.capabilities.includes('admin.configure')
   // Every signed-in person (members, admins and guests) can message the developer.
-  const developerApi = live ? gateway?.developerMessage : preview && import.meta.env.DEV ? previewDeveloperApi : undefined
+  // The development preview and the persona harness have no developer-message API: they send to a local stand-in.
+  const developerApi = (live ? gateway?.developerMessage : undefined) ?? (import.meta.env.DEV ? previewDeveloperApi : undefined)
+  // On phones the header keeps the logo, search, bell and avatar; a header action (View as member) moves into the menu.
+  const headerLink = isValidElement<{ to?: unknown; children?: unknown }>(headerAction) && typeof headerAction.props.to === 'string' && typeof headerAction.props.children === 'string'
+    ? { to: headerAction.props.to, label: headerAction.props.children } : null
 
   useEffect(() => {
     if (previousPath.current !== location.pathname) {
@@ -138,7 +245,8 @@ export function AppShell({ context = setupNavigation, identity, content, preview
     { kind: 'link', label: 'Settings', to: destination('/account'), icon: <Settings size={16} strokeWidth={1.75} /> },
     // An explicit toggle is remembered; until then the device preference applies.
     { kind: 'action', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />, onSelect: () => setThemeChoice(theme === 'dark' ? 'light' : 'dark') },
-    ...(developerApi ? [{ kind: 'action' as const, label: 'Message the developer', icon: <MessageSquareText size={16} strokeWidth={1.75} />, onSelect: () => setMessaging(true) }] : []),
+    ...(phone && headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
+    ...(developerApi ? [{ kind: 'action' as const, label: 'Message the developer', icon: <MessageSquareText size={16} strokeWidth={1.75} />, onSelect: () => openDeveloperMessage() }] : []),
     ...(admin && siteEditor && live ? [{ kind: 'action' as const, label: 'Edit site wording', icon: <PenLine size={16} strokeWidth={1.75} />, onSelect: () => setSiteEditing(true) }] : []),
     ...(live && gateway ? [{ kind: 'separator' as const }, { kind: 'action' as const, label: 'Sign out', quiet: true, icon: <LogOut size={16} strokeWidth={1.75} />, onSelect: () => void signOut() }] : []),
   ]
@@ -167,7 +275,14 @@ export function AppShell({ context = setupNavigation, identity, content, preview
                 {activeTab === tab.id && subItems.length ? <ul className="navigation-sub" aria-label={tab.label + ' pages'}>{subItems.map(item => <li key={item.id}><SubLink item={item} /></li>)}</ul> : null}
               </li>)}</ul>}
           </nav>
-          <div className="sidebar-footer"><p className="license-line">{licenseLine}</p></div>
+          <div className="sidebar-footer">
+            <div className="dev-contact">
+              <p>Something not working? Tell {developerContact.name}, our {developerContact.role}.{developerApi ? null : <> Email the address below.</>}</p>
+              {developerApi ? <button type="button" className="dev-contact__btn" onClick={() => openDeveloperMessage()}>Message the developer</button> : null}
+              <a className="dev-contact__mail" href={`mailto:${developerContact.email}`}>{developerContact.email.split('@')[0]}<wbr />@{developerContact.email.split('@').slice(1).join('@')}</a>
+            </div>
+            <p className="license-line">{licenseLine}</p>
+          </div>
         </aside>
         <div className="workspace-body">
           <header className="workspace-header">
@@ -182,7 +297,7 @@ export function AppShell({ context = setupNavigation, identity, content, preview
               {live ? <span className="visually-hidden" role="status">{checking ? 'Checking current access. Your edits stay here while actions are paused.' : ''}</span> : null}
               {signOutError ? <span className="access-check access-check--error" role="alert">Sign-out failed. Try again from Settings.</span> : null}
               <CountdownChip className="header-countdown" />
-              {headerAction}
+              {headerAction && !(phone && headerLink) ? <span className="header-action">{headerAction}</span> : null}
               {!memberPreviewPath ? <button className="header-search" type="button" onClick={() => openPalette()} aria-label={`Find or add (${shortcut})`} aria-keyshortcuts="Meta+K Control+K" data-tour="search">
                 <Search className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /><span className="header-search__label">Find</span><kbd className="header-search__kbd">{shortcut}</kbd>
               </button> : null}
@@ -206,14 +321,16 @@ export function AppShell({ context = setupNavigation, identity, content, preview
           </main>
         </div>
       </div>
-      <nav className={`mobile-navigation${guest ? ' mobile-navigation--guest' : ''}`} aria-label="Workspace tabs">
-        {guest ? guestItems.map(item => <PlainLink key={item.id} item={item} compact />)
-          : tabs.map(tab => <TabLink key={tab.id} id={tab.id} label={tab.label} href={destination(tab.href)} active={activeTab === tab.id} compact />)}
-      </nav>
+      <SpotlightBar guest={guest}
+        entries={guest ? guestItems.map(item => ({ key: item.id, href: item.href, label: item.label, icon: item.id }))
+          : tabs.map(tab => ({ key: tab.id, href: destination(tab.href), label: tab.label, tab: tab.id, tour: 'tab-' + tab.id }))}
+        active={guest ? guestItems.findIndex(item => item.href === location.pathname || (item.href !== '/' && location.pathname.startsWith(item.href + '/'))) : tabs.findIndex(tab => tab.id === activeTab)} />
       {!memberPreviewPath ? <CommandPalette items={items.filter(item => item.href !== '/account' || !guest)} /> : null}
-      {live && !guest ? <Tutorial /> : null}
-      {messaging && developerApi ? <DeveloperMessageDialog api={developerApi} onClose={() => setMessaging(false)} /> : null}
+      {live && !guest ? <FirstRunWelcome /> : null}
+      {live && !guest && welcomeSettled ? <Tutorial /> : null}
+      <DeveloperMessageHost api={developerApi} />
       {live ? <SetupWizard /> : preview && import.meta.env.DEV ? <SetupWizard preview /> : null}
+      {live && !guest ? <HeadSetupOnboarding /> : null}
       <Toaster />
     </div>
   )

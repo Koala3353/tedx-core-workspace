@@ -1,0 +1,3 @@
+/* Countdown chip in the Stage look (prototype .count-chip): a soft pill with the one red dot. */
+.countdown-mini { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 0; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-tab, 13px); font-weight: 600; line-height: 1.2; white-space: nowrap; }
+.countdown-mini__dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }

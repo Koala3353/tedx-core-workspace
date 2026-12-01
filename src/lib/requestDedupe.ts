@@ -14,11 +14,15 @@
  *    sessions never share a response;
  *  - any other request (a write) clears everything, so a read after a save always goes to the
  *    server and never joins a read that started before the save;
- *  - requests with an AbortSignal, and non-2xx responses, are never cached.
+ *  - requests with an AbortSignal, and non-2xx responses, are never cached;
+ *  - record_work_view only logs that a record was opened (usage reporting); it changes nothing a
+ *    read returns, so it doesn't clear reads (the task page used to re-read the task after it).
  */
 type Snapshot = { status: number; statusText: string; headers: [string, string][]; body: ArrayBuffer }
 type Entry = { at: number; result: Promise<Snapshot> }
 
+// Writes that change nothing any read returns: they don't invalidate cached reads.
+const NEUTRAL_WRITE = /\/rest\/v1\/rpc\/record_work_view$/
 const READ_RPC = /\/rest\/v1\/rpc\/(read_[a-z0-9_]+|list_[a-z0-9_]+|search_[a-z0-9_]+|[a-z0-9_]+_options|[a-z0-9_]+_status|resolve_auth_context|explain_access)$/
 
 export function isSharedRead(method: string, url: string): boolean {
@@ -34,7 +38,12 @@ function headerKey(headers: Headers): string {
 
 const toResponse = (s: Snapshot) => new Response(s.status === 204 || s.status === 304 ? null : s.body.slice(0), { status: s.status, statusText: s.statusText, headers: s.headers })
 
-export function createDedupedFetch(base: typeof fetch, { ttlMs = 1500, now = () => Date.now() }: { ttlMs?: number; now?: () => number } = {}): typeof fetch {
+function neutralWrite(url: string): boolean {
+  try { return NEUTRAL_WRITE.test(new URL(url).pathname) } catch { return false }
+}
+
+/** `onWrite` runs before every write is sent, so other read caches can mark themselves stale too. */
+export function createDedupedFetch(base: typeof fetch, { ttlMs = 1500, now = () => Date.now(), onWrite }: { ttlMs?: number; now?: () => number; onWrite?: () => void } = {}): typeof fetch {
   const entries = new Map<string, Entry>()
   let generation = 0
   return async (input, init) => {
@@ -46,7 +55,7 @@ export function createDedupedFetch(base: typeof fetch, { ttlMs = 1500, now = () 
     if (!isSharedRead(method, url)) {
       // A write (or anything unrecognised): forget cached and in-flight reads first, so reads
       // issued after it can't be answered with data from before it.
-      if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS') { entries.clear(); generation++ }
+      if (method !== 'GET' && method !== 'HEAD' && method !== 'OPTIONS' && !neutralWrite(url)) { entries.clear(); generation++; onWrite?.() }
       return base(input, init)
     }
     if (signal || request || (body !== null && typeof body !== 'string')) return base(input, init)

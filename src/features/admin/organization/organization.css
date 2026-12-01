@@ -51,3 +51,30 @@
   .organization-bulk-bar__group { flex: 1 1 100%; }
   .organization-bulk-bar__group select { flex: 1; max-width: none; }
 }
+
+/* Admin home (Stage): Start of term checklist and grouped areas */
+.admin-home { display: grid; gap: var(--sp-6); margin: 0 0 var(--sp-7); }
+.admin-term .st-hero__label { display: inline-flex; align-items: center; gap: 6px; }
+.admin-term .st-progress, .admin-term .st-bar { margin: var(--sp-1) 0 var(--sp-3); }
+.admin-term__steps { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
+.admin-term__steps > li + li { border-top: 1px solid var(--line); }
+.admin-step { display: flex; align-items: center; gap: var(--sp-3); min-height: 60px; padding: 10px 14px; color: var(--ink); text-decoration: none; transition: background-color var(--d-fast) ease, transform var(--d-snappy) var(--spring-snappy); }
+.admin-step:hover { text-decoration: none; }
+@media (hover: hover) and (pointer: fine) { .admin-step:hover { background: var(--fill-1); } }
+.admin-step:focus-visible { outline-offset: -3px; }
+.admin-step.is-next { background: var(--accent-soft); }
+.admin-step__mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; color: var(--muted); }
+.admin-step__mark svg { width: 22px; height: 22px; }
+.admin-step__mark[data-state="done"] { color: var(--ok-ink); }
+.admin-step__mark[data-state="missing"] { color: var(--warn); }
+.admin-step__txt { flex: 1; min-width: 0; }
+.admin-step__title { display: block; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-body); line-height: 1.3; }
+.admin-step__meta { display: block; margin-top: 2px; color: var(--muted); font-size: var(--fs-sm); line-height: 1.35; overflow-wrap: anywhere; }
+.admin-step .status { flex: none; }
+.admin-areas { display: grid; gap: var(--sp-5); }
+.admin-areas .st-group + .st-group { margin-top: 0; }
+.admin-org-title { margin: 0 0 var(--sp-3); font-size: var(--fs-h2); }
+@media (min-width: 1024px) {
+  .admin-areas { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (max-width: 420px) { .admin-step .status { display: none; } }

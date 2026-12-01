@@ -17,6 +17,8 @@ import { useListEnter } from '../../components/useListEnter'
 import { QuickLinks } from '../committee-links'
 import type { CommitteeLinksApi } from '../committee-links/api'
 import { EmptyBoard, EmptyInbox, EmptyTasks, NoAccess } from '../../components/illustrations'
+import { Avatar, Row, RowList, StatusPill } from '../../components/stage'
+import './committee.css'
 
 type Unit = { id: string; name: string }
 type Loaded<T> = { key: string; value: T | null; error: boolean }
@@ -64,7 +66,7 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
   const readOptions = tasks?.options
   const again = () => setReload(n => n + 1)
   const units = useLoaded(termId + ':units', reload, readOptions ? () => readOptions(termId).then(o => (o?.units ?? []).filter(u => u.canManage).map(({ id, name }) => ({ id, name }))) : null)
-  const heading = <PageHeading title="My committee" description="Deliverables, tasks and incoming handoffs for the committees you manage this term." />
+  const heading = <PageHeading title="My committee" description="Who owes what, your quick links, deliverables and incoming requests." />
   if (!readOptions) return <>{heading}<EmptyState title="Couldn't load your committee" description="The connection isn't available right now. Try again later." action={<Link className="button button--secondary" to="/">Back to Overview</Link>} /></>
   if (!units) return <>{heading}<LoadingState title="Loading your committees" /></>
   if (units.error || !units.value) return <>{heading}<ErrorState title="Couldn't load your committees" description="Check your connection, then try again." action={<button className="button button--secondary" type="button" onClick={() => setReload(n => n + 1)}>Try again</button>} /></>
@@ -72,12 +74,12 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
   const managed = units.value
   return <>
     {heading}
-    <p className="muted">Managing: {managed.map(u => u.name).join(' · ')}</p>
+    <p className="committee-lead">You lead {managed.map(u => u.name).join(', ')}.</p>
     <div className="committee-page">
+      <CommitteeTasks epoch={reload} onRetry={again} api={tasks} termId={termId} />
       {links ? managed.slice(0, maxUnits).map(unit => <QuickLinks key={'links' + unit.id} compact api={links} termId={termId} unitId={unit.id} unitName={unit.name} />) : null}
       {managed.slice(0, maxUnits).map(unit => <CommitteeDeliverables key={unit.id} epoch={reload} onRetry={again} api={deliverables} termId={termId} unit={unit} />)}
       {managed.length > maxUnits ? <p className="muted">Showing the first {maxUnits} committees. Use the deliverables committee filter for the others.</p> : null}
-      <CommitteeTasks epoch={reload} onRetry={again} api={tasks} termId={termId} />
       <CommitteeHandoffs epoch={reload} onRetry={again} api={handoffs} termId={termId} units={managed} />
     </div>
   </>
@@ -102,35 +104,69 @@ function CommitteeDeliverables({ api, termId, unit, epoch, onRetry }: Section & 
   </Panel>
 }
 
+const closed = new Set(['done', 'completed', 'cancelled', 'accepted', 'approved', 'closed'])
+
+/** Open tasks per person, worst first: overdue, then stuck, then everything else. From the first page of committee tasks. */
+function owes(items: TaskSummary[]) {
+  const people = new Map<string, { name: string; open: number; overdue: number; stuck: number }>()
+  for (const t of items) {
+    if (closed.has(t.state)) continue
+    const name = t.assigneeName ?? 'Unassigned'
+    const row = people.get(name) ?? { name, open: 0, overdue: 0, stuck: 0 }
+    row.open++; if (t.overdue) row.overdue++; if (t.state === 'blocked') row.stuck++
+    people.set(name, row)
+  }
+  return [...people.values()].sort((a, b) => (a.name === 'Unassigned' ? -1 : 0) - (b.name === 'Unassigned' ? -1 : 0) || b.overdue - a.overdue || b.stuck - a.stuck || b.open - a.open || a.name.localeCompare(b.name))
+}
+
 function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: TasksApi; termId: string }) {
   const list = api?.list
   const result = useLoaded(termId + ':tasks', epoch, list ? () => list(termId, 1, 'unit') : null)
   const all = <Link className="button button--secondary" to="/tasks?view=unit">All committee tasks</Link>
   const enter = useListEnter(!!result?.value?.items.length)
-  return <Panel title="Committee tasks" className="committee-section">
+  const items = result?.value?.items ?? []
+  const open = items.filter(t => !closed.has(t.state))
+  const people = owes(items)
+  const partial = !!result?.value && result.value.total > items.length
+  return <>
+    {result?.value && items.length ? <dl className="committee-pulse" aria-label="Committee pulse">
+      <div><dt>Overdue</dt><dd className="tnum">{open.filter(t => t.overdue).length}</dd></div>
+      <div><dt>Stuck</dt><dd className="tnum">{open.filter(t => t.state === 'blocked').length}</dd></div>
+      <div><dt>Waiting for your OK</dt><dd className="tnum">{open.filter(t => ['ready_for_review', 'in_review', 'submitted'].includes(t.state)).length}</dd></div>
+      <div><dt>Unassigned</dt><dd className="tnum">{open.filter(t => !t.assigneeName).length}</dd></div>
+    </dl> : null}
+    {people.length ? <RowList title="Who owes what" count={people.length} action={<Link to="/tasks?view=unit">See tasks</Link>}>
+      {people.map(p => <Row key={p.name} icon={<Avatar name={p.name} size="sm" />} title={p.name}
+        meta={[`${p.open} to do`, p.overdue ? `${p.overdue} overdue` : null, p.stuck ? `${p.stuck} stuck` : null].filter(Boolean).join(' · ')}
+        value={p.overdue ? <StatusPill state="overdue" label={`${p.overdue} overdue`} /> : p.stuck ? <StatusPill state="blocked" label={`${p.stuck} stuck`} /> : undefined}
+        to="/tasks?view=unit" label={`${p.name}: ${p.open} to do${p.overdue ? `, ${p.overdue} overdue` : ''}. Open committee tasks`} />)}
+    </RowList> : null}
+    {partial && people.length ? <p className="muted committee-note">Counted from the first {items.length} of {result?.value?.total} tasks.</p> : null}
+    <Panel title="Committee tasks" className="committee-section">
     {!list ? <EmptyState title="Tasks unavailable" description="The connection isn't available right now. Try again later." />
       : !result ? <LoadingState title="Loading tasks" />
       : result.error || !result.value ? <ErrorState title="Couldn't load tasks" description="Check your connection, then try again." action={retry(onRetry)} />
-      : !result.value.items.length ? <EmptyState illustration={<EmptyTasks />} title="No committee tasks yet" description="Tasks for your committees show up here." action={all} />
+      : !result.value.items.length ? <EmptyState illustration={<EmptyTasks />} title="No committee tasks yet" description="Assign the first tasks to get your committee going. They show up here with who owes what." action={<Link className="button button--secondary" to="/tasks?view=unit&new=1">New task</Link>} />
       : <><p role="status">{result.value.total} {result.value.total === 1 ? 'task' : 'tasks'}{result.value.total > result.value.items.length ? ` · showing ${result.value.items.length}` : ''}</p>
         <ul className={'committee-list ' + enter}>{result.value.items.map((t: TaskSummary) => <li key={t.id}>
           <h3><Link to={'/tasks/' + t.id}>{t.title}</Link></h3>
           <WorkReference compact reference={t.reference} id={t.id} kind="task" />
-          <p>Assignee: {t.assigneeName ?? 'Unassigned'} · Status: <Status state={t.state} /> · {dueText(t)}</p>
+          <p className="committee-meta"><Status state={t.state} /> <span>{t.assigneeName ?? 'Unassigned'} · {dueText(t)}</span></p>
         </li>)}</ul>{all}</>}
-  </Panel>
+    </Panel>
+  </>
 }
 
 function CommitteeHandoffs({ api, termId, units, epoch, onRetry }: Section & { api?: HandoffsApi; termId: string; units: Unit[] }) {
   const result = useLoaded(termId + ':handoffs', epoch, api ? () => api.list(termId, 'incoming', null, 1) : null)
   const ids = new Set(units.map(u => u.id))
   const items = result?.value?.items.filter((h: HandoffView) => ids.has(h.receiverUnitId)) ?? []
-  const all = <Link className="button button--secondary" to="/working-together/handoffs">All handoffs</Link>
-  return <Panel title="Incoming handoffs" className="committee-section">
-    {!api ? <EmptyState title="Handoffs unavailable" description="The connection isn't available right now. Try again later." />
+  const all = <Link className="button button--secondary" to="/working-together/handoffs">All requests</Link>
+  return <Panel title="Incoming requests" className="committee-section">
+    {!api ? <EmptyState title="Handover requests unavailable" description="The connection isn't available right now. Try again later." />
       : !result ? <LoadingState title="Loading handoffs" />
       : result.error ? <ErrorState title="Couldn't load handoffs" description="Check your connection, then try again." action={retry(onRetry)} />
-      : !items.length ? <EmptyState illustration={<EmptyInbox />} title="No incoming handoffs" description="Nothing has been handed to your committees recently." action={all} />
-      : <><p className="muted">Recent handoffs to your committees.</p><ul className="committee-list">{items.map(h => <HandoffSummary key={h.id} h={h} />)}</ul>{all}</>}
+      : !items.length ? <EmptyState illustration={<EmptyInbox />} title="No incoming requests" description="Nothing has come in from other committees recently." action={all} />
+      : <><p className="muted">Recent requests to your committees.</p><ul className="committee-list">{items.map(h => <HandoffSummary key={h.id} h={h} />)}</ul>{all}</>}
   </Panel>
 }

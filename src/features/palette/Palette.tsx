@@ -1,247 +1,393 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowRight, CalendarDays, CornerDownLeft, FileText, ListChecks, Search, Send, SquarePlus, Users, X } from 'lucide-react'
+import { ArrowRight, Bell, CornerDownLeft, History, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, X } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { navIcon } from '../../app/navIcons'
 import type { NavigationItem } from '../../app/navigation'
 import { formatDayLabel } from '../../lib/format'
+import { Button } from '../../components/stage'
+import { StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
-import type { SearchRow } from '../search/api'
+import type { FindRow } from '../search/api'
+import {
+  Highlight, fallbackIcon, isLate, kindGroup, kindIcon, kindLabel, localScore, metaLine, personalize, readRecents,
+  reasonLabel, rememberItem, rememberQuery, useFind, type RecentItem,
+} from '../search/engine'
 import { replayTour } from '../tutorial/events'
 import { whoToAskEntries } from '../who-to-ask/entries'
-import { parseQuickAdd, type Committee, type QuickAdd } from './parse'
+import { findPersonMention, parseQuickAdd, type Committee, type Person, type QuickAdd } from './parse'
+import { PersonPicker, personOptions } from '../../components/list'
+import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
 import './palette.css'
-import { EmptySearch } from '../../components/illustrations'
 
 /** Opens the palette from anywhere (header button, menus, other features). */
 export const paletteEvent = 'workspace-palette-open'
 type PaletteMode = 'find' | 'add'
 export function openPalette(text = '', mode: PaletteMode = 'find'): void { window.dispatchEvent(new CustomEvent(paletteEvent, { detail: { text, mode } })) }
 
-type Option = { id: string; group: string; label: string; detail?: string; icon: ReactNode; run: () => void; keywords?: string }
+type Option = {
+  id: string; group: string; label: string; detail?: string; hint?: string; late?: boolean
+  icon: ReactNode; run: () => void; highlight?: boolean
+}
 
-const kindLabels: Record<SearchRow['kind'], string> = { task: 'Task', deliverable: 'Deliverable', request: 'Request', guide: 'Guide', glossary: 'Glossary', contact: 'Person' }
-const icon = (Icon: typeof Search) => <Icon size={16} strokeWidth={1.75} aria-hidden="true" />
+const icon = (Icon: typeof Search) => <Icon size={18} strokeWidth={1.75} aria-hidden="true" />
 
 /** Team and Event pages that live under a hub rather than in the navigation. Members only. */
-const hubPages: { id: string; label: string; description: string; href: string; icon: string; anyOf?: readonly string[] }[] = [
-  { id: 'team-setup', label: 'Team setup', description: 'Who has signed in, installed and finished the tour', href: '/team/setup', icon: 'team.setup', anyOf: ['roles.manage', 'admin.configure'] },
-  { id: 'who-to-ask', label: 'Who do I ask?', description: 'Who to ask about a poster, a room, money or anything else', href: '/team/ask', icon: 'team.whoToAsk' },
-  { id: 'committees', label: 'Committees', description: 'What each committee does and who leads it', href: '/team/committees', icon: 'team.committeePages' },
-  { id: 'war-room', label: 'War room', description: 'Every deliverable at risk, by committee and week', href: '/event/war-room', icon: 'event.warRoom' },
-  { id: 'speakers', label: 'Speakers', description: 'Speaker checklists, rehearsals and contacts', href: '/event/speakers', icon: 'speakers' },
+const hubPages: { id: string; label: string; description: string; href: string; icon: string; keywords?: string; anyOf?: readonly string[] }[] = [
+  { id: 'team-setup', label: 'Team setup', description: 'Who has signed in, installed and finished the tour', href: '/team/setup', icon: 'team.setup', keywords: 'members roster invite remove', anyOf: ['roles.manage', 'admin.configure'] },
+  { id: 'who-to-ask', label: 'Who do I ask?', description: 'Who to ask about a poster, a room, money or anything else', href: '/team/ask', icon: 'team.whoToAsk', keywords: 'help contact' },
+  { id: 'committees', label: 'Committees', description: 'What each committee does and who leads it', href: '/team/committees', icon: 'team.committeePages', keywords: 'teams departments heads' },
+  { id: 'war-room', label: 'War room', description: 'Every deliverable at risk, by committee and week', href: '/event/war-room', icon: 'event.warRoom', keywords: 'risk late overdue' },
+  { id: 'speakers', label: 'Speakers', description: 'Speaker checklists, rehearsals and contacts', href: '/event/speakers', icon: 'speakers', keywords: 'talent rehearsal' },
   { id: 'online-contest', label: 'Online contest', description: 'What is due, who runs it and the run checklist', href: '/event/online-contest', icon: 'event.contestBoard' },
-  { id: 'tedify', label: 'TEDify', description: 'Breakout sessions, what is due and the run checklist', href: '/event/tedify', icon: 'event.tedifyBoard' },
-  { id: 'run-of-show', label: 'Run of show', description: 'The event-day running order and live stage view', href: '/event/run-of-show', icon: 'event.runOfShow' },
-  { id: 'event-qr', label: 'Event QR codes', description: 'Print item labels and the crew check-in code', href: '/event/qr', icon: 'qr' },
+  { id: 'tedify', label: 'TEDify', description: 'Breakout sessions, what is due and the run checklist', href: '/event/tedify', icon: 'event.tedifyBoard', keywords: 'breakout' },
+  { id: 'run-of-show', label: 'Run of show', description: 'The event-day running order and live stage view', href: '/event/run-of-show', icon: 'event.runOfShow', keywords: 'cues schedule program' },
+  { id: 'visibility', label: 'Visibility and security', description: 'What members can see, and your devices', href: '/admin/visibility', icon: 'visibility', keywords: 'privacy hide calendar contacts sign out devices', anyOf: ['committee.manage', 'admin.configure'] },
+  { id: 'event-qr', label: 'Event QR codes', description: 'Print item labels and the crew check-in code', href: '/event/qr', icon: 'qr', keywords: 'labels check-in' },
 ]
 const askEntries = whoToAskEntries()
+const LIMIT_PER_GROUP = 5
 
 /**
- * ⌘K / Ctrl+K command palette: jump to pages, people and work, run actions, or quick-add
- * a task ("Logistics: venue floorplan by Fri"). Opens without animation: it is used often.
+ * Cmd+K / Ctrl+K: find pages, actions, tasks, people, committees, events, announcements, guides,
+ * files and links, or quick-add a task ("Logistics: venue floorplan by Fri"). Results are ranked for
+ * the person: their own work and committee first, then what they open often, then the best match.
+ * Opens without animation: it is used many times a day. Full screen on phones.
  */
 export function CommandPalette({ items }: { items: NavigationItem[] }) {
   const [open, setOpen] = useState(false)
-  const [seed, setSeed] = useState<{ text: string; mode: PaletteMode }>({ text: '', mode: 'find' })
+  const [seed, setSeed] = useState<{ text: string; mode: PaletteMode; at: number }>({ text: '', mode: 'find', at: 0 })
   useEffect(() => {
     const keys = (event: globalThis.KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && !event.altKey && event.key.toLowerCase() === 'k') { event.preventDefault(); setSeed({ text: '', mode: 'find' }); setOpen(value => !value) }
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === 'k') {
+        event.preventDefault(); setSeed({ text: '', mode: 'find', at: Date.now() }); setOpen(value => !value)
+      } else if (event.key === '/' && !event.metaKey && !event.ctrlKey && !event.altKey && !typing(event.target)) {
+        // "/" opens find too, like most search-first tools, unless the person is typing somewhere.
+        event.preventDefault(); setSeed({ text: '', mode: 'find', at: Date.now() }); setOpen(true)
+      }
     }
     const request = (event: Event) => {
       const detail = (event as CustomEvent<{ text?: unknown; mode?: unknown }>).detail
-      setSeed({ text: typeof detail?.text === 'string' ? detail.text : '', mode: detail?.mode === 'add' ? 'add' : 'find' })
+      setSeed({ text: typeof detail?.text === 'string' ? detail.text : '', mode: detail?.mode === 'add' ? 'add' : 'find', at: Date.now() })
       setOpen(true)
     }
     window.addEventListener('keydown', keys)
     window.addEventListener(paletteEvent, request)
     return () => { window.removeEventListener('keydown', keys); window.removeEventListener(paletteEvent, request) }
   }, [])
-  return open ? <PaletteDialog items={items} seed={seed.text} initialMode={seed.mode} onClose={() => setOpen(false)} /> : null
+  return open ? <PaletteDialog key={seed.at} items={items} seed={seed.text} initialMode={seed.mode} onClose={() => setOpen(false)} /> : null
+}
+
+function typing(target: EventTarget | null): boolean {
+  return target instanceof HTMLElement && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
 }
 
 function PaletteDialog({ items, seed, initialMode, onClose }: { items: NavigationItem[]; seed: string; initialMode: PaletteMode; onClose: () => void }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const { gateway } = useShellServices()
   const navigate = useNavigate()
-  const listId = useId(), titleId = useId()
+  const listId = useId(), titleId = useId(), statusId = useId()
   const input = useRef<HTMLInputElement>(null)
   const returnFocus = useRef<Element | null>(null)
   const [query, setQuery] = useState(seed)
   const [mode, setMode] = useState<PaletteMode>(initialMode)
   const [active, setActive] = useState(0)
-  const [results, setResults] = useState<{ query: string; rows: SearchRow[]; failed: boolean } | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [committees, setCommittees] = useState<Committee[]>([])
   const [actor, setActor] = useState<string | null>(null)
+  const [managed, setManaged] = useState<string[]>([])
+  const [people, setPeople] = useState<Person[]>([])
   const [draft, setDraft] = useState<QuickAdd | null>(null)
   const member = context && !isGuest(context) ? context : null
+  const memberId = member?.memberId ?? null
   const termId = member?.termId
   const tasks = gateway?.tasks, search = gateway?.search
+  const [recents] = useState(() => readRecents(memberId))
 
   useEffect(() => {
     returnFocus.current = document.activeElement
     input.current?.focus()
-    return () => { if (returnFocus.current instanceof HTMLElement) returnFocus.current.focus() }
+    // The page behind does not scroll while the palette is open (it is full screen on phones).
+    const overflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = 'hidden'
+    return () => {
+      document.documentElement.style.overflow = overflow
+      if (returnFocus.current instanceof HTMLElement) returnFocus.current.focus()
+    }
   }, [])
 
   // Committee names for quick add come from the task form's own options.
   useEffect(() => {
     if (!termId || !tasks?.options) return
     let live = true
-    void tasks.options(termId).then(options => { if (live && options) { setCommittees(options.units.map(unit => ({ id: unit.id, name: unit.name }))); setActor(options.actorId) } }, () => undefined)
+    void tasks.options(termId).then(options => { if (live && options) { setCommittees(options.units.map(unit => ({ id: unit.id, name: unit.name }))); setActor(options.actorId)
+      setManaged(options.units.filter(unit => unit.canManage).map(unit => unit.id)); setPeople(options.members) } }, () => undefined)
     return () => { live = false }
   }, [termId, tasks])
 
-  // Work, guides and people from global search, after a short pause in typing.
   const trimmed = query.trim()
-  useEffect(() => {
-    if (!termId || !search || trimmed.length < 2) return
-    let live = true
-    const timer = window.setTimeout(() => {
-      void search.read(termId, trimmed.slice(0, 120), 'all', null)
-        .then(value => { if (live) setResults({ query: trimmed, rows: value.items.slice(0, 8), failed: false }) },
-          () => { if (live) setResults({ query: trimmed, rows: [], failed: true }) })
-    }, 220)
-    return () => { live = false; window.clearTimeout(timer) }
-  }, [termId, search, trimmed])
+  const found = useFind(search, termId, mode === 'add' ? '' : trimmed, { zeroState: true, limit: trimmed ? 24 : 8, enabled: !!member && mode === 'find', attempt })
+  const rows = useMemo(() => personalize(found.rows, recents.items), [found.rows, recents.items])
+  const fresh = found.query === (mode === 'add' ? '' : trimmed.slice(0, 120))
+  const searching = found.status === 'loading'
 
-  const go = (to: string) => { onClose(); void navigate(to) }
+  const go = (to: string, remember?: Omit<RecentItem, 'at'>) => {
+    if (remember) rememberItem(memberId, remember)
+    if (trimmed.length >= 2) rememberQuery(memberId, trimmed)
+    onClose(); void navigate(to)
+  }
   const parsed = useMemo(() => trimmed.length >= 3 ? parseQuickAdd(trimmed, committees) : null, [trimmed, committees])
-  // Quick add parses for any member; creating in place needs the task command, else it opens the form.
   const canCreate = !!member
 
-  const options = useMemo<Option[]>(() => {
-    const q = trimmed.toLowerCase()
-    const matches = (text: string) => !q || text.toLowerCase().includes(q)
-    const list: Option[] = []
-    if (parsed && canCreate && (mode === 'add' || parsed.committee || parsed.dueOn) && parsed.title.length >= 2) {
-      list.push({ id: 'quick-add', group: 'Quick add', label: `Add task “${parsed.title}”`, detail: [parsed.committee?.name, parsed.dueOn ? 'due ' + formatDayLabel(parsed.dueOn) : null].filter(Boolean).join(' · '), icon: icon(SquarePlus), run: () => setDraft(parsed) })
-    }
-    const actions: Option[] = [
-      { id: 'ask', group: 'Actions', label: 'Ask a committee', detail: 'Request help from another committee', icon: icon(Send), run: () => go('/requests'), keywords: 'request help room budget poster' },
-      ...(canCreate ? [{ id: 'new-task', group: 'Actions', label: 'New task', detail: 'Type a title, then a committee or date', icon: icon(SquarePlus), run: () => { setMode('add'); setQuery(''); input.current?.focus() }, keywords: 'add create todo' }] : []),
-      { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Notification settings', icon: icon(CalendarDays), run: () => go('/notifications'), keywords: 'notifications telegram email' },
-      { id: 'tour', group: 'Actions', label: 'Replay the tour', icon: icon(ArrowRight), run: () => { onClose(); replayTour() }, keywords: 'help tutorial' },
-    ]
-    list.push(...actions.filter(option => matches(option.label + ' ' + (option.keywords ?? ''))))
+  const pages = useMemo(() => {
     const extra = member ? hubPages.filter(page => !page.anyOf || page.anyOf.some(capability => member.capabilities.includes(capability))) : []
     // One row per destination: Publicity sign-off is listed under both Event and Desk.
-    const pages = [...items.map(item => ({ ...item, icon: item.id })), ...extra].filter((item, index, all) => all.findIndex(other => other.href === item.href) === index).filter(item => matches(item.label + ' ' + item.description)).slice(0, q ? 8 : 6)
-    list.push(...pages.map(item => { const Icon = navIcon(item.icon); return { id: 'page:' + item.id + item.href, group: 'Pages', label: item.label, detail: item.description, icon: icon(Icon), run: () => go(item.href) } }))
-    if (member && q) {
-      list.push(...askEntries.filter(entry => matches(entry.label + ' ' + entry.keywords)).slice(0, 4)
-        .map(entry => ({ id: entry.id, group: entry.group, label: entry.label, detail: entry.detail, icon: icon(navIcon('team.whoToAsk')), run: () => go(entry.href) })))
+    return [...items.map(item => ({ ...item, icon: item.id, keywords: '' })), ...extra]
+      .filter((item, index, all) => all.findIndex(other => other.href === item.href) === index)
+  }, [items, member])
+
+  const options = useMemo<Option[]>(() => {
+    const list: Option[] = []
+    const rowOption = (row: FindRow & { familiar?: boolean }, group = kindGroup[row.kind]): Option => {
+      const Icon = kindIcon[row.kind] ?? fallbackIcon
+      return {
+        id: 'row:' + row.kind + row.id, group, label: row.title, detail: metaLine(row) || kindLabel[row.kind],
+        hint: reasonLabel[row.reason] ?? (row.familiar ? 'You opened this' : undefined), late: isLate(row), highlight: true,
+        icon: icon(Icon), run: () => go(row.href, { kind: row.kind, id: row.id, title: row.title, href: row.href, meta: metaLine(row) || kindLabel[row.kind] }),
+      }
     }
-    if (results && results.query === trimmed) {
-      list.push(...results.rows.map(row => ({ id: 'work:' + row.kind + row.id, group: row.kind === 'contact' ? 'People' : 'Work', label: row.title, detail: [kindLabels[row.kind], row.reference].filter(Boolean).join(' · '), icon: icon(row.kind === 'contact' ? Users : row.kind === 'task' ? ListChecks : FileText), run: () => go(row.href) })))
+    const actions: (Option & { keywords: string })[] = [
+      ...(canCreate ? [{ id: 'new-task', group: 'Actions', label: 'New task', detail: 'Type a title, then a committee or date', icon: icon(SquarePlus), run: () => { setMode('add'); setQuery(''); setActive(0); input.current?.focus() }, keywords: 'add create todo to do' }] : []),
+      ...(member ? [{ id: 'ask', group: 'Actions', label: 'My requests', detail: 'What you asked other committees for', icon: icon(Send), run: () => go('/requests/mine'), keywords: 'ask help request room budget poster' }] : []),
+      { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Notification settings', icon: icon(Bell), run: () => go('/notifications'), keywords: 'notifications telegram email alerts' },
+      { id: 'tour', group: 'Actions', label: 'Replay the tour', detail: 'A two-minute walk through the app', icon: icon(ArrowRight), run: () => { onClose(); replayTour() }, keywords: 'help tutorial guide' },
+    ]
+    const pageOption = (item: typeof pages[number]): Option => {
+      const Icon = navIcon(item.icon)
+      return { id: 'page:' + item.id + item.href, group: 'Pages', label: item.label, detail: item.description, icon: icon(Icon), highlight: true,
+        run: () => go(item.href, { kind: 'page', id: item.id, title: item.label, href: item.href, meta: item.description }) }
     }
-    if (q.length >= 2) list.push({ id: 'find', group: 'Find', label: `Search everything for “${trimmed}”`, icon: icon(Search), run: () => go('/search?q=' + encodeURIComponent(trimmed)) })
-    if (mode !== 'add' && parsed && canCreate && !parsed.committee && !parsed.dueOn && parsed.title.length >= 3) {
-      list.push({ id: 'quick-add-plain', group: 'Quick add', label: `Add task “${parsed.title}”`, detail: 'No committee or date yet', icon: icon(SquarePlus), run: () => setDraft(parsed) })
+
+    // ---------- quick add ----------
+    if (mode === 'add' || (parsed && canCreate && (parsed.committee || parsed.dueOn))) {
+      if (parsed && canCreate && parsed.title.length >= 2) {
+        list.push({ id: 'quick-add', group: 'Add a task', label: `Add task "${parsed.title}"`, detail: [parsed.committee?.name, parsed.dueOn ? 'due ' + formatDayLabel(parsed.dueOn) : null].filter(Boolean).join(' · ') || 'No committee or date yet', icon: icon(SquarePlus), run: () => setDraft(parsed) })
+      }
+      if (mode === 'add') return list
+    }
+
+    // ---------- nothing typed: your work, what you opened, recent searches ----------
+    if (!trimmed) {
+      if (member && fresh) list.push(...rows.slice(0, 6).map(row => rowOption(row, 'Your open work')))
+      const shown = new Set(list.map(o => o.id))
+      list.push(...recents.items.slice(0, 5).filter(item => !shown.has('row:' + item.kind + item.id)).map(item => {
+        const Icon = item.kind === 'page' ? navIcon(item.id) : kindIcon[item.kind] ?? fallbackIcon
+        return { id: 'recent:' + item.href, group: 'Opened recently', label: item.title, detail: item.meta, icon: icon(Icon), run: () => go(item.href, { kind: item.kind, id: item.id, title: item.title, href: item.href, meta: item.meta }) }
+      }))
+      list.push(...recents.queries.slice(0, 3).map(q => ({ id: 'q:' + q, group: 'Recent searches', label: q, icon: icon(History), run: () => { setQuery(q); setActive(0); input.current?.focus() } })))
+      list.push(...actions.slice(0, 2))
+      list.push(...pages.slice(0, 6).map(pageOption))
+      return list
+    }
+
+    // ---------- typed: local matches and server results, best first ----------
+    const scoredPages = pages.map(item => ({ item, score: localScore(trimmed, item.label, item.description + ' ' + item.keywords) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score)
+    const scoredActions = actions.map(a => ({ a, score: localScore(trimmed, a.label, (a.detail ?? '') + ' ' + a.keywords) })).filter(x => x.score > 0).sort((a, b) => b.score - a.score)
+    const strongPage = (scoredPages[0]?.score ?? 0) >= 600 || (scoredActions[0]?.score ?? 0) >= 600
+
+    const serverRows = fresh || searching ? rows : []
+    // Groups appear in the order of their best row, each capped so one kind cannot crowd the rest.
+    const groups = new Map<string, Option[]>()
+    for (const row of serverRows) {
+      const group = kindGroup[row.kind]
+      const bucket = groups.get(group) ?? []
+      if (bucket.length < LIMIT_PER_GROUP) bucket.push(rowOption(row))
+      groups.set(group, bucket)
+    }
+    const local: Option[] = [...scoredActions.slice(0, 3).map(x => x.a), ...scoredPages.slice(0, 5).map(x => pageOption(x.item))]
+    if (strongPage) list.push(...local)
+    // The single best server hit leads when it is an exact reference or the person's own work.
+    for (const bucket of groups.values()) list.push(...bucket)
+    if (!strongPage) list.push(...local)
+    if (member) {
+      list.push(...askEntries.map(entry => ({ entry, score: localScore(trimmed, entry.label, entry.keywords) })).filter(x => x.score > 0)
+        .sort((a, b) => b.score - a.score).slice(0, 3)
+        .map(({ entry }) => ({ id: entry.id, group: entry.group, label: entry.label, detail: entry.detail, icon: icon(navIcon('team.whoToAsk')), run: () => go(entry.href) })))
+    }
+    if (member && trimmed.length >= 2) list.push({ id: 'find', group: 'More', label: `See all results for "${trimmed}"`, detail: 'Filter by tasks, people, calendar and more', icon: icon(Search), run: () => go('/search?q=' + encodeURIComponent(trimmed)) })
+    if (parsed && canCreate && !parsed.committee && !parsed.dueOn && parsed.title.length >= 3) {
+      list.push({ id: 'quick-add-plain', group: 'More', label: `Add task "${parsed.title}"`, detail: 'No committee or date yet', icon: icon(SquarePlus), run: () => setDraft(parsed) })
     }
     return list
-    // `go` is recreated each render but only closes and navigates; options follow the inputs.
-  }, [trimmed, parsed, canCreate, results, items, mode, member])
+    // `go` is recreated each render but only remembers, closes and navigates; options follow the inputs.
+  }, [trimmed, parsed, canCreate, rows, fresh, searching, pages, mode, member, recents])
 
   const current = Math.min(active, Math.max(options.length - 1, 0))
-  const searching = !!search && !!termId && trimmed.length >= 2 && results?.query !== trimmed
+  const realMatches = options.filter(o => o.id !== 'find' && o.id !== 'quick-add-plain' && o.id !== 'quick-add').length
+  const noMatches = !!trimmed && mode === 'find' && !searching && (found.status !== 'loading') && realMatches === 0 && !options.some(o => o.id === 'quick-add')
+  const failed = found.status === 'error'
 
   function keys(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key === 'Escape') { event.preventDefault(); if (draft) { setDraft(null); input.current?.focus() } else onClose(); return }
+    if (event.key === 'Escape') {
+      event.preventDefault(); event.stopPropagation()
+      if (draft) { setDraft(null); input.current?.focus() } else if (mode === 'add') { setMode('find'); setQuery('') } else onClose()
+      return
+    }
     if (event.key === 'Tab') {
       // Keep focus inside the palette.
-      const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button:not(:disabled)'))
+      const focusable = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('input, select, button:not(:disabled), [href]'))
       const first = focusable[0], last = focusable[focusable.length - 1]
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
       return
     }
-    if (draft) return
-    if (event.key === 'ArrowDown') { event.preventDefault(); setActive((current + 1) % Math.max(options.length, 1)) }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((current - 1 + options.length) % Math.max(options.length, 1)) }
+    if (draft || event.target !== input.current) return
+    const count = Math.max(options.length, 1)
+    if (event.key === 'ArrowDown') { event.preventDefault(); setActive((current + 1) % count) }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); setActive((current - 1 + count) % count) }
+    else if (event.key === 'PageDown') { event.preventDefault(); setActive(Math.min(current + 5, count - 1)) }
+    else if (event.key === 'PageUp') { event.preventDefault(); setActive(Math.max(current - 5, 0)) }
     else if (event.key === 'Enter' && options[current]) { event.preventDefault(); options[current].run() }
   }
 
   useEffect(() => { document.getElementById(`${listId}-${current}`)?.scrollIntoView({ block: 'nearest' }) }, [current, listId])
 
-  let lastGroup = ''
+  const statusText = mode === 'add' ? '' : searching ? 'Searching…' : failed
+    ? (found.denied ? 'Search needs you to sign in again. Pages and actions still work.' : 'Search is unavailable right now. Pages and actions still work.')
+    : noMatches ? `No matches for "${trimmed}".` : trimmed && fresh ? `${realMatches} ${realMatches === 1 ? 'result' : 'results'}.` : ''
+
+  const grouped: { group: string; items: { option: Option; index: number }[] }[] = []
+  options.forEach((option, index) => {
+    const last = grouped[grouped.length - 1]
+    if (last && last.group === option.group) last.items.push({ option, index })
+    else grouped.push({ group: option.group, items: [{ option, index }] })
+  })
+
   return <div className="palette" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose() }}>
     <div className="palette__panel" role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={keys}>
-      <h2 className="visually-hidden" id={titleId}>Find or add</h2>
-      {draft ? <QuickAddConfirm draft={draft} committees={committees} actor={actor} termId={termId!} onBack={() => { setDraft(null); input.current?.focus() }} onDone={go} /> : <>
+      <h2 className="visually-hidden" id={titleId}>{mode === 'add' ? 'Add a task' : 'Find or add'}</h2>
+      {draft ? <QuickAddConfirm draft={draft} committees={committees} actor={actor} termId={termId!} people={people}
+        managed={member?.capabilities.includes('committee.manage') || member?.capabilities.includes('roles.manage') ? managed : []} onBack={() => { setDraft(null); input.current?.focus() }} onDone={to => go(to)} /> : <>
         <div className="palette__search">
-          <Search className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />
-          <input ref={input} className="palette__input" value={query} placeholder={mode === 'add' ? 'Task title, e.g. “Logistics: venue floorplan by Fri”' : 'Find a page, person or task, or add “Logistics: floorplan by Fri”'}
-            role="combobox" aria-expanded="true" aria-controls={listId} aria-activedescendant={options.length ? `${listId}-${current}` : undefined} aria-autocomplete="list" aria-label="Find or add"
+          {mode === 'add' ? <SquarePlus className="icon" size={20} strokeWidth={1.75} aria-hidden="true" /> : <Search className="icon" size={20} strokeWidth={1.75} aria-hidden="true" />}
+          <input ref={input} className="palette__input" value={query} enterKeyHint="go" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
+            placeholder={mode === 'add' ? 'Task title, like "Logistics: floor plan by Fri"' : member ? 'Search tasks, people, events, pages…' : 'Search pages…'}
+            role="combobox" aria-expanded={options.length > 0} aria-controls={listId} aria-activedescendant={options.length ? `${listId}-${current}` : undefined}
+            aria-autocomplete="list" aria-label={mode === 'add' ? 'New task title' : 'Search the workspace'} aria-describedby={statusId}
             maxLength={200} onChange={event => { setQuery(event.target.value); setActive(0) }} />
-          <button className="icon-button palette__close" type="button" aria-label="Close" onClick={onClose}><X className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /></button>
+          {searching ? <span className="palette__spinner" aria-hidden="true" /> : null}
+          {query ? <button className="icon-button palette__clear" type="button" aria-label="Clear the search" onClick={() => { setQuery(''); setActive(0); input.current?.focus() }}><RotateCcw className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
+          <button className="icon-button palette__close" type="button" aria-label="Close" onClick={onClose}><X className="icon" size={20} strokeWidth={1.75} aria-hidden="true" /><span className="palette__close-text">Cancel</span></button>
         </div>
-        <div className="palette__results" id={listId} role="listbox" aria-label="Results">
-          {options.map((option, index) => {
-            const heading = option.group !== lastGroup ? option.group : null
-            lastGroup = option.group
-            return <div key={option.id} role="presentation">
-              {heading ? <div className="palette__group" role="presentation">{heading}</div> : null}
-              <div id={`${listId}-${index}`} role="option" aria-selected={index === current} className={`palette__option${index === current ? ' is-active' : ''}`}
-                onMouseMove={() => { if (index !== current) setActive(index) }} onClick={option.run}>
-                <span className="palette__icon">{option.icon}</span>
-                <span className="palette__label">{option.label}{option.detail ? <span className="palette__detail">{option.detail}</span> : null}</span>
-                {index === current ? <CornerDownLeft className="palette__enter" size={14} strokeWidth={1.75} aria-hidden="true" /> : null}
-              </div>
-            </div>
-          })}
-          {!options.length && !searching ? <div className="palette__empty"><EmptySearch size={72} /><p>No matches for “{trimmed}”. Try another word, or press Esc.</p></div> : null}
+        {mode === 'add' ? <p className="palette__mode">Adding a task. Name a committee with "Logistics:" or "#FIN", and a date like "by Fri" or "3 Dec". <button type="button" className="palette__link" onClick={() => { setMode('find'); setQuery(''); input.current?.focus() }}>Search instead</button></p> : null}
+        <div className={`palette__results${searching && !fresh ? ' is-stale' : ''}`} id={listId} role="listbox" aria-label="Results" aria-busy={searching || undefined}>
+          {noMatches ? <div className="palette__empty">
+            <StageEmptyState level={3} compact art="noMatches" title={`No matches for "${trimmed.length > 40 ? trimmed.slice(0, 40) + '…' : trimmed}"`}
+              description={member ? 'Check the spelling, try fewer words, or search by reference, like TASK-012.' : 'Check the spelling, or try fewer words.'} />
+            {member ? <div className="palette__suggest">
+              <button type="button" className="button button--secondary button--sm" onClick={() => go('/team/ask?q=' + encodeURIComponent(trimmed))}><UserRoundSearch size={16} strokeWidth={1.75} aria-hidden="true" />Who do I ask?</button>
+              <button type="button" className="button button--quiet button--sm" onClick={() => { setQuery(''); setActive(0); input.current?.focus() }}>Clear the search</button>
+            </div> : null}
+          </div> : null}
+          {grouped.map(({ group, items: entries }) => <div key={group} role="group" aria-label={group} className="palette__section">
+            <div className="palette__group" aria-hidden="true">{group}</div>
+            {entries.map(({ option, index }) => <div key={option.id} id={`${listId}-${index}`} role="option" aria-selected={index === current}
+              className={`palette__option${index === current ? ' is-active' : ''}`}
+              onMouseMove={() => { if (index !== current) setActive(index) }} onClick={option.run}>
+              <span className="palette__icon">{option.icon}</span>
+              <span className="palette__label">
+                <span className="palette__title">{option.highlight ? <Highlight text={option.label} query={trimmed} /> : option.label}</span>
+                {option.detail || option.hint ? <span className={`palette__detail${option.late ? ' is-late' : ''}`}>{option.hint ? <span className="palette__hint-chip">{option.hint}</span> : null}{option.detail}</span> : null}
+              </span>
+              {index === current ? <CornerDownLeft className="palette__enter" size={16} strokeWidth={1.75} aria-hidden="true" /> : null}
+            </div>)}
+          </div>)}
+          {!trimmed && member && fresh && !rows.length && mode === 'find' ? <p className="palette__note">Nothing open is assigned to you. Type to search everything you can see.</p> : null}
+          {failed ? <div className="palette__note palette__note--error">
+            <span>{found.denied ? 'Search needs you to sign in again.' : 'Search is unavailable right now.'} Pages and actions still work.</span>
+            {!found.denied ? <button type="button" className="button button--quiet button--sm" onClick={() => setAttempt(n => n + 1)}>Try again</button> : null}
+          </div> : null}
         </div>
-        <p className="palette__status" role="status">{searching ? 'Searching…' : results?.failed && results.query === trimmed ? 'Search is unavailable right now. Pages and actions still work.' : ''}</p>
+        <p className="visually-hidden" id={statusId} role="status" aria-live="polite">{statusText}</p>
+        <div className="palette__footer" aria-hidden="true">
+          <span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span>
+          {mode === 'find' && canCreate ? <span className="palette__footer-tip">Tip: type "Logistics: floor plan by Fri" to add a task</span> : null}
+        </div>
       </>}
     </div>
   </div>
 }
 
-function QuickAddConfirm({ draft, committees, actor, termId, onBack, onDone }: { draft: QuickAdd; committees: Committee[]; actor: string | null; termId: string; onBack: () => void; onDone: (to: string) => void }) {
+function QuickAddConfirm({ draft, committees, actor, termId, people, managed, onBack, onDone }: {
+  draft: QuickAdd; committees: Committee[]; actor: string | null; termId: string; people: Person[]
+  /** Committees this person can hand work out in (heads and PMs). Empty for members. */
+  managed: string[]; onBack: () => void; onDone: (to: string) => void
+}) {
   const { gateway } = useShellServices()
-  const [title, setTitle] = useState(draft.title)
-  const [unit, setUnit] = useState(draft.committee?.id ?? '')
+  const canAssign = managed.length > 0
+  // "for Pia" / "@Pia": only heads can give work out, so only they get the name parsed into the picker.
+  const [mention] = useState(() => findPersonMention(draft.title, people))
+  const picked = canAssign && mention?.person ? mention.person : null
+  const [title, setTitle] = useState(picked && mention ? mention.rest : draft.title)
+  // Heads default to their own committee, not Personal: handing out work is why they are here.
+  const [unit, setUnit] = useState(draft.committee?.id ?? (canAssign ? managed[0] : ''))
+  const [assignee, setAssignee] = useState(picked?.id ?? actor ?? '')
   const [dueOn, setDueOn] = useState(draft.dueOn ?? '')
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const key = useRef(crypto.randomUUID())
   const first = useRef<HTMLInputElement>(null)
   useEffect(() => { first.current?.focus() }, [])
+  useEffect(() => { if (!assignee && actor) setAssignee(actor) }, [actor, assignee])
+  const directory = usePeopleOptions(canAssign ? termId : null).people
   const tasks = gateway?.tasks
+  const showPicker = canAssign && !!unit && managed.includes(unit)
+  const assigneeId = showPicker ? assignee || actor : actor
+  const assigneeName = assigneeId && assigneeId !== actor ? people.find(p => p.id === assigneeId)?.name ?? null : null
   const formLink = '/tasks?' + new URLSearchParams({ compose: '1', title, ...(dueOn ? { due: dueOn } : {}), ...(unit ? { committee: unit } : {}) }).toString()
 
-  async function create() {
-    if (!tasks?.execute || !title.trim() || busy) return
-    setBusy(true); setError('')
+  async function create(): Promise<boolean> {
+    if (!tasks?.execute || !title.trim()) return false
+    setError('')
     const result = await tasks.execute({ command: 'create', termId, data: {
       title: title.trim(), summary: '', body: '', leadUnitId: unit || null, parentId: null, dueOn: dueOn || null, dueAt: null,
-      classification: 'restricted', taskType: 'ordinary', assigneeId: actor, assignedUnitId: unit || null, collaborators: [], checklist: [], reason: 'Quick add',
+      classification: 'restricted', taskType: 'ordinary', assigneeId, assignedUnitId: unit || null, collaborators: [], checklist: [], reason: 'Quick add',
     } }, key.current)
-    setBusy(false)
-    if (result.ok) { onDone('/tasks/' + result.value.workItemId); return }
+    if (result.ok) { window.setTimeout(() => onDone('/tasks/' + result.value.workItemId), 500); return true }
     if (!result.error.retryable) key.current = crypto.randomUUID()
-    setError(result.error.message)
+    setError(result.error.message || 'Could not add the task. Try again.')
+    return false
   }
 
-  return <form className="palette__confirm" onSubmit={event => { event.preventDefault(); void create() }}>
+  const mentionNote = !mention ? null
+    : !canAssign ? `Only a committee head can give tasks to someone else, so this one is yours. "${mention.text}" stays in the title.`
+    : picked ? `Set to ${picked.name} from "${mention.text}". Change it below if that's wrong.`
+    : `No one called "${mention.name}" here. Pick who it's for below.`
+  const hint = !unit ? 'A task just for you. It starts as To do.'
+    : showPicker ? (assigneeName ? `It starts as To do and goes to ${assigneeName}.` : 'It starts as To do. Pick who does it, or keep it yourself.')
+    : 'It starts as To do and is assigned to you.'
+
+  return <form className="palette__confirm" onSubmit={event => { event.preventDefault() }}>
     <p className="palette__confirm-title">New task</p>
     <label className="palette__field"><span>Title</span><input ref={first} value={title} maxLength={240} required onChange={event => setTitle(event.target.value)} /></label>
+    {mentionNote ? <p className={`palette__hint palette__hint--note${mention && canAssign && !picked ? ' is-warn' : ''}`} role="status">{mentionNote}</p> : null}
     <div className="palette__chips">
       <label className="palette__field"><span>Committee</span>
-        <select value={unit} onChange={event => setUnit(event.target.value)}>
+        <select value={unit} onChange={event => { setUnit(event.target.value); if (!managed.includes(event.target.value) && actor) setAssignee(actor) }}>
           <option value="">Personal</option>
           {committees.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </label>
       <label className="palette__field"><span>Due</span><input type="date" value={dueOn} onChange={event => setDueOn(event.target.value)} /></label>
     </div>
-    <p className="palette__hint">It starts as To do and is assigned to you. Add details and a checklist on the task page.</p>
+    {showPicker ? <div className="palette__field"><label htmlFor="quick-assignee">Who's doing it?</label>
+      <PersonPicker id="quick-assignee" value={assigneeId ?? ''} onChange={setAssignee}
+        options={personOptions(labelPeople(people, directory, 'memberId'), { selfId: actor ?? undefined })} /></div> : null}
+    <p className="palette__hint">{hint} Add details and a checklist on the task page.</p>
     {error ? <p className="palette__error" role="alert">{error}</p> : null}
     <div className="palette__actions">
-      <button className="button button--secondary" type="button" onClick={onBack}>Back</button>
-      <button className="button button--secondary" type="button" onClick={() => onDone(formLink)}>Open task form</button>
-      {tasks?.execute ? <button className="button" type="submit" disabled={busy || !title.trim() || !actor}>{busy ? 'Adding…' : 'Add task'}</button> : null}
+      <Button variant="quiet" type="button" onClick={onBack}>Back</Button>
+      <Button variant="secondary" type="button" onClick={() => onDone(formLink)}>Open task form</Button>
+      {tasks?.execute ? <Button type="button" disabled={!title.trim() || !actor} pendingLabel="Adding…" successLabel="Added" onClick={() => create()}>Add task</Button> : null}
     </div>
   </form>
 }

@@ -78,11 +78,27 @@ export function telegramItemsMessage(link:TelegramLink,heading:string,items:Tele
     if(item.done)row.push({text:'Done'+tag,callback_data:'a:'+item.done})
     if(item.snooze)row.push({text:'Snooze 1 day'+tag,callback_data:'a:'+item.snooze})
     if(item.ack)row.push({text:'Got it'+tag,callback_data:'a:'+item.ack})
-    row.push({text:'Open'+tag,url:link.origin+link.basePath+item.path})
+    row.push({text:numbered?'Open'+tag:OPEN_LABEL,url:link.origin+link.basePath+item.path})
     return row
   })
   return {text:[heading,'',...lines].join('\n'),keyboard}
 }
+
+export const OPEN_LABEL='Open in the workspace'
+
+// One "Open in the workspace" button. path is relative to the app base ('' is the home page).
+export function workspaceButton(link:TelegramLink,path=''):TelegramKeyboard {
+  if(path&&!/^[a-z0-9/-]{1,200}$/.test(path))throw Error('Invalid workspace path')
+  return [[{text:OPEN_LABEL,url:link.origin+link.basePath+path}]]
+}
+
+// Fallback when an alert has no current item to show (for example the work is restricted or done).
+export function telegramAlertMessage(link:TelegramLink,mode:'immediate'|'digest'):{text:string;keyboard:TelegramKeyboard} {
+  return {text:mode==='digest'?'You have workspace updates waiting in your notifications.'
+    :'You have a workspace update waiting in your notifications.',keyboard:workspaceButton(link,'notifications')}
+}
+
+export const TEST_MESSAGE='Test message from the TEDx Core Workspace. Telegram alerts will arrive in this chat.'
 
 export type TelegramActionResult='done'|'snoozed'|'acknowledged'|'failed'|'expired'|'denied'|'invalid'
 

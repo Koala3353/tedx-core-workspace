@@ -1,12 +1,17 @@
 import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
-import { appPath, basePath, stripBase } from '../lib/basePath'
+import { basePath, stripBase } from '../lib/basePath'
 import { announceUpdate, chunkLoaded, reloadOnceForMissingChunk } from '../lib/appUpdate'
 import { Countdown } from '../components/Countdown'
-import { createBrowserRouter, isRouteErrorResponse, Link, Navigate, redirect, useLocation, useRouteError, useRouteLoaderData, type RouteObject } from 'react-router'
+import { createBrowserRouter, isRouteErrorResponse, Link, Navigate, redirect, useLocation, useNavigate, useRouteError, useRouteLoaderData, type RouteObject } from 'react-router'
 import { reportError } from '../lib/errorReport'
 import { readClientEnvironment, type ClientEnvironment } from '../lib/env'
 import { PageHeading, Panel } from '../components/Page'
-import { EmptyState, ErrorState, LoadingState } from '../components/FeedbackState'
+import { EmptyState, LoadingState } from '../components/FeedbackState'
+import { ErrorPage, NotFoundPage as StageNotFound } from '../components/stage/states'
+import { DeveloperMessageHost } from '../features/developer-message/DeveloperMessageDialog'
+import type { DeveloperMessageApi } from '../features/developer-message/api'
+import type { FinanceApi } from '../features/finance/api'
+import { openPalette } from '../features/palette/Palette'
 import { AppShell } from './AppShell'
 import { SampleToday, canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from './MemberPreview'
 import { deskCapabilities, navigationItems } from './navigation'
@@ -22,6 +27,8 @@ import { DriveCallback } from '../features/integrations/drive/DriveSource'
 import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverablePath, isTaskPath, isAnnouncementPath, isPrivacyPath } from '../features/auth/redirects'
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
+import { clearReadCache, setReadCacheOwner } from '../lib/readCache'
+import { announcementsRead, comingUpRead, overviewRead, prefetchPageRead } from '../features/today/reads'
 import { EmptyTasks } from '../components/illustrations'
 
 /**
@@ -56,6 +63,7 @@ const WorkHub = lazyPage(() => import('./hubs/Hubs').then(m => m.WorkHub))
 const EventHub = lazyPage(() => import('./hubs/Hubs').then(m => m.EventHub))
 const TeamHub = lazyPage(() => import('./hubs/Hubs').then(m => m.TeamHub))
 const DeskHub = lazyPage(() => import('./hubs/Hubs').then(m => m.DeskHub))
+const HelpHub = lazyPage(() => import('./hubs/Hubs').then(m => m.HelpHub))
 const TeamSetupPage = lazyPage(() => import('../features/team-setup/TeamSetupPage').then(m => m.TeamSetupPage))
 // Mirrors teamSetupCapabilities in TeamSetupPage.tsx (kept here so the loader gate doesn't pull that page
 // into the entry chunk). The page re-checks with its own copy, and the server enforces both.
@@ -80,6 +88,7 @@ const CurrentPhase = lazyPage(() => import('../features/admin/process/ProcessPag
 const Search = lazyPage(() => import('../features/search/Search').then(m => m.Search))
 const Reports = lazyPage(() => import('../features/reports/Reports').then(m => m.Reports))
 const CsvPreparation = lazyPage(() => import('../features/imports/CsvPreparation').then(m => m.CsvPreparation))
+const VisibilityPage = lazyPage(() => import('../features/admin/visibility/VisibilityPage').then(m => m.VisibilityPage))
 const LayoutsPage = lazyPage(() => import('../features/admin/layouts/LayoutsPage').then(m => m.LayoutsPage))
 const ConfigurationPage = lazyPage(() => import('../features/admin/config/ConfigurationPage').then(m => m.ConfigurationPage))
 const DataPage = lazyPage(() => import('../features/admin/data/DataPage').then(m => m.DataPage))
@@ -133,7 +142,7 @@ const CalendarSyncCallback = lazyPage(() => import('../features/integrations/cal
 
 // Link intent (hover, focus, touch) warms the page a link opens. Paths are app paths; /preview/* is dev only.
 const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
-  [/^(?:\/preview)?\/(?:work|event|team|desk)\/?$/, WorkHub.preload],
+  [/^(?:\/preview)?\/(?:work|event|team|desk|help)\/?$/, WorkHub.preload],
   [/^\/calendar\/?$/, CalendarPage.preload],
   [/^\/tasks\/?$/, TasksPage.preload],
   [/^\/tasks\/[^/]+\/?$/, TaskDetail.preload],
@@ -176,10 +185,35 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/admin\/imports\/?$/, CsvPreparation.preload],
   [/^\/admin\/process\/?$/, ProcessPage.preload],
   [/^\/admin\/layouts\/?$/, LayoutsPage.preload],
+  [/^\/admin\/visibility\/?$/, VisibilityPage.preload],
   [/^\/admin\/announcements\/?$/, AnnouncementPublisher.preload],
   [/^\/admin\/privacy\/?$/, PrivacyAdministration.preload],
   [/^\/privacy\/?$/, PrivacyPage.preload],
 ]
+
+/** Starts downloading the page a navigation opens, alongside its access check instead of after it. */
+function warmRoute(path: string) {
+  const preload = prefetchRules.find(([pattern]) => pattern.test(path))?.[1]
+  if (preload) preload().catch(() => undefined)
+}
+
+// Who is signed in and with which API, for link-intent data prefetch. Set by the workspace loader.
+let intentScope: { gateway: AuthGateway; context: WorkspaceContext } | null = null
+
+/** Link intent (pointer rests, finger lands) on a page whose first reads are known: start them. */
+function prefetchPageData(path: string) {
+  const scope = intentScope
+  if (!scope || isGuest(scope.context)) return
+  const { gateway, context: { termId } } = scope
+  if (path === '/' || path === '/work') { if (gateway.overview) prefetchPageRead(overviewRead(gateway.overview, termId)) }
+  if (path === '/' || path === '/event') { if (gateway.calendar) prefetchPageRead(comingUpRead(gateway.calendar, termId)) }
+  if (path === '/' && gateway.announcements) prefetchPageRead(announcementsRead(gateway.announcements, termId))
+  const task = /^\/tasks\/([0-9a-f-]{36})\/?$/i.exec(path)
+  // Read through the gateway's shared task cache, so the record check and the page reuse it.
+  if (task && gateway.tasks?.detail) void gateway.tasks.detail(task[1]).catch(() => undefined)
+}
+
+const ownerOf = (context: WorkspaceContext) => isGuest(context) ? `g:${context.guestAccessId}:${context.termId}` : `m:${context.memberId}:${context.termMembershipId}:${context.termId}`
 
 function FoundationPage({ environment }: { environment: ClientEnvironment }) {
   return (
@@ -202,7 +236,7 @@ function FoundationPage({ environment }: { environment: ClientEnvironment }) {
         <p className="muted">Look around while setup is in progress.</p>
         <ul className="resource-links">
           <li><Link to="/deliverables">Deliverables<span>What the event needs and who owns it</span></Link></li>
-          <li><Link to="/working-together">Working together<span>Committee contributions and handoffs</span></Link></li>
+          <li><Link to="/working-together">Requests between committees<span>What committees asked of each other, and handovers</span></Link></li>
           <li><Link to="/resources">Resources and start here<span>Process guides and who to ask</span></Link></li>
         </ul>
       </Panel>
@@ -219,14 +253,54 @@ function ReportRouteError() {
   return null
 }
 
-function RouteErrorPage() {
+/** Short code for the error page and the developer message: "/tasks/0b7…" gives "E-TASKS-LOAD". */
+function errorCode(path: string): string {
+  const area = path.split('/').filter(Boolean)[0]?.replace(/[^a-z-]/gi, '').toUpperCase()
+  return `E-${area || 'TODAY'}-LOAD`
+}
+
+/**
+ * Page errors inside the signed-in shell, so the header and the bottom bar stay and there is
+ * always a way out. Try again re-opens the same address (that resets the error and reruns the
+ * page's data load); a 404 response shows the not-found stage.
+ */
+const retriesByPath = new Map<string, number>()
+function ShellRouteError() {
+  const error = useRouteError()
+  const location = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => { if (!isRouteErrorResponse(error)) reportError('render', error) }, [error])
+  if (isRouteErrorResponse(error) && error.status === 404) return <StageNotFound address={location.pathname} onSearch={() => openPalette()} />
+  // A retry re-mounts this page when it fails again; the count keeps "Tried once more…" on screen.
+  return <ErrorPage error={error} code={errorCode(location.pathname)} doing={`Opening ${location.pathname}`} tries={retriesByPath.get(location.pathname) ?? 0}
+    onRetry={async () => {
+      retriesByPath.set(location.pathname, (retriesByPath.get(location.pathname) ?? 0) + 1)
+      await navigate({ pathname: location.pathname, search: location.search, hash: location.hash }, { replace: true })
+    }} />
+}
+
+/** Unknown addresses inside the signed-in workspace: the 404 stage, inside the shell. */
+function ShellNotFound() {
+  const location = useLocation()
+  return <StageNotFound address={location.pathname} onSearch={() => openPalette()} />
+}
+
+/** Errors before the shell exists (the sign-in check itself failed). No shell to keep, so a plain page. */
+function RouteErrorPage({ developerApi }: { developerApi?: DeveloperMessageApi }) {
+  const error = useRouteError()
   return (
-    <main className="standalone-page">
+    <main className="standalone-page standalone-page--error">
       <ReportRouteError />
-      <h1>Something went wrong</h1>
-      <ErrorState title="This page didn't load" description="Go back to the start and try again. If it keeps happening, tell the workspace maintainer." action={<a className="button" href={appPath('/')}>Back to start</a>} />
+      {isRouteErrorResponse(error) && error.status === 404 ? <StageNotFound address={window.location.pathname} />
+        : <ErrorPage error={error} code="E-START-LOAD" doing="Opening the workspace" onRetry={() => window.location.reload()} />}
+      <DeveloperMessageHost api={developerApi} />
     </main>
   )
+}
+
+/** Development only: a page that always fails, to look at the error page (/__error-preview). */
+function ErrorPreview(): ReactNode {
+  throw new Error('Preview of the error page (development only)')
 }
 
 /** Client-side redirect that keeps the query string, for renamed workspace addresses. */
@@ -236,9 +310,10 @@ function MovedPage({ to }: { to: string }) {
 }
 
 /** Budget: reviewers come here to review, so their queue leads; everyone else starts with their own plans. */
-function FinanceRoute({ desk, reviews }: { desk: ReactNode; reviews: ReactNode }) {
+function FinanceRoute({ api, reviews }: { api: FinanceApi; reviews: ReactNode }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  return context?.capabilities.includes('finance.review') ? <>{reviews}{desk}</> : <>{desk}{reviews}</>
+  // Reviewers: the queue sits under the page title, not above it.
+  return context?.capabilities.includes('finance.review') ? <FinanceDesk api={api} lead={reviews} /> : <><FinanceDesk api={api} />{reviews}</>
 }
 
 function Unavailable({ title, description = 'Check your connection and try again.' }: { title: string; description?: string }) {
@@ -251,13 +326,13 @@ function Unavailable({ title, description = 'Check your connection and try again
 function adminCapabilities(path: string): string[] | null {
   if (path === '/admin') return ['admin.configure']
   if (path === '/admin/access' || path === '/admin/imports') return ['admin.configure', 'roles.manage']
-  if (/^\/admin\/(?:config|process|layouts)(?:\/|$)/.test(path)) return ['admin.configure', 'committee.manage']
+  if (/^\/admin\/(?:config|process|layouts|visibility)(?:\/|$)/.test(path)) return ['admin.configure', 'committee.manage']
   if (path === '/team/setup') return [...teamSetupCapabilities]
   return null
 }
 
 // Areas declared below as explicit routes; navigation items must not add a second route for them.
-const explicitAreas = new Set(['/shared', '/search', '/reports', '/publicity', '/finance', '/prism', '/mentoring', '/committee', '/reviews', '/work', '/event', '/team', '/desk', '/announcements', '/working-together/timeline', '/inventory', '/my-part', '/my-part/info'])
+const explicitAreas = new Set(['/help', '/shared', '/search', '/reports', '/publicity', '/finance', '/prism', '/mentoring', '/committee', '/reviews', '/work', '/event', '/team', '/desk', '/announcements', '/working-together/timeline', '/inventory', '/my-part', '/my-part/info'])
 
 // Search-param-only changes on the same page (filters, pagination, views) keep the
 // workspace context. A different `term` changes the context, so it still reloads.
@@ -266,20 +341,11 @@ function shouldRevalidateWorkspace({ currentUrl, nextUrl }: { currentUrl: URL; n
     && currentUrl.searchParams.get('term') === nextUrl.searchParams.get('term'))
 }
 
-function NotFoundPage() {
-  return (
-    <>
-      <PageHeading title="Page not found" />
-      <p>There's no page at this address.</p>
-      <Link className="button" to="/">Back to start</Link>
-    </>
-  )
-}
-
 export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGateway = createAuthGateway(environment, window.location.origin)): RouteObject[] {
   let lastContext: WorkspaceContext | null = null
+  let lastPath = ''
   return [
-    { element: <ShellServicesProvider gateway={gateway}><AuthRevalidator gateway={gateway} /></ShellServicesProvider>, errorElement: <RouteErrorPage />, hydrateFallbackElement: <BootScreen />, children: [
+    { element: <ShellServicesProvider gateway={gateway}><AuthRevalidator gateway={gateway} /></ShellServicesProvider>, errorElement: <RouteErrorPage developerApi={gateway.developerMessage} />, hydrateFallbackElement: <BootScreen />, children: [
       { path: '/login', loader: async ({ request }) => {
         const returnTo=safeReturnPath(new URL(request.url).searchParams.get('returnTo'))
         const result = await gateway.readContext(request.signal,new URL(returnTo,request.url).searchParams.get('term')??undefined)
@@ -298,12 +364,22 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       ] }] : []),
       { id:'workspace', path: '/', element: <ProtectedShell notifications={gateway.notifications} gateway={gateway}/>, loader: async ({ request }) => {
         const term=new URL(request.url).searchParams.get('term')??undefined
-        let result = await gateway.readContext(request.signal,term)
+        const pagePath=stripBase(new URL(request.url).pathname)
+        warmRoute(pagePath)
+        // Moving to another page reuses an access check from the last minute (same signed-in
+        // user and term, not expired), which the background check already re-runs about once a
+        // minute. Staying on the page (a revalidation: tab return, timer, sign-in change, save)
+        // always checks in full. Every page RPC still checks access on the server.
+        const navigated=lastPath!==''&&pagePath!==lastPath
+        lastPath=pagePath
+        let result = await gateway.readContext(request.signal,term,navigated?{maxAgeMs:60_000}:undefined)
         // A check that failed or timed out (weak signal, waking tab) keeps the person on the page
         // with the access they already had. Every page RPC still checks access on the server.
         if (result.state === 'error' && lastContext && (!term || lastContext.termId === term) && Date.parse(lastContext.expiresAt) > Date.now()) result = lastContext
         if (result.state === 'authorized') {
           lastContext = result
+          setReadCacheOwner(ownerOf(result))
+          intentScope = { gateway, context: result }
           rememberSession()
           const path=stripBase(new URL(request.url).pathname)
           if(isGuest(result) && !isDeliverablePath(path) && !isTaskPath(path) && !isAnnouncementPath(path) && !isPrivacyPath(path) && !navigationItems.some(item=>item.href===path && item.audiences.includes('guest')))return redirect('/my-part')
@@ -327,10 +403,14 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         // Only say a session ended when this browser actually had one; first visits get no notice.
         const reason = result.state === 'denied' ? 'denied' : result.state === 'signed_out' && hadSession() ? 'expired' : null
         lastContext = null
+        intentScope = null
+        clearReadCache()
         if (result.state === 'signed_out') forgetSession()
         return redirect(`/login?${reason ? `reason=${reason}&` : ''}returnTo=${encodeURIComponent(safeReturnPath(appUrlPath+url.search))}`)
       // Page RPCs recheck scope themselves. Explicit focus/expiry checks and path changes still revalidate.
       }, shouldRevalidate: shouldRevalidateWorkspace, children: [
+      // One pathless layer so any page error renders inside the shell (header and bottom bar stay).
+      { errorElement: <ShellRouteError />, children: [
       {path:memberPreviewPath.slice(1)+'/*',element:<ViewAsPage api={gateway.viewAs}/>},
       { index: true, element: gateway.overview?<TodayPage/>:<Unavailable title="Today"/> },
       // The previous overview, with layouts, shortcuts and the phase banner. Linked from Today's Customize menu.
@@ -340,6 +420,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'event', element: <EventHub/> },
       { path: 'team', element: <TeamHub/> },
       { path: 'desk', element: <DeskHub/> },
+      { path: 'help', element: <HelpHub/> },
       // Team and Event pages. Each page also checks the viewer itself; the loader gates Team setup.
       { path: 'team/setup', element: gateway.teamSetup?<TeamSetupPage api={gateway.teamSetup}/>:<Unavailable title="Team setup"/> },
       { path: 'team/ask', element: <WhoToAskPage api={gateway.whoToAsk}/> },
@@ -376,6 +457,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'search',element:gateway.search?<Search api={gateway.search}/>:<Unavailable title="Search"/>},
       {path:'reports',element:gateway.reports?<Reports api={gateway.reports}/>:<Unavailable title="Reports"/>},
       {path:'admin/imports',element:<CsvPreparation api={gateway.taskImports} rosterApi={gateway.rosterImports}/>},
+      {path:'admin/visibility',element:gateway.visibility?<VisibilityPage api={gateway.visibility}/>:<Unavailable title="Visibility and security"/>},
       {path:'admin/layouts',element:gateway.layouts?<LayoutsPage api={gateway.layouts}/>:<Unavailable title="Layout settings"/>},
       {path:'admin/data',element:gateway.adminData?<DataPage api={gateway.adminData}/>:<Unavailable title="Data"/>},
       {path:'admin/access',element:gateway.access?<AccessPage api={gateway.access}/>:<Unavailable title="Access check"/>},
@@ -383,7 +465,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'reviews',element:gateway.inbox?<ReviewInbox api={gateway.inbox}/>:<Unavailable title="Reviews"/>},
       {path:'publicity',element:gateway.publicity?<PublicityDesk api={gateway.publicity}/>:<Unavailable title="Publicity sign-off"/>},
       {path:'publicity/:publicityTerm/:publicityId',element:gateway.publicity&&gateway.requests?<PublicityPage api={gateway.publicity} requests={gateway.requests} forms={gateway.forms} files={gateway.files}/>:<Unavailable title="Publicity sign-off"/>},
-      {path:'finance',element:gateway.finance?<FinanceRoute desk={<FinanceDesk api={gateway.finance}/>} reviews={gateway.finAuthority?<FinanceReviewQueue api={gateway.finAuthority}/>:null}/>:<Unavailable title="Budget"/>},
+      {path:'finance',element:gateway.finance?<FinanceRoute api={gateway.finance} reviews={gateway.finAuthority?<FinanceReviewQueue api={gateway.finAuthority}/>:null}/>:<Unavailable title="Budget"/>},
       {path:'finance/reviews/:finTerm/:finId',element:gateway.finAuthority?<FinanceReviewPage api={gateway.finAuthority} files={gateway.files} ledger={gateway.ledger}/>:<Unavailable title="FIN review"/>},
       {path:'finance/:financeTermId/:financeId',element:gateway.finance&&gateway.requests?<FinanceCasePage api={gateway.finance} requests={gateway.requests} files={gateway.files}/>:<Unavailable title="Budget"/>},
       {path:'reviews/:reviewTermId/:reviewId',element:gateway.inbox&&gateway.approvals?<ReviewPage api={gateway.approvals} inbox={gateway.inbox} files={gateway.files} roomBookings={gateway.roomBookings}/>:<Unavailable title="Review"/>},
@@ -401,10 +483,13 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       ...navigationItems.filter((item) => item.href !== '/' && !explicitAreas.has(item.href)).map((item) => ({
         path: item.href.slice(1),
         element: item.id === 'admin' && gateway.organization ? <OrganizationPage api={gateway.organization} process={gateway.process}/> : item.id === 'resources' && gateway.resources ? <ResourcesPage api={gateway.resources} people={gateway.people}/> : item.id === 'calendar' && gateway.calendar ? <CalendarPage api={gateway.calendar}/> : item.id === 'notifications' ? <><Notifications/><ContextAnnouncements api={gateway.announcements}/></> : item.id === 'requests' && gateway.catalog ? <CatalogPage api={gateway.catalog} process={gateway.process}/> : item.href === '/working-together' && gateway.synergies ? <WorkingTogetherPage api={gateway.synergies}/> : item.id === 'tasks' && gateway.tasks ? <TasksPage api={gateway.tasks} exportCsv={gateway.exportOperationalWork} /> : item.id === 'deliverables' && gateway.deliverables ? <DeliverablesRoute api={gateway.deliverables} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork} /> : item.id === 'people' && gateway.people ? <DirectoryPage api={gateway.people} /> : item.id === 'guests' && gateway.guests ? <SponsorPage api={gateway.guests} /> : item.id === 'account' ? <AccountPage gateway={gateway} /> : <Unavailable title={item.label} />,
-        errorElement: <><ReportRouteError /><ErrorState title="This page didn't load" description="Go back to Today and try again. If it keeps happening, tell the workspace maintainer." action={<Link className="button" to="/">Back to Today</Link>} /></>,
+        errorElement: <ShellRouteError />,
       })),
+      ...(import.meta.env.DEV ? [{ path: '__error-preview', element: <ErrorPreview /> }] : []),
+      { path: '*', element: <ShellNotFound /> },
       ] },
-      { path: '*', element: <main className="standalone-page"><NotFoundPage /></main> },
+      ] },
+      { path: '*', element: <main className="standalone-page"><StageNotFound address={window.location.pathname} /></main> },
     ] },
     {path:'/privacy-notice/:noticeRoute?',loader:()=>redirect('/login')},
   ]
@@ -425,6 +510,6 @@ export function createAppRouter() {
   })
   const router = createBrowserRouter(createAppRoutes(environment), { basename: basePath || '/' })
   // From Today the likely next stops are the Work hub (all four hubs share a chunk) and Calendar.
-  installRoutePrefetch(prefetchRules, [WorkHub.preload, CalendarPage.preload])
+  installRoutePrefetch(prefetchRules, [WorkHub.preload, CalendarPage.preload, TasksPage.preload, TaskDetail.preload], prefetchPageData)
   return router
 }

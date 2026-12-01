@@ -1,6 +1,7 @@
 import { CircleCheck, CircleDashed, CircleDot, CirclePause, CircleX, Clock, OctagonAlert, type LucideIcon } from 'lucide-react'
 
-type Tone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral'
+export type StatusTone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral'
+type Tone = StatusTone
 
 const tones: Record<string, Tone> = {
   done: 'ok', completed: 'ok', complete: 'ok', approved: 'ok', accepted: 'ok', paid: 'ok', closed: 'ok', resolved: 'ok', published: 'ok', reconciled: 'ok', fulfilled: 'ok',
@@ -16,7 +17,7 @@ const toneIcons: Record<Tone, LucideIcon> = { ok: CircleCheck, warn: Clock, dang
 export function statusTone(state: string): Tone { return tones[state] ?? 'neutral' }
 
 const labels: Record<string, string> = {
-  todo: 'To do', revision_draft: 'Draft revision', countered: 'Changes suggested',
+  todo: 'To do', revision_draft: 'Draft revision', countered: 'Changes suggested', blocked: 'Stuck',
 }
 
 /** A stored state as readable text: "ready_for_review" becomes "Ready for review". */
@@ -26,9 +27,12 @@ export function stateLabel(state: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
-/** A status is always an icon plus its text label, never colour alone. */
-export function Status({ state, label, tone }: { state: string; label?: string; tone?: Tone }) {
+/**
+ * A status is always an icon plus its text label, never colour alone. Stage StatusPill look:
+ * a soft tinted pill; "Stuck" and "Overdue" are red text with a hairline, never a red fill.
+ */
+export function Status({ state, label, tone, icon: custom }: { state: string; label?: string; tone?: Tone; icon?: LucideIcon }) {
   const resolved = tone ?? statusTone(state)
-  const Icon = icons[state] ?? toneIcons[resolved]
-  return <span className={`status status--${resolved}`}><Icon className="icon" size={14} strokeWidth={2} aria-hidden="true" />{label ?? stateLabel(state)}</span>
+  const Icon = custom ?? icons[state] ?? toneIcons[resolved]
+  return <span className={`status status--${resolved}`}><Icon className="icon" size={14} strokeWidth={2.2} aria-hidden="true" />{label ?? stateLabel(state)}</span>
 }

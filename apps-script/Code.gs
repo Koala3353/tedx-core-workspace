@@ -12,7 +12,10 @@
  *   HMAC_SECRET  required, the value printed once by scripts/setup-reminders.sh
  *   NO_REPLY     optional, 'true' or 'false'; defaults to true on Google Workspace accounts, false on @gmail.com
  *   NOTIFICATION_DISPATCH_SECRET, EMAIL_DISPATCH_SECRET
- *                optional, printed once by scripts/rotate-dispatch-secrets.sh; used by runReminders()
+ *                printed once by scripts/rotate-dispatch-secrets.sh; used by runReminders()
+ *   TELEGRAM_DISPATCH_SECRET
+ *                optional, the same value as the Supabase secret of that name; runReminders() also sends
+ *                Telegram alerts once it is set (see email-previews/round10/NOTIFICATIONS-SETUP.md)
  *
  * Reminders: runReminders() calls the dispatch-notifications and email-adapter functions, like the GitHub
  * "Reminders" workflow, but from a time-driven trigger that actually fires every 15 minutes (GitHub's
@@ -162,17 +165,23 @@ function sameText_(a, b) {
 }
 
 var FUNCTIONS_URL = 'https://wyurosneoxfqqrrvstke.supabase.co/functions/v1';
+// Order matters: dispatch-notifications makes the in-app notifications and queues email; the other two send.
+// TELEGRAM_DISPATCH_SECRET is optional: until it is set (no bot yet), the Telegram step is skipped quietly.
 var REMINDER_STEPS = [
   { fn: 'dispatch-notifications', header: 'x-notification-dispatch-secret', property: 'NOTIFICATION_DISPATCH_SECRET' },
-  { fn: 'email-adapter', header: 'x-email-dispatch-secret', property: 'EMAIL_DISPATCH_SECRET' }
+  { fn: 'email-adapter', header: 'x-email-dispatch-secret', property: 'EMAIL_DISPATCH_SECRET' },
+  { fn: 'dispatch-telegram', header: 'x-telegram-dispatch-secret', property: 'TELEGRAM_DISPATCH_SECRET', optional: true }
 ];
 
-/** One reminder run: queue and deliver in-app reminders, then send queued email. Called by the time trigger. */
+/** One reminder run: in-app reminders, then queued email, then Telegram alerts. Called by the time trigger. */
 function runReminders() {
   var props = PropertiesService.getScriptProperties();
   REMINDER_STEPS.forEach(function (step) {
     var secret = props.getProperty(step.property);
-    if (!secret) { console.warn(step.property + ' is not set in Script properties; skipping ' + step.fn); return; }
+    if (!secret) {
+      if (!step.optional) console.warn(step.property + ' is not set in Script properties; skipping ' + step.fn);
+      return;
+    }
     var headers = {};
     headers[step.header] = secret;
     try {

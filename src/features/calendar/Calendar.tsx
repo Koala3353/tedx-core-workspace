@@ -1,35 +1,51 @@
 import {formatDateTime,formatDay,formatRange} from '../shared/dates'
 import{useAutoRefresh}from'../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
-import{useEffect,useId,useLayoutEffect,useRef,useState,type ReactNode}from 'react'
-import{Plus,X}from 'lucide-react'
+import{useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent,type ReactNode}from 'react'
+import{CalendarRange,ChevronLeft,ChevronRight,LayoutGrid,ListOrdered,MapPin,Plus,Radio,SlidersHorizontal,Trophy}from 'lucide-react'
 import{Link,useLocation,useRouteLoaderData,useSearchParams}from 'react-router'
-import{PageHeading,Panel}from '../../components/Page'
-import{LoadingState,ErrorState,EmptyState}from '../../components/FeedbackState'
-import{EmptyCalendar}from '../../components/illustrations'
+import{ErrorState}from '../../components/FeedbackState'
 import{TextField}from '../../components/TextField'
-import{celebrate,submitterOf}from '../../components/celebrate'
+import{celebrate}from '../../components/celebrate'
+import{Button,Sheet,SheetActions,RowList,Row,Skeleton,StageEmptyState,prefersReducedMotion,toast}from '../../components/stage'
+import{formatDayLabel,formatTime}from '../../lib/format'
 import type{WorkspaceContext}from '../auth/gateway'
 import{useFinDecision}from '../finance/DecisionMemory'
 import{addDays,calendarDay,manilaDay,windowFor}from '../timeline/dates'
 import{eventIcs,googleCopyUrl}from './ics'
 import{CalendarSyncEvent,CalendarSyncSettings}from '../integrations/calendar/CalendarSync'
 import type{CalendarApi,CalendarResult,CalendarEvent,CalendarCommand}from './api'
+import{HiddenField}from '../admin/visibility/HiddenField'
 import './calendar.css'
+
 const today=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k)!.value).join('-')}
 const datetime=(v:string|null)=>v?new Date(Date.parse(v)+8*3600000).toISOString().slice(0,16):''
-const formatMonth=(month:string)=>{const[y,m]=month.split('-').map(Number);return new Intl.DateTimeFormat('en-GB',{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)))}
+const formatMonth=(month:string,year=true)=>{const[y,m]=month.split('-').map(Number);return new Intl.DateTimeFormat('en-GB',{month:'long',...(year?{year:'numeric'as const}:{}),timeZone:'UTC'}).format(new Date(Date.UTC(y,m-1,1)))}
+const shortDay=(day:string)=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(day+'T00:00:00Z'))
 function eventDay(e:CalendarEvent){return e.allDay?e.startOn!:manilaDay(e.startsAt!)}
-function eventDates(e:CalendarEvent){return e.allDay?(addDays(e.endOn!,-1)===e.startOn?`${formatDay(e.startOn)} · All day`:`${formatRange(e.startOn,addDays(e.endOn!,-1))} · All day`):`${formatDateTime(e.startsAt!)} – ${formatDateTime(e.endsAt!)}`}
+/** The last calendar day the event covers (all-day ends are exclusive). */
+function lastDay(e:CalendarEvent){return e.allDay?addDays(e.endOn!,-1):manilaDay(new Date(Date.parse(e.endsAt!)-1).toISOString())}
+function eventDates(e:CalendarEvent){return e.allDay?(addDays(e.endOn!,-1)===e.startOn?`${formatDay(e.startOn)}, all day`:`${formatRange(e.startOn,addDays(e.endOn!,-1))}, all day`):manilaDay(e.startsAt!)===lastDay(e)?`${formatDayLabel(e.startsAt!)}, ${formatTime(e.startsAt!)} to ${formatTime(e.endsAt!)}`:`${formatDateTime(e.startsAt!)} to ${formatDateTime(e.endsAt!)}`}
 const MAX_CHIPS=3
 const anchor=(e:CalendarEvent)=>'calendar-'+e.key.replace(':','-')
-const sourceLabel=(e:CalendarEvent)=>e.source==='booking'?'Room booking (confirmed by Logistics)':e.source==='local'?'Event':e.source==='deadline'?'Deadline':'Planned start'
-function onDay(e:CalendarEvent,date:string){return eventDay(e)<=date&&(e.allDay?e.endOn!>date:manilaDay(new Date(Date.parse(e.endsAt!)-1).toISOString())>=date)}
+const sourceLabel=(e:CalendarEvent)=>e.source==='booking'?'Room booking, confirmed by Logistics':e.source==='local'?'Event':e.source==='deadline'?'Deadline':'Planned start'
+const visibilityLabel=(v:CalendarEvent['visibility'])=>v==='core'?'All core members':v==='unit'?'Committee':'People with access to the linked work'
+/** True when the server left this detail out for the viewer (visibility settings). */
+const hides=(e:CalendarEvent,f:'title'|'location'|'description')=>!!e.redacted?.includes(f)
+function onDay(e:CalendarEvent,date:string){return eventDay(e)<=date&&lastDay(e)>=date}
+const startOf=(e:CalendarEvent)=>e.allDay?Date.parse(e.startOn+'T00:00:00+08:00'):Date.parse(e.startsAt!)
+const byStart=(a:CalendarEvent,b:CalendarEvent)=>startOf(a)-startOf(b)||a.title.localeCompare(b.title)
+function monthDays(month:string){const end=windowFor(month+'-01','month').end,count=Number(end.slice(8));return Array.from({length:count},(_,i)=>month+'-'+String(i+1).padStart(2,'0'))}
+function dayHeading(day:string,todayKey:string){return day===todayKey?'Today':formatDayLabel(day)}
+/** "Happening now, ends 5 Dec" for an event that started before the shown day. */
+function continuing(e:CalendarEvent,day:string,todayKey:string){if(eventDay(e)>=day)return null;const end=lastDay(e),ends=end===day?(e.allDay?'ends today':'ends '+formatTime(e.endsAt!)):'ends '+shortDay(end);return day===todayKey?'Happening now, '+ends:'Continues, '+ends}
+
 export function CalendarPage({api}:{api:CalendarApi}){
   const c=useRouteLoaderData('workspace')as WorkspaceContext,[search]=useSearchParams(),booking=search.get('booking')
   return 'memberId'in c&&booking&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(booking)?
     <BookingEvent key={c.termId+':'+c.memberId+':'+booking} api={api} term={c.termId} booking={booking} browse={search.has('term')?'/calendar?term='+c.termId:'/calendar'}/>:<CalendarBrowse api={api}/>
 }
+
 function BookingEvent({api,term,booking,browse}:{api:CalendarApi;term:string;booking:string;browse:string}){
   const [version,refresh]=useState(0),[state,setState]=useState<{version:number;event:CalendarEvent|null;failed:boolean}>()
   useEffect(()=>{
@@ -41,46 +57,274 @@ function BookingEvent({api,term,booking,browse}:{api:CalendarApi;term:string;boo
   },[api,term,booking,version])
   useAutoRefresh(()=>refresh(v=>v+1),{intervalMs:30_000})
   const current=state?.version===version?state:null
-  return <>
-    <PageHeading title="Room booking"/>
-    <div className="page-actions"><Link className="button button--secondary" to={browse}>Open calendar</Link></div>
-    {!current?<LoadingState title="Loading booking"/>:current.failed?
+  return <div className="mcal">
+    <header className="mcal-head"><div><h1>Room booking</h1><p className="mcal-sub">Manila time.</p></div><Link className="button button--secondary" to={browse}>Open calendar</Link></header>
+    {!current?<Skeleton label="Loading booking" rows={1} variant="lines"/>:current.failed?
       <ErrorState title="Couldn't load this booking" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>refresh(v=>v+1)}>Try again</button>}/>:current.event?
-      <Panel title={current.event.title}><p>{eventDates(current.event)}</p><p>Room: {current.event.location}</p></Panel>:
-      <p role="status">No confirmed booking yet.</p>}
-  </>
+      <section className="mcal-booking"><h2>{current.event.title}</h2><p>{eventDates(current.event)}</p><p className="mcal-where"><MapPin aria-hidden="true"/>{current.event.location}</p></section>:
+      <p role="status" className="mcal-muted">No confirmed booking yet.</p>}
+  </div>
 }
-function CalendarBrowse({api}:{api:CalendarApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext,[search,setSearch]=useSearchParams(),month=search.get('month')??today().slice(0,7),view=search.get('view')==='list'?'list':'month',unit=search.get('unit')??'',[page,setPage]=useState(1),[epoch,setEpoch]=useState(0),[selected,setSelected]=useState<string|null>(null),[day,setDay]=useState<string|null>(null),[peek,setPeek]=useState<{day:string;key:string|null}|null>(null),[notice,setNotice]=useState('');let from='',to='',inputError='';try{calendarDay(month+'-01');const r=windowFor(month+'-01','month');from=r.start;to=addDays(r.end,1)}catch{inputError='Choose a valid month.'}const identity='memberId'in c?c.memberId:c.guestAccessId,scope=JSON.stringify([c.termId,identity,month,unit,page]),key=refreshKey(scope,epoch),[state,setState]=useState<{key:string;scope:string;value:CalendarResult|null;error:boolean}|null>(null),[good,setGood]=useState<{scope:string;value:CalendarResult}|null>(null);
- useEffect(()=>{if(inputError)return;let live=true;void api.read(c.termId,from,to,unit||null,page).then(value=>{if(live){setState({key,scope,value,error:false});setGood({scope,value})}}).catch(()=>{if(live)setState({key,scope,value:null,error:true})});return()=>{live=false}},[api,c.termId,from,to,unit,page,key,scope,inputError]);useAutoRefresh(()=>setEpoch(n=>n+1),{intervalMs:30_000});
- const current=settled(state,key),v=current?.value,{hash}=useLocation();
- // Links from Today and the Event hub point at one event: bring its row into view once it has loaded.
- useEffect(()=>{if(!v||!hash.startsWith('#calendar-'))return;document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({block:'start'})},[v,hash]);
- function filter(name:string,value:string){const next=new URLSearchParams(search);next.set(name,value);setSearch(next);setPage(1)}function shift(n:number){try{const date=new Date(month+'-01T00:00:00Z');date.setUTCMonth(date.getUTCMonth()+n);filter('month',calendarDay(date.toISOString().slice(0,10)).slice(0,7))}catch{setNotice('Pick a month between year 1 and 9999.')}}
- // The last good read for this scope keeps open dialogs steady through background refreshes.
- const draftBase=!inputError&&good?.scope===scope?good.value:null,selectedItem=draftBase?.items.find(e=>e.key===selected),sync='memberId'in c?api.sync:undefined,peekItems=peek&&draftBase?draftBase.items.filter(e=>peek.key?e.key===peek.key:onDay(e,peek.day)):[];
- function openNew(date:string|null){setPeek(null);setDay(date);setSelected('new')}function openEdit(k:string){setPeek(null);setDay(null);setSelected(k)}function closeEditor(){setSelected(null);setDay(null)}
- return <><PageHeading title="Calendar" description="Core and committee events, deadlines and milestones. All times are Manila time."/><div className="calendar-controls"><TextField id="calendar-month" label="Calendar month" type="month" value={month} onChange={e=>filter('month',e.target.value)}/><label className="calendar-select calendar-view-select">View<select className="fin-authority-select" aria-label="Calendar view" value={view} onChange={e=>filter('view',e.target.value)}><option value="month">Month</option><option value="list">List</option></select></label><label className="calendar-select">Committee<select className="fin-authority-select" aria-label="Committee filter" value={unit} onChange={e=>filter('unit',e.target.value)}><option value="">All committees</option>{v?.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label></div><div className="page-actions"><button className="button button--secondary" onClick={()=>shift(-1)}>Previous month</button><button className="button button--secondary" onClick={()=>filter('month',today().slice(0,7))}>This month</button><button className="button button--secondary" onClick={()=>shift(1)}>Next month</button><span className="page-actions__spacer"/>{v?.canCreate?<button className="button button--secondary" onClick={()=>openNew(null)}>Add event</button>:null}</div>{notice?<p role="status">{notice}</p>:null}
- {inputError?<p role="alert">{inputError}</p>:!current?<LoadingState title="Loading calendar"/>:current.error?<ErrorState title="Couldn't load the calendar" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</button>}/>:v?<><p role="status" className="muted">{v.total?`${v.total} ${v.total===1?'event':'events'}`:v.canCreate?'Nothing on the calendar this month yet. Click a day to add an event':'Nothing on the calendar this month yet'} · Updated {formatDateTime(v.refreshedAt)}</p>{v.hasMore||page>1?<p className="muted">Showing page {page}. Use Previous / Next below for more events this month.</p>:null}{view==='month'?<MonthGrid month={month} items={v.items} canCreate={v.canCreate} onCreate={openNew} onOpen={(k,d)=>setPeek({key:k,day:d})}/>:null}<Panel title="Event details"><p className="calendar-mobile-hint muted">On small screens the calendar shows as a list.</p>{v.items.length?<ol className="calendar-list">{v.items.map(e=><li key={e.key} id={anchor(e)}><h3>{e.state==='cancelled'?'Cancelled · ':''}{e.title}</h3><p>{eventDates(e)}</p><p>{visibilityLabel(e.visibility)} · {sourceLabel(e)} · Updated {formatDay(e.updatedAt)}</p>{e.description?<p className="record-text">{e.description}</p>:null}{e.location?<p className="record-text">Location: {e.location}{e.source==='booking'?'':' · not a room booking'}</p>:null}{e.href?<Link to={e.href}>Open the work item</Link>:null}{e.canEdit?<p><button className="button button--secondary" onClick={()=>openEdit(e.key)}>Edit event</button></p>:null}<ExportControls api={api} term={c.termId} event={e}/>{sync&&e.source==='local'&&e.visibility==='core'?<CalendarSyncEvent key={c.termId+identity+e.key+e.version} api={sync} term={c.termId} event={e.key.slice(6)} version={e.version} confirmed={e.state==='confirmed'}/>:null}</li>)}</ol>:<EmptyState level={3} illustration={<EmptyCalendar />} title={unit?'Nothing for this committee this month':'No events this month'} description={v.canCreate?'Meetings, deadlines and event dates show up here. Pick a day or use Add event to put one on the calendar.':'Meetings, deadlines and event dates show up here. Try another month, or ask your committee head what is planned.'} action={v.canCreate?<button type="button" className="button button--secondary" onClick={()=>openNew(null)}>Add event</button>:undefined}/>}{v.hasMore||page>1?<div className="pager"><button className="button button--secondary" disabled={page===1} onClick={()=>setPage(n=>n-1)}>Previous</button><button className="button button--secondary" disabled={!v.hasMore} onClick={()=>setPage(n=>n+1)}>Next</button></div>:null}</Panel>{sync&&v.canPublishCore?<CalendarSyncSettings key={c.termId+identity} api={sync} term={c.termId}/>:null}</>:null}
- {peek&&draftBase&&peekItems.length?<EventDialog key={peek.day+(peek.key??'')} api={api} term={c.termId} day={peek.day} single={!!peek.key} items={peekItems} canCreate={draftBase.canCreate} onCreate={openNew} onEdit={openEdit} onClose={()=>setPeek(null)}/>:null}
- {draftBase&&selected&&(selected==='new'?draftBase.canCreate:selectedItem?.canEdit)?<CalendarEditor key={c.termId+identity+selected+(day??'')} api={api} term={c.termId} result={draftBase} event={selectedItem} month={month} day={day} onClose={closeEditor} onSaved={()=>{closeEditor();setNotice('Saved.');setEpoch(n=>n+1)}}/>:v&&selected?<p>That event isn't on this page. Go to its month to edit it.</p>:null}</>
+
+type Open={kind:'event';key:string}|null
+
+function CalendarBrowse({api}:{api:CalendarApi}){
+ const c=useRouteLoaderData('workspace')as WorkspaceContext,[search,setSearch]=useSearchParams(),todayKey=today(),month=search.get('month')??todayKey.slice(0,7),unit=search.get('unit')??''
+ const[page,setPage]=useState(1),[epoch,setEpoch]=useState(0),[selected,setSelected]=useState<string|null>(null),[draftDay,setDraftDay]=useState<string|null>(null),[open,setOpen]=useState<Open>(null),[filters,setFilters]=useState(false),[picked,setPicked]=useState<{month:string;day:string}|null>(null),[notice,setNotice]=useState('')
+ let from='',to='',inputError=''
+ try{calendarDay(month+'-01');const r=windowFor(month+'-01','month');from=r.start;to=addDays(r.end,1)}catch{inputError='Choose a valid month.'}
+ const identity='memberId'in c?c.memberId:c.guestAccessId,member='memberId'in c,scope=JSON.stringify([c.termId,identity,month,unit,page]),key=refreshKey(scope,epoch)
+ const[state,setState]=useState<{key:string;scope:string;value:CalendarResult|null;error:boolean}|null>(null),[good,setGood]=useState<{scope:string;value:CalendarResult}|null>(null)
+ useEffect(()=>{if(inputError)return;let live=true;void api.read(c.termId,from,to,unit||null,page).then(value=>{if(live){setState({key,scope,value,error:false});setGood({scope,value})}}).catch(()=>{if(live)setState({key,scope,value:null,error:true})});return()=>{live=false}},[api,c.termId,from,to,unit,page,key,scope,inputError])
+ useAutoRefresh(()=>setEpoch(n=>n+1),{intervalMs:30_000})
+ const current=settled(state,key),v=current?.value,{hash}=useLocation()
+ const days=useMemo(()=>inputError?[]:monthDays(month),[month,inputError])
+ const defaultDay=todayKey.startsWith(month)?todayKey:month+'-01'
+ const day=picked?.month===month&&days.includes(picked.day)?picked.day:defaultDay
+ const pick=(d:string)=>setPicked({month,day:d})
+
+ // Links from Today and the Event hub point at one event: select its day, open it once it has loaded.
+ const handled=useRef('')
+ useEffect(()=>{
+  if(!v||!hash.startsWith('#calendar-')||handled.current===hash)return
+  const target=v.items.find(e=>anchor(e)===decodeURIComponent(hash.slice(1)))
+  if(!target)return
+  handled.current=hash
+  const start=eventDay(target),shown=start<from?from:start
+  // Deferred a frame so the agenda for the chosen day renders before the sheet opens.
+  const frame=requestAnimationFrame(()=>{setPicked({month,day:shown});setOpen({kind:'event',key:target.key})})
+  return()=>cancelAnimationFrame(frame)
+ },[v,hash,from,month])
+
+ function filter(name:string,value:string){const next=new URLSearchParams(search);if(value)next.set(name,value);else next.delete(name);setSearch(next);setPage(1)}
+ function shift(n:number){try{const date=new Date(month+'-01T00:00:00Z');date.setUTCMonth(date.getUTCMonth()+n);filter('month',calendarDay(date.toISOString().slice(0,10)).slice(0,7))}catch{setNotice('Pick a month between year 1 and 9999.')}}
+ function goToday(){setPicked({month:todayKey.slice(0,7),day:todayKey});if(month!==todayKey.slice(0,7))filter('month',todayKey.slice(0,7))}
+ // The last good read for this scope keeps open sheets steady through background refreshes.
+ const draftBase=!inputError&&good?.scope===scope?good.value:null,selectedItem=draftBase?.items.find(e=>e.key===selected),sync=member?api.sync:undefined
+ const openItem=open&&draftBase?draftBase.items.find(e=>e.key===open.key)??null:null
+ function openNew(date:string|null){setOpen(null);setDraftDay(date);setSelected('new')}
+ function openEdit(k:string){setOpen(null);setDraftDay(null);setSelected(k)}
+ function closeEditor(){setSelected(null);setDraftDay(null)}
+ const unitName=unit?v?.units.find(u=>u.id===unit)?.name??'One committee':''
+ const agendaId=useId()
+ // Only what touches this month (the server pages by window; this also guards against stray rows).
+ const monthItems=useMemo(()=>v?v.items.filter(e=>eventDay(e)<to&&lastDay(e)>=from):[],[v,from,to])
+ const counts=useMemo(()=>{const m=new Map<string,number>();for(const d of days)m.set(d,monthItems.filter(e=>e.state!=='cancelled'&&onDay(e,d)).length);return m},[days,monthItems])
+ const canCreate=!!v?.canCreate
+ const total=v?(v.hasMore||page>1?v.total:monthItems.length):0
+ const editorOpen=!!(draftBase&&selected&&(selected==='new'?draftBase.canCreate:selectedItem?.canEdit))
+
+ return <div className="mcal">
+  <header className="mcal-head">
+   <div><h1>Calendar</h1><p className="mcal-sub">Manila time.</p></div>
+   {canCreate?<Button icon={<Plus aria-hidden="true"/>} onClick={()=>openNew(day)}>Add event</Button>:null}
+  </header>
+  <div className="mcal-bar">
+   <div className="mcal-nav">
+    <button type="button" className="icon-button mcal-nav__btn" aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft aria-hidden="true"/></button>
+    <h2 className="mcal-month" aria-live="polite">{inputError?'Calendar':formatMonth(month)}</h2>
+    <button type="button" className="icon-button mcal-nav__btn" aria-label="Next month" onClick={()=>shift(1)}><ChevronRight aria-hidden="true"/></button>
+   </div>
+   <div className="mcal-chips">
+    {day!==todayKey?<button type="button" className="mcal-chip" onClick={goToday}>Today</button>:null}
+    <button type="button" className="mcal-chip" aria-haspopup="dialog" onClick={()=>setFilters(true)}><SlidersHorizontal aria-hidden="true"/>{unit?unitName:'Filters'}{unit?<span className="visually-hidden">, filter on</span>:null}</button>
+   </div>
+  </div>
+  {notice?<p role="status" className="mcal-muted">{notice}</p>:null}
+  {inputError?<p role="alert" className="field-error">{inputError}</p>
+   :!current?<Skeleton label="Loading the calendar" rows={4} variant="lines"/>
+   :current.error?<ErrorState title="Couldn't load the calendar" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</button>}/>
+   :v?<>
+    <p className="mcal-count">{total?`${total} ${total===1?'event':'events'} in ${formatMonth(month,false)}`:`Nothing on the calendar in ${formatMonth(month,false)} yet`}{unit?` for ${unitName}`:''}</p>
+    <div className="mcal-layout">
+     <div className="mcal-main">
+      <DayStrip days={days} selected={day} todayKey={todayKey} counts={counts} onSelect={pick} controls={agendaId}/>
+      <MonthGrid month={month} items={monthItems} selected={day} canCreate={canCreate} onCreate={openNew} onSelect={pick} onOpen={k=>setOpen({kind:'event',key:k})}/>
+     </div>
+     <div className="mcal-side">
+      <Agenda id={agendaId} items={monthItems} days={days} day={day} todayKey={todayKey} canCreate={canCreate} unit={!!unit} onCreate={openNew} onOpen={k=>setOpen({kind:'event',key:k})}/>
+      {v.hasMore||page>1?<div className="mcal-pager"><p className="mcal-muted">There are more events this month. Page {page}.</p><div><Button variant="secondary" size="sm" disabled={page===1} onClick={()=>setPage(n=>n-1)}>Previous</Button><Button variant="secondary" size="sm" disabled={!v.hasMore} onClick={()=>setPage(n=>n+1)}>Next</Button></div></div>:null}
+      {member?<div className="mcal-more"><RowList title="More on the event" label="More on the event">
+       <Row icon={<CalendarRange/>} title="Timeline" meta="Deadlines by committee, next 30 days" to="/working-together/timeline"/>
+       <Row icon={<LayoutGrid/>} title="TEDify board" meta="What goes on TEDify" to="/event/tedify"/>
+       <Row icon={<Trophy/>} title="Online contest board" to="/event/online-contest"/>
+       <Row icon={<ListOrdered/>} title="Run of show" meta="Event day, minute by minute" to="/event/run-of-show"/>
+       <Row icon={<Radio/>} title="War room" meta="Live updates on event day" to="/event/war-room"/>
+      </RowList></div>:null}
+      {sync&&v.canPublishCore?<div className="mcal-sync"><CalendarSyncSettings key={c.termId+identity} api={sync} term={c.termId}/></div>:null}
+     </div>
+    </div>
+   </>:null}
+  <EventSheet api={api} term={c.termId} event={openItem} sync={sync} identity={identity} onEdit={openEdit} onClose={()=>setOpen(null)}/>
+  <FilterSheet open={filters} onClose={()=>setFilters(false)} month={month} unit={unit} units={v?.units??good?.value.units??[]} onMonth={m=>filter('month',m)} onUnit={u=>filter('unit',u)}/>
+  {editorOpen&&draftBase?<CalendarEditor key={c.termId+identity+selected+(draftDay??'')} api={api} term={c.termId} result={draftBase} event={selectedItem} month={month} day={draftDay} onClose={closeEditor} onSaved={()=>{const edited=selected!=='new';closeEditor();setNotice('');setEpoch(n=>n+1);toast(edited?'Event updated':'Event added')}}/>:v&&selected&&selected!=='new'&&!selectedItem?<p className="mcal-muted" role="status">That event isn't on this page. Go to its month to edit it.</p>:null}
+ </div>
 }
-const timeOf=(v:string)=>new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Manila',hour:'2-digit',minute:'2-digit'}).format(new Date(v))
-function MonthGrid({month,items,canCreate,onCreate,onOpen}:{month:string;items:CalendarEvent[];canCreate:boolean;onCreate:(day:string)=>void;onOpen:(key:string|null,day:string)=>void}){const start=month+'-01',end=windowFor(start,'month').end,offset=(new Date(start+'T00:00:00Z').getUTCDay()+6)%7,count=Number(end.slice(8)),cells=Array.from({length:Math.ceil((offset+count)/7)*7},(_,i)=>i-offset+1),todayKey=today();return <div className="calendar-grid"><table><caption>{formatMonth(month)}</caption><thead><tr>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(day=><th scope="col" key={day}>{day}</th>)}</tr></thead><tbody>{Array.from({length:cells.length/7},(_,week)=><tr key={week}>{cells.slice(week*7,week*7+7).map((day,index)=>{const date=month+'-'+String(day).padStart(2,'0'),isToday=date===todayKey,inMonth=day>0&&day<=count,list=inMonth?items.filter(e=>onDay(e,date)):[],shown=list.slice(0,MAX_CHIPS),more=list.length-shown.length,create=inMonth&&canCreate;
-  // Pointer users can click empty space in a day to add; keyboard users get the explicit add button.
-  return <td key={index} className={[isToday?'calendar-today':'',create?'calendar-cell--create':''].filter(Boolean).join(' ')||undefined} aria-current={isToday?'date':undefined} onClick={create?ev=>{if(!(ev.target as Element).closest('a,button'))onCreate(date)}:undefined}>{inMonth?<><div className="calendar-cell__head"><time dateTime={date}>{day}{isToday?<span className="visually-hidden"> (today)</span>:null}</time>{create?<button type="button" className="calendar-cell__add" aria-label={'Add event on '+formatDay(date)} onClick={()=>onCreate(date)}><Plus size={16} strokeWidth={2} aria-hidden="true"/></button>:null}</div>{shown.length?<ul className="calendar-chips">{shown.map(e=><li key={e.key}><a className={'calendar-chip'+(e.state==='cancelled'?' calendar-chip--cancelled':'')} href={'#'+anchor(e)} title={(e.state==='cancelled'?'Cancelled · ':'')+e.title} onClick={ev=>{ev.preventDefault();onOpen(e.key,date)}}>{!e.allDay&&eventDay(e)===date?<span className="calendar-chip__time">{timeOf(e.startsAt!)}</span>:null}{e.state==='cancelled'?<span className="visually-hidden">Cancelled · </span>:null}{e.title}</a></li>)}</ul>:null}{more?<button type="button" className="calendar-more" aria-label={'Show all '+list.length+' events on '+formatDay(date)} onClick={()=>onOpen(null,date)}>+{more} more</button>:null}</>:null}</td>})}</tr>)}</tbody></table></div>}
-function Modal({title,busy=false,onClose,children}:{title:string;busy?:boolean;onClose:()=>void;children:ReactNode}){const ref=useRef<HTMLDialogElement>(null),id=useId(),close=()=>{if(!busy)onClose()};
- // Layout effect so close() runs while the dialog is still attached and focus returns to the opener.
- useLayoutEffect(()=>{const d=ref.current;if(d&&!d.open)d.showModal();d?.querySelector<HTMLElement>('.calendar-dialog__content :is(input:not([type=checkbox]),select,textarea):not(:disabled)')?.focus();return()=>{if(d?.open)d.close()}},[]);
- return <dialog ref={ref} className="calendar-dialog" aria-labelledby={id} onClose={onClose} onCancel={ev=>{ev.preventDefault();close()}} onClick={ev=>{if(ev.target===ev.currentTarget)close()}}><div className="calendar-dialog__body"><div className="calendar-dialog__head"><h2 id={id}>{title}</h2><button type="button" className="icon-button" aria-label="Close" disabled={busy} onClick={close}><X className="icon" size={20} strokeWidth={1.75} aria-hidden="true"/></button></div><div className="calendar-dialog__content">{children}</div></div></dialog>}
-function EventDialog({api,term,day,single,items,canCreate,onCreate,onEdit,onClose}:{api:CalendarApi;term:string;day:string;single:boolean;items:CalendarEvent[];canCreate:boolean;onCreate:(day:string)=>void;onEdit:(key:string)=>void;onClose:()=>void}){const first=items[0];return <Modal title={single?(first.state==='cancelled'?'Cancelled · ':'')+first.title:formatDay(day)} onClose={onClose}>{single?<EventDetails api={api} term={term} event={first} onEdit={onEdit}/>:<><ol className="calendar-day-list">{items.map(e=><li key={e.key}><h3 className={e.state==='cancelled'?'calendar-struck':undefined}>{e.state==='cancelled'?'Cancelled · ':''}{e.title}</h3><EventDetails api={api} term={term} event={e} onEdit={onEdit}/></li>)}</ol>{canCreate?<button type="button" className="button button--secondary" onClick={()=>onCreate(day)}>Add event on this day</button>:null}</>}</Modal>}
-const visibilityLabel=(v:CalendarEvent['visibility'])=>v==='core'?'All core members':v==='unit'?'Committee':'People with access to the linked work'
-function EventDetails({api,term,event:e,onEdit}:{api:CalendarApi;term:string;event:CalendarEvent;onEdit:(key:string)=>void}){return <div className="calendar-detail"><p className="calendar-detail__when">{eventDates(e)}</p><p className="muted">{visibilityLabel(e.visibility)} · {sourceLabel(e)}</p>{e.location?<p className="record-text">Location: {e.location}{e.source==='booking'?'':' · not a room booking'}</p>:null}{e.description?<p className="record-text">{e.description}</p>:null}{e.href||e.canEdit?<div className="calendar-detail__links">{e.href?<Link to={e.href}>Open the work item</Link>:null}{e.canEdit?<button type="button" className="button button--secondary" onClick={()=>onEdit(e.key)}>Edit event</button>:null}</div>:null}<ExportControls api={api} term={term} event={e}/></div>}
-function ExportControls({api,term,event:e}:{api:CalendarApi;term:string;event:CalendarEvent}){const[busy,setBusy]=useState(false),[error,setError]=useState(''),[blocked,setBlocked]=useState<{event:CalendarEvent;url:string}|null>(null),failed='Couldn\'t prepare this event for your calendar. Try again.';async function ics(){setBusy(true);setError('');setBlocked(null);try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed)throw Error();const blob=new Blob([eventIcs(fresh)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='tedx-calendar-'+fresh.key.replace(':','-')+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}catch{setError(failed)}finally{setBusy(false)}}
+
+/** Phones and tablets: the month as a strip of days you can swipe. The selected day wears a pill that slides. */
+function DayStrip({days,selected,todayKey,counts,onSelect,controls}:{days:string[];selected:string;todayKey:string;counts:Map<string,number>;onSelect:(d:string)=>void;controls:string}){
+ const wrap=useRef<HTMLDivElement>(null),pill=useRef<HTMLSpanElement>(null),first=useRef(true)
+ useLayoutEffect(()=>{
+  const w=wrap.current,p=pill.current,b=w?.querySelector<HTMLElement>(`[data-day="${selected}"]`)
+  if(!w||!p||!b)return
+  const instant=first.current||prefersReducedMotion()
+  if(instant)p.style.transition='none'
+  p.style.transform=`translateX(${b.offsetLeft}px)`
+  p.style.width=b.offsetWidth+'px'
+  if(instant){void p.offsetWidth;p.style.transition=''}
+  const left=b.offsetLeft-(w.clientWidth-b.offsetWidth)/2
+  w.scrollTo({left:Math.max(0,left),behavior:instant?'auto':'smooth'})
+  first.current=false
+ },[selected,days])
+ function keys(event:KeyboardEvent<HTMLDivElement>){
+  const i=days.indexOf(selected),next=event.key==='ArrowRight'?i+1:event.key==='ArrowLeft'?i-1:event.key==='Home'?0:event.key==='End'?days.length-1:-2
+  if(next===-2)return
+  event.preventDefault()
+  const d=days[Math.max(0,Math.min(days.length-1,next))]
+  onSelect(d)
+  requestAnimationFrame(()=>wrap.current?.querySelector<HTMLElement>(`[data-day="${d}"]`)?.focus())
+ }
+ return <div className="mcal-strip" ref={wrap} role="tablist" aria-label="Days this month" onKeyDown={keys}>
+  <span className="mcal-strip__pill" ref={pill} aria-hidden="true"/>
+  {days.map(d=>{const n=counts.get(d)??0,isToday=d===todayKey,on=d===selected,name=new Intl.DateTimeFormat('en-GB',{weekday:'short',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'))
+   return <button key={d} type="button" role="tab" data-day={d} className={'mcal-day'+(isToday?' mcal-day--today':'')} aria-selected={on} aria-controls={controls} tabIndex={on?0:-1}
+    aria-label={`${formatDayLabel(d)}${isToday?', today':''}, ${n?n+(n===1?' event':' events'):'nothing on'}`} onClick={()=>onSelect(d)}>
+    <small>{isToday?'Today':name}</small><b className="tnum">{Number(d.slice(8))}</b><span className="mcal-day__dots" aria-hidden="true">{Array.from({length:Math.min(n,3)},(_,k)=><i key={k}/>)}</span>
+   </button>})}
+ </div>
+}
+
+/** Desktop: the real month. A day click picks it for the agenda; chips open the event. */
+function MonthGrid({month,items,selected,canCreate,onCreate,onSelect,onOpen}:{month:string;items:CalendarEvent[];selected:string;canCreate:boolean;onCreate:(day:string)=>void;onSelect:(day:string)=>void;onOpen:(key:string)=>void}){
+ const start=month+'-01',end=windowFor(start,'month').end,offset=(new Date(start+'T00:00:00Z').getUTCDay()+6)%7,count=Number(end.slice(8)),cells=Array.from({length:Math.ceil((offset+count)/7)*7},(_,i)=>i-offset+1),todayKey=today()
+ return <div className="mcal-grid"><table><caption className="visually-hidden">{formatMonth(month)}</caption><thead><tr>{['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=><th scope="col" key={d}>{d}</th>)}</tr></thead><tbody>{Array.from({length:cells.length/7},(_,week)=><tr key={week}>{cells.slice(week*7,week*7+7).map((n,index)=>{
+  const date=month+'-'+String(n).padStart(2,'0'),isToday=date===todayKey,inMonth=n>0&&n<=count,list=inMonth?items.filter(e=>onDay(e,date)).sort(byStart):[],shown=list.slice(0,MAX_CHIPS),more=list.length-shown.length,on=inMonth&&date===selected
+  return <td key={index} className={[isToday?'is-today':'',on?'is-selected':'',inMonth?'':'is-out'].filter(Boolean).join(' ')||undefined} aria-current={isToday?'date':undefined}
+   onClick={inMonth?ev=>{if(!(ev.target as Element).closest('a,button'))onSelect(date)}:undefined}>
+   {inMonth?<><div className="mcal-cell__head">
+     <button type="button" className="mcal-cell__day" aria-pressed={on} aria-label={`${formatDayLabel(date)}${isToday?', today':''}, ${list.length?list.length+(list.length===1?' event':' events'):'nothing on'}`} onClick={()=>onSelect(date)}><span className="tnum">{n}</span></button>
+     {canCreate?<button type="button" className="mcal-cell__add" aria-label={'Add event on '+formatDayLabel(date)} onClick={()=>onCreate(date)}><Plus aria-hidden="true"/></button>:null}
+    </div>
+    {shown.length?<ul className="mcal-cell__chips">{shown.map(e=><li key={e.key}><a className={'mcal-ev-chip'+(e.state==='cancelled'?' is-cancelled':'')+(e.source==='deadline'?' is-deadline':'')} href={'#'+anchor(e)} title={(e.state==='cancelled'?'Cancelled: ':'')+e.title} onClick={ev=>{ev.preventDefault();onSelect(date);onOpen(e.key)}}>{!e.allDay&&eventDay(e)===date?<span className="mcal-ev-chip__time tnum">{formatTime(e.startsAt!)}</span>:null}{e.state==='cancelled'?<span className="visually-hidden">Cancelled: </span>:null}{e.title}</a></li>)}</ul>:null}
+    {more?<button type="button" className="mcal-cell__more" aria-label={`Show all ${list.length} events on ${formatDayLabel(date)}`} onClick={()=>onSelect(date)}>{more} more</button>:null}
+   </>:null}
+  </td>})}</tr>)}</tbody></table></div>
+}
+
+/** The chosen day's events, then the rest of the month by day. */
+function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:string;items:CalendarEvent[];days:string[];day:string;todayKey:string;canCreate:boolean;unit:boolean;onCreate:(day:string|null)=>void;onOpen:(key:string)=>void}){
+ const headingId=useId()
+ const list=items.filter(e=>onDay(e,day)).sort(byStart)
+ const later=days.filter(d=>d>day).map(d=>({d,items:items.filter(e=>eventDay(e)===d).sort(byStart)})).filter(g=>g.items.length)
+ if(!items.length)return <section className="mcal-agenda" id={id} aria-label="Agenda"><StageEmptyState art="nothingOnDay" framed title={unit?'Nothing for this committee this month':'Nothing this month yet'}
+  description={canCreate?'Meetings, deadlines and event dates show up here. Use Add event to put one on the calendar.':'Meetings, deadlines and event dates show up here. Try another month, or ask your committee head what is planned.'}/></section>
+ return <section className="mcal-agenda" id={id} aria-labelledby={headingId}>
+  <div className="mcal-group">
+   <h2 className="mcal-group__h" id={headingId}>{dayHeading(day,todayKey)}{list.length?<span className="mcal-group__n">{list.length}</span>:null}</h2>
+   {list.length?<ul className="mcal-evs">{list.map(e=><EventCard key={e.key} event={e} day={day} todayKey={todayKey} onOpen={onOpen}/>)}</ul>
+    :<div className="mcal-empty"><p className="mcal-empty__t">Nothing on this day</p><p className="mcal-empty__d">{later.length?'The rest of the month is below.':'Nothing else is planned this month.'}</p>{canCreate?<button type="button" className="button button--secondary button--sm" onClick={()=>onCreate(day)}>Add event on this day</button>:null}</div>}
+  </div>
+  {later.length?<div className="mcal-later"><p className="mcal-later__h">Later this month</p>{later.map(g=><div className="mcal-group" key={g.d}>
+   <h3 className="mcal-group__h">{dayHeading(g.d,todayKey)}<span className="mcal-group__n">{g.items.length}</span></h3>
+   <ul className="mcal-evs">{g.items.map(e=><EventCard key={e.key} event={e} day={g.d} todayKey={todayKey} onOpen={onOpen}/>)}</ul>
+  </div>)}</div>:null}
+ </section>
+}
+
+function EventCard({event:e,day,todayKey,onOpen}:{event:CalendarEvent;day:string;todayKey:string;onOpen:(key:string)=>void}){
+ const going=continuing(e,day,todayKey),cancelled=e.state==='cancelled'
+ let time:ReactNode
+ if(e.source==='deadline')time=<>Due<small>{e.allDay?'end of day':formatTime(e.startsAt!)}</small></>
+ else if(e.allDay||going)time=<>All<small>day</small></>
+ else{const t=formatTime(e.startsAt!),cut=t.lastIndexOf(' ');time=<>{t.slice(0,cut)}<small>{t.slice(cut+1)}</small></>}
+ return <li id={anchor(e)}>
+  <button type="button" className={'mcal-ev press'+(e.source==='deadline'?' mcal-ev--deadline':'')+(cancelled?' mcal-ev--cancelled':'')+(e.detail==='busy'?' mcal-ev--busy':'')} onClick={()=>onOpen(e.key)} aria-haspopup="dialog">
+   <span className="mcal-ev__tm tnum">{time}</span>
+   <span className="mcal-ev__txt">
+    <span className="mcal-ev__ttl">{cancelled?<span className="mcal-tag">Cancelled</span>:null}<span className={cancelled?'mcal-struck':undefined}>{e.title}</span></span>
+    {going?<span className="mcal-ev__now">{going}</span>:null}
+    {e.location?<span className="mcal-where"><MapPin aria-hidden="true"/>{e.location}</span>:hides(e,'location')&&e.detail!=='busy'?<span className="mcal-where"><MapPin aria-hidden="true"/><HiddenField by={e.hiddenBy} label="Location" compact/></span>:null}
+    <span className="mcal-ev__meta">{e.detail==='busy'?'Another committee is busy':`${sourceLabel(e)} · ${visibilityLabel(e.visibility)}`}</span>
+   </span>
+  </button>
+ </li>
+}
+
+function EventSheet({api,term,event:e,sync,identity,onEdit,onClose}:{api:CalendarApi;term:string;event:CalendarEvent|null;sync:CalendarApi['sync'];identity:string;onEdit:(key:string)=>void;onClose:()=>void}){
+ // Keep the last event while the sheet animates out.
+ const [last,setLast]=useState<CalendarEvent|null>(e)
+ if(e&&e!==last)setLast(e)
+ const shown=e??last
+ return <Sheet open={!!e} onClose={onClose} title={shown?(shown.state==='cancelled'?'Cancelled: ':'')+shown.title:''}
+  footer={shown?<ExportControls api={api} term={term} event={shown}/>:undefined}>
+  {shown?<div className="mcal-detail">
+   <dl className="mcal-facts">
+    <div><dt>When</dt><dd>{eventDates(shown)}</dd></div>
+    {shown.location?<div><dt>Where</dt><dd>{shown.location}{shown.source==='booking'?'':<span className="mcal-muted"> (not a room booking)</span>}</dd></div>:hides(shown,'location')&&shown.detail!=='busy'?<div><dt>Where</dt><dd><HiddenField by={shown.hiddenBy} label="Location"/></dd></div>:null}
+    <div><dt>For</dt><dd>{visibilityLabel(shown.visibility)}</dd></div>
+    <div><dt>Type</dt><dd>{sourceLabel(shown)}</dd></div>
+   </dl>
+   {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">Another committee's event. Only the title and time are shared with you.</p>:null}
+   {shown.description?<p className="mcal-detail__desc">{shown.description}</p>:hides(shown,'description')&&shown.detail!=='busy'?<div className="mcal-detail__desc"><HiddenField by={shown.hiddenBy} label="Notes"/></div>:null}
+   {shown.href||shown.canEdit?<div className="mcal-detail__links">
+    {shown.href?<Link className="button button--secondary button--sm" to={shown.href}>Open the work item</Link>:null}
+    {shown.canEdit?<button type="button" className="button button--quiet button--sm" onClick={()=>onEdit(shown.key)}>Edit event</button>:null}
+   </div>:null}
+   {sync&&shown.source==='local'&&shown.visibility==='core'?<CalendarSyncEvent key={term+identity+shown.key+shown.version} api={sync} term={term} event={shown.key.slice(6)} version={shown.version} confirmed={shown.state==='confirmed'}/>:null}
+  </div>:null}
+ </Sheet>
+}
+
+function ExportControls({api,term,event:e}:{api:CalendarApi;term:string;event:CalendarEvent}){
+ const[error,setError]=useState(''),[blocked,setBlocked]=useState<{event:CalendarEvent;url:string}|null>(null),failed='Couldn\'t prepare this event for your calendar. Try again.'
+ async function ics(){setError('');setBlocked(null);try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed)throw Error();const blob=new Blob([eventIcs(fresh)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='tedx-calendar-'+fresh.key.replace(':','-')+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true}catch{setError(failed);return false}}
  // Open the tab inside the click so popup blockers allow it, then point it at Google once the fresh copy is confirmed.
- async function google(){setError('');setBlocked(null);const tab=window.open('','_blank');if(tab)tab.opener=null;setBusy(true);try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed||fresh.source==='booking')throw Error();const url=googleCopyUrl(fresh);if(!url)throw Error();if(tab)tab.location.href=url;else setBlocked({event:fresh,url})}catch{tab?.close();setError(failed)}finally{setBusy(false)}}
- return e.source==='booking'?null:e.exportAllowed?<div className="calendar-export"><p className="muted">This adds a copy. Later changes here won't update it.</p><div className="auth-actions">{e.state!=='cancelled'?<button type="button" className="button button--secondary" disabled={busy} onClick={()=>void google()}>Add to Google Calendar</button>:null}<button type="button" className="button button--secondary" disabled={busy} onClick={()=>void ics()}>{e.state==='cancelled'?'Download cancellation .ics':'Download .ics'}</button></div>{error?<p role="alert">{error}</p>:null}{blocked?<p role="status">Your browser blocked the new tab for {blocked.event.title}. <a href={blocked.url} target="_blank" rel="noreferrer noopener">Open Google Calendar</a></p>:null}</div>:<p className="muted">This event is private to its committee, so it can't be added to a personal calendar.</p>}
-function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{api:CalendarApi;term:string;result:CalendarResult;event?:CalendarEvent;month:string;day:string|null;onClose:()=>void;onSaved:(key:string)=>void}){const first=day??month+'-01',m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??'restricted',unit:e?.unitId??'',allDay:e?.allDay===false?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:datetime(e?.startsAt??null),endsAt:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false);const field=(name:string,label:string,type='text',max=2000)=><TextField id={'event-'+name} label={label} type={type} value={m.fields[name]} maxLength={max} disabled={m.locked} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}/>,select=(name:string,label:string,options:ReactNode)=><div className="form-field"><label htmlFor={'event-'+name}>{label}</label><select id={'event-'+name} aria-label={label} className="fin-authority-select" disabled={m.locked} value={m.fields[name]} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}>{options}</select></div>;async function save(retry=false,from?:HTMLElement|null){setError('');let command:CalendarCommand|undefined;if(!retry){try{const f=m.fields,allDay=f.allDay==='yes';if(!f.title.trim()||!f.reason.trim())throw Error();command={term,id:e?.key.split(':')[1]??null,version:e?.version??0,values:{title:f.title,description:f.description,location:f.location,visibility:f.visibility,unitId:f.visibility==='unit'?f.unit||null:null,allDay,startOn:allDay?calendarDay(f.startOn):null,endOn:allDay?addDays(calendarDay(f.lastOn),1):null,startsAt:allDay?null:new Date(f.startsAt+':00+08:00').toISOString(),endsAt:allDay?null:new Date(f.endsAt+':00+08:00').toISOString(),state:f.state,coreSafe:f.coreSafe==='yes',reason:f.reason}}}catch{setError('Enter a title, reason and valid Manila start/end dates.');return}}const receipt=await m.run(command);if(receipt){setLanding(true);await celebrate(from,'save');onSaved(receipt.key)}}
- return <Modal title={e?'Edit event':'New event'} busy={m.busy||landing} onClose={onClose}><form className="calendar-editor" noValidate onSubmit={ev=>{ev.preventDefault();void save(false,submitterOf(ev))}}><p className="muted">Current version {e?.version??0}. Source deadlines are edited in their source work. Location text does not reserve a room.</p>{error||m.error?<p role="alert" className="field-error">{error||m.error}</p>:null}{m.pending?<div className="calendar-editor__retry"><p>Outcome uncertain. Inputs are locked for identical recovery.</p><button type="button" className="button" disabled={m.busy} onClick={ev=>void save(true,ev.currentTarget)}>Retry same calendar command</button></div>:null}{field('title','Event title','text',240)}<div className="form-field"><label htmlFor="event-description">Event description</label><textarea id="event-description" className="calendar-editor__textarea" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>{field('location','Informational location','text',1000)}
-  {select('visibility','Event visibility',<><option value="restricted">Only people with access to the linked work</option>{r.managedUnits.length?<option value="unit">Committee</option>:null}{r.canPublishCore?<option value="core">All core members</option>:null}</>)}{m.fields.visibility==='unit'?select('unit','Event committee',<><option value="">Choose managed committee</option>{r.managedUnits.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</>):null}{m.fields.visibility==='core'?<label className="calendar-check"><input type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/>I confirm this event contains only core-safe schedule information, with no private FIN, feedback or mentoring details.</label>:null}
-  <label className="calendar-check"><input type="checkbox" disabled={m.locked} checked={m.fields.allDay==='yes'} onChange={ev=>m.change({...m.fields,allDay:ev.target.checked?'yes':'no'})}/>All-day event</label><div className="calendar-editor__pair">{m.fields.allDay==='yes'?<>{field('startOn','First day · Manila','date')}{field('lastOn','Last day · Manila (inclusive)','date')}</>:<>{field('startsAt','Starts at · Manila','datetime-local')}{field('endsAt','Ends at · Manila','datetime-local')}</>}</div>
-  {select('state','Event state',<><option value="confirmed">Confirmed event</option><option value="cancelled">Cancelled · retain record</option></>)}{field('reason','Calendar change reason')}<div className="calendar-editor__actions"><button type="submit" className="button" disabled={m.locked||landing}>Save event</button><button type="button" className="button button--secondary" disabled={m.busy} onClick={onClose}>Cancel</button></div></form></Modal>}
+ function google(){setError('');setBlocked(null);const tab=window.open('','_blank');if(tab)tab.opener=null;return(async()=>{try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed||fresh.source==='booking')throw Error();const url=googleCopyUrl(fresh);if(!url)throw Error();if(tab){tab.location.href=url;return true}setBlocked({event:fresh,url});return false}catch{tab?.close();setError(failed);return false}})()}
+ if(e.source==='booking')return <p className="mcal-note">Room bookings stay in the workspace. Logistics keeps them up to date.</p>
+ if(!e.exportAllowed)return <p className="mcal-note">This event is private to its committee, so it can't be added to a personal calendar.</p>
+ return <div className="mcal-export">
+  <SheetActions>
+   {e.state!=='cancelled'?<Button block onClick={google} pendingLabel="Opening…" successLabel="Opened in Google Calendar">Add to Google Calendar</Button>:null}
+   <Button block variant="secondary" onClick={ics} pendingLabel="Preparing…" successLabel="Downloaded">{e.state==='cancelled'?'Download cancellation .ics':'Download .ics'}</Button>
+  </SheetActions>
+  <p className="mcal-note">Adds a copy. If this changes here, update it there too.</p>
+  {error?<p role="alert" className="field-error">{error}</p>:null}
+  {blocked?<p role="status" className="mcal-note">Your browser blocked the new tab for {blocked.event.title}. <a href={blocked.url} target="_blank" rel="noreferrer noopener">Open Google Calendar</a></p>:null}
+ </div>
+}
+
+function FilterSheet({open,onClose,month,unit,units,onMonth,onUnit}:{open:boolean;onClose:()=>void;month:string;unit:string;units:{id:string;name:string}[];onMonth:(m:string)=>void;onUnit:(u:string)=>void}){
+ return <Sheet open={open} onClose={onClose} title="Filters" description="Changes apply right away."
+  footer={<SheetActions><button type="button" className="button button--secondary button--block" onClick={onClose}>Done</button>{unit?<button type="button" className="button button--quiet button--block" onClick={()=>onUnit('')}>Show all committees</button>:null}</SheetActions>}>
+  <div className="mcal-filters">
+   <div className="form-field"><label htmlFor="calendar-unit">Committee</label><select id="calendar-unit" value={unit} onChange={e=>onUnit(e.target.value)}><option value="">All committees</option>{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+   <TextField id="calendar-month" label="Jump to a month" type="month" value={month} onChange={e=>{if(e.target.value)onMonth(e.target.value)}}/>
+  </div>
+ </Sheet>
+}
+
+function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{api:CalendarApi;term:string;result:CalendarResult;event?:CalendarEvent;month:string;day:string|null;onClose:()=>void;onSaved:(key:string)=>void}){
+ const first=day??month+'-01',formId=useId(),m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??'restricted',unit:e?.unitId??'',allDay:e?.allDay===false?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:datetime(e?.startsAt??null),endsAt:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false),[open,setOpen]=useState(true)
+ const field=(name:string,label:string,type='text',max=2000,hint?:string)=><TextField id={'event-'+name} label={label} type={type} value={m.fields[name]} maxLength={max} disabled={m.locked} hint={hint} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}/>
+ const select=(name:string,label:string,options:ReactNode)=><div className="form-field"><label htmlFor={'event-'+name}>{label}</label><select id={'event-'+name} disabled={m.locked} value={m.fields[name]} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}>{options}</select></div>
+ const busy=m.busy||landing
+ async function save(retry=false,from?:HTMLElement|null){setError('');let command:CalendarCommand|undefined;if(!retry){try{const f=m.fields,allDay=f.allDay==='yes';if(!f.title.trim()||!f.reason.trim())throw Error();command={term,id:e?.key.split(':')[1]??null,version:e?.version??0,values:{title:f.title,description:f.description,location:f.location,visibility:f.visibility,unitId:f.visibility==='unit'?f.unit||null:null,allDay,startOn:allDay?calendarDay(f.startOn):null,endOn:allDay?addDays(calendarDay(f.lastOn),1):null,startsAt:allDay?null:new Date(f.startsAt+':00+08:00').toISOString(),endsAt:allDay?null:new Date(f.endsAt+':00+08:00').toISOString(),state:f.state,coreSafe:f.coreSafe==='yes',reason:f.reason}}}catch{setError('Add a title, a reason, and a valid start and end in Manila time.');const f=m.fields,miss=!f.title.trim()?'event-title':!f.reason.trim()?'event-reason':f.allDay==='yes'?'event-startOn':'event-startsAt';requestAnimationFrame(()=>{const el=document.getElementById(miss);el?.scrollIntoView({block:'center'});el?.focus({preventScroll:true})});return false}}const receipt=await m.run(command);if(!receipt)return false;setLanding(true);await celebrate(from,'save');setOpen(false);onSaved(receipt.key);return true}
+ const close=()=>{if(!busy){setOpen(false);onClose()}}
+ return <Sheet open={open} onClose={close} dismissible={!busy} wide title={e?'Edit event':'New event'} description="Deadlines from tasks are changed in the task itself. A location here does not book a room."
+  footer={<SheetActions>{m.pending?<Button block disabled={m.busy} onClick={ev=>save(true,ev.currentTarget)} pendingLabel="Saving…">Try saving again</Button>:<Button block type="submit" form={formId} pending={busy} pendingLabel="Saving…">Save event</Button>}<button type="button" className="button button--quiet button--block" disabled={m.busy} onClick={close}>Cancel</button></SheetActions>}>
+  <form id={formId} className="mcal-editor" data-edit-form noValidate onSubmit={ev=>{ev.preventDefault();const by=(ev.nativeEvent as SubmitEvent).submitter as HTMLElement|null;void save(false,by)}}>
+   {error||m.error?<p role="alert" className="field-error">{error||m.error}</p>:null}
+   {m.pending?<p className="mcal-retry" role="status">We couldn't confirm this saved. Your answers are locked so trying again sends exactly the same change.</p>:null}
+   {field('title','Title','text',240)}
+   <div className="form-field"><label htmlFor="event-description">Description <span className="mcal-muted">Optional</span></label><textarea id="event-description" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>
+   {field('location','Location','text',1000,'Shown to people. It does not reserve a room.')}
+   {select('visibility','Who can see it',<><option value="restricted">Only people with access to the linked work</option>{r.managedUnits.length?<option value="unit">Committee</option>:null}{r.canPublishCore?<option value="core">All core members</option>:null}</>)}
+   {m.fields.visibility==='unit'?select('unit','Committee',<><option value="">Choose a committee</option>{r.managedUnits.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</>):null}
+   {m.fields.visibility==='core'?<label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/><span>This event has only schedule details everyone can see, with nothing private from Finance, feedback or mentoring.</span></label>:null}
+   <label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.allDay==='yes'} onChange={ev=>m.change({...m.fields,allDay:ev.target.checked?'yes':'no'})}/><span>All day</span></label>
+   <div className="mcal-editor__pair">{m.fields.allDay==='yes'?<>{field('startOn','First day','date')}{field('lastOn','Last day','date')}</>:<>{field('startsAt','Starts','datetime-local')}{field('endsAt','Ends','datetime-local')}</>}</div>
+   {select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (keeps it on the calendar, struck through)</option></>)}
+   {field('reason','Why are you adding or changing this?','text',2000,'Kept in the event history.')}
+  </form>
+ </Sheet>
+}

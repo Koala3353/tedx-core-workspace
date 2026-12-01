@@ -40,10 +40,10 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
     {failed?<ErrorState title="Couldn't load the archive" description="Check your connection and try again." action={<button className="button button--secondary" type="button" onClick={()=>void load()}>Try again</button>}/>:null}
     {!checking&&!failed&&id?(record?<Panel title={record.title}>
       <ArchiveFacts record={record}/><p className="record-text">{record.body}</p>
-      <p>Saved from {record.sourceTerm}. To correct it, contact the handover custodian.</p>
-    </Panel>:<EmptyState illustration={<NoAccess />} title="Can't open this record" description="It may not have been handed over to you. Ask the handover custodian." action={<Link className="button button--secondary" to={archivePath(term)}>Work archive</Link>}/>):null}
+      <p>Saved from {record.sourceTerm}. To correct it, contact the handover person in charge.</p>
+    </Panel>:<EmptyState illustration={<NoAccess />} title="Can't open this record" description="It may not have been handed over to you. Ask the handover person in charge." action={<Link className="button button--secondary" to={archivePath(term)}>Work archive</Link>}/>):null}
     {!checking&&!failed&&!id&&result?<>
-      {!result.items.length?<EmptyState illustration={<EmptyFiles />} title="No archived work" description="Work handed over to you from past terms appears here. Missing something? Ask the handover custodian."/>:
+      {!result.items.length?<EmptyState illustration={<EmptyFiles />} title="No archived work" description="Work handed over to you from past terms appears here. Missing something? Ask the handover person in charge."/>:
         <ul className="turnover-list">{result.items.map(w=><li key={w.id}><h2><Link to={archivePath(term,w.id)}>{w.title}</Link></h2><ArchiveFacts record={w}/><p>{w.summary}</p></li>)}</ul>}
       <nav className="auth-actions" aria-label="Archive pages">{page>1?<Link className="button button--secondary" to={archivePath(term)+'&page='+(page-1)}>Previous</Link>:null}
         {page>1||result.hasMore?<p>Page {page}</p>:null}{result.hasMore?<Link className="button button--secondary" to={archivePath(term)+'&page='+(page+1)}>Next</Link>:null}</nav>

@@ -1,26 +1,30 @@
 /*
  * Motion and interaction polish, layered over global.css.
- * Rules: transform/opacity only; press 140ms, hover 150ms, enters 180-220ms, exits faster;
- * hover effects only on fine pointers; nothing moves under prefers-reduced-motion
- * (global.css also zeroes every transition there). Red stays rare: no red here.
+ * Rules: transform/opacity only; press dips in --d-press with a strong ease-out and the
+ * release springs back on --spring-snappy (Stage). Hover effects only on fine pointers;
+ * nothing moves under prefers-reduced-motion (tokens.css zeroes the spring durations and
+ * global.css zeroes every transition). Red stays rare: no red here.
+ * Easing and spring tokens live in tokens.css.
  */
 :root {
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --motion-press: 140ms;
+  --motion-press: var(--d-press);
   --motion-hover: 150ms;
   --motion-enter: 200ms;
 }
 
 /* ── Press feedback ─────────────────────────────────────────
- * Every pressable thing scales a touch on press so the UI visibly hears the click. */
-.button, .icon-button, .view-tabs__tab, .status-card, .menu__item, .toast__close, .update-toast button {
+ * Every pressable thing dips on press so the UI visibly hears the click, then springs back. */
+.button, .icon-button, .view-tabs__tab, .status-card, .menu__item, .toast__close, .update-toast button, .press {
   transition-property: background-color, border-color, color, opacity, transform, box-shadow;
-  transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-press), var(--motion-hover);
+  transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--d-snappy), var(--motion-hover);
+  transition-timing-function: ease, ease, ease, ease, var(--spring-snappy), ease;
+}
+.button:active:not(:disabled):not([aria-busy='true']), .view-tabs__tab:active, .menu__item:active, .toast__close:active, .update-toast button:active, .press:active:not(:disabled) {
+  transform: scale(0.97); transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--d-press), var(--motion-hover);
   transition-timing-function: ease, ease, ease, ease, var(--ease-out), ease;
 }
-.button:active:not(:disabled), .view-tabs__tab:active, .menu__item:active, .toast__close:active, .update-toast button:active { transform: scale(0.97); }
-.status-card:active { transform: scale(0.985); }
+.icon-button:active:not(:disabled) { transform: scale(0.92); transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--d-press), var(--motion-hover); transition-timing-function: ease, ease, ease, ease, var(--ease-out), ease; }
+.status-card:active, .press--row:active:not(:disabled) { transform: scale(0.985); }
 
 /* Hover: a subtle lift for cards, a background shift for quiet buttons. Fine pointers only. */
 @media (hover: hover) and (pointer: fine) {
@@ -106,7 +110,7 @@ summary { transition: color var(--motion-hover) ease; }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-enter, .ts-dialog, .ts-dialog--sheet, .list-enter > li, .workspace-main [role="alert"], .inline-status, details[open] > :not(summary) { animation: none !important; }
-  .button:active:not(:disabled), .view-tabs__tab:active, .status-card:active, .status-card:hover { transform: none; }
+  .button:active:not(:disabled):not([aria-busy='true']), .view-tabs__tab:active, .status-card:active, .status-card:hover, .icon-button:active:not(:disabled), .press:active:not(:disabled) { transform: none; }
   .pending-spinner { animation: pending-spin 1.2s linear infinite !important; }
   .skeleton-bar { animation: none !important; }
 }

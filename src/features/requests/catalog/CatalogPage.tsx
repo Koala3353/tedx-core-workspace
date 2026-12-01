@@ -1,17 +1,27 @@
 import {CurrentPhase} from '../../admin/process/ProcessPage'
 import type {ProcessApi} from '../../admin/process/api'
-import {useEffect,useState} from 'react'
+import {useEffect,useId,useState} from 'react'
 import {Link,useParams,useRouteLoaderData} from 'react-router'
+import {Clock,FileText,MessageCircle,Search,Send,Users} from 'lucide-react'
 import {PageHeading} from '../../../components/Page'
+import {Card} from '../../../components/stage'
+import {InlineError,Skeleton,StageEmptyState} from '../../../components/stage/states'
 import {useAutoRefresh} from '../../shared/useAutoRefresh'
 import {refreshKey,settled} from '../../shared/settled'
 import {useListEnter} from '../../../components/useListEnter'
 import '../../shared/shared.css'
-import {EmptyState,ErrorState,LoadingState} from '../../../components/FeedbackState'
+import '../requests.css'
 import type {WorkspaceContext} from '../../auth/gateway'
+import {useShellServices} from '../../../app/shellServices'
+import {useBoard} from '../../committee-pages/useBoard'
+import {findUnit,leadContacts,type BoardPerson} from '../../committee-pages/board'
 import type {CatalogApi,CatalogEntry} from './api'
-import { EmptyInbox, EmptySearch, NoAccess } from '../../../components/illustrations'
 
+/*
+ * "Request from another committee": every service as a card. An open service starts a request; a
+ * service that isn't open yet names the committee's head so the person can message them instead
+ * (round 9 fix 5). Nothing ends at "Not open yet" on its own.
+ */
 export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
  const context=useRouteLoaderData('workspace') as WorkspaceContext,{typeId}=useParams(),[retry,setRetry]=useState(0),[search,setSearch]=useState('');
  const identity=context.termId+('memberId'in context?context.memberId:context.guestAccessId),key=refreshKey(identity+':'+(typeId??''),retry);
@@ -19,28 +29,70 @@ export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
  useAutoRefresh(()=>setRetry(n=>n+1));
  useEffect(()=>{let live=true;void api.read(context.termId,typeId).then(rows=>{if(live)setState({key,rows,error:false})}).catch(()=>{if(live)setState({key,rows:null,error:true})});return()=>{live=false}},[api,context.termId,typeId,key]);
  const current=settled(state,key),rows=current?.rows?.filter(r=>typeId||[r.label,r.need,r.receivingUnit??''].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
- const admin=context.capabilities.some(c=>c==='admin.configure');
+ const admin=context.capabilities.some(c=>c==='admin.configure'),searchId=useId();
  const entry=typeId?rows?.[0]:undefined,enter=useListEnter(!typeId&&!!rows?.length);
- return <><CurrentPhase api={process}/><PageHeading title={typeId?entry?.label??'Service':'Ask a committee'} description={typeId?entry?.need:'Pick what you need. Each service shows who handles it and how long it usually takes.'}/>
- <nav className="page-actions" aria-label="Requests">{typeId?<Link className="button button--quiet" to="/requests">All services</Link>:null}<Link className="button button--secondary" to="/requests/mine">My requests</Link></nav>
- {!typeId?<div className="form-field"><label htmlFor="service-search">What do you need help with?</label><input id="service-search" type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Try: sponsors, budget, posters"/></div>:null}
- {!current?<LoadingState title="Loading services"/>:current.error?<ErrorState title="Couldn't load services" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setRetry(n=>n+1)}>Try again</button>}/>:current.rows===null?<EmptyState illustration={<NoAccess />} title="Services aren't available to you" description="Only organizers on this term's roster can make requests. Ask your committee head."/>:!rows?.length?<EmptyState illustration={search?<EmptySearch />:<EmptyInbox />} title={search?'No services match':'No services yet'} description={search?'Try another word, or ask your committee head who handles it.':'Committees haven\'t opened any request services yet.'} action={search?<button className="button button--secondary" type="button" onClick={()=>{setSearch('');document.getElementById('service-search')?.focus()}}>Clear search</button>:undefined}/>:typeId&&entry?<ServiceDetail r={entry} admin={admin}/>:<ul className={('service-cards '+enter).trim()}>{rows.map(r=><li key={r.id}><ServiceCard r={r}/></li>)}</ul>}
- </>
+ const anyClosed=!!current?.rows?.some(r=>!ready(r)),heads=useHeads(anyClosed&&!('audience'in context)?context.termId:null);
+ return <div className="request-page">
+  <PageHeading title={typeId?entry?.label??'Service':'Request from another committee'} description={typeId?entry?.need:'Pick what you need. Each one shows who handles it and how long it usually takes.'}/>
+  <nav className="request-nav" aria-label="Requests">{typeId?<Link className="button button--quiet button--sm" to="/requests">All services</Link>:null}<Link className="button button--secondary button--sm" to="/requests/mine"><FileText size={16} strokeWidth={1.75} aria-hidden="true"/>My requests</Link>{!typeId?<Link className="button button--quiet button--sm" to="/team/ask">Not sure who to ask?</Link>:null}</nav>
+  {!typeId&&current?.rows?.length?<div className="request-search"><label className="visually-hidden" htmlFor={searchId}>What do you need help with?</label><Search className="request-search__ic" size={18} strokeWidth={1.75} aria-hidden="true"/><input id={searchId} type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search: room, mics, budget" autoComplete="off"/></div>:null}
+  {!current?<Skeleton rows={3} label="Loading services"/>
+  :current.error?<InlineError title="Couldn't load services" description="Check your connection and try again." onRetry={()=>setRetry(n=>n+1)}/>
+  :current.rows===null?<StageEmptyState framed art="noAccess" title="Requests aren't open to you" description="Only organizers on this term's roster can send requests. Ask your committee head." action={<Link className="button button--secondary" to="/team/ask">Who do I ask?</Link>}/>
+  :!rows?.length?(search
+   ?<StageEmptyState framed art="noMatches" title="No services match" description={`Nothing mentions "${search.trim()}". Try another word, or find who handles it.`} action={<><button className="button button--secondary" type="button" onClick={()=>{setSearch('');document.getElementById(searchId)?.focus()}}>Clear search</button><Link className="button button--quiet" to={'/team/ask?q='+encodeURIComponent(search.trim())}>Who do I ask?</Link></>}/>
+   :<StageEmptyState framed art="noRequests" title="No committee is taking requests yet" description="You can still reach the right person. Pick what you need and we'll show you the head to message." action={<Link className="button button--secondary" to="/team/ask">Who do I ask?</Link>}/>)
+  :typeId&&entry?<ServiceDetail r={entry} admin={admin} head={headFor(heads,entry)}/>
+  :<ul className={('request-services '+enter).trim()}>{rows.map(r=><li key={r.id}><ServiceCard r={r} head={headFor(heads,r)}/></li>)}</ul>}
+  {admin&&!typeId?<div className="request-admin-note"><CurrentPhase api={process}/></div>:null}
+ </div>
 }
+type Heads={find:(unit:string|null)=>BoardPerson|null}|null
+/** Committee heads from the coordination board, loaded only when a service isn't open. */
+function useHeads(termId:string|null):Heads{
+ const {gateway}=useShellServices(),state=useBoard(termId?gateway?.whoToAsk?.board:undefined,termId);
+ if(!state.board)return null;const units=state.board.units;
+ return {find:unit=>{if(!unit)return null;const hit=findUnit(units,[unit]);return hit?leadContacts(hit)[0]??null:null}}
+}
+const headFor=(heads:Heads,r:CatalogEntry)=>ready(r)?null:heads?.find(r.receivingUnit)??null
 const ready=(r:CatalogEntry)=>r.liveEnabled&&r.serviceReady
-const leadTime=(r:CatalogEntry)=>r.leadTimeDays===null?'Lead time not set':r.leadTimeDays===1?'Usually 1 day':`Usually ${r.leadTimeDays} days`
-const contactLine=(r:CatalogEntry)=>r.primaryContact&&r.primaryContactId?<Link to={'/people?contact='+r.primaryContactId}>{r.primaryContact}</Link>:r.primaryContact??'Not assigned yet'
-function ServiceCard({r}:{r:CatalogEntry}){
- return <article className="panel service-card"><h2><Link to={'/requests/services/'+r.id}>{r.label}</Link></h2><p>{r.need}</p>
-  <p className="muted">{r.receivingUnit??'Committee not set'} · {leadTime(r)} · Contact: {contactLine(r)}</p>
-  {ready(r)?<Link className="button button--secondary" to={'/requests/services/'+r.id+'/new'}>Start request</Link>:<p className="muted">Not open yet. {r.receivingUnit??'The committee'} is setting this up.</p>}
- </article>
+const leadTime=(r:CatalogEntry)=>r.leadTimeDays===null?null:r.leadTimeDays===0?'Same day':r.leadTimeDays===1?'Usually 1 day':`Usually ${r.leadTimeDays} days`
+const first=(name:string)=>name.split(/\s+/)[0]
+function Who({r}:{r:CatalogEntry}){
+ return r.primaryContact?r.primaryContactId?<Link to={'/people?contact='+r.primaryContactId}>{r.primaryContact}</Link>:<>{r.primaryContact}</>:null
 }
-function ServiceDetail({r,admin}:{r:CatalogEntry;admin:boolean}){
+/** What to do when the service isn't open: message the head, the listed contact, or find who handles it. */
+function ClosedNext({r,head,primary}:{r:CatalogEntry;head:BoardPerson|null;primary?:boolean}){
+ const cls='button '+(primary?'':'button--secondary ')+'button--sm'
+ if(head?.contact)return <a className={cls} href={'mailto:'+head.contact}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Message {first(head.name)}</a>
+ if(r.primaryContactId&&r.primaryContact)return <Link className={cls} to={'/people?contact='+r.primaryContactId}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Contact {first(r.primaryContact)}</Link>
+ return <Link className={cls} to="/team/ask"><Users size={16} strokeWidth={1.75} aria-hidden="true"/>Who do I ask?</Link>
+}
+function closedLine(r:CatalogEntry,head:BoardPerson|null){
+ const unit=r.receivingUnit??'This committee'
+ if(head)return `${unit} isn't taking requests here yet. Message ${head.name}, the ${head.role==='head'?'head':'main contact'}, instead.`
+ if(r.primaryContact)return `${unit} isn't taking requests here yet. Ask ${r.primaryContact} directly.`
+ return `${unit} isn't taking requests here yet. We'll help you find the right person.`
+}
+function ServiceCard({r,head}:{r:CatalogEntry;head:BoardPerson|null}){
+ const open=ready(r),time=leadTime(r)
+ return <Card className="request-service" aria-label={r.label}>
+  <div className="request-service__top"><h2 className="request-service__title"><Link to={'/requests/services/'+r.id}>{r.label}</Link></h2>{open?null:<span className="status status--neutral">Not open yet</span>}</div>
+  <p className="request-service__need">{r.need}</p>
+  <p className="request-service__meta"><span>{r.receivingUnit??'Committee not set'}</span>{time?<span><Clock size={14} strokeWidth={1.75} aria-hidden="true"/>{time}</span>:null}{open&&r.primaryContact?<span>Contact: <Who r={r}/></span>:null}</p>
+  {open?<div className="request-service__acts"><Link className="button button--secondary button--sm" to={'/requests/services/'+r.id+'/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Start request</Link></div>
+  :<><p className="request-service__closed">{closedLine(r,head)}</p><div className="request-service__acts"><ClosedNext r={r} head={head}/></div></>}
+ </Card>
+}
+function ServiceDetail({r,admin,head}:{r:CatalogEntry;admin:boolean;head:BoardPerson|null}){
+ const open=ready(r),time=leadTime(r)
  return <>
-  <div className="page-actions">{ready(r)?<Link className="button" to={'/requests/services/'+r.id+'/new'}>Start request</Link>:<p>Not open yet. {r.receivingUnit??'The committee'} is setting this up.{admin?<> <Link to={'/admin/config'}>Finish setup</Link></>:null}</p>}{r.form?<Link className="button button--quiet" to={'/requests/services/'+r.id+'/preview'}>Preview the form</Link>:null}</div>
-  <dl className="detail-facts"><div><dt>Handled by</dt><dd>{r.receivingUnit??'Not set yet'}</dd></div><div><dt>Contact</dt><dd>{contactLine(r)}{r.backupContact?<> · Backup: {r.backupContactId?<Link to={'/people?contact='+r.backupContactId}>{r.backupContact}</Link>:r.backupContact}</>:null}</dd></div><div><dt>How long it takes</dt><dd>{leadTime(r)}{r.leadTimeText?<> · {r.leadTimeText}</>:null}</dd></div></dl>
-  {r.form?<section className="panel" aria-label="What you'll be asked"><h2>What you'll be asked</h2>{r.form.sections.map(s=><section key={s.key} aria-label={s.label}><h3>{s.label}</h3><ul>{r.form?.fields.filter(f=>f.section===s.key).map(f=><li key={f.key}><strong>{f.label}</strong>{f.required?'':f.requiredWhen?' (sometimes required)':' (optional)'}{f.help?<p className="muted">{f.help}</p>:null}{f.options?<p className="muted">Choices: {f.options.map(o=>o.label).join(', ')}</p>:null}</li>)}</ul></section>)}</section>:null}
-  <details className="how-this-works"><summary>More about this service</summary><div className="how-this-works__body">{r.processNote?<p className="record-text">{r.processNote}</p>:null}{r.officialUrl?<p><a href={r.officialUrl} target="_blank" rel="noopener noreferrer">Official process page</a></p>:null}<p>{r.guestEligible?'Guests can request this service.':'Only core members can request this service.'}</p><p>Form version {r.formVersion}.</p></div></details>
+  <Card raised className="request-hero">
+   {open?<><p className="request-hero__line">{r.receivingUnit??'A committee'} handles this.{time?` ${time}.`:''}</p><div className="request-service__acts"><Link className="button button--primary" to={'/requests/services/'+r.id+'/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Start request</Link>{r.form?<Link className="button button--quiet" to={'/requests/services/'+r.id+'/preview'}>Preview the form</Link>:null}</div></>
+   :<><p className="request-hero__line">{closedLine(r,head)}</p><div className="request-service__acts"><ClosedNext r={r} head={head} primary/>{r.form?<Link className="button button--quiet" to={'/requests/services/'+r.id+'/preview'}>Preview the form</Link>:null}</div>{admin?<p className="request-admin-note">Admins: <Link to="/admin/config">finish setting up this service</Link>.</p>:null}</>}
+  </Card>
+  <dl className="request-facts"><div><dt>Handled by</dt><dd>{r.receivingUnit??'Not set yet'}</dd></div><div><dt>Contact</dt><dd>{r.primaryContact?<Who r={r}/>:'Not named yet'}{r.backupContact?<> · Backup: {r.backupContactId?<Link to={'/people?contact='+r.backupContactId}>{r.backupContact}</Link>:r.backupContact}</>:null}</dd></div><div><dt>How long it takes</dt><dd>{time??'Ask the committee'}{r.leadTimeText?<> · {r.leadTimeText}</>:null}</dd></div></dl>
+  {r.form?<Card className="request-asked" aria-labelledby="request-asked-h"><h2 id="request-asked-h">What you'll be asked</h2>{r.form.sections.map(s=><section key={s.key} aria-label={s.label}>{r.form!.sections.length>1?<h3>{s.label}</h3>:null}<ul>{r.form?.fields.filter(f=>f.section===s.key).map(f=><li key={f.key}><strong>{f.label}</strong>{f.required?'':f.requiredWhen?' (sometimes needed)':' (optional)'}{f.help?<p className="muted">{f.help}</p>:null}{f.options?<p className="muted">Choices: {f.options.map(o=>o.label).join(', ')}</p>:null}</li>)}</ul></section>)}</Card>:null}
+  <details className="how-this-works"><summary>More about this service</summary><div className="how-this-works__body">{r.processNote?<p className="record-text">{r.processNote}</p>:null}{r.officialUrl?<p><a href={r.officialUrl} target="_blank" rel="noopener noreferrer">Official process page</a></p>:null}<p>{r.guestEligible?'Guests can request this too.':'Only core members can request this.'}</p><p className="muted">Form version {r.formVersion}.</p></div></details>
  </>
 }

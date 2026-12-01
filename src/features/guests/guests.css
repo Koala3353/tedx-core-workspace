@@ -1,0 +1,11 @@
+/* Guest pages: Shared with me list and pager. The invitation page uses the sign-in stage. */
+.guest-shared { display: grid; gap: var(--sp-4); min-width: 0; }
+.guest-pager { display: flex; justify-content: space-between; gap: var(--sp-3); }
+.si--single { max-width: 420px; }
+.si--single .si-card { margin-top: 0; }
+.si-logo--card { width: min(100%, 260px); justify-self: center; margin-bottom: 20px; }
+@container (min-width: 860px) {
+  .si.si--single { grid-template-columns: minmax(0, 1fr); max-width: 460px; }
+  .si-logo--card { justify-self: start; }
+}
+.guest-shared { margin-bottom: var(--sp-2); }

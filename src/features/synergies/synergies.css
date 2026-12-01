@@ -1,0 +1,33 @@
+/* Requests between committees (agreements), their detail page and the request form. Stage tokens. */
+.synergy-page { min-width: 0; max-width: 48rem; }
+.synergy-page > .st-tabs { margin-bottom: var(--sp-4); max-width: 100%; }
+.synergy-list { display: grid; gap: var(--sp-5); margin-bottom: var(--sp-6); min-width: 0; }
+.synergy-empty { margin: 0 0 var(--sp-3); }
+.synergy-detail { display: grid; gap: var(--sp-5); min-width: 0; max-width: 48rem; }
+.synergy-title { display: grid; gap: var(--sp-3); }
+.synergy-title__top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.synergy-title h1 { margin: 0; font-size: var(--fs-h1); letter-spacing: var(--track-display); overflow-wrap: anywhere; }
+.synergy-title__route { margin: 0; color: var(--ink-2); }
+.synergy-next { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); }
+.synergy-next b { display: block; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.synergy-card h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-h3); }
+.synergy-facts { display: grid; gap: var(--sp-3); margin: 0 0 var(--sp-3); }
+@media (min-width: 40rem) { .synergy-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.synergy-facts > div { min-width: 0; }
+.synergy-facts dt { color: var(--muted); font-size: var(--fs-sm); }
+.synergy-facts dd { margin: 2px 0 0; overflow-wrap: anywhere; }
+.synergy-links { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-3); }
+.synergy-history { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-4); }
+.synergy-history h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-body); }
+.synergy-history p { margin: 0 0 var(--sp-1); }
+.synergy-history .muted { font-size: var(--fs-sm); }
+.synergy-form { display: grid; gap: var(--sp-4); min-width: 0; }
+.synergy-form fieldset { display: grid; gap: var(--sp-4); margin: 0; padding: 0; border: 0; min-width: 0; }
+.synergy-form .form-field { margin: 0; }
+.synergy-form textarea, .synergy-form select { inline-size: 100%; max-inline-size: 100%; }
+.synergy-form__files { display: grid; gap: var(--sp-1); }
+.synergy-form__files h3 { margin: 0; font-size: var(--fs-body); }
+.synergy-form__files .field-hint { margin: 0 0 var(--sp-2); }
+.synergy-form__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.synergy-alert { margin: 0; color: var(--accent-ink); }
+.synergy-form[data-tried] :is(input, select, textarea):invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }

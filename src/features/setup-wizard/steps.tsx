@@ -1,11 +1,13 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Bell, BellRing, Check, Copy, Mail, MonitorSmartphone, Moon, Send, Sun } from 'lucide-react'
+import { Bell, BellRing, Check, Copy, Mail, Minus, MonitorSmartphone, Moon, Send, Sun } from 'lucide-react'
+import { Button, Switch } from '../../components/stage'
+import { TelegramConnect } from '../integrations/telegram/TelegramConnect'
 import { PendingButton } from '../../components/PendingButton'
 import { toast } from '../../components/Toast'
 import { celebrate } from '../../components/celebrate/celebrate'
 import { TextField } from '../../components/TextField'
 import { setThemeChoice, useTheme, type ThemeChoice } from '../../app/shellServices'
-import { installPlatform, useInstallPrompt } from '../../app/InstallWorkspace'
+import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
 import { appPath } from '../../lib/basePath'
 import { profileFields, type OwnProfile, type ProfileGateway, type ProfileValues } from '../account/gateway'
 import { profileDirty, saveProfile } from '../account/ProfileEditor'
@@ -13,7 +15,6 @@ import { contactError } from '../people/contacts'
 import type { NotificationsApi } from '../notifications/api'
 import type { DeviceState } from '../notifications/push'
 import { modeOptions, recommendedPending, useAlertChannels, type AlertMode, type RecommendedResult } from '../notifications/channels'
-import { telegramConfirmCode, telegramProofHash, telegramStartCode, type TelegramStatus } from '../integrations/telegram/api'
 import { InstallSteps, isPhone, rememberInstallAccepted } from '../install/InstallBanner'
 import '../shared/shared.css'
 
@@ -140,8 +141,7 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
   const emailId = useId(), deviceId = useId()
   const pending = recommendedPending(c)
   const bothOn = c.email === 'on' && c.device === 'on'
-  const label = pending.email && pending.device ? 'Turn on both (recommended)'
-    : pending.email ? 'Turn on email reminders (recommended)' : 'Turn on device notifications (recommended)'
+  const label = pending.email && pending.device ? 'Turn on both' : pending.email ? 'Turn on email reminders' : 'Turn on this device'
 
   function deviceProblem(result: RecommendedResult['device']): string {
     return result === 'blocked' ? 'Your browser blocked notifications for this site. See how to allow them below.'
@@ -203,7 +203,7 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
     <StepHeading id={headingId} lead="Deadlines and requests reach you even when the workspace is closed. We recommend turning on both email and this device.">Notifications</StepHeading>
 
     {pending.email || pending.device || busy === 'both' ? <div className="setup-recommend" ref={button}>
-      <PendingButton className="button setup-recommend__button" pending={busy === 'both'} pendingLabel="Turning on…" disabled={!!busy && busy !== 'both'} onClick={() => both()}>
+      <PendingButton className="button button--inverse button--block setup-recommend__button" pending={busy === 'both'} pendingLabel="Turning on…" disabled={!!busy && busy !== 'both'} onClick={() => both()}>
         <BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />{label}
       </PendingButton>
       {pending.device ? <p className="setup-recommend__hint">Your browser will ask to allow notifications. Choose Allow.</p> : null}
@@ -215,30 +215,27 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
         <span className="setup-channel__text">
           <strong id={emailId}>Email reminders <Recommended /></strong>
           <span>Work due soon or overdue, approvals waiting on you and announcements to acknowledge, sent to your sign-in email.</span>
-          <span className="setup-channel__state" data-state={c.email}>{c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available'}{c.emailNote ? '. ' + c.emailNote : ''}</span>
+          <span className="setup-channel__state" id={emailId + '-state'} data-state={c.email}>{c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available'}{c.email === 'unavailable' ? '. ' + (c.emailNote || 'Email isn\'t ready for you yet.') + ' Ask a PM if this looks wrong.' : c.emailNote ? '. ' + c.emailNote : ''}</span>
         </span>
-        {switchable(c.email) ? <button type="button" className="setup-toggle" role="switch" aria-checked={c.email === 'on'} aria-labelledby={emailId}
-          disabled={!!busy} aria-busy={busy === 'email' || undefined} onClick={() => void flipEmail()}><span className="setup-switch" aria-hidden="true" /></button> : <span />}
+        {switchable(c.email) ? <Switch checked={c.email === 'on'} label="Email reminders" describedBy={emailId + '-state'} disabled={!!busy} onChange={() => void flipEmail()} /> : <span />}
       </li>
       <li className="setup-channel">
         <MonitorSmartphone className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="setup-channel__text">
           <strong id={deviceId}>This device <Recommended /></strong>
           <span>A notification on this phone or computer when you're assigned work, something is due soon or overdue, or an approval needs you. Quiet from 10 PM to 7 AM.</span>
-          <span className="setup-channel__state" data-state={c.device}>{deviceText[c.device]}</span>
+          <span className="setup-channel__state" id={deviceId + '-state'} data-state={c.device}>{deviceText[c.device]}</span>
         </span>
-        {switchable(c.device) ? <button type="button" className="setup-toggle" role="switch" aria-checked={c.device === 'on'} aria-labelledby={deviceId}
-          disabled={!!busy} aria-busy={busy === 'device' || undefined} onClick={() => void flipDevice()}><span className="setup-switch" aria-hidden="true" /></button> : <span />}
+        {switchable(c.device) ? <Switch checked={c.device === 'on'} label="Notifications on this device" describedBy={deviceId + '-state'} disabled={!!busy} onChange={() => void flipDevice()} /> : <span />}
         {c.device === 'ios-install' ? <div className="setup-channel__more">
-          <InstallSteps platform="ios" />
-          <p className="muted">You can keep going now. Once it's on your Home Screen, open the workspace from there and turn this on in Settings, under Alerts and reminders.</p>
+          <p className="muted">Add the workspace to your Home Screen (the step before this one), open it from there, and turn this on in Settings, under Alerts and reminders. You can keep going now.</p>
         </div> : c.device === 'blocked' ? <div className="setup-channel__more">
           <ol className="setup-howto">
             <li>Open this site's settings: tap the icon left of the web address, or find Site settings in your browser menu.</li>
             <li>Set Notifications to Allow.</li>
             <li>Come back here and check again.</li>
           </ol>
-          <button type="button" className="button button--secondary" onClick={refresh}>Check again</button>
+          <Button variant="secondary" size="sm" onClick={refresh}>Check again</Button>
         </div> : null}
       </li>
       <li className="setup-channel">
@@ -263,67 +260,14 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
       </fieldset>
     </details>
 
-    {api?.telegram && termId ? <TelegramRow api={api.telegram} termId={termId} /> : null}
+    {api?.telegram && termId ? <div className="setup-telegram">
+      <span className="setup-telegram__head"><Send className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /><strong>Telegram</strong><span className="setup-telegram__opt">Optional</span></span>
+      <TelegramConnect api={api.telegram} term={termId} hideWhenUnavailable />
+    </div> : null}
     <p className="setup-status" role="status">{busy && busy !== 'both' ? 'Saving…' : notice}</p>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
     {!api ? <p className="muted">Preview only. Nothing here is saved.</p> : null}
   </>
-}
-
-/** Compact version of the Notifications page Telegram link: start, open the bot, paste the code. */
-function TelegramRow({ api, termId }: { api: NonNullable<NotificationsApi['telegram']>; termId: string }) {
-  const [status, setStatus] = useState<TelegramStatus | null>(null)
-  const [url, setUrl] = useState('')
-  const [code, setCode] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [revision, setRevision] = useState(0)
-
-  useEffect(() => {
-    let live = true
-    void api.status(termId).then(value => { if (live) setStatus(value) }).catch(() => { if (live) setStatus(null) })
-    return () => { live = false }
-  }, [api, termId, revision])
-
-  async function start() {
-    if (busy) return
-    setBusy(true); setError('')
-    try {
-      const startCode = telegramStartCode()
-      await api.run(termId, { action: 'start', hash: await telegramProofHash(startCode), key: crypto.randomUUID() })
-      setUrl(api.startUrl(startCode))
-    } catch { setError('Couldn\'t start the link. Try again, or link later in Notifications.') }
-    finally { setBusy(false) }
-  }
-
-  async function confirm() {
-    const proof = code.trim()
-    if (busy || !telegramConfirmCode.test(proof)) return
-    setBusy(true); setError('')
-    try {
-      await api.run(termId, { action: 'confirm', hash: await telegramProofHash(proof), key: crypto.randomUUID() })
-      setUrl(''); setCode(''); setRevision(n => n + 1)
-    } catch { setError('That code didn\'t match or has expired. Start a new link and use the new code.') }
-    finally { setBusy(false) }
-  }
-
-  const linked = status?.state === 'linked'
-  return <div className="setup-row setup-row--stack">
-    <Send className="icon setup-row__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
-    <span className="setup-row__text"><strong>Telegram</strong><span>{linked ? 'Linked. Alerts also arrive in Telegram.' : 'Optional. Get a short alert in Telegram with a link back here.'}</span></span>
-    {linked ? <span className="setup-row__done"><Check className="icon" size={18} strokeWidth={2} aria-hidden="true" />Linked</span>
-      : <button type="button" className="button button--secondary" disabled={busy || !status} onClick={() => void start()}>{url ? 'Start again' : 'Link Telegram'}</button>}
-    {url ? <div className="setup-row__more">
-      <a className="button button--secondary" href={url} target="_blank" rel="noopener noreferrer">Open the Telegram bot</a>
-      <p className="muted">Press Start in the bot, then type the code it sends you here within 8 minutes.</p>
-      <form className="setup-inline-form" onSubmit={event => { event.preventDefault(); void confirm() }}>
-        <TextField id="setup-telegram-code" label="Code from Telegram" value={code} maxLength={24} autoComplete="off" spellCheck={false}
-          onChange={event => setCode(event.target.value)} disabled={busy} />
-        <button type="submit" className="button button--secondary" disabled={busy || !telegramConfirmCode.test(code.trim())}>Confirm</button>
-      </form>
-    </div> : null}
-    {error ? <p className="setup-alert setup-row__more" role="alert">{error}</p> : null}
-  </div>
 }
 
 /* 4. Look */
@@ -385,19 +329,48 @@ export function InstallStep({ headingId }: StepProps) {
   </>
 
   return <>
-    <StepHeading id={headingId} lead="It opens like any app, loads faster and can send you reminders.">Put it on your home screen</StepHeading>
+    <StepHeading id={headingId} lead={platform === 'ios' ? 'On iPhone, reminders only work from the Home Screen app, so add it first. Then open it from there.' : 'It opens like any app, loads faster and can send you reminders.'}>Put it on your home screen</StepHeading>
     {platform === 'prompt' ? <button type="button" className="button button--secondary setup-install" onClick={() => void start()}><BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Install the app</button>
       : <InstallSteps platform={platform} />}
     <p className="setup-status" role="status">{status}</p>
   </>
 }
 
-/* 6. Done */
-export function DoneStep({ headingId, guest }: StepProps & { guest: boolean }) {
+/* 6. Done: the real state of each thing, with a way back to whatever is still off. */
+type Line = { id: string; label: string; state: string; ok: boolean; na?: boolean; fix?: { label: string; step: string } }
+
+export function DoneStep({ headingId, guest, api, termId, goTo }: StepProps & { guest: boolean; api?: NotificationsApi; termId?: string; goTo: (step: string) => void }) {
+  const { channels: c } = useAlertChannels(guest ? undefined : api, guest ? undefined : termId)
+  const { choice } = useTheme()
+  const installed = isStandalone()
+  const phone = isPhone()
+  const lines: Line[] = []
+  if (!guest) {
+    const emailOk = c.email === 'on' || c.email === 'unavailable'
+    lines.push({ id: 'email', label: 'Email reminders', ok: emailOk, na: c.email === 'unavailable', state: c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available yet',
+      fix: c.email === 'off' ? { label: 'Turn on', step: 'notifications' } : undefined })
+    const deviceOk = c.device === 'on' || c.device === 'unsupported' || c.device === 'unconfigured' || c.device === 'dev'
+    lines.push({ id: 'device', label: 'Reminders on this device', ok: deviceOk, na: deviceOk && c.device !== 'on',
+      state: c.device === 'loading' ? 'Checking…' : c.device === 'on' ? 'On' : c.device === 'ios-install' ? 'Needs the Home Screen app' : c.device === 'blocked' ? 'Blocked by your browser' : c.device === 'off' ? 'Off' : 'Not available here',
+      fix: c.device === 'off' || c.device === 'blocked' ? { label: 'Turn on', step: 'notifications' } : c.device === 'ios-install' && !installed ? { label: 'Install', step: 'install' } : undefined })
+  }
+  lines.push({ id: 'install', label: 'App on your home screen', ok: installed || !phone, na: !installed && !phone, state: installed ? 'Installed' : phone ? 'Not yet' : 'Optional on a computer',
+    fix: !installed && phone ? { label: 'Install', step: 'install' } : undefined })
+  lines.push({ id: 'look', label: 'Look', ok: true, state: choice === 'dark' ? 'Dark' : choice === 'light' ? 'Light' : 'Matches your device', fix: undefined })
+  const checking = !guest && (c.email === 'loading' || c.device === 'loading')
+  const allSet = !checking && lines.every(line => line.ok)
   return <>
-    <div className="setup-done-mark" aria-hidden="true"><Check size={28} strokeWidth={2.25} /></div>
-    <StepHeading id={headingId}>You're all set</StepHeading>
-    {guest ? <p>Your shared work is ready. Find setup again in Settings if you want to change anything.</p>
-      : <p>Your workspace is ready. Change any of this, replay the tour or run setup again from Settings.</p>}
+    {allSet ? <div className="setup-done-mark" aria-hidden="true"><Check size={28} strokeWidth={2.25} /></div> : null}
+    <StepHeading id={headingId} lead={allSet ? 'Everything is on. You can change any of it in Settings.' : 'A few things are still off. Turn them on now, or later in Settings.'}>
+      {checking ? 'Checking your setup' : allSet ? 'You\'re all set' : 'Almost there'}
+    </StepHeading>
+    <ul className="setup-summary" aria-live="polite">
+      {lines.map(line => <li key={line.id} data-ok={(line.ok && !line.na) || undefined} data-na={line.na || undefined}>
+        <span className="setup-summary__mark" aria-hidden="true">{line.na ? <Minus size={14} strokeWidth={2.5} /> : line.ok ? <Check size={16} strokeWidth={2.5} /> : null}</span>
+        <span className="setup-summary__txt"><strong>{line.label}</strong><span>{line.state}</span></span>
+        {line.fix ? <Button size="sm" variant="secondary" onClick={() => goTo(line.fix!.step)} aria-label={`${line.fix.label}: ${line.label}`}>{line.fix.label}</Button> : null}
+      </li>)}
+    </ul>
+    <p className="muted">{guest ? 'Find setup again in Settings if you want to change anything.' : 'Replay the tour or run setup again any time from Settings.'}</p>
   </>
 }

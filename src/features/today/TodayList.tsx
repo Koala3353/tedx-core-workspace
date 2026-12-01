@@ -1,73 +1,80 @@
-import { useId, useState, type ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { ArrowRightLeft, CalendarDays, Eye, Megaphone, MessageSquareText, Package, Radio } from 'lucide-react'
 import type { TodayItem } from './model'
 import { useListEnter } from '../../components/useListEnter'
-import { Pending } from '../../components/PendingButton'
+import { Button } from '../../components/stage'
 
 export type AcknowledgeHandler = (item: TodayItem) => Promise<string | null>
 
+const icons: Record<string, typeof Package> = {
+  deliverable: Package, handoff: ArrowRightLeft, review: Eye, request: MessageSquareText, announcement: Megaphone, event: CalendarDays,
+}
+
+/** Tasks get the checkbox affordance (open the task to finish it); everything else a quiet icon tile. */
+function Lead({ item }: { item: TodayItem }) {
+  if (item.kind === 'task' && !item.review) return <span className={`today-cbox${item.state === 'in_progress' ? ' today-cbox--started' : ''}`} aria-hidden="true" />
+  const Icon = item.review ? Eye : item.live ? Radio : icons[item.kind] ?? CalendarDays
+  return <span className={`today-tile${item.live ? ' today-tile--live' : ''}`} aria-hidden="true"><Icon size={18} strokeWidth={1.75} /></span>
+}
+
+/** "Wed", "Today", "2 days late": short enough for the trailing slot. */
+function dueShort(item: TodayItem): string {
+  if (item.kind === 'event' || item.kind === 'announcement' || !item.when) return ''
+  return item.when.replace(/^Due /, '').replace(/^today/, 'Today').replace(/^tomorrow/, 'Tomorrow')
+}
+
 /**
- * One Today row: what (title), who's waiting and when, and exactly one verb.
- * Navigation verbs are part of the row link, so each row is one tab stop; Acknowledge
- * is a real button that runs the command in place.
+ * One Today row in the Stage look: the whole row opens the item (one tab stop), with what, where
+ * and when. Announcements that need confirming keep an in-place "I've read this" button.
  */
 export function TodayRow({ item, onAcknowledge, illustrative = false, tour }: { item: TodayItem; onAcknowledge?: AcknowledgeHandler; illustrative?: boolean; tour?: string }) {
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const [done, setDone] = useState(false)
   const errorId = useId()
   const inPlace = item.verb === 'Acknowledge' && !!onAcknowledge && !illustrative
+  const due = dueShort(item)
+  const soon = /^(Today|Tomorrow)/.test(due)
+  const meta = [item.chip, item.kind === 'event' || item.kind === 'announcement' || !due ? item.when : '', item.who].filter(Boolean).join(' · ')
 
-  async function acknowledge() {
-    if (!onAcknowledge || busy) return
-    setBusy(true); setError('')
+  async function acknowledge(): Promise<boolean> {
+    if (!onAcknowledge) return false
     const failure = await onAcknowledge(item)
-    setBusy(false)
-    if (failure) setError(failure)
-    else setDone(true)
+    if (failure) throw new Error(failure)
+    return true
   }
 
-  const meta = <span className="today-row__meta">
-    {item.chip ? <span className="today-chip">{item.chip}</span> : null}
-    {item.when ? <span className={item.late ? 'today-row__late' : undefined}>{item.when}</span> : null}
-    {item.when && item.who ? <span aria-hidden="true"> · </span> : null}
-    {item.who ? <span>{item.who}</span> : null}
-  </span>
-
-  return <li className={`today-row${done ? ' today-row--done' : ''}`} data-kind={item.kind}>
-    <span className="today-row__text">
-      <Link className="today-row__title" to={illustrative ? '#' : item.href} aria-disabled={illustrative || undefined} tabIndex={illustrative ? -1 : undefined}
-        onClick={illustrative ? event => event.preventDefault() : undefined}
-        aria-describedby={error ? errorId : undefined}>
-        {item.title}
-        {!inPlace ? <span className="visually-hidden">, {item.verb.toLowerCase()}</span> : null}
-      </Link>
-      {meta}
-      {error ? <span className="today-row__error" id={errorId} role="alert">{error}</span> : null}
-    </span>
-    {inPlace
-      ? <button className={`button today-verb${done ? ' today-verb--done' : ''}`} type="button" disabled={busy || done} aria-busy={busy || undefined} data-tour={tour} onClick={() => void acknowledge()}>
-        {done ? 'Got it' : <Pending when={busy} label="Saving…">Acknowledge</Pending>}
-      </button>
-      : <span className={`today-verb today-verb--link${item.late ? ' today-verb--primary' : ''}`} aria-hidden="true" data-tour={tour}>{item.verb}</span>}
+  return <li className="today-row" data-kind={item.kind} data-late={item.late || undefined}>
+    <Link className="today-row__link press press--row" to={illustrative ? '#' : item.href} aria-disabled={illustrative || undefined} tabIndex={illustrative ? -1 : undefined}
+      onClick={illustrative ? event => event.preventDefault() : undefined} aria-describedby={inPlace ? errorId : undefined}>
+      <Lead item={item} />
+      <span className="today-row__txt">
+        <span className="today-row__title">{item.title}</span>
+        {meta ? <span className="today-row__meta">{meta}</span> : null}
+      </span>
+      {due && !inPlace ? <span className={`today-due${item.late ? ' today-due--late' : soon ? ' today-due--soon' : ''}`} data-tour={tour}>{due}</span> : null}
+      {!inPlace ? <span className="visually-hidden">, {item.verb === 'Review' ? 'check and accept' : 'open'}</span> : null}
+    </Link>
+    {inPlace ? <span className="today-row__act" data-tour={tour}>
+      <Button size="sm" variant="secondary" pendingLabel="Saving…" successLabel="Read" onClick={acknowledge} aria-describedby={errorId}>I&rsquo;ve read this</Button>
+      <span className="visually-hidden" id={errorId}>{item.title}</span>
+    </span> : null}
   </li>
 }
 
-/** A titled group of rows with a count; renders nothing when empty unless `always`. */
-export function TodaySection({ title, items, onAcknowledge, illustrative, tourFirstVerb, children, collapsible = false }: {
-  title: string; items: TodayItem[]; onAcknowledge?: AcknowledgeHandler; illustrative?: boolean; tourFirstVerb?: boolean; children?: ReactNode; collapsible?: boolean
+/** A titled group of rows with a count; renders nothing when empty unless it has children. */
+export function TodaySection({ title, items, onAcknowledge, illustrative, tourFirstVerb, children, collapsible = false, action }: {
+  title: string; items: TodayItem[]; onAcknowledge?: AcknowledgeHandler; illustrative?: boolean; tourFirstVerb?: boolean; children?: ReactNode; collapsible?: boolean; action?: ReactNode
 }) {
   const headingId = useId()
   // Today is opened many times a day: each section staggers in once per session, never on refresh.
   const enter = useListEnter(items.length > 0 && !collapsible && !illustrative, 'today:' + title)
   if (!items.length && !children) return null
-  const list = <ul className={`today-list ${enter}`.trim()}>{items.map((item, index) => <TodayRow key={item.key} item={item} onAcknowledge={onAcknowledge} illustrative={illustrative} tour={tourFirstVerb && index === 0 ? 'today-verb' : undefined} />)}</ul>
+  const list = items.length ? <ul className={`today-list ${enter}`.trim()}>{items.map((item, index) => <TodayRow key={item.key} item={item} onAcknowledge={onAcknowledge} illustrative={illustrative} tour={tourFirstVerb && index === 0 ? 'today-verb' : undefined} />)}</ul> : null
   if (collapsible) return <details className="today-section today-section--folded">
-    <summary><h2 className="today-section__title">{title}</h2><span className="today-count">{items.length}</span></summary>
+    <summary className="disclosure-plain"><h2 className="today-section__title">{title}</h2><span className="today-count">{items.length}</span></summary>
     {list}{children}
   </details>
   return <section className="today-section" aria-labelledby={headingId}>
-    <h2 className="today-section__title" id={headingId}>{title}<span className="today-count">{items.length}</span></h2>
+    <div className="today-section__head"><h2 className="today-section__title" id={headingId}>{title}</h2><span className="today-count">{items.length}</span>{action ? <span className="today-section__act">{action}</span> : null}</div>
     {list}{children}
   </section>
 }

@@ -15,7 +15,8 @@ function Bar({s,start,days}:{s:Span;start:string;days:number}){
 }
 
 /** Week-by-week gantt. One committee when `only` is set, otherwise every committee compiled into one chart. */
-export function Gantt({items,start,today,only,several,units,onCommittee}:{items:TimelineItem[];start:string;today:string;only:Named|null;several:boolean;units:Named[];onCommittee:(id:string)=>void}){
+/** `several`, `units` and `onCommittee` are kept for callers; the committee filter now lives in the page's Filters sheet. */
+export function Gantt({items,start,today,only}:{items:TimelineItem[];start:string;today:string;only:Named|null;several?:boolean;units?:Named[];onCommittee?:(id:string)=>void}){
  const[collapsed,setCollapsed]=useState<Set<string>>(()=>new Set())
  const days=ganttWeeks*7,end=addDays(start,days-1)
  const weeks=Array.from({length:ganttWeeks},(_,n)=>addDays(start,n*7))
@@ -26,14 +27,13 @@ export function Gantt({items,start,today,only,several,units,onCommittee}:{items:
  const byWeek=new Map<string,Span[]>()
  for(const s of sortSpans(spans)){if(s.end>end||s.end<start)continue;const w=weeks.filter(x=>x<=s.end).pop()??weeks[0];byWeek.set(w,[...(byWeek.get(w)??[]),s])}
  const later=spans.filter(s=>s.end>end).length,earlier=spans.filter(s=>s.end<start).length
- return <section className="gantt" aria-label={only?only.name+' gantt':'Project-wide gantt'}>
+ return <section className="gantt" aria-label={(only?only.name:'All committees')+', chart by week'}>
  <div className="gantt-toolbar">
- <label>Committee<select value={only?.id??(several?'several':'')} onChange={e=>{if(e.target.value!=='several')onCommittee(e.target.value)}}><option value="">All committees</option>{several?<option value="several">Several (set in Filters)</option>:null}{only&&!units.some(u=>u.id===only.id)?<option value={only.id}>{only.name}</option>:null}{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>
- {groups.length>1?<div className="gantt-toolbar__actions"><button type="button" className="button button--secondary" onClick={()=>setCollapsed(new Set())}>Expand all</button><button type="button" className="button button--secondary" onClick={()=>setCollapsed(new Set(groups.map(g=>g.key)))}>Collapse all</button></div>:null}
+ {groups.length>1?<div className="gantt-toolbar__actions"><button type="button" className="button button--quiet button--sm" onClick={()=>setCollapsed(new Set())}>Expand all</button><button type="button" className="button button--quiet button--sm" onClick={()=>setCollapsed(new Set(groups.map(g=>g.key)))}>Collapse all</button></div>:null}
  </div>
  <p className="gantt-legend"><span className="gantt-key gantt-key--planned" aria-hidden="true"/> Planned start to due date <span className="gantt-key gantt-key--estimated" aria-hidden="true"/> No start date, shown as the week before it's due <span className="gantt-key gantt-key--overdue" aria-hidden="true"/> Overdue{showToday?<><span className="gantt-key gantt-key--today" aria-hidden="true"/> Today</>:null}</p>
  {spans.length===0?<p>Nothing with a due date falls in these weeks.</p>:<>
- <div className="gantt-scroll" role="region" aria-label="Gantt chart, scroll sideways" tabIndex={0}>
+ <div className="gantt-scroll" role="region" aria-label="Chart by week, scroll sideways" tabIndex={0}>
  <table className="gantt-table" style={{width:240+days*dayWidth}}>
  <caption className="visually-hidden">{(only?only.name:'All committees')+', weeks of '+shortDay(start)+' to '+shortDay(end)+'. Each row is a work item; the bar runs from planned start to due date.'}</caption>
  <colgroup><col style={{width:240}}/><col span={ganttWeeks} style={{width:weekWidth}}/></colgroup>

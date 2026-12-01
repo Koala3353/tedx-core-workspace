@@ -1,5 +1,7 @@
 import { emailCodeErrorFrom } from './EmailCodeSignIn'
 import type { ViewAsApi } from '../view-as/api'
+import type { CommitteeSetupApi } from '../onboarding/head-setup/api'
+import type { VisibilityApi } from '../admin/visibility/api'
 import type { TurnoverApi } from '../admin/turnover/api'
 import {createPrivacyApi,type PrivacyApi} from '../admin/privacy/api'
 import {createOperationalExport,type OperationalExport} from '../exports/operational'
@@ -68,6 +70,8 @@ import type { GuestContactGateway } from '../account/guestContacts'
 import type { DeliverablesApi } from '../deliverables/api'
 import type { DeliverableCommands } from '../deliverables/commands'
 import { createTasksApi, type TasksApi } from '../tasks/api'
+import { cachedTaskDetail } from '../today/reads'
+import { clearReadCache } from '../../lib/readCache'
 
 export type MemberContext = {
   state: 'authorized'; memberId: string; displayName: string; organizationId: string
@@ -86,6 +90,8 @@ export interface AuthGateway {
   warRoom?: WarRoomApi
   whoToAsk?: WhoToAskApi
   developerMessage?: DeveloperMessageApi
+  committeeSetup?: CommitteeSetupApi
+  visibility?: VisibilityApi
   adminData?: AdminDataApi
   committeePages?: CommitteePagesApi
   speakerPortal?: SpeakerPortalApi
@@ -141,7 +147,12 @@ export interface AuthGateway {
   /** Committee and position labels for person pickers (read_people_options). */
   peopleOptions?: PeopleOptionsApi
   guests?: GuestGateway
-  readContext: (signal?: AbortSignal,termId?:string) => Promise<AuthResult>
+  /**
+   * Checks the session and reads the workspace context. With `maxAgeMs`, an authorized result
+   * from this browser session's same signed-in user and term, read within that many ms and not
+   * past its expiry, is reused without a network round trip (page-to-page navigation).
+   */
+  readContext: (signal?: AbortSignal,termId?:string,options?:{maxAgeMs?:number}) => Promise<AuthResult>
   beginGoogle: (returnTo: string) => Promise<void>
   requestEmailCode: (email: string) => Promise<void>
   verifyEmailCode: (email: string, code: string) => Promise<void>
@@ -230,7 +241,32 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
   const privacy = createPrivacyApi(clientReady)
   let exchangeCode: string | undefined
   let exchangePromise: Promise<void> | undefined
+  // The last authorized context, for navigation between pages (see readContext's maxAgeMs).
+  // Cleared on sign-out, on any identity change event, and whenever a full check says no.
+  let recent: { userId: string; termId: string; at: number; context: WorkspaceContext } | null = null
   async function readContextOnce(signal?: AbortSignal, termId?: string): Promise<AuthResult> {
+    const result = await checkContext(signal, termId)
+    if (result.state === 'authorized') {
+      recent = { userId: result.userId, termId: termId ?? '', at: Date.now(), context: result.context }
+      return result.context
+    }
+    // A failed or superseded check (network, timeout, abort) proves nothing either way; any
+    // definite answer (signed out, denied, unavailable) drops the reusable context.
+    if (result.state !== 'error') recent = null
+    return result
+  }
+  async function reuseContext(termId: string | undefined, maxAgeMs: number): Promise<WorkspaceContext | null> {
+    const kept = recent
+    if (!kept || kept.termId !== (termId ?? '') || Date.now() - kept.at > maxAgeMs || Date.parse(kept.context.expiresAt) <= Date.now()) return null
+    const client = await clientReady
+    if (!client) return null
+    try {
+      // Local read (refreshes the token itself only when it has expired): still signed in, same person.
+      const { data, error } = await client.auth.getSession()
+      return !error && data.session?.user.id === kept.userId && recent === kept ? kept.context : null
+    } catch { return null }
+  }
+  async function checkContext(signal?: AbortSignal, termId?: string): Promise<Exclude<AuthResult, WorkspaceContext> | { state: 'authorized'; context: WorkspaceContext; userId: string }> {
     const client = await clientReady
     if (!client || !redirectTo) return { state: 'unavailable' }
     try {
@@ -269,12 +305,12 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       if (error) return { state: 'error' }
       if(termId){
         const initial=parseContext(data);if(!initial)return{state:'denied'}
-        if(isGuest(initial))return initial.termId===termId?initial:{state:'denied'}
+        if(isGuest(initial))return initial.termId===termId?{state:'authorized',context:initial,userId:identity.user.id}:{state:'denied'}
         const scoped=client.rpc('read_search_term_context',{p_term_id:termId})
         ;({data,error}=await(signal?scoped.abortSignal(signal):scoped));if(error)return{state:error.code==='42501'?'denied':'error'}
       }
       const context=parseContext(data)
-      return context&&(!termId||context.termId===termId)?context:{state:'denied'}
+      return context&&(!termId||context.termId===termId)?{state:'authorized',context,userId:identity.user.id}:{state:'denied'}
     } catch { return { state: 'error' } }
   }
   return {
@@ -284,6 +320,8 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     warRoom: lazyApi(() => import('../war-room/api').then(m => m.createWarRoomApi(clientReady))),
     whoToAsk: lazyApi(() => import('../who-to-ask/api').then(m => m.createWhoToAskApi(clientReady))),
     developerMessage: lazyApi(() => import('../developer-message/api').then(m => m.createDeveloperMessageApi(clientReady))),
+    visibility: lazyApi(() => import('../admin/visibility/api').then(m => m.createVisibilityApi(clientReady))),
+    committeeSetup: lazyApi(() => import('../onboarding/head-setup/api').then(m => m.createCommitteeSetupApi(clientReady))),
     adminData: lazyApi(() => import('../admin/data/api').then(m => m.createAdminDataApi(clientReady))),
     committeePages: lazyApi(() => import('../committee-pages/api').then(m => m.createCommitteePagesApi(clientReady))),
     speakerPortal: lazyApi(() => import('../speaker-portal/api').then(m => m.createSpeakerPortalApi(clientReady))),
@@ -336,7 +374,7 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     files: createFilesApi(clientReady,environment.state==='configured'&&environment.drivePicker&&environment.appOrigin===origin
       ?createDriveApi(clientReady,environment.appOrigin,environment.driveEvidence):undefined),
     comments: lazyApi(() => import('../comments/api').then(m => m.createCommentsApi(clientReady))),
-    tasks: createTasksApi(clientReady),
+    tasks: cachedTaskDetail(createTasksApi(clientReady)),
     deliverables: lazyApi(() => import('../deliverables/api').then(m => m.createDeliverablesApi(clientReady))),
     deliverableCommands: lazyApi(() => import('../deliverables/commands').then(m => m.createDeliverableCommands(clientReady))),
     guestContacts: lazyApi(() => import('../account/guestContacts').then(m => m.createGuestContactGateway(clientReady))),
@@ -344,11 +382,15 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     peopleOptions: createPeopleOptionsApi(clientReady),
     people: lazyApi(() => import('../people/gateway').then(m => m.createPeopleGateway(clientReady))),
     guests: createGuestGateway(clientReady),
-    readContext(signal,termId) {
+    readContext(signal,termId,options) {
       // Every access check settles: a superseded navigation aborts it, and a check that hangs
       // (an auth lock held by a sleeping tab, a stalled token refresh, a dropped connection)
       // gives up after contextTimeoutMs, so "Checking access" can never stay on screen.
-      return settleWithin(readContextOnce(signal,termId), signal, contextTimeoutMs)
+      const maxAgeMs = options?.maxAgeMs ?? 0
+      const check = maxAgeMs > 0
+        ? reuseContext(termId, maxAgeMs).then(kept => kept ?? readContextOnce(signal, termId))
+        : readContextOnce(signal,termId)
+      return settleWithin(check, signal, contextTimeoutMs)
     },
     async requestEmailCode(email) {
       const client = await clientReady
@@ -401,6 +443,8 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       catch { throw new Error(everywhere ? 'Couldn\'t sign out your other devices. Check your connection and try again.' : 'Couldn\'t confirm you\'re signed out. Try again.') }
       exchangeCode = undefined
       exchangePromise = undefined
+      recent = null
+      clearReadCache()
       try { sessionStorage.removeItem(returnStorageKey) } catch { /* No application data is cached. */ }
       forgetSession()
     },
@@ -413,6 +457,10 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
         // (which a revalidation does through readContext) can deadlock on that lock.
         const { data } = client.auth.onAuthStateChange((event) => {
           if (!accessEvents.has(event)) return
+          // Someone signed in, out or changed: the next page must check access in full and
+          // must not show the previous person's cached reads.
+          recent = null
+          if (event !== 'USER_UPDATED') clearReadCache()
           setTimeout(() => { if (!stopped) listener() }, 0)
         })
         unsubscribe = () => data.subscription.unsubscribe()

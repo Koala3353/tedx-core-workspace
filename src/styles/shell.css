@@ -1,0 +1,84 @@
+/*
+ * The phone bottom bar (Stage option A, "Spotlight") and the phone header.
+ * Spec: email-previews/round10/proposal/index.html, "Bottom bar options" A.
+ * A thin red line slides along the top edge to the tab you pick and a soft beam falls on it. The
+ * icon fills in and the name turns bright. Nothing changes size. Names always show: 13px,
+ * growing to 14px at large text. Five tabs fit at 320px.
+ * Height: 6 + 58 + 6 = 70px (--tabbar-h in tokens.css) plus the home-indicator inset.
+ */
+.spot-bar { display: none; }
+
+@media (max-width: 60rem) {
+  .spot-bar {
+    display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    padding: 6px max(6px, var(--safe-r, env(safe-area-inset-right, 0px))) calc(6px + var(--safe-b, env(safe-area-inset-bottom, 0px))) max(6px, var(--safe-l, env(safe-area-inset-left, 0px)));
+    background: color-mix(in srgb, var(--s1, var(--color-surface)) 94%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    box-shadow: inset 0 1px 0 var(--line, var(--color-line));
+  }
+  /* The old bar from global.css stays hidden: this bar replaces it. */
+  .mobile-navigation { display: none !important; }
+}
+
+.spot-bar__row { position: relative; display: flex; max-width: 520px; margin: 0 auto; }
+.spot-bar__tab {
+  position: relative; z-index: 1; flex: 1 1 0; min-width: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  min-height: 58px; padding-top: 9px; border-radius: var(--r-sm, 12px);
+  color: var(--muted, var(--color-muted)); text-decoration: none; -webkit-tap-highlight-color: transparent;
+  transition: color var(--d-base, 220ms) ease;
+}
+.spot-bar__tab[aria-current="page"] { color: var(--ink, var(--color-ink)); }
+.spot-bar__tab:focus-visible { outline: 2px solid var(--focus, var(--color-focus)); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .spot-bar__tab:hover { color: var(--ink-2, var(--color-ink-secondary)); } .spot-bar__tab[aria-current="page"]:hover { color: var(--ink, var(--color-ink)); } }
+
+.spot-bar__ico { position: relative; display: grid; place-items: center; width: 30px; height: 26px; transition: transform var(--d-snappy, 340ms) var(--spring-snappy, ease-out); }
+.spot-bar__tab:active .spot-bar__ico { transform: scale(.92); transition-duration: var(--d-press, 110ms); transition-timing-function: var(--ease-out, ease-out); }
+.spot-bar__ico svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.spot-bar__ico .f { fill: currentColor; fill-opacity: 0; transition: fill-opacity var(--d-base, 220ms) ease; }
+.spot-bar__ico .d { transition: stroke var(--d-base, 220ms) ease; }
+.spot-bar__tab[aria-current="page"] .spot-bar__ico .f { fill-opacity: 1; }
+/* Details cut through the fill in the bar's own colour. */
+.spot-bar__tab[aria-current="page"] .spot-bar__ico .d { stroke: var(--s1, var(--color-surface)); }
+/* Guests' icons are plain outlines: a slightly heavier stroke reads as "selected". */
+.spot-bar--guest .spot-bar__tab[aria-current="page"] .spot-bar__ico svg { stroke-width: 2.25; }
+
+.spot-bar__lbl {
+  max-width: calc(100% + 6px);
+  font-family: var(--font-display); font-weight: 600; letter-spacing: -0.01em; line-height: 1.2; white-space: nowrap;
+  /* 13px at normal text, up to 14px when the reader has made text larger. */
+  font-size: clamp(13px, .8125rem, 14px);
+}
+
+/* The spotlight: a 2px red line on the top edge, a soft beam below it. */
+.spot-bar__line {
+  position: absolute; left: 0; top: -6px; z-index: 2; width: 30px; height: 2px;
+  border-radius: 0 0 2px 2px; background: var(--accent, var(--color-accent));
+  pointer-events: none; will-change: transform, width; transition: opacity var(--d-fast, 160ms) ease;
+}
+.spot-bar__line[data-on="false"] { opacity: 0; }
+.spot-bar__line::after {
+  content: ""; position: absolute; left: 50%; top: 2px; width: 76px; height: 46px; margin-left: -38px;
+  background: radial-gradient(50% 100% at 50% 0%, var(--bar-cone, rgba(255, 236, 238, .11)), transparent 85%);
+}
+
+/* Narrowest phones: give the five names every pixel. */
+@media (max-width: 22.5rem) {
+  .spot-bar { padding-left: max(2px, var(--safe-l, 0px)); padding-right: max(2px, var(--safe-r, 0px)); }
+  .spot-bar__lbl { letter-spacing: -0.02em; }
+}
+
+/* ── Phone header: logo, search, bell, avatar. Never wraps, never grows. ─────────── */
+@media (max-width: 60rem) {
+  .workspace-header { flex-wrap: nowrap; }
+  .workspace-header .location-heading { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+  .workspace-header .account-summary { flex: none; flex-wrap: nowrap; }
+  .workspace-header .header-action { display: none; }
+  .mobile-identity { min-width: 0; overflow: hidden; }
+  .mobile-identity .tedx-logo { width: min(176px, 44vw); height: auto; }
+}
+
+/* Phones: drop the header countdown chip so the logo keeps its size (the countdown still shows on Today and sign-in). */
+@media (max-width: 47.99rem) {
+  .header-countdown { display: none; }
+}

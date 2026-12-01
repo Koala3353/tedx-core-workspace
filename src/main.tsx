@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
 import { createAppRouter } from './app/router'
 import { UpdateToast } from './components/UpdateToast'
+import { BootHandoff } from './components/BrandLoader'
 import { watchForStaleBuild } from './lib/appUpdate'
 import { installErrorReporting } from './lib/errorReport'
 import { stripBase } from './lib/basePath'
@@ -45,6 +46,7 @@ if ('serviceWorker' in navigator) {
 createRoot(root).render(
   <StrictMode>
     <RouterProvider router={router} />
+    <BootHandoff />
     <UpdateToast />
   </StrictMode>,
 )

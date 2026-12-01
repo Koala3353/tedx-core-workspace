@@ -1,22 +1,58 @@
-.inventory { display: grid; gap: var(--space-4); min-width: 0; }
-.inventory .panel { margin-block: var(--space-4); min-width: 0; }
-.inventory .button { min-height: 44px; min-width: 44px; max-width: 100%; white-space: normal; }
-.inventory .inventory-list { display: grid; gap: var(--space-3); list-style: none; margin: var(--space-4) 0; padding: 0; }
-.inventory-list > li { border-top: 1px solid var(--color-line); padding-top: var(--space-3); min-width: 0; overflow-wrap: anywhere; }
-.inventory-list p { margin-block: 6px; }
-.inventory-sections { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-.inventory-editor form, .inventory-editor fieldset { display: grid; gap: 12px; min-width: 0; }
-.inventory-editor form > fieldset { padding: 0; border: 0; margin: 0; }
-.inventory-editor form { max-width: 40rem; justify-items: start; }
-.inventory-editor form > fieldset { justify-self: stretch; }
-.inventory-search { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: var(--space-4); }
-.inventory-search .form-field { flex: 1 1 12rem; min-width: 0; }
+/* Borrow inventory, Stage layout. */
+.inventory { min-width: 0; max-width: 72rem; }
+.inventory .inventory-stack { display: grid; gap: var(--stack, 20px); min-width: 0; }
+.inventory .inventory-anchor { outline: none; }
+.inventory .inventory-muted { color: var(--muted); font-size: var(--fs-sm); }
+.inventory .inventory-sections { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--sp-6); align-items: start; }
+.inventory .inventory-section { display: grid; gap: var(--sp-3); min-width: 0; }
+.inventory .inventory-search { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: flex-end; }
+.inventory .inventory-search .form-field { flex: 1 1 12rem; min-width: 0; margin: 0; }
+.inventory .inventory-list { display: grid; gap: var(--sp-3); list-style: none; margin: 0; padding: 0; }
+.inventory .inventory-item { display: grid; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
+.inventory .inventory-item__head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--sp-3); align-items: start; }
+.inventory .inventory-item__ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--fill-1); color: var(--ink-2); }
+.inventory .inventory-item__txt h3 { margin: 0 0 2px; font-size: var(--fs-h3); }
+.inventory .inventory-item__txt p { margin: 0; }
+.inventory .inventory-item__count { display: grid; justify-items: end; line-height: 1.1; }
+.inventory .inventory-item__count b { font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 800; letter-spacing: var(--track-head); }
+.inventory .inventory-item__count span { color: var(--muted); font-size: var(--fs-min); }
+.inventory .inventory-item--focused { outline: 2px solid var(--focus); outline-offset: 3px; }
+.inventory .inventory-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.inventory .inventory-pager { justify-content: center; }
+.inventory .inventory-help { margin: 0; }
+.inventory .inventory-balance { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-5); margin: var(--sp-2) 0 0; }
+.inventory .inventory-balance dt { color: var(--muted); font-size: var(--fs-sm); }
+.inventory .inventory-balance dd { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 700; }
+.inventory .inventory-history { display: grid; gap: var(--sp-3); list-style: none; margin: 0; padding: 0; }
+.inventory .inventory-history li { border-top: 1px solid var(--line); padding-top: var(--sp-3); }
+.inventory .inventory-history li:first-child { border-top: 0; padding-top: 0; }
+.inventory .inventory-history p { margin-block: 2px; }
+.inventory .record-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.inventory-editor { display: grid; gap: var(--sp-3); }
+.inventory-editor__title { margin: 0; font-size: var(--fs-h2); }
+.inventory-editor form, .inventory-editor fieldset { display: grid; gap: var(--sp-4); min-width: 0; }
+.inventory-editor fieldset { padding: 0; border: 0; margin: 0; }
+.inventory-editor .inventory-condition { display: grid; gap: 0; }
+.inventory-editor .inventory-condition legend { margin-bottom: var(--sp-1); font-weight: 600; }
 .inventory-editor :is(input, select) { min-width: 0; max-width: 100%; }
-.inventory-editor select { min-height: 44px; padding: 8px; color: var(--color-ink); background: var(--color-surface);
-  border: 1px solid var(--color-muted); border-radius: var(--radius-control); }
-.inventory-condition label { display: flex; min-height: 44px; align-items: center; gap: 8px; cursor: pointer; }
-.inventory-balance { display: flex; flex-wrap: wrap; gap: 8px 20px; }
-.inventory-balance dd { margin: 0; font-weight: 700; }
-.inventory-result { margin-block: 0; font-weight: 600; }
-@media (max-width: 800px) { .inventory-sections { grid-template-columns: minmax(0, 1fr); } }
-.inventory-item--focused { outline: 2px solid var(--color-accent); outline-offset: 4px; border-radius: 4px; }
+.inventory-editor .inventory-review { display: grid; gap: var(--sp-1); padding: var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); }
+.inventory-editor .inventory-review h3 { margin: 0 0 var(--sp-1); font-size: var(--fs-h3); outline: none; }
+.inventory-editor .inventory-review p { margin: 0; }
+.inventory-editor .inventory-review .button { justify-self: start; margin-top: var(--sp-2); }
+.inventory-editor .inventory-problem { outline: none; }
+.inventory-editor .inventory-problem p { margin: 0; }
+.inventory-editor .inventory-note { display: grid; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--warn-soft); margin: 0; }
+.inventory-editor .inventory-note p { margin: 0; }
+@media (max-width: 800px) { .inventory .inventory-sections { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 30rem) { .inventory-editor .inventory-actions > :is(.button, button) { flex: 1 1 100%; } }
+/* Phones: a row's status pill drops under its title so the title keeps the width. */
+@media (max-width: 30rem) {
+  .inventory .st-row { flex-wrap: wrap; row-gap: 6px; }
+  .inventory .st-row__txt { flex: 1 1 calc(100% - 80px); }
+  .inventory .st-row__chev { order: 2; }
+  .inventory .st-row__val { order: 3; flex: 1 1 100%; max-width: none; text-align: left; padding-left: 46px; }
+}
+@media (max-width: 24rem) {
+  .inventory .inventory-item__head { grid-template-columns: auto minmax(0, 1fr); }
+  .inventory .inventory-item__count { grid-column: 2; display: flex; align-items: baseline; gap: 6px; justify-items: start; }
+}

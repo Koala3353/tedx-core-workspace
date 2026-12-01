@@ -1,4 +1,5 @@
-/* Command palette. No open/close animation: it is a keyboard tool used many times a day. */
+/* Find (command palette). No open/close animation: it is a keyboard tool used many times a day.
+   Centred card on wide screens; a full-screen sheet on phones. Rows are at least 48px tall. */
 .palette {
   position: fixed;
   inset: 0;
@@ -6,50 +7,86 @@
   display: grid;
   justify-items: center;
   align-items: start;
-  padding: min(14vh, 120px) 16px 16px;
-  background: rgba(0, 0, 0, 0.45);
+  padding: min(12vh, 112px) var(--sp-4) var(--sp-4);
+  background: var(--scrim);
 }
 .palette__panel {
-  width: min(100%, 38rem);
-  max-height: min(72vh, 34rem);
+  width: min(100%, 40rem);
+  max-height: min(76vh, 40rem);
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
   overflow: hidden;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 10px;
-  background: var(--color-surface-elevated);
-  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--s3);
+  box-shadow: var(--e3);
 }
-.palette__search { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 16px; border-bottom: 1px solid var(--color-line); color: var(--color-muted); }
-.palette__input { flex: 1; min-width: 0; min-height: 52px; border: 0; background: transparent; color: var(--color-ink); font-size: 1.0625rem; }
-.palette__input:focus-visible { outline: none; }
-.palette__input::placeholder { color: var(--color-muted); }
-.palette__results { overflow-y: auto; overscroll-behavior: contain; padding: 6px; }
-.palette__group { padding: 10px 10px 4px; color: var(--color-muted); font-size: .75rem; font-weight: 600; }
-.palette__option { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: var(--control-min-size); padding: 8px 10px; border-radius: 6px; color: var(--color-ink-secondary); cursor: pointer; }
-.palette__option.is-active { background: var(--color-surface-subtle); color: var(--color-ink); }
-.palette__icon { display: grid; place-items: center; color: var(--color-muted); }
-.palette__option.is-active .palette__icon { color: var(--color-ink); }
-.palette__label { min-width: 0; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.palette__detail { display: block; color: var(--color-muted); font-size: .8125rem; font-weight: 400; }
-.palette__enter { color: var(--color-muted); }
-.palette__empty { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0; padding: 20px 10px; color: var(--color-muted); text-align: center; }
-.palette__empty p { margin: 0; }
-.palette__status { margin: 0; padding: 0 16px; color: var(--color-muted); font-size: .8125rem; line-height: 2; min-height: 0; }
-.palette__status:empty { display: none; }
+.palette__search { display: flex; align-items: center; gap: var(--sp-2); padding: var(--sp-1) var(--sp-2) var(--sp-1) var(--sp-4); border-bottom: 1px solid var(--line); color: var(--muted); }
+.palette__input { flex: 1; min-width: 0; min-height: 56px; border: 0; background: transparent; color: var(--ink); font-size: var(--fs-h3); font-family: var(--font-body); }
+.palette__input:focus, .palette__input:focus-visible { outline: none; box-shadow: none; }
+.palette__input::placeholder { color: var(--muted); }
+.palette__panel:has(.palette__input:focus-visible) .palette__search { box-shadow: inset 0 -2px 0 var(--focus); }
+.palette__clear, .palette__close { min-width: var(--tap); min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); color: var(--muted); }
+.palette__close-text { display: none; }
+.palette__spinner { width: 16px; height: 16px; border: 2px solid var(--line-strong); border-top-color: var(--ink); border-radius: 50%; animation: palette-spin .8s linear infinite; flex: none; }
+@keyframes palette-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .palette__spinner { animation: none; border-top-color: var(--muted); } }
 
-.palette__confirm { display: grid; gap: 14px; padding: 18px; overflow-y: auto; grid-row: 1 / -1; }
-.palette__confirm-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.125rem; }
-.palette__chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.palette__field { display: grid; gap: 6px; min-width: 0; font-size: .875rem; font-weight: 600; }
-.palette__field input, .palette__field select { min-height: var(--control-min-size); width: 100%; min-width: 0; padding: 8px 10px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-ink); font-weight: 400; }
-.palette__hint { margin: 0; color: var(--color-muted); font-size: .8125rem; }
-.palette__error { margin: 0; color: var(--color-danger); font-weight: 600; font-size: .875rem; }
-.palette__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.palette__mode { margin: 0; padding: var(--sp-2) var(--sp-4); color: var(--ink-2); font-size: var(--fs-sm); border-bottom: 1px solid var(--line); }
+.palette__link { min-height: var(--tap); padding: 0 var(--sp-1); border: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+.palette__results { overflow-y: auto; overscroll-behavior: contain; padding: var(--sp-1) var(--sp-2) var(--sp-2); transition: opacity var(--d-fast) var(--ease-out); }
+.palette__results.is-stale { opacity: .6; }
+.palette__section + .palette__section { margin-top: var(--sp-1); }
+.palette__group { padding: var(--sp-3) var(--sp-2) var(--sp-1); color: var(--muted); font-size: var(--fs-min); font-weight: 700; letter-spacing: .01em; }
+.palette__option { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 48px; padding: var(--sp-2) var(--sp-2); border-radius: var(--r-xs); color: var(--ink-2); cursor: pointer; }
+.palette__option.is-active { background: var(--fill-2); color: var(--ink); }
+.palette__icon { display: grid; place-items: center; color: var(--muted); }
+.palette__option.is-active .palette__icon { color: var(--ink); }
+.palette__label { min-width: 0; display: grid; gap: 2px; line-height: 1.3; }
+.palette__title { font-weight: 600; overflow-wrap: anywhere; }
+.palette__detail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 400; overflow-wrap: anywhere; }
+.palette__detail.is-late { color: var(--accent-ink); }
+.palette__hint-chip { display: inline-flex; align-items: center; min-height: 20px; padding: 0 var(--sp-2); border-radius: var(--r-pill); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-min); font-weight: 600; }
+.palette__enter { color: var(--muted); }
+.find-mark { background: transparent; color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
+.palette__empty { display: grid; gap: var(--sp-3); justify-items: center; padding: var(--sp-4) var(--sp-2) var(--sp-5); text-align: center; }
+.palette__suggest { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--sp-2); }
+.palette__suggest .button { min-height: var(--tap); }
+.palette__note { margin: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-xs); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-sm); }
+.palette__note--error { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+
+.palette__footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-4); padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); color: var(--muted); font-size: var(--fs-min); }
+.palette__footer kbd { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-right: 2px; padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; font-family: var(--font-body); font-size: var(--fs-min); }
+.palette__footer-tip { margin-left: auto; }
+
+.palette__confirm { display: grid; gap: var(--sp-4); padding: var(--sp-5); overflow-y: auto; grid-row: 1 / -1; }
+.palette__confirm-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h3); }
+.palette__chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.palette__field { display: grid; gap: 6px; min-width: 0; font-size: var(--fs-sm); font-weight: 600; }
+.palette__field input, .palette__field select { min-height: var(--tap); width: 100%; min-width: 0; font-weight: 400; }
+.palette__hint { margin: 0; color: var(--muted); font-size: var(--fs-xs); }
+.palette__hint--note { color: var(--ink-2); }
+.palette__hint--note.is-warn { color: var(--ink); font-weight: 600; }
+.palette__error { margin: 0; color: var(--accent-ink); font-weight: 600; font-size: var(--fs-sm); }
+.palette__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
 .palette__actions > :first-child { margin-right: auto; }
 
+/* Phones: a full-screen sheet. The input sits under the status bar, results fill the rest. */
 @media (max-width: 40rem) {
-  .palette { padding: max(8px, env(safe-area-inset-top)) 8px 8px; }
-  .palette__panel { max-height: calc(100dvh - 16px); }
+  .palette { padding: 0; align-items: stretch; background: var(--app-bg); }
+  .palette__panel { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--app-bg);
+    padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
+  .palette__search { padding-left: var(--sp-4); }
+  .palette__close-text { display: inline; font-weight: 600; color: var(--ink); }
+  .palette__close .icon { display: none; }
+  .palette__close { padding: 0 var(--sp-2); }
+  .palette__option { min-height: 52px; }
+  .palette__footer { display: none; }
   .palette__chips { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-height: 30rem) and (min-width: 40.01rem) {
+  .palette { padding-top: var(--sp-2); }
+  .palette__panel { max-height: calc(100dvh - 16px); }
 }

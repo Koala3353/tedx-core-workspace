@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Button, type ButtonProps } from './stage/Button'
 
 /**
  * Pending state for a click that does network work. `run(fn)` flips `pending` on in the same
@@ -19,29 +20,18 @@ export function usePending() {
   return { pending, run }
 }
 
-type Props = Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onClick'> & {
-  /** Async work. The button shows its pending state until the promise settles. */
-  onClick?: (event: React.MouseEvent<HTMLButtonElement>) => unknown
-  /** Externally controlled pending state (for example a form submit or a hook's `busy`). */
-  pending?: boolean
-  /** Label while pending, e.g. "Saving…". Defaults to the normal label. */
-  pendingLabel?: ReactNode
-  children: ReactNode
+type Props = Omit<ButtonProps, 'variant'> & {
+  /** Classic class API: "button", "button button--secondary", ... (default "button"). */
+  className?: string
 }
 
 /**
- * A button that shows a spinner, aria-busy and disabled while its work runs.
- * Keeps its width while pending so the layout doesn't jump.
+ * The async button (kept for existing call sites). It is the Stage morph button: pending closes
+ * into a spinner, and with `successLabel` it lands on a green check and that label, then returns.
+ * Same props as before: onClick (may return a promise), pending, pendingLabel, className.
  */
-export function PendingButton({ onClick, pending: controlled, pendingLabel, children, className = 'button', disabled, type = 'button', ...rest }: Props) {
-  const own = usePending()
-  const pending = controlled ?? own.pending
-  return <button {...rest} type={type} className={className} disabled={disabled || pending} aria-busy={pending || undefined}
-    data-pending={pending || undefined}
-    onClick={onClick ? event => { const result = onClick(event); if (result instanceof Promise) void own.run(() => result) } : undefined}>
-    {pending ? <span className="pending-spinner" aria-hidden="true" /> : null}
-    <span className="pending-label">{pending && pendingLabel ? pendingLabel : children}</span>
-  </button>
+export function PendingButton({ className = 'button', ...props }: Props) {
+  return <Button className={className} {...props} />
 }
 
 /** Inline spinner + label for buttons that aren't PendingButton (keeps markup consistent). */

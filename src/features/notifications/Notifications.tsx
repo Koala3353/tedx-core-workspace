@@ -2,25 +2,21 @@ import {useAutoRefresh} from '../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
 import {formatDateTime,formatDay,formatDue} from '../shared/dates'
 import {useListEnter} from '../../components/useListEnter'
-import {Pending} from '../../components/PendingButton'
-const modeLabels={immediate:'Right away',digest:'Daily digest',mute:'Off'} as const
+const failureState:Record<string,string>={failed:'failed',pending:'waiting to retry',claimed:'sending now'}
+const failureCode:Record<string,string>={dispatch_failed:'the update could not be created',lease_expired:'a run stopped before finishing'}
 import{createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
 import{Link,useLocation,useRouteLoaderData}from 'react-router'
-import{Bell}from 'lucide-react'
+import{AtSign,Bell,Clock,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,SlidersHorizontal,TriangleAlert}from 'lucide-react'
+import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField}from '../../components/stage'
 import type{WorkspaceContext}from '../auth/gateway'
 import {SavedNotificationRules} from '../admin/notifications/SavedRules'
-import{PageHeading,Panel}from '../../components/Page'
-import { ErrorState, LoadingState, EmptyState } from '../../components/FeedbackState'
-import{TextField}from '../../components/TextField'
 import{useFinDecision}from '../finance/DecisionMemory'
 import type{NotificationsApi,NotificationPage,NotificationCommand,NotificationRow,Failure}from './api'
 import {ProposalEditor} from '../admin/notifications/ProposalEditor'
-import {TelegramPreferences} from '../integrations/telegram/TelegramPreferences'
-import {EmailDigest} from '../integrations/email/EmailDigest'
-import {DevicePush} from './DevicePush'
+import {DeliveryHealth} from './DeliveryHealth'
 import {syncDevice} from './push'
 import '../overview/overview.css'
-import { EmptyNotifications } from '../../components/illustrations'
+import './notifications.css'
 type Center={api:NotificationsApi;term:string;page:number;setPage:(v:number)=>void;value:NotificationPage|null;error:boolean;refresh:()=>void}
 const Context=createContext<Center|null>(null)
 export function NotificationCenter({api,term,identity,children}:{api?:NotificationsApi;term:string;identity:string;children:ReactNode}){return api?<CenterBody key={term+identity} api={api} term={term}>{children}</CenterBody>:children}
@@ -44,36 +40,69 @@ export function NotificationBadge(){const c=useContext(Context);if(!c)return nul
  return <Link className="icon-button" to="/notifications" aria-label={c.value?`Notifications · ${c.value.unread} unread`:'Notifications'} title="Notifications"><Bell className="icon" size={20} strokeWidth={1.5} aria-hidden="true"/>{unread?<span className="icon-button__count" aria-hidden="true">{unread>99?'99+':unread}</span>:null}</Link>}
 export function Notifications(){
  const c=useContext(Context),workspace=useRouteLoaderData('workspace') as WorkspaceContext|undefined
- const optional=c&&workspace&&'memberId' in workspace&&c.term===workspace.termId?c.api:undefined
- const telegram=optional?.telegram
  // The notification center above already refreshes on return to the tab and on a timer.
- return <>
-  <PageHeading title="Notifications" description="Updates about your work."/>
+ return <div className="notif-page">
+  <header className="notif-page__head"><h1>Notifications</h1>{c?.value?<p role="status">{c.value.unread?`${c.value.unread} unread`:'All read'}</p>:null}</header>
   {c?<>
-    {c.error?<ErrorState title="Couldn't load notifications" description="Check your connection and try again." action={<button className="button button--secondary" onClick={c.refresh}>Try again</button>}/>:
-      !c.value?<LoadingState title="Loading notifications"/>:
-      <Inbox key={c.term} center={c} value={c.value} showPreferences={!telegram}/>}
-    {telegram?<TelegramPreferences api={telegram} notifications={c.api} term={c.term}
-      preference={c.value?.preference} refresh={c.refresh}/>:null}
-    {optional?.push&&c.value?<Panel title="Notifications on this device"><DevicePush api={optional.push} term={c.term} canManage={c.value.canManage} mode={c.value.preference.mode}/></Panel>:null}
-    {optional?.email?<EmailDigest api={optional.email} term={c.term} scopeReady={!!c.value}/>:null}
-  </>:<ErrorState title="Notifications aren't available" description="Couldn't connect. Try again later."/>}
+    {c.error?<InlineError title="Couldn't load notifications" description="Check your connection and try again." onRetry={c.refresh}/>:
+      !c.value?<Skeleton rows={5} label="Loading notifications"/>:
+      <Inbox key={c.term} center={c} value={c.value}/>}
+  </>:<StageEmptyState art="offline" title="Notifications aren't available" description="Couldn't connect. Try again later."/>}
+  <RowList label="Alert settings">
+   <Row icon={<SlidersHorizontal/>} title="Alert settings" meta="Email, this device, Telegram and timing" to="/account#alerts"/>
+  </RowList>
   {c?.api.rules&&workspace&&c.term===workspace.termId?<SavedNotificationRules api={c.api.rules} context={workspace}/>:null}
- </>
+ </div>
 }
-function Inbox({center:c,value:v,showPreferences}:{center:Center;value:NotificationPage;showPreferences:boolean}){const m=useFinDecision(c.api,'notifications:'+c.term,{mode:v.preference.mode,reason:''}),[failures,setFailures]=useState<Failure[]|null>(null),[failureError,setFailureError]=useState(false),[checkingFailures,setCheckingFailures]=useState(false),[retrying,setRetrying]=useState('');
+function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const m=useFinDecision(c.api,'notifications:'+c.term,{mode:v.preference.mode,reason:''}),[failures,setFailures]=useState<Failure[]|null>(null),[failureError,setFailureError]=useState(false),[retrying,setRetrying]=useState(''),[checks,setChecks]=useState(0);
  async function run(command?:NotificationCommand){const result=await m.run(command);if(result||!m.pending)c.refresh()}
  // The list stays up while it is re-checked; the pressed button carries the spinner.
- async function checkFailures(){if(checkingFailures)return;setCheckingFailures(true);setFailureError(false);try{setFailures(await c.api.failures(c.term))}catch{setFailureError(true)}finally{setCheckingFailures(false)}}
+ async function checkFailures(){setChecks(n=>n+1);setFailureError(false);try{setFailures(await c.api.failures(c.term))}catch{setFailureError(true)}}
  async function retry(j:Failure){setRetrying(j.id);try{await run({kind:'retry',term:c.term,id:j.id,version:j.version,reason:m.fields.reason})}finally{setRetrying('')}void checkFailures()}
- return <><Panel title="Your updates"><p role="status" className="muted">{v.unread} unread</p>{m.error?<p role="alert">{m.error}</p>:null}{m.pending?<><p>We couldn't confirm that change. Try again.</p><button className="button button--secondary" disabled={m.busy} onClick={()=>void run()}>Try again</button></>:null}{v.items.length?<GroupedUpdates items={v.items} locked={m.locked} read={n=>void run({kind:'read',id:n.id,read:!n.read,version:n.version,snapshot:n.snapshot})}/>:<EmptyState level={3} illustration={<EmptyNotifications />} title="You're all caught up" description="Updates about your tasks, reviews and announcements show up here."/>}{c.page>1||v.hasMore?<div className="pager"><button className="button button--secondary" disabled={m.locked||c.page===1} onClick={()=>c.setPage(c.page-1)}>Previous</button><button className="button button--secondary" disabled={m.locked||!v.hasMore} onClick={()=>c.setPage(c.page+1)}>Next</button></div>:null}</Panel>
- {showPreferences?<Panel title="How you get alerts"><p className="muted">Updates always show here in the app. This controls extra alerts.</p><div className="alert-mode"><label htmlFor="notification-mode">Send me alerts</label><select className="fin-authority-select" id="notification-mode" disabled={m.locked} value={m.fields.mode} onChange={e=>m.change({...m.fields,mode:e.target.value})}>{(['immediate','digest','mute'] as const).map(mode=><option key={mode} value={mode}>{modeLabels[mode]}</option>)}</select></div><div className="alert-mode__actions"><button className="button" disabled={m.locked||m.fields.mode===v.preference.mode} onClick={()=>void run({kind:'preference',term:c.term,mode:m.fields.mode,version:v.preference.version})}>Save alert setting</button></div></Panel>:null}
- {v.canManage?<ProposalEditor/>:null}
- {v.canManage?<details className="how-this-works"><summary>Delivery problems (admins)</summary><div className="how-this-works__body"><p>Shows up to 50 alerts that are waiting or failed to send. No message content is shown.</p><button className="button button--secondary" disabled={checkingFailures} aria-busy={checkingFailures||undefined} onClick={()=>void checkFailures()}><Pending when={checkingFailures} label="Checking…">Check delivery failures</Pending></button>{failureError?<p role="alert">Couldn't load delivery problems. Try again.</p>:null}{failures?<><TextField id="notification-retry-reason" label="Why are you retrying?" value={m.fields.reason} maxLength={1000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/><ul>{failures.map(j=><li key={j.id}>{j.state} · {j.attempts} attempts · {j.code??'waiting'}{j.state==='failed'?<button className="button button--secondary" disabled={m.locked||!!retrying||!m.fields.reason.trim()} aria-busy={retrying===j.id||undefined} onClick={()=>void retry(j)}><Pending when={retrying===j.id} label="Retrying…">Retry</Pending></button>:null}</li>)}</ul></>:null}</div></details>:null}</>
+ return <>
+  {m.error?<p className="notif-alert" role="alert">{m.error}</p>:null}
+  {m.pending?<div className="notif-alert" role="alert"><p>We couldn't confirm that change.</p><Button size="sm" variant="secondary" pending={m.busy} onClick={()=>run()}>Try again</Button></div>:null}
+  {v.items.length?<GroupedUpdates items={v.items} locked={m.locked} read={n=>void run({kind:'read',id:n.id,read:!n.read,version:n.version,snapshot:n.snapshot})}/>
+   :<StageEmptyState art="allDone" title="You're all caught up" description="Updates about your tasks, reviews and announcements show up here."/>}
+  {c.page>1||v.hasMore?<div className="notif-pager"><Button size="sm" variant="secondary" disabled={m.locked||c.page===1} onClick={()=>c.setPage(c.page-1)}>Newer</Button><span className="notif-pager__n">Page {c.page}</span><Button size="sm" variant="secondary" disabled={m.locked||!v.hasMore} onClick={()=>c.setPage(c.page+1)}>Older</Button></div>:null}
+  {v.canManage?<ProposalEditor/>:null}
+  {v.canManage?<Disclosure title="Delivery problems" icon={<TriangleAlert/>} meta="Admins">
+   <div className="delivery">
+    <p className="delivery__lead">In-app updates that are waiting or failed, and email, Telegram and device alerts that had problems in the last 7 days. No message content is shown.</p>
+    <div><Button variant="secondary" size="sm" pendingLabel="Checking…" onClick={()=>checkFailures()}>{checks?'Check again':'Check delivery problems'}</Button></div>
+    {failureError?<p className="notif-alert" role="alert">Couldn't load delivery problems. Try again.</p>:null}
+    {failures?<>
+     {failures.some(j=>j.state==='failed')?<TextField id="notification-retry-reason" label="Why are you retrying?" hint="Needed before you retry. Kept in the record." value={m.fields.reason} maxLength={1000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/>:null}
+     {failures.length?<ul className="delivery__jobs">{failures.map(j=><li key={j.id}><span><strong>In-app update</strong> {failureState[j.state]??j.state}, {j.attempts} {j.attempts===1?'try':'tries'}{j.code?`, ${failureCode[j.code]??j.code}`:''}</span>
+      {j.state==='failed'?<Button size="sm" variant="secondary" disabled={m.locked||!!retrying||!m.fields.reason.trim()} pending={retrying===j.id} pendingLabel="Retrying…" onClick={()=>retry(j)}>Retry</Button>:null}</li>)}</ul>
+      :<p className="delivery__lead">No in-app updates are waiting or failed.</p>}
+    </>:null}
+    <DeliveryHealth api={c.api} term={c.term} check={checks}/>
+   </div>
+  </Disclosure>:null}
+ </>
 }
 
+const relTime=new Intl.RelativeTimeFormat('en',{numeric:'auto'})
+function when(at:string){const minutes=Math.round((Date.parse(at)-Date.now())/60000);if(Math.abs(minutes)<60)return relTime.format(minutes,'minute');const hours=Math.round(minutes/60);if(Math.abs(hours)<24)return relTime.format(hours,'hour');return formatDateTime(at)}
 function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:boolean;read:(n:NotificationRow)=>void}){
- const groups=new Map<string,NotificationRow[]>(),enter=useListEnter(items.length>0)
- for(const n of items){const key=n.digestDay??'other';groups.set(key,[...(groups.get(key)??[]),n])}
- return <>{[...groups].map(([day,rows])=><section key={day}><h3>{day==='other'?'Recent':`Daily digest · ${formatDay(day)}`}</h3><ul className={('notification-list '+enter).trim()}>{rows.map(n=><li key={n.id}><h4>{n.subject??n.label}{n.reference?` · ${n.reference}`:''}</h4>{n.owner?<p>Owner: {n.owner}{n.dueOn?` · ${formatDue(n.dueOn)}`:''}</p>:null}<Link className="button button--secondary" to={n.href}>{n.action??'Open'}</Link><p className="muted">{n.label}{(n.count??1)>1?` · ${n.count} updates`:''}{n.actionable?' · Needs your action':''} · {n.read?'Read':'Unread'}</p><p><time dateTime={n.at}>{formatDateTime(n.at)}</time></p><button className="button button--secondary" disabled={locked} onClick={()=>read(n)}>{n.read?'Mark unread':'Mark read'}</button></li>)}</ul></section>)}</>
+ const enter=useListEnter(items.length>0)
+ const groups:[string,NotificationRow[]][]=[['New',items.filter(n=>!n.read)],['Earlier',items.filter(n=>n.read)]]
+ return <>{groups.filter(([,rows])=>rows.length).map(([title,rows])=><section key={title} className="notif-group" aria-labelledby={'notif-'+title}>
+  <h2 id={'notif-'+title}>{title}<span className="notif-group__n">{rows.length}</span></h2>
+  <ul className={('notif-list '+enter).trim()}>{rows.map(n=>{const Icon=n.label.includes('review')||n.label.includes('Deliverable')?FileCheck2:n.label.includes('reminder')?Clock:n.label.includes('mentioned')?AtSign:n.label.includes('Handoff')||n.label.includes('agreement')?Handshake:n.label.includes('request')?Inbox_:ListChecks
+   const reason=[n.owner?`Owner ${n.owner}`:'',n.dueOn?formatDue(n.dueOn):'',(n.count??1)>1?`${n.count} updates`:'',n.digestDay?`Digest ${formatDay(n.digestDay)}`:''].filter(Boolean).join(' · ')||n.label
+   return <li key={n.id} className="notif-row" data-unread={!n.read||undefined}>
+    <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{if(!n.read&&!locked)read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
+     <span className="notif-row__ic" aria-hidden="true"><Icon/></span>
+     <span className="notif-row__txt"><span className="notif-row__title">{n.subject??n.label}{n.reference?<span className="notif-row__ref"> {n.reference}</span>:null}</span>
+      <span className="notif-row__meta">{reason}{n.actionable?<span className="notif-row__act"> · Needs you</span>:null}</span></span>
+     <time className="notif-row__time" dateTime={n.at}>{when(n.at)}</time>
+     {!n.read?<span className="notif-row__dot" aria-hidden="true"/>:null}
+    </Link>
+    <button type="button" className="notif-row__mark" disabled={locked} onClick={()=>read(n)} aria-label={n.read?`Mark ${n.subject??n.label} unread`:`Mark ${n.subject??n.label} read`} title={n.read?'Mark unread':'Mark read'}>
+     {n.read?<Mail aria-hidden="true"/>:<MailOpen aria-hidden="true"/>}
+    </button>
+   </li>})}</ul>
+ </section>)}</>
 }

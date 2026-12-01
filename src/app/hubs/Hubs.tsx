@@ -1,13 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { ChevronRight, SquarePlus } from 'lucide-react'
 import { Countdown } from '../../components/Countdown'
 import { useListEnter } from '../../components/useListEnter'
-import { SkeletonRows } from '../../components/BrandLoader'
+import { Skeleton } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../../features/auth/gateway'
 import type { OverviewRow } from '../../features/overview/api'
 import type { CalendarEvent } from '../../features/calendar/api'
-import { fromEvent, fromOverview, comingUpWindow } from '../../features/today/model'
+import { fromEvent, fromOverview } from '../../features/today/model'
+import { comingUpRead, overviewRead, usePageRead } from '../../features/today/reads'
 import { TodaySection } from '../../features/today/TodayList'
 import { openPalette } from '../../features/palette/Palette'
 import { navIcon } from '../navIcons'
@@ -52,19 +53,22 @@ function HubLinks({ title, links, capabilities }: { title?: string; links: HubLi
   </section>
 }
 
+/** Tour anchors on slot links (src/features/tutorial). */
+const slotTours: Partial<Record<HubSlotName, string>> = { 'team.whoToAsk': 'team-ask' }
+
 function Slots({ names, capabilities }: { names: HubSlotName[]; capabilities: readonly string[] }) {
   const slots = filledSlots(names, capabilities)
   if (!slots.length) return null
   return <>
-    <HubLinks links={slots.filter(slot => slot.href && !slot.element).map(slot => ({ id: slot.key, to: slot.href!, label: slot.label, description: slot.description, icon: slot.icon ?? slot.name }))} capabilities={capabilities} />
+    <HubLinks links={slots.filter(slot => slot.href && !slot.element).map(slot => ({ id: slot.key, to: slot.href!, label: slot.label, description: slot.description, icon: slot.icon ?? slot.name, tour: slotTours[slot.name] }))} capabilities={capabilities} />
     {slots.filter(slot => slot.element).map(slot => <section key={slot.key} className="hub-slot" data-slot={slot.name} aria-label={slot.label}>{slot.element}</section>)}
   </>
 }
 
 const scopes = [
   { id: 'mine', label: 'Mine' },
-  { id: 'committee', label: 'My committee' },
-  { id: 'between', label: 'Between committees' },
+  { id: 'committee', label: 'Committee work' },
+  { id: 'between', label: 'Requests' },
   { id: 'all', label: 'Everything' },
 ] as const
 type Scope = typeof scopes[number]['id']
@@ -77,9 +81,9 @@ export function WorkHub() {
   const scope: Scope = scopes.some(s => s.id === raw) ? raw as Scope : 'mine'
   const caps = member?.capabilities ?? []
   return <div className="hub">
-    <HubHeading title="Work" description="Tasks, deliverables and asks between committees."
+    <HubHeading title="Work" description="Tasks, deliverables and requests between committees."
       actions={<>
-        <Link className="button button--secondary" to="/requests" data-tour="work-ask">Ask a committee</Link>
+        <Link className="button button--secondary" to="/requests" data-tour="work-ask">Request from another committee</Link>
         <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button>
       </>} />
     <nav className="scope-tabs" aria-label="Whose work">
@@ -104,9 +108,9 @@ export function WorkHub() {
       { id: 'committees', to: '/team/committees', label: 'Committees', description: 'What each committee does and who leads it', icon: 'team.committeePages' },
     ]} /> : null}
     {scope === 'between' ? <HubLinks capabilities={caps} links={[
-      { id: 'requests', to: '/requests', label: 'Ask a committee', description: 'Request a room, budget, a poster or a hand from another team' },
-      { id: 'working', to: '/working-together', label: 'Working together', description: 'Deals between committees: who gives what, by when' },
-      { id: 'working', to: '/working-together/handoffs', label: 'Handoffs', description: 'Work passed between committees, incoming and outgoing', icon: 'requests' },
+      { id: 'requests', to: '/requests', label: 'Request from another committee', description: 'A room, budget, a poster or a hand from another team' },
+      { id: 'working', to: '/working-together', label: 'Requests between committees', description: 'Who gives what, by when' },
+      { id: 'working', to: '/working-together/handoffs', label: 'Handover requests', description: 'Finished work passed between committees', icon: 'requests' },
       { id: 'timeline', to: '/working-together/timeline', label: 'Timeline', description: 'Committee work laid out over the weeks' },
     ]} /> : null}
     {scope === 'all' ? <HubLinks capabilities={caps} links={[
@@ -122,15 +126,11 @@ export function WorkHub() {
 function MyWork({ termId }: { termId: string }) {
   const { gateway } = useShellServices()
   const overview = gateway?.overview
-  const [rows, setRows] = useState<{ termId: string; items: OverviewRow[] | null } | null>(null)
-  useEffect(() => {
-    if (!overview) return
-    let live = true
-    void overview.read(termId).then(result => { if (live) setRows({ termId, items: result.items }) }, () => { if (live) setRows({ termId, items: null }) })
-    return () => { live = false }
-  }, [overview, termId])
+  // Shares Today's read (stale-while-revalidate): coming from Today, the list shows at once.
+  const read = usePageRead(overview ? overviewRead(overview, termId) : null)
+  const rows: { items: OverviewRow[] | null } | null = read.value ? { items: read.value.items } : read.error ? { items: null } : null
   if (!overview) return null
-  if (!rows) return <div role="status"><span className="visually-hidden">Loading your work</span><SkeletonRows rows={3} /></div>
+  if (!rows) return <Skeleton rows={3} label="Loading your work" />
   if (!rows.items) return <p className="hub-note">Your items could not load. The lists below still work.</p>
   const now = new Date()
   const mine = rows.items.filter(row => row.lane === 'actionable').map(row => fromOverview(row, now)).sort((a, b) => a.sortAt - b.sortAt)
@@ -139,7 +139,7 @@ function MyWork({ termId }: { termId: string }) {
     <TodaySection title="On you" items={mine} />
     <TodaySection title="Waiting on others" items={waiting} collapsible />
     {!mine.length && !waiting.length ? <EmptyState level={3} illustration={<AllDone size={96} />} title="Nothing on you right now"
-      description="Tasks and deliverables assigned to you show up here. Need help from another committee? Ask a committee." /> : null}
+      description="Tasks and deliverables assigned to you show up here. Need help from another committee? Send them a request." /> : null}
   </div>
 }
 
@@ -149,14 +149,13 @@ export function EventHub() {
   const { gateway } = useShellServices()
   const caps = member?.capabilities ?? []
   return <div className="hub">
-    <HubHeading title="Event" description="Dates, publicity, equipment and guests for the event." />
+    <HubHeading title="Event" description="Dates, the run of show, equipment and guests for the event." />
     <div className="hub-countdown"><Countdown variant="overview" /></div>
     {member ? <ComingUp termId={member.termId} /> : null}
     <Slots names={['event.warRoom', 'event.runOfShow', 'event.contestBoard', 'event.tedifyBoard']} capabilities={caps} />
     <HubLinks title="Plan the event" capabilities={caps} links={[
       { id: 'calendar', to: '/calendar', label: 'Calendar', description: 'Meetings, deadlines and event dates' },
       { id: 'timeline', to: '/working-together/timeline', label: 'Timeline', description: 'Committee work laid out over the weeks' },
-      { id: 'publicity', to: '/publicity', label: 'Publicity sign-off', description: 'Final publicity and where its sign-off stands' },
       { id: 'speakers', to: '/event/speakers', label: 'Speakers', description: 'Every speaker’s checklist, rehearsal and contact' },
       ...(gateway?.inventory ? [{ id: 'inventory', to: '/inventory', label: 'Inventory', description: 'Equipment and borrowed items' }] : []),
       // The QR page has item labels (needs inventory) and the crew code (PMs and admins); with neither it is empty.
@@ -169,14 +168,9 @@ export function EventHub() {
 function ComingUp({ termId }: { termId: string }) {
   const { gateway } = useShellServices()
   const calendar = gateway?.calendar
-  const [events, setEvents] = useState<CalendarEvent[] | null>(null)
-  useEffect(() => {
-    if (!calendar) return
-    let live = true
-    const range = comingUpWindow()
-    void calendar.read(termId, range.from, range.to, null, 1).then(result => { if (live) setEvents(result.items) }, () => { if (live) setEvents([]) })
-    return () => { live = false }
-  }, [calendar, termId])
+  // Shares Today's "coming up" read (stale-while-revalidate).
+  const read = usePageRead(calendar ? comingUpRead(calendar, termId) : null)
+  const events: CalendarEvent[] | null = read.value ? read.value.items : read.error ? [] : null
   if (!calendar || !events) return null
   const now = Date.now()
   const upcoming = events
@@ -234,7 +228,10 @@ export function DeskHub() {
       { id: 'imports', to: '/admin/imports', label: 'Imports', description: 'Bring in tasks or people from a spreadsheet', capability: 'roles.manage', icon: 'resources' },
       { id: 'announcements', to: '/admin/announcements', label: 'Publish announcements', description: 'Write and send an announcement', capability: 'admin.configure' },
       { id: 'guests', to: '/guests', label: 'Guests & speakers', description: 'Invitations you sponsor', capability: 'roles.manage' },
+      ...(caps.includes('committee.manage') || caps.includes('admin.configure') ? [{ id: 'visibility', to: '/admin/visibility', label: 'Visibility and security', description: 'What members can see, and your devices' }] : []),
     ]} />
     <Slots names={['desk.tools']} capabilities={caps} />
   </div>
 }
+
+export { HelpHub } from './HelpHub'

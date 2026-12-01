@@ -1,0 +1,35 @@
+/* Updates thread (Stage): a lit card, the latest few, a composer row that opens a sheet. */
+.cm { padding: 14px 14px 10px; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); min-width: 0; }
+.cm__head { display: flex; align-items: center; gap: 10px; margin: 0 4px 4px; }
+.cm__head h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-body); letter-spacing: -0.01em; }
+.cm__head h2 svg { width: 18px; height: 18px; color: var(--muted); }
+.cm__n { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); color: var(--muted); }
+.cm__empty { margin: 6px 4px 10px; font-size: var(--fs-sm); line-height: 1.45; }
+.cm__list { margin: 0; padding: 0; list-style: none; }
+.cm__row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 10px 4px; }
+.cm__row + .cm__row { box-shadow: 0 -1px 0 var(--line); }
+.cm__row[data-new] { animation: cmRise var(--d-snappy) var(--spring-snappy) both; }
+@keyframes cmRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.cm__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); color: var(--ink); }
+.cm__who small { font-family: var(--font-body); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); }
+.cm__text { margin: 2px 0 0; font-size: var(--fs-body); line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
+.cm__acts { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0 -8px; }
+.cm__act { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: 600 var(--fs-xs) var(--font-display); cursor: pointer; }
+.cm__act svg { width: 14px; height: 14px; }
+@media (hover: hover) and (pointer: fine) { .cm__act:hover { background: var(--fill-1); color: var(--ink); } }
+.cm__history { display: grid; gap: 8px; margin: 6px 0 0; padding: 10px 12px; list-style: none; border-radius: var(--r-sm); background: var(--fill-1); font-size: var(--fs-sm); }
+.cm__history p { margin: 0; }
+.cm__all { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.cm__compose { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--tap); margin: 6px 0 2px; padding: 0 8px 0 16px; border: 1px solid var(--line-strong); border-radius: 22px; background: var(--fill-1); color: var(--muted); font: inherit; font-size: var(--fs-body); text-align: left; cursor: text; transition: border-color var(--d-fast) ease, background-color var(--d-fast) ease; }
+.cm__compose span { flex: 1; }
+.cm__compose svg { width: 20px; height: 20px; color: var(--ink-2); }
+@media (hover: hover) and (pointer: fine) { .cm__compose:hover { border-color: var(--ink-2); } }
+.cm-form { display: grid; gap: var(--sp-3); min-width: 0; }
+.cm-form fieldset { display: grid; gap: var(--sp-2); margin: 0; padding: 0; border: 0; min-width: 0; }
+.cm-form__more { margin-inline: -16px; }
+.cm-form__search { display: flex; align-items: flex-end; gap: 8px; }
+.cm-form__search .form-field { flex: 1; min-width: 0; margin-bottom: 0; }
+.cm-form__search .button { margin-bottom: 4px; }
+.cm-form__note { margin: 8px 0 0; font-size: var(--fs-sm); }
+.cm-form__actions { display: grid; gap: 8px; }
+@media (prefers-reduced-motion: reduce) { .cm__row[data-new] { animation: cmFade 160ms ease both; } @keyframes cmFade { from { opacity: 0; } to { opacity: 1; } } }

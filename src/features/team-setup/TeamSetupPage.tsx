@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { matchesWords } from '../../components/list'
-import { Link, useRouteLoaderData } from 'react-router'
-import { BellRing, ClipboardPaste, MessageCircle, Search, Send, UserPlus } from 'lucide-react'
+import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
+import { BellRing, ClipboardPaste, Search, SlidersHorizontal, UserPlus, X } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
-import { Status } from '../../components/Status'
-import { formatDateTime, timeAgo } from '../../lib/format'
+import { Avatar, Button, Disclosure, Row, RowList, SegmentedTabs, SelectField, Sheet, SheetActions, StageEmptyState, StatusPill, announce, toast } from '../../components/stage'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { useShellServices } from '../../app/shellServices'
-import type { Committee, Failure, NudgeKind, Position, TeamPerson, TeamSetup, TeamSetupApi, Wave } from './api'
-import { ChangePosition } from './PositionPicker'
+import type { Committee, Failure, NudgeKind, Position, RemovalPreview, RemovedMember, RemovedMembers as Removed, RemoveResult, TeamPerson, TeamSetup, TeamSetupApi, Wave } from './api'
 import { AddPersonDialog, PasteListDialog } from './AddPeople'
 import { Dialog } from './Dialog'
-import { nudgeKinds, nudgeLabels, nudgeOpen, statusFilters, tutorialLabel, waveLabels, type StatusFilter } from './model'
+import { PersonSheet, positionLine, setupPills } from './PersonSheet'
+import { RemovedMembers } from './RemovedMembers'
+import { firstName, removalFailureText } from './removal'
+import { nudgeKinds, nudgeLabels, nudgeOpen, statusFilters, waveLabels, type StatusFilter } from './model'
 import './team-setup.css'
-import { EmptyPeople, EmptySearch, NoAccess, NotSwitchedOn as SwitchArt } from '../../components/illustrations'
+import { NoAccess, NotSwitchedOn as SwitchArt } from '../../components/illustrations'
 
 export const teamSetupCapabilities = ['roles.manage', 'admin.configure'] as const
 
@@ -46,41 +47,53 @@ export function useTeamSetup(api: TeamSetupApi | undefined, termId: string | und
   return { load: !api ? { state: 'failed', reason: 'not_deployed' } as Load : load, refresh }
 }
 
-function NotSwitchedOn() {
-  return <EmptyState illustration={<SwitchArt />} title="Team setup isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet. Ask the workspace maintainer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
+/** Removed members for this term; `null` while loading or when the feature isn't deployed. */
+function useRemoved(api: TeamSetupApi | undefined, termId: string | undefined) {
+  const [data, setData] = useState<Removed | null>(null)
+  const [version, setVersion] = useState(0)
+  useEffect(() => {
+    if (!api || !termId) return
+    let live = true
+    api.removedMembers(termId).then(outcome => { if (live) setData(outcome.ok ? outcome.value : null) })
+    return () => { live = false }
+  }, [api, termId, version])
+  return { removed: data, refreshRemoved: useCallback(() => setVersion(v => v + 1), []) }
 }
 
-function Kpi({ label, value, total, alert = false }: { label: string; value: number; total?: number; alert?: boolean }) {
-  return <div className={`ts-kpi${alert ? ' ts-kpi--alert' : ''}`}>
+function NotSwitchedOn() {
+  return <EmptyState illustration={<SwitchArt />} title="Team setup isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet. Message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
+}
+
+function Stat({ label, value, total }: { label: string; value: number; total: number }) {
+  return <div className="ts-stat">
     <dt>{label}</dt>
-    <dd><span className="numeric">{value}</span>{total !== undefined ? <span className="ts-kpi__total">/{total}</span> : null}</dd>
+    <dd><span className="tnum">{value}</span><span className="ts-stat__total tnum">/{total}</span></dd>
   </div>
 }
 
-function Yes({ on, yes, no }: { on: boolean; yes: string; no: string }) {
-  return on ? <Status state="done" label={yes} /> : <Status state="not_started" label={no} />
-}
-
-function lastActive(p: TeamPerson) {
-  return p.lastActiveAt ? <time dateTime={p.lastActiveAt} title={formatDateTime(p.lastActiveAt)}>{timeAgo(p.lastActiveAt)}</time> : <span className="ts-muted">Never opened</span>
-}
-
 type Pending = { kind: NudgeKind; people: TeamPerson[] }
+type View = 'team' | 'removed'
+
+const nudgeTitles: Record<NudgeKind, string> = { sign_in: 'Not signed in', install: 'App not installed', tutorial: 'Tour not finished', reminders: 'Reminders off' }
 
 export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   const manager = useRosterManager()
   const api = useTeamSetupApi(apiProp)
   const termId = manager?.termId
   const { load, refresh } = useTeamSetup(manager ? api : undefined, termId)
+  const { removed, refreshRemoved } = useRemoved(manager ? api : undefined, termId)
+  const [params, setParams] = useSearchParams()
   const [committees, setCommittees] = useState<Committee[]>([])
   const [dialog, setDialog] = useState<'add' | 'paste' | null>(null)
   const [nudge, setNudge] = useState<Pending | null>(null)
-  const [selected, setSelected] = useState<string | null>(null)
-  const [notice, setNotice] = useState('')
+  const [selected, setSelected] = useState<string | null>(() => params.get('person'))
+  const [sheetOpen, setSheetOpen] = useState(() => !!params.get('person'))
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [committee, setCommittee] = useState('')
   const [wave, setWave] = useState<Wave | '' | 'none'>('')
   const [status, setStatus] = useState<StatusFilter>('all')
   const [query, setQuery] = useState('')
+  const [view, setView] = useState<View>(() => params.get('view') === 'removed' ? 'removed' : 'team')
 
   useEffect(() => {
     if (!api || !termId || !manager) return
@@ -98,6 +111,14 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
       && (!wave || (wave === 'none' ? !p.wave : p.wave === wave)) && test(p)
       && matchesWords([p.name, p.email, p.committee, p.committeeCode, p.position].filter(Boolean).join(' '), query))
   }, [people, committee, wave, status, query])
+  const grouped = useMemo(() => {
+    const map = new Map<string, TeamPerson[]>()
+    for (const p of [...filtered].sort((a, b) => a.name.localeCompare(b.name))) {
+      const key = p.committee ?? ''
+      map.set(key, [...(map.get(key) ?? []), p])
+    }
+    return [...map].sort(([a], [b]) => !a ? 1 : !b ? -1 : a.localeCompare(b)).map(([name, list]) => ({ name: name || 'No committee yet', list }))
+  }, [filtered])
   const committeeChoices = useMemo(() => {
     const seen = new Map<string, string>()
     for (const c of committees) seen.set(c.code, c.name)
@@ -105,10 +126,15 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
     return [...seen].map(([code, name]) => ({ code, name })).sort((a, b) => a.name.localeCompare(b.name))
   }, [committees, people])
 
+  // A deep link (?person=) can name a membership or a member id.
+  const person = selected ? people.find(p => p.membershipId === selected || p.memberId === selected) ?? null : null
+  const extraFilters = (committee ? 1 : 0) + (wave ? 1 : 0)
+  useEffect(() => { if (data) announce(`${filtered.length} ${filtered.length === 1 ? 'person' : 'people'} shown`) }, [filtered.length, data])
+
   if (!manager) {
     return <><PageHeading title="Team setup" /><EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Ask a project manager if someone needs to be added to the team." action={<Link className="button button--secondary" to="/team">Back to Team</Link>} /></>
   }
-  const heading = <PageHeading title="Team setup" description="Add people, see who's set up, and nudge anyone who's stuck." />
+  const heading = <PageHeading title="Team setup" description="Add people, see who's set up, nudge anyone who's stuck, and remove people who've left." />
   if (load.state === 'loading') return <>{heading}<LoadingState title="Loading the roster" rows={6} /></>
   if (load.state === 'failed') {
     if (load.reason === 'not_deployed') return <>{heading}<NotSwitchedOn /></>
@@ -117,8 +143,22 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   }
   const { totals, openPositions } = load.data
   const unfilled = openPositions.filter(p => !p.holders && !(p.committeeCode === 'FIN' && p.tier === 'core'))
-  const person = selected ? people.find(p => p.membershipId === selected) ?? null : null
   const groups = nudgeKinds.map(kind => ({ kind, people: people.filter(nudgeOpen[kind]) })).filter(g => g.people.length)
+  const caps = { placements: manager.capabilities.includes('admin.configure'), access: ['admin.configure', 'roles.manage'].some(c => manager.capabilities.includes(c)) }
+
+  function openPerson(id: string) {
+    setSelected(id); setSheetOpen(true)
+    setParams(prev => { const n = new URLSearchParams(prev); n.set('person', id); return n }, { replace: true })
+  }
+  function closePerson() {
+    setSheetOpen(false)
+    setParams(prev => { const n = new URLSearchParams(prev); n.delete('person'); return n }, { replace: true })
+  }
+  function chooseView(next: View) {
+    setView(next)
+    setParams(prev => { const n = new URLSearchParams(prev); if (next === 'removed') n.set('view', 'removed'); else n.delete('view'); return n }, { replace: true })
+  }
+  function clearFilters() { setQuery(''); setCommittee(''); setWave(''); setStatus('all') }
 
   async function sendNudge(kind: NudgeKind, targets: TeamPerson[]): Promise<string | null> {
     if (!api || !termId) return 'Team setup is unavailable.'
@@ -132,105 +172,113 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
       queued += outcome.value.queued
     }
     const already = targets.length - queued
-    setNotice(queued
-      ? `Nudge sent to ${queued} ${queued === 1 ? 'person' : 'people'}.${already ? ` ${already} already got one today or finished that step.` : ''}`
-      : 'Everyone selected already got this nudge today or has finished that step.')
+    toast(queued
+      ? targets.length === 1 ? `Nudge sent. ${firstName(targets[0].name)} gets a note in the app.` : `Nudge sent to ${queued} ${queued === 1 ? 'person' : 'people'}.${already ? ` ${already} already got one today or finished that step.` : ''}`
+      : targets.length === 1 ? `${firstName(targets[0].name)} already got this nudge today.` : 'Everyone selected already got this nudge today or has finished that step.', { tone: queued ? 'success' : 'info' })
     return null
   }
+
+  async function restore(membershipId: string, version: number, name: string, reason: string): Promise<string | null> {
+    if (!api || !termId) return 'Team setup is unavailable.'
+    let outcome = await api.restoreMember(termId, membershipId, version, reason, crypto.randomUUID())
+    if (!outcome.ok && outcome.reason === 'stale') {
+      // The removal moved on since we read it: read the current version once and try again.
+      const list = await api.removedMembers(termId)
+      const current = list.ok ? list.value.members.find(m => m.membershipId === membershipId) : undefined
+      if (current) outcome = await api.restoreMember(termId, membershipId, current.version, reason, crypto.randomUUID())
+    }
+    if (!outcome.ok) return removalFailureText[outcome.reason]
+    const skipped = outcome.value.skippedPositions
+    toast(`${firstName(name)} is back on the team.${skipped ? ` ${skipped === 1 ? 'Their old position was' : `${skipped} old positions were`} taken, so give them one in their sheet.` : ''}`)
+    refresh(); refreshRemoved()
+    return null
+  }
+
+  function onRemoved(preview: RemovalPreview, result: RemoveResult) {
+    closePerson()
+    const flagged = result.flaggedWork
+    toast(`${preview.name} removed. History kept.${flagged ? ` ${flagged} open item${flagged === 1 ? '' : 's'} flagged for ${result.headsNotified ? 'their head' : 'reassignment'}.` : ''}`, {
+      action: { label: 'Undo', run: async () => { const error = await restore(preview.membershipId, result.version, preview.name, 'Undone right after removing'); if (error) toast(error, { tone: 'error' }) } },
+    })
+    refresh(); refreshRemoved()
+  }
+
+  const removedCount = removed?.members.length ?? 0
 
   return <div className="team-setup">
     {heading}
 
-    <dl className="ts-kpis" aria-label="Setup progress">
-      <Kpi label="Signed in" value={totals.signedIn} total={totals.people} />
-      <Kpi label="Installed" value={totals.installed} total={totals.people} />
-      <Kpi label="Finished tour" value={totals.tutorialDone} total={totals.people} />
-      <Kpi label="Reminders on" value={totals.remindersOn} total={totals.people} />
-      <Kpi label="Never opened" value={totals.neverOpened} alert={totals.neverOpened > 0} />
+    <dl className="ts-stats" aria-label="Setup progress">
+      <Stat label="Signed in" value={totals.signedIn} total={totals.people} />
+      <Stat label="Installed" value={totals.installed} total={totals.people} />
+      <Stat label="Finished tour" value={totals.tutorialDone} total={totals.people} />
+      <Stat label="Reminders on" value={totals.remindersOn} total={totals.people} />
     </dl>
+    {totals.neverOpened ? <p className="ts-never">
+      <span><b className="tnum">{totals.neverOpened}</b> never opened the app.</span>
+      <button type="button" className="ts-link" onClick={() => { chooseView('team'); setStatus('never_opened') }}>Show {totals.neverOpened === 1 ? 'them' : 'who'}</button>
+    </p> : null}
 
-    <div className="ts-toolbar">
-      <div className="ts-toolbar__main">
-        <button type="button" className="button" onClick={() => setDialog('add')}><UserPlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Add people</button>
-        <button type="button" className="button button--secondary" onClick={() => setDialog('paste')}><ClipboardPaste className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Paste a list</button>
-      </div>
-      {groups.length ? <div className="ts-toolbar__nudges" aria-label="Nudges">
-        {groups.map(g => <button key={g.kind} type="button" className="button button--secondary ts-nudge" onClick={() => setNudge({ kind: g.kind, people: g.people })}>
-          <BellRing className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />{nudgeLabels[g.kind].button(g.people.length)}
-        </button>)}
-      </div> : null}
+    <div className="ts-actions">
+      <Button icon={<UserPlus />} onClick={() => setDialog('add')}>Add people</Button>
+      <Button variant="secondary" icon={<ClipboardPaste />} onClick={() => setDialog('paste')}>Paste a list</Button>
     </div>
-    {notice ? <p className="ts-notice" role="status">{notice}</p> : null}
+
+    {groups.length ? <RowList title="Nudge" headingLevel={2}>
+      {groups.map(g => <Row key={g.kind} icon={<BellRing />} title={nudgeTitles[g.kind]}
+        meta={g.people.slice(0, 3).map(p => firstName(p.name)).join(', ') + (g.people.length > 3 ? ` and ${g.people.length - 3} more` : '')}
+        value={<Button size="sm" variant="secondary" onClick={() => setNudge({ kind: g.kind, people: g.people })} aria-label={nudgeLabels[g.kind].button(g.people.length)}>Nudge {g.people.length}</Button>} />)}
+    </RowList> : null}
 
     <section aria-labelledby="ts-people-title" className="ts-people">
-      <h2 id="ts-people-title" className="ts-section-title">People <span className="ts-muted numeric">{filtered.length === people.length ? people.length : `${filtered.length} of ${people.length}`}</span></h2>
-      <div className="ts-filters">
-        <div className="ts-search">
-          <Search className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />
-          <label htmlFor="ts-search" className="visually-hidden">Search people</label>
-          <input id="ts-search" type="search" placeholder="Search name, email, committee or position" value={query} onChange={e => setQuery(e.target.value)} />
-        </div>
-        <label className="ts-filter"><span>Committee</span>
-          <select value={committee} onChange={e => setCommittee(e.target.value)}>
-            <option value="">All committees</option>
-            {committeeChoices.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
-            <option value="none">No committee</option>
-          </select>
-        </label>
-        <label className="ts-filter"><span>Wave</span>
-          <select value={wave} onChange={e => setWave(e.target.value as Wave | '' | 'none')}>
-            <option value="">All waves</option>
-            {(Object.keys(waveLabels) as Wave[]).map(w => <option key={w} value={w}>{waveLabels[w]}</option>)}
-            <option value="none">Not set</option>
-          </select>
-        </label>
-        <label className="ts-filter"><span>Status</span>
-          <select value={status} onChange={e => setStatus(e.target.value as StatusFilter)}>
-            {statusFilters.map(f => <option key={f.value} value={f.value}>{f.label}</option>)}
-          </select>
-        </label>
+      <div className="ts-people__head">
+        <h2 id="ts-people-title">People</h2>
+        {removed ? <SegmentedTabs size="sm" label="Show" value={view} onChange={chooseView} idPrefix="ts-view"
+          options={[{ value: 'team', label: `On the team ${people.length}` }, { value: 'removed', label: `Removed ${removedCount}` }]} /> : <span className="ts-muted tnum">{people.length}</span>}
       </div>
 
-      {!people.length ? <EmptyState illustration={<EmptyPeople />} title="No one on the roster yet" description="Add people one at a time, or paste a list from Google Sheets." />
-        : !filtered.length ? <EmptyState illustration={<EmptySearch />} title="No one matches these filters" description="Clear the search or pick another filter." action={<button type="button" className="button button--secondary" onClick={() => { setQuery(''); setCommittee(''); setWave(''); setStatus('all') }}>Clear filters</button>} />
-          : <>
-            <div className="ts-scroll ts-desktop" tabIndex={0} role="region" aria-labelledby="ts-people-title">
-              <table className="ts-table">
-                <thead><tr>
-                  <th scope="col">Name</th><th scope="col">Committee</th><th scope="col">Position</th><th scope="col">Wave</th>
-                  <th scope="col">Signed in</th><th scope="col">Installed</th><th scope="col">Tour</th><th scope="col">Reminders</th>
-                  <th scope="col">Telegram</th><th scope="col">Last active</th>
-                </tr></thead>
-                <tbody>{filtered.map(p => <tr key={p.membershipId} className="ts-row" onClick={() => setSelected(p.membershipId)}>
-                  <th scope="row"><button type="button" className="ts-name" onClick={event => { event.stopPropagation(); setSelected(p.membershipId) }}>{p.name}</button><span className="ts-sub ts-mono">{p.email}</span></th>
-                  <td>{p.committeeCode ?? <span className="ts-muted">None</span>}</td>
-                  <td>{p.position ?? <span className="ts-muted">Member</span>}</td>
-                  <td>{p.wave ? waveLabels[p.wave] : <span className="ts-muted">Not set</span>}</td>
-                  <td><Yes on={p.signedIn} yes="Yes" no="Not yet" /></td>
-                  <td><Yes on={p.installed} yes="Yes" no="No" /></td>
-                  <td>{p.tutorialDone ? <Status state="done" label="Done" /> : <Status state={p.tutorialStep > 0 ? 'in_progress' : 'not_started'} label={tutorialLabel(p)} />}</td>
-                  <td><Yes on={p.remindersOn} yes="On" no="Off" /></td>
-                  <td><Yes on={p.telegramLinked} yes="Linked" no="No" /></td>
-                  <td>{lastActive(p)}</td>
-                </tr>)}</tbody>
-              </table>
-            </div>
-            <ul className="ts-list ts-mobile">{filtered.map(p => <li key={p.membershipId}>
-              <button type="button" className="ts-card" onClick={() => setSelected(p.membershipId)}>
-                <span className="ts-card__head"><span className="ts-card__name">{p.name}</span><span className="ts-muted">{[p.committeeCode, p.wave ? waveLabels[p.wave] : null].filter(Boolean).join(' · ')}</span></span>
-                <span className="ts-card__status">
-                  {p.signedIn ? <Status state="done" label="Signed in" /> : <Status state="not_started" label="Not signed in" />}
-                  {p.installed ? <Status state="done" label="Installed" /> : null}
-                  <Status state={p.tutorialDone ? 'done' : p.tutorialStep > 0 ? 'in_progress' : 'not_started'} label={`Tour: ${tutorialLabel(p)}`} />
-                </span>
-                <span className="ts-sub">Last active: {p.lastActiveAt ? timeAgo(p.lastActiveAt) : 'never opened'}</span>
-              </button>
-            </li>)}</ul>
-          </>}
+      {view === 'removed' && removed ? <div role="tabpanel" id="ts-view-panel-removed" aria-labelledby="ts-view-tab-removed">
+        <RemovedMembers data={removed} restore={(m: RemovedMember) => restore(m.membershipId, m.version, m.name, 'Restored from Team setup')} />
+      </div> : <div role={removed ? 'tabpanel' : undefined} id={removed ? 'ts-view-panel-team' : undefined} aria-labelledby={removed ? 'ts-view-tab-team' : undefined}>
+        <div className="ts-find">
+          <div className="ts-search">
+            <Search aria-hidden="true" />
+            <label htmlFor="ts-search" className="visually-hidden">Search people</label>
+            <input id="ts-search" type="search" placeholder="Search people" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+          </div>
+          <Button variant="secondary" icon={<SlidersHorizontal />} onClick={() => setFiltersOpen(true)} aria-label={`Filters${extraFilters ? `, ${extraFilters} on` : ''}`}>
+            Filters{extraFilters ? <span className="ts-count tnum">{extraFilters}</span> : null}
+          </Button>
+        </div>
+        <div className="ts-chips">
+          <SegmentedTabs as="radio" size="sm" label="Setup status" value={status} onChange={setStatus} options={statusFilters.map(f => ({ value: f.value, label: f.label }))} />
+        </div>
+        {extraFilters ? <div className="ts-active">
+          {committee ? <button type="button" className="ts-active__chip" onClick={() => setCommittee('')} aria-label={`Remove committee filter ${committeeChoices.find(c => c.code === committee)?.name ?? 'No committee'}`}>
+            {committee === 'none' ? 'No committee' : committeeChoices.find(c => c.code === committee)?.name ?? committee}<X aria-hidden="true" /></button> : null}
+          {wave ? <button type="button" className="ts-active__chip" onClick={() => setWave('')} aria-label="Remove wave filter">
+            {wave === 'none' ? 'Wave not set' : waveLabels[wave]}<X aria-hidden="true" /></button> : null}
+        </div> : null}
+
+        {!people.length ? <StageEmptyState title="No one on the roster yet" description="Add people one at a time, or paste a list from Google Sheets." art="nothingAssigned" />
+          : !filtered.length ? <StageEmptyState compact title="No one matches that" description="Try a first name or a committee, or clear the filters." art="noOneMatches"
+            action={<Button variant="secondary" onClick={clearFilters}>Clear filters</Button>} />
+            : <div className="ts-groups">
+              {filtered.length !== people.length ? <p className="ts-muted ts-shown" aria-hidden="true">{filtered.length} of {people.length} people</p> : null}
+              {grouped.map(group => <RowList key={group.name} title={group.name} count={group.list.length} headingLevel={3}>
+                {group.list.map(p => {
+                  const pills = setupPills(p)
+                  return <Row key={p.membershipId} icon={<Avatar name={p.name} size="sm" />} title={p.name}
+                    meta={positionLine(p, false)}
+                    value={pills.length ? <span className="ts-pills">{pills.slice(0, 2).map(pill => <StatusPill key={pill.key} state={pill.state} tone={pill.tone} label={pill.label} />)}</span> : <StatusPill state="done" label="All set" />}
+                    onClick={() => openPerson(p.membershipId)} label={`${p.name}, ${pills.length ? pills.map(x => x.label).join(', ') : 'all set'}. Open`} />
+                })}
+              </RowList>)}
+            </div>}
+      </div>}
     </section>
 
-    <section aria-labelledby="ts-open-title" className="ts-open">
-      <h2 id="ts-open-title" className="ts-section-title">Positions with no one yet <span className="ts-muted numeric">{unfilled.length}</span></h2>
+    <Disclosure title="Positions with no one yet" meta={unfilled.length}>
       {unfilled.length ? openGroups(unfilled).map(group => <div key={group.title} className="ts-gap-group">
         {group.title ? <h3 className="ts-gap-group__title">{group.title}</h3> : null}
         <ul className="ts-gaps">{group.rows.map(row => <li key={row.name}>
@@ -238,67 +286,47 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
           <span className="ts-gaps__tiers">{row.positions.map(p => <span key={p.roleCode} className="ts-gaps__tier">{tierWord(p)}</span>)}</span>
         </li>)}</ul>
       </div>) : <p className="ts-muted">Every position has someone in it.</p>}
-      <p className="ts-muted">People don't need a position to sign in. A position only sets their role on the roster. To give someone a position, open their name in the list and choose Change position, or pick one when you add them. Leadership and head positions can have more than one person.</p>
-    </section>
+      <p className="ts-hint">People don't need a position to sign in. A position only sets their role on the roster. Open someone's name to give them one, or pick one when you add them. Leadership and head positions can have more than one person.</p>
+    </Disclosure>
+
+    <Sheet open={filtersOpen} onClose={() => setFiltersOpen(false)} title="Filter people" description="Narrow the list by committee or wave."
+      footer={<SheetActions><Button block variant="secondary" onClick={() => setFiltersOpen(false)}>Show {filtered.length} {filtered.length === 1 ? 'person' : 'people'}</Button>
+        {extraFilters ? <Button block variant="quiet" onClick={() => { setCommittee(''); setWave('') }}>Clear filters</Button> : null}</SheetActions>}>
+      <div className="ts-form">
+        <SelectField id="ts-filter-committee" label="Committee" value={committee} onChange={e => setCommittee(e.target.value)}>
+          <option value="">All committees</option>
+          {committeeChoices.map(c => <option key={c.code} value={c.code}>{c.name}</option>)}
+          <option value="none">No committee</option>
+        </SelectField>
+        <SelectField id="ts-filter-wave" label="Wave" value={wave} onChange={e => setWave(e.target.value as Wave | '' | 'none')}>
+          <option value="">All waves</option>
+          {(Object.keys(waveLabels) as Wave[]).map(w => <option key={w} value={w}>{waveLabels[w]}</option>)}
+          <option value="none">Not set</option>
+        </SelectField>
+      </div>
+    </Sheet>
 
     {dialog === 'add' && api ? <AddPersonDialog api={api} termId={manager.termId} committees={committees} openPositions={openPositions} roster={people} onClose={() => setDialog(null)} onAdded={refresh} /> : null}
     {dialog === 'paste' && api ? <PasteListDialog api={api} termId={manager.termId} committees={committees} openPositions={openPositions} roster={people} onClose={() => setDialog(null)} onAdded={refresh} /> : null}
     {nudge ? <NudgeDialog pending={nudge} onClose={() => setNudge(null)} send={async () => { const err = await sendNudge(nudge.kind, nudge.people); if (!err) { setNudge(null); refresh() } return err }} /> : null}
-    {person ? <PersonSheet person={person} api={api} termId={manager.termId} positions={openPositions} onPositionChanged={message => { setNotice(message); refresh() }} onClose={() => setSelected(null)} send={async kind => { const err = await sendNudge(kind, [person]); if (!err) refresh(); return err }} /> : null}
+    {person ? <PersonSheet person={person} open={sheetOpen} api={api} termId={manager.termId} positions={openPositions} caps={caps}
+      onClose={closePerson} onPositionChanged={message => { toast(message); refresh() }}
+      sendNudge={async kind => { const err = await sendNudge(kind, [person]); if (!err) refresh(); return err }} onRemoved={onRemoved} /> : null}
   </div>
 }
 
 function NudgeDialog({ pending, onClose, send }: { pending: Pending; onClose: () => void; send: () => Promise<string | null> }) {
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const n = pending.people.length
   const names = pending.people.slice(0, 5).map(p => p.name).join(', ') + (n > 5 ? ` and ${n - 5} more` : '')
   return <Dialog title={`Nudge ${n} ${n === 1 ? 'person' : 'people'}?`} onClose={onClose}
-    description={`${nudgeLabels[pending.kind].group[0].toUpperCase()}${nudgeLabels[pending.kind].group.slice(1)}: ${names}.`}
-    footer={<><button type="button" className="button button--secondary" onClick={onClose}>Cancel</button>
-      <button type="button" className="button" data-autofocus disabled={busy} onClick={async () => { setBusy(true); setError(''); const err = await send(); setBusy(false); if (err) setError(err) }}>
-        <Send className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />{busy ? 'Sending…' : 'Send nudge'}</button></>}>
+    description={`${nudgeTitles[pending.kind]}: ${names}.`}
+    footer={<SheetActions>
+      <Button block pendingLabel="Sending…" successLabel="Sent" onClick={async () => { setError(''); const err = await send(); if (err) { setError(err); return false } return true }}>Send nudge</Button>
+      <Button block variant="quiet" onClick={onClose}>Cancel</Button>
+    </SheetActions>}>
     <p>They'll see a note in the app and get an email at their school address. Each person gets at most one nudge of this kind a day.</p>
     {error ? <p className="field-error" role="alert">{error}</p> : null}
-  </Dialog>
-}
-
-function PersonSheet({ person: p, api, termId, positions, onPositionChanged, onClose, send }: {
-  person: TeamPerson; api?: TeamSetupApi; termId: string; positions: Position[]; onPositionChanged: (message: string) => void
-  onClose: () => void; send: (kind: NudgeKind) => Promise<string | null>
-}) {
-  const [busy, setBusy] = useState<NudgeKind | null>(null)
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
-  const open = nudgeKinds.filter(kind => nudgeOpen[kind](p))
-  async function run(kind: NudgeKind) {
-    setBusy(kind); setMessage(null)
-    const err = await send(kind)
-    setBusy(null)
-    setMessage(err ? { text: err, error: true } : { text: kind === 'sign_in' ? 'Invite sent again.' : 'Nudge sent.', error: false })
-  }
-  return <Dialog variant="sheet" title={p.name} description={<span className="ts-mono">{p.email}</span>} onClose={onClose}>
-    <dl className="ts-facts">
-      <div><dt>Committee</dt><dd>{p.committee ?? 'None yet'}</dd></div>
-      <div><dt>Position</dt><dd>{p.position ?? (p.committee ? 'Committee member' : 'No position')}</dd></div>
-      <div><dt>Wave</dt><dd>{p.wave ? waveLabels[p.wave] : 'Not set'}</dd></div>
-      <div><dt>Signed in</dt><dd>{p.signedIn ? <>Yes{p.lastSignInAt ? <span className="ts-muted"> · last {timeAgo(p.lastSignInAt)}</span> : null}</> : <>Not yet{p.invitedAt ? <span className="ts-muted"> · invited {timeAgo(p.invitedAt)}</span> : null}</>}</dd></div>
-      <div><dt>Installed</dt><dd>{p.installed ? 'Yes' : 'No'}</dd></div>
-      <div><dt>Tour</dt><dd>{tutorialLabel(p)}</dd></div>
-      <div><dt>Reminders</dt><dd>{p.remindersOn ? 'On' : 'Off'}</dd></div>
-      <div><dt>Telegram</dt><dd>{p.telegramLinked ? 'Linked' : 'Not linked'}</dd></div>
-      <div><dt>Last active</dt><dd>{p.lastActiveAt ? <time dateTime={p.lastActiveAt}>{timeAgo(p.lastActiveAt)}</time> : 'Never opened'}</dd></div>
-    </dl>
-    <h3 className="ts-subhead">Nudge</h3>
-    {open.length ? <div className="ts-sheet-actions">
-      {open.map(kind => <button key={kind} type="button" className="button button--secondary" disabled={busy !== null} onClick={() => run(kind)}>
-        {kind === 'sign_in' ? <Send className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /> : <MessageCircle className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />}
-        {busy === kind ? 'Sending…' : nudgeLabels[kind].single}
-      </button>)}
-    </div> : <p className="ts-muted">Nothing to nudge. They're all set.</p>}
-    {message ? <p className={message.error ? 'field-error' : 'ts-notice'} role={message.error ? 'alert' : 'status'}>{message.text}</p> : null}
-    <h3 className="ts-subhead">Change position</h3>
-    {api ? <ChangePosition key={p.membershipId + (p.positionCode ?? '')} api={api} termId={termId} person={p} positions={positions} onChanged={onPositionChanged} /> : null}
-    <p className="ts-muted">A committee position also puts them in that committee. Changing someone's wave isn't available yet.</p>
   </Dialog>
 }
 

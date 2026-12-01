@@ -1,7 +1,6 @@
-import {WorkReference} from '../work-references/WorkReference'
 import { useEffect, useRef, useState } from 'react'
 import { EmptyResults, ListToolbar, PersonPicker } from '../../components/list'
-import { Link, useLocation, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
+import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
 import { PageHeading } from '../../components/Page'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 import { HowThisWorks } from '../shared/HowThisWorks'
@@ -12,7 +11,11 @@ import { MY_COMMITTEE, committeeChips, resolveUnits, toolbarState, useMyUnits, u
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import type { WorkspaceContext } from '../auth/gateway'
 import { deliverableSorts, filterSearch, parseFilters, type DeliverableSort, type DeliverablesApi, type DeliverableList, type Filters } from './api'
-import { DeliverableFacts } from './DeliverableFacts'
+import { readinessLabel } from './Readiness'
+import { formatDue } from '../shared/dates'
+import { Row, RowList, StatusPill } from '../../components/stage'
+import '../tasks/tasks.css'
+import './deliverables.css'
 import { DeliverableEditor } from './DeliverableEditor'
 import type { DeliverableCommands } from './commands'
 import { WorkCsvDownload } from '../exports/WorkCsvDownload'
@@ -28,7 +31,7 @@ const toolbarKeys = ['unit', 'sort'] as const
 const formKeys = ['phase', 'owner', 'blocked', 'overdue', 'mine', 'review']
 export function DeliverablesPage({ api, commands, termId, exportControl }: { api: DeliverablesApi; commands?: DeliverableCommands; termId: string; exportControl?: React.ReactNode }) {
   const navigate=useNavigate()
-  const [params,setParams] = useSearchParams(); const location = useLocation()
+  const [params,setParams] = useSearchParams()
   const myUnits = useMyUnits(api.myUnits, termId)
   // Committee heads start on their own committee ("My committee" chip, clearable, remembered for this tab).
   const filter = useServerFilters({ storageKey: 'deliverables:' + termId, keys: toolbarKeys, ready: myUnits.ready,
@@ -81,11 +84,11 @@ export function DeliverablesPage({ api, commands, termId, exportControl }: { api
           <div className="deliverable-toggles">{[{name:'blocked',label:'Blocked',checked:filters.blocked},{name:'overdue',label:'Overdue',checked:filters.overdue},...(filters.mine?[{name:'mine',label:'Involves my committee',checked:true}]:[]),{name:'review',label:'Waiting on a review',checked:filters.review}].map(f=><label key={f.name}><input type="checkbox" name={f.name} value="1" defaultChecked={f.checked}/>{f.label}</label>)}</div>
           {formFiltered?<div className="auth-actions"><button className="button button--quiet" type="button" onClick={clearAll}>Clear filters</button></div>:null}
         </form>:null}
-      {data.items.length ? <div className="deliverable-list">{data.items.map(item=><article className="panel deliverable-row" key={item.id}>
-        <h2><Link to={`/deliverables/${item.id}`} state={{from:location.search}}>{item.title}</Link></h2>
-        <WorkReference compact reference={item.reference} id={item.id} kind="deliverable"/>
-        <p className="muted">Phase: {item.phase ?? 'Not set'}</p>{item.summary?<p>{item.summary}</p>:null}<DeliverableFacts item={item}/>
-      </article>)}</div> : data.total ? <EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The list changed while you were browsing." action={<button className="button button--secondary" onClick={()=>move(1)}>Go to the first page</button>}/> : filtered ? <EmptyResults query={filter.query} noun="deliverables" onClear={clearAll}/> : <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="Heads add their committee's outputs here. Each one has an owner, a due date and what counts as done." action={commands&&!creating?<button className="button button--secondary" onClick={()=>setCreating(true)}>New deliverable</button>:undefined}/>}
+      {data.items.length ? <RowList label="Deliverables">{data.items.map(item=><Row key={item.id} to={`/deliverables/${item.id}`} title={item.title}
+        label={`Open ${item.title}`} meta={<span className="tl-meta"><StatusPill state={item.workflowState ?? item.readiness} label={item.workflowState ? undefined : readinessLabel(item.readiness)}/>
+          <span className={item.overdue ? 'tl-row-due--late' : undefined}>{item.dueAt || item.dueOn ? formatDue(item.dueAt ?? item.dueOn) : 'No due date'}</span>
+          <span>{item.owner.name}{!item.owner.active ? ' (needs a new owner)' : ''}</span>{item.leadUnit ? <span>{item.leadUnit.name}</span> : null}{item.reference ? <span>{item.reference.value}</span> : null}
+          {item.blocked ? <span className="tl-row-due--late">Stuck</span> : null}</span>}/>)}</RowList> : data.total ? <EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The list changed while you were browsing." action={<button className="button button--secondary" onClick={()=>move(1)}>Go to the first page</button>}/> : filtered ? <EmptyResults query={filter.query} noun="deliverables" onClear={clearAll}/> : <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="Heads add their committee's outputs here. Each one has an owner, a due date and what counts as done." action={commands&&!creating?<button className="button button--secondary" onClick={()=>setCreating(true)}>New deliverable</button>:undefined}/>}
       <Pager label="Deliverable pages" page={data.page} total={data.total} pageSize={data.pageSize} onMove={move}/>
     </> : null}
   </>

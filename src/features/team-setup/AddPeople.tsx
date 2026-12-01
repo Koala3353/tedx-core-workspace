@@ -1,10 +1,10 @@
 import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import { FileUp } from 'lucide-react'
-import { Status } from '../../components/Status'
+import { Button, SheetActions, StatusPill as Status } from '../../components/stage'
 import { celebrate, submitterOf } from '../../components/celebrate'
 import type { AddResult, Committee, NewPerson, OpenPosition, TeamPerson, TeamSetupApi, Wave } from './api'
 import { Dialog } from './Dialog'
-import { chunk, positionGroups, positionLabel, positionsFor, previewRows, schoolEmail, skipReason, waveOptions } from './model'
+import { chunk, positionGroups, positionLabel, positionsFor, previewRows, schoolEmail, skipReason, waveLabels, waveOptions } from './model'
 
 type Shared = {
   api: TeamSetupApi
@@ -84,13 +84,13 @@ export function AddPersonDialog({ api, termId, committees, openPositions, roster
 
   if (result) {
     return <Dialog title={result.added.length ? 'Person added' : 'Not added'} onClose={onClose}
-      footer={<><button type="button" className="button button--secondary" onClick={addAnother}>Add another</button><button type="button" className="button" data-autofocus onClick={onClose}>Done</button></>}>
+      footer={<SheetActions><Button block variant="secondary" onClick={onClose}>Done</Button><Button block variant="quiet" onClick={addAnother}>Add another</Button></SheetActions>}>
       <ResultSummary result={result} />
     </Dialog>
   }
 
   return <Dialog title="Add a person" description="They get a welcome email and can sign in with their school Google account." onClose={onClose}
-    footer={<><button type="button" className="button button--secondary" onClick={onClose}>Cancel</button><button type="submit" form="ts-add-person" className="button" disabled={busy}>{busy ? 'Adding…' : 'Add person'}</button></>}>
+    footer={<SheetActions><Button block type="submit" form="ts-add-person" pending={busy} pendingLabel="Adding…">Add person</Button><Button block variant="quiet" onClick={onClose}>Cancel</Button></SheetActions>}>
     <form id="ts-add-person" className="ts-form" onSubmit={submit} noValidate>
       <div className="form-field">
         <label htmlFor="ts-name">Name</label>
@@ -181,7 +181,7 @@ export function PasteListDialog({ api, termId, committees, openPositions, roster
   }
 
   if (result) {
-    return <Dialog title="Import finished" onClose={onClose} footer={<button type="button" className="button" data-autofocus onClick={onClose}>Done</button>}>
+    return <Dialog title="Import finished" onClose={onClose} footer={<SheetActions><Button block variant="secondary" onClick={onClose}>Done</Button></SheetActions>}>
       <ResultSummary result={result} />
       {blocked ? <p className="ts-muted">{blocked} {blocked === 1 ? 'row was' : 'rows were'} left out before importing because of the problems shown in the preview.</p> : null}
     </Dialog>
@@ -189,38 +189,55 @@ export function PasteListDialog({ api, termId, committees, openPositions, roster
 
   return <Dialog wide title="Paste a list" onClose={onClose}
     description="Copy rows from Google Sheets and paste them here: name, email, committee, position, wave. A header row is optional."
-    footer={<>
-      <button type="button" className="button button--secondary" onClick={onClose}>Cancel</button>
-      <button type="button" className="button" disabled={!ready.length || busy} onClick={event => void importRows(event.currentTarget)}>{busy ? progress || 'Adding…' : ready.length ? `Import ${ready.length} ${ready.length === 1 ? 'person' : 'people'}` : 'Import'}</button>
-    </>}>
+    footer={<div className="ts-importbar">
+      <p className="ts-importbar__status" role="status">{!preview.rows.length ? 'Paste rows to see a preview.' : `${ready.length} ready${blocked ? `, ${blocked} need a fix` : ''}`}</p>
+      <SheetActions row>
+        <Button variant="quiet" onClick={onClose}>Cancel</Button>
+        <Button disabled={!ready.length} pending={busy} pendingLabel={progress || 'Adding…'} onClick={event => void importRows(event.currentTarget)}>{ready.length ? `Import ${ready.length} ${ready.length === 1 ? 'person' : 'people'}` : 'Import'}</Button>
+      </SheetActions>
+    </div>}>
     <div className="ts-form">
       <div className="form-field">
         <label htmlFor="ts-paste">Rows</label>
         <textarea id="ts-paste" data-autofocus className="ts-textarea" value={text} rows={7} spellCheck={false} onChange={e => setText(e.target.value)}
           placeholder={'Juan dela Cruz\tjuan.delacruz@student.ateneo.edu\tLogistics\t\tWave 1'} />
       </div>
-      <label className="button button--secondary ts-file">
+      <label className="button button--secondary button--sm ts-file">
         <FileUp className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Choose a .csv file
         <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="visually-hidden" onChange={readFile} />
       </label>
       {preview.rows.length ? <section aria-labelledby="ts-preview-title">
         <h3 id="ts-preview-title" className="ts-subhead">Preview</h3>
         <p className="ts-muted" role="status">{ready.length} ready{blocked ? `, ${blocked} with problems (left out)` : ''}.{preview.header ? ' First row read as headers.' : ' No header row found, so columns are read in order: name, email, committee, position, wave.'}</p>
-        <div className="ts-scroll" tabIndex={0} role="region" aria-label="Preview rows">
+        <div className="ts-scroll ts-preview-table" tabIndex={0} role="region" aria-label="Preview rows">
           <table className="ts-table ts-table--preview">
             <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Committee</th><th scope="col">Position</th><th scope="col">Wave</th><th scope="col">Check</th></tr></thead>
             <tbody>{preview.rows.map(r => <tr key={r.line} className={r.errors.length ? 'is-error' : undefined}>
-              <td className="numeric">{r.line}</td><td>{r.name || 'Blank'}</td><td className="ts-mono">{r.email || 'Blank'}</td>
-              <td>{r.person?.committeeCode ?? (r.committeeText || 'Blank')}</td><td>{r.positionText || 'Blank'}</td><td>{r.waveText || 'Blank'}</td>
-              <td>{r.errors.length
-                ? <><Status state="blocked" label="Fix" /><ul className="ts-issues">{r.errors.map(e => <li key={e}>{e}</li>)}</ul></>
-                : <><Status state="done" label="Ready" />{r.warnings.length ? <ul className="ts-issues ts-issues--warn">{r.warnings.map(w => <li key={w}>{w}</li>)}</ul> : null}</>}
-              </td>
+              <td className="tnum">{r.line}</td><td>{r.name || 'Blank'}</td><td className="ts-mono">{r.email || 'Blank'}</td>
+              <td>{r.person?.committeeCode ?? (r.committeeText || 'Blank')}</td><td>{r.positionText || 'Blank'}</td><td>{waveText(r)}</td>
+              <td><RowCheck row={r} /></td>
             </tr>)}</tbody>
           </table>
         </div>
+        <ol className="ts-preview-cards" aria-label="Preview rows">{preview.rows.map(r => <li key={r.line} className={`ts-pcard${r.errors.length ? ' is-error' : ''}`}>
+          <div className="ts-pcard__top"><span className="ts-pcard__n tnum">Row {r.line}</span><RowCheck row={r} pillOnly /></div>
+          <p className="ts-pcard__name">{r.name || 'No name'}</p>
+          <p className="ts-pcard__mail">{r.email || 'No email'}</p>
+          <p className="ts-pcard__meta">{[r.person?.committeeCode ?? (r.committeeText || 'No committee'), r.positionText || 'Member', waveText(r)].join(' · ')}</p>
+          <RowIssues row={r} />
+        </li>)}</ol>
       </section> : null}
       {error ? <p className="field-error" role="alert">{error}</p> : null}
     </div>
   </Dialog>
+}
+
+type Row = ReturnType<typeof previewRows>['rows'][number]
+const waveText = (r: Row) => r.person?.wave ? waveLabels[r.person.wave] : r.waveText || 'Wave not set'
+function RowIssues({ row: r }: { row: Row }) {
+  return r.errors.length ? <ul className="ts-issues">{r.errors.map(e => <li key={e}>{e}</li>)}</ul>
+    : r.warnings.length ? <ul className="ts-issues ts-issues--warn">{r.warnings.map(w => <li key={w}>{w}</li>)}</ul> : null
+}
+function RowCheck({ row: r, pillOnly }: { row: Row; pillOnly?: boolean }) {
+  return <>{r.errors.length ? <Status state="blocked" label="Needs a fix" /> : <Status state="done" label="Ready" />}{pillOnly ? null : <RowIssues row={r} />}</>
 }

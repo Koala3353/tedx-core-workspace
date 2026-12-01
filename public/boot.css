@@ -1,25 +1,33 @@
 /*
  * Boot screen and brand loader: a short title sequence, like a stage going live.
  * Linked from index.html so it paints before the app bundle loads (the CSP allows only
- * same-origin stylesheets; no inline styles). The React loader (src/components/BrandLoader.tsx)
- * renders the same markup and classes, so the hand-off from static markup to the app is seamless.
+ * same-origin stylesheets; no inline styles). The static screen lives in #boot, outside the React
+ * root, so React never replaces it mid-sequence: it keeps playing until the app is ready, then
+ * src/components/BrandLoader.tsx crossfades it out. The React BootScreen renders the same markup
+ * and classes for any later loader.
  *
- * Sequence (after the 250ms show delay, so fast loads never flash):
+ * Start gate: public/boot.js holds every animation (html.boot-wait) until the logo artwork has
+ * decoded and the tab is visible, so the reveal always plays from its first frame. The React
+ * loader does the same with .is-waiting on its own screen.
+ *
+ * Full sequence (first visit on a device), after the 250ms show delay so fast loads never flash:
  *   0ms     letterbox bars part from the middle, like a shutter opening
- *   150ms   a stage light strikes from above (one soft flicker) and pools on the centre
- *   300ms   the official artwork pulls into focus (blur to sharp, settling from a slight scale)
- *           while a soft edge of light sweeps it on from left to right, ending fully revealed
+ *   150ms   a stage light strikes from above (one soft dip) and pools on the centre
+ *   300ms   the artwork pulls into focus while a soft edge of light sweeps it on, left to right
  *   520ms   a red glow blooms behind the x as the sweep passes it
  *   1450ms  a single light glint passes across the artwork
  *   1700ms  hold: the light breathes, the camera pushes in slowly, the glint returns every 4.8s
+ * Short sequence (html[data-boot="short"], every later visit): the stage is already open, the
+ * light and the artwork fade up together in about half a second.
  *
- * Only transform, opacity, mask position and filter (one blur-in on the logo) animate. Every delay
- * is offset by --boot-t: 0 for the static screen; the React loader passes minus the time since
- * page start when it takes over from the static screen, so the intro continues instead of replaying.
- * The stage is always black (cinematic), in both themes.
+ * The stage is always black (cinematic), in both themes. Before the show delay the screen is the
+ * page background, so a fast load in the light theme never flashes black.
  */
 html { background: #111111; }
 html[data-theme='light'] { background: #ffffff; }
+
+/* The static boot screen sits over the app until BrandLoader crossfades it out. */
+.boot-overlay { position: fixed; inset: 0; z-index: 2147483000; }
 
 .boot-screen {
   --boot-base: 250ms;
@@ -37,12 +45,13 @@ html[data-theme='light'] { background: #ffffff; }
   margin: 0;
   padding: 24px 16px;
   overflow: hidden;
-  background: #000000;
   color: #f4f4f2;
 }
+/* A React BootScreen mounted while the static screen still covers the page: plain, never animated. */
+.boot-screen--behind { background: transparent; }
 
 /* Stage: beam, light pool, vignette and letterbox bars. Decorative, never interactive. */
-.boot-stage { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #070707; }
+.boot-stage { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #050505; }
 .boot-stage > span { position: absolute; display: block; }
 
 .boot-stage__beam {
@@ -131,34 +140,60 @@ html[data-theme='light'] { background: #ffffff; }
 }
 
 /* Show delay: nothing appears for the first 250ms, so fast loads never flash. */
-.boot-stage, .boot-loader { animation: boot-show 240ms ease-out calc(var(--boot-t, 0ms) + 250ms) both; }
+.boot-stage, .boot-loader { animation: boot-show 240ms ease-out var(--boot-base) both; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .boot-stage__bar--top { animation: boot-bar-top 1000ms var(--boot-shutter) calc(var(--boot-t, 0ms) + var(--boot-base)) both; }
-  .boot-stage__bar--bottom { animation: boot-bar-bottom 1000ms var(--boot-shutter) calc(var(--boot-t, 0ms) + var(--boot-base)) both; }
+  .boot-stage__bar--top { animation: boot-bar-top 1000ms var(--boot-shutter) var(--boot-base) both; }
+  .boot-stage__bar--bottom { animation: boot-bar-bottom 1000ms var(--boot-shutter) var(--boot-base) both; }
   .boot-stage__beam {
     animation:
-      boot-beam-strike 1100ms var(--boot-out) calc(var(--boot-t, 0ms) + var(--boot-base) + 150ms) both,
-      boot-breathe 5200ms ease-in-out calc(var(--boot-t, 0ms) + var(--boot-base) + 1700ms) infinite;
+      boot-beam-strike 1100ms var(--boot-out) calc(var(--boot-base) + 150ms) both,
+      boot-breathe 5200ms ease-in-out calc(var(--boot-base) + 1700ms) infinite;
   }
-  .boot-stage__pool { animation: boot-pool 1200ms var(--boot-out) calc(var(--boot-t, 0ms) + var(--boot-base) + 300ms) both; }
+  .boot-stage__pool { animation: boot-pool 1200ms var(--boot-out) calc(var(--boot-base) + 300ms) both; }
   /* The artwork pulls into focus while a soft edge of light sweeps it on from the left. */
   .boot-loader__logo {
     animation:
-      boot-focus 1000ms var(--boot-focus) calc(var(--boot-t, 0ms) + var(--boot-base) + 300ms) backwards,
-      boot-wipe 950ms var(--boot-draw) calc(var(--boot-t, 0ms) + var(--boot-base) + 300ms) backwards;
+      boot-focus 1000ms var(--boot-focus) calc(var(--boot-base) + 300ms) backwards,
+      boot-wipe 950ms var(--boot-draw) calc(var(--boot-base) + 300ms) backwards;
   }
   .boot-loader__bloom {
     animation:
-      boot-bloom 900ms ease-out calc(var(--boot-t, 0ms) + var(--boot-base) + 520ms) both,
-      boot-glow 5200ms ease-in-out calc(var(--boot-t, 0ms) + var(--boot-base) + 1420ms) infinite;
+      boot-bloom 900ms ease-out calc(var(--boot-base) + 520ms) both,
+      boot-glow 5200ms ease-in-out calc(var(--boot-base) + 1420ms) infinite;
   }
   /* A slow camera push on the lockup while loading continues. */
-  .boot-loader__mark { animation: boot-push 9000ms ease-in-out calc(var(--boot-t, 0ms) + var(--boot-base) + 1700ms) infinite alternate; }
-  .boot-loader__glint::before { animation: boot-glint 4800ms var(--boot-shutter) calc(var(--boot-t, 0ms) + var(--boot-base) + 1450ms) infinite; }
+  .boot-loader__mark { animation: boot-push 9000ms ease-in-out calc(var(--boot-base) + 1700ms) infinite alternate; }
+  .boot-loader__glint::before { animation: boot-glint 4800ms var(--boot-shutter) calc(var(--boot-base) + 1450ms) infinite; }
+
+  /* Short version for repeat visits: no shutter, light and artwork rise together in ~0.5s. */
+  html[data-boot='short'] .boot-screen--static .boot-stage__bar { animation: none; transform: translateY(-100%); }
+  html[data-boot='short'] .boot-screen--static .boot-stage__bar--bottom { transform: translateY(100%); }
+  html[data-boot='short'] .boot-screen--static .boot-stage__beam {
+    animation:
+      boot-fade 420ms var(--boot-out) var(--boot-base) both,
+      boot-breathe 5200ms ease-in-out calc(var(--boot-base) + 900ms) infinite;
+  }
+  html[data-boot='short'] .boot-screen--static .boot-stage__pool { animation: boot-pool 520ms var(--boot-out) var(--boot-base) both; }
+  html[data-boot='short'] .boot-screen--static .boot-loader__logo { animation: boot-focus-short 520ms var(--boot-focus) var(--boot-base) backwards; }
+  html[data-boot='short'] .boot-screen--static .boot-loader__bloom {
+    animation:
+      boot-bloom 700ms ease-out calc(var(--boot-base) + 120ms) both,
+      boot-glow 5200ms ease-in-out calc(var(--boot-base) + 820ms) infinite;
+  }
+  html[data-boot='short'] .boot-screen--static .boot-loader__glint::before { animation: boot-glint 4800ms var(--boot-shutter) calc(var(--boot-base) + 700ms) infinite; }
 }
 
+/* Start gate: hold every frame at the start until the artwork is decoded and the tab is visible. */
+html.boot-wait .boot-screen--static,
+html.boot-wait .boot-screen--static *,
+html.boot-wait .boot-screen--static *::before,
+.boot-screen.is-waiting,
+.boot-screen.is-waiting *,
+.boot-screen.is-waiting *::before { animation-play-state: paused !important; }
+
 @keyframes boot-show { from { opacity: 0; } }
+@keyframes boot-fade { from { opacity: 0; } }
 @keyframes boot-bar-top { from { transform: none; } }
 @keyframes boot-bar-bottom { from { transform: none; } }
 /* The light strikes: a quick rise, one soft dip, then it settles fully on. */
@@ -171,6 +206,7 @@ html[data-theme='light'] { background: #ffffff; }
 @keyframes boot-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
 @keyframes boot-pool { from { opacity: 0; transform: scale(0.8); } }
 @keyframes boot-focus { from { opacity: 0; filter: blur(10px); transform: scale(1.05); } }
+@keyframes boot-focus-short { from { opacity: 0; filter: blur(6px); transform: scale(1.02); } }
 /* mask-size 250%: position 100% shows only the clear end of the gradient, 0% only the solid end. */
 @keyframes boot-wipe {
   from { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
@@ -181,7 +217,7 @@ html[data-theme='light'] { background: #ffffff; }
 @keyframes boot-push { to { transform: scale(1.03); } }
 @keyframes boot-glint { 0% { transform: translateX(-110%); } 20%, 100% { transform: translateX(110%); } }
 
-/* Reduced motion: a still, composed final frame; the full artwork is still and only the stage light pulses gently. */
+/* Reduced motion: a still, composed frame that fades up; only the stage light pulses gently. */
 @media (prefers-reduced-motion: reduce) {
   .boot-stage__beam { animation: boot-breathe 2400ms ease-in-out infinite; }
   .boot-loader__bloom { opacity: 0.5; }

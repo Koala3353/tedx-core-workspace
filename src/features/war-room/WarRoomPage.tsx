@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { Button, SegmentedTabs, Sheet, toast } from '../../components/stage'
 import { Link, useRouteLoaderData } from 'react-router'
-import { CircleCheck, CircleDashed, Clock, Copy, ExternalLink, Flag, LayoutGrid, List, MonitorPlay, OctagonAlert, RefreshCw, X, type LucideIcon } from 'lucide-react'
+import { CircleCheck, CircleDashed, Clock, Copy, ExternalLink, Flag, MonitorPlay, OctagonAlert, RefreshCw, X, type LucideIcon } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { Status } from '../../components/Status'
@@ -59,31 +60,27 @@ function WarRoomBody({ api, termId, heading }: { api?: WarRoomApi; termId: strin
 
   if (state.unavailable && !state.board) return <>{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed. Ask the web team." /></>
   if (!state.board) return <>{heading}{state.error
-    ? <ErrorState title="The war room didn't load" description={state.error} action={<button className="button button--secondary" type="button" onClick={state.reload}>Try again</button>} />
+    ? <ErrorState title="The war room didn't load" description={state.error} action={<Button variant="secondary" onClick={state.reload}>Try again</Button>} />
     : <LoadingState title="Loading the war room" rows={5} />}</>
 
   const room = buildWarRoom(state.board)
   const phaseName = phase ?? primerPhase(state.board.today)
-  const groupLabelId = 'war-room-view'
   return <div className="war-room">
     {heading}
     <TopStrip room={room} phase={phaseName} />
     <div className="war-room__toolbar">
-      <div className="war-room__views" role="group" aria-labelledby={groupLabelId}>
-        <span id={groupLabelId} className="visually-hidden">View</span>
-        <button type="button" className="button button--secondary" aria-pressed={view === 'grid'} onClick={() => setView('grid')}><LayoutGrid className="icon" size={16} aria-hidden="true" />Heatmap</button>
-        <button type="button" className="button button--secondary" aria-pressed={view === 'list'} onClick={() => setView('list')}><List className="icon" size={16} aria-hidden="true" />List view</button>
-      </div>
-      <button type="button" className="button button--secondary" onClick={state.reload} disabled={state.loading}><RefreshCw className="icon" size={16} aria-hidden="true" />{state.loading ? 'Refreshing' : 'Refresh'}</button>
-      <button type="button" className="button" onClick={() => setPresenting(true)}><MonitorPlay className="icon" size={16} aria-hidden="true" />Present</button>
+      <SegmentedTabs size="sm" label="War room view" value={view} onChange={setView} options={[{ value: 'grid', label: 'Heatmap' }, { value: 'list', label: 'List' }]} />
+      <span className="war-room__spacer" />
+      <Button variant="quiet" size="sm" icon={<RefreshCw />} onClick={state.reload} pending={state.loading} pendingLabel="Refreshing…" aria-label="Refresh the war room">Refresh</Button>
+      <Button variant="secondary" size="sm" icon={<MonitorPlay />} onClick={() => setPresenting(true)}>Present</Button>
     </div>
-    {state.error ? <p className="field-error" role="alert">{state.error} Showing the last loaded copy.</p> : null}
-    {!room.summary.total ? <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="Once committees add deliverables with due dates, they show up here week by week." action={<Link className="button button--secondary" to="/deliverables">Go to deliverables</Link>} />
+    {state.error ? <p className="war-room__stale" role="status">{state.error} Showing the last loaded copy.</p> : null}
+    {!room.summary.total ? <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="Once committees add deliverables with due dates, they show up here week by week." action={<Link className="button button--secondary" to="/deliverables">Open deliverables</Link>} />
       : view === 'grid' ? <><Heatmap room={room} onOpen={(row, cell) => setOpen({ row, cell })} /><Legend /></>
       : <ListView room={room} units={state.board.units} />}
     {room.undated.length ? <p className="muted war-room__note">{room.undated.length} {room.undated.length === 1 ? 'deliverable has' : 'deliverables have'} no due date and {room.undated.length === 1 ? 'is' : 'are'} only in the list view.</p> : null}
     <p className="muted war-room__note">Updated {formatDay(state.board.refreshedAt)} · refreshes when you come back to this tab.</p>
-    {open ? <CellDialog row={open.row} cell={open.cell} onClose={() => setOpen(null)} /> : null}
+    <CellSheet open={open} onClose={() => setOpen(null)} />
     {presenting ? <Presenter room={room} phase={phaseName} refresh={state.reload} onExit={() => setPresenting(false)} /> : null}
   </div>
 }
@@ -170,45 +167,38 @@ function nudgeMessage(d: BoardDeliverable): string {
 }
 
 function NudgeButton({ d, compact = false }: { d: BoardDeliverable; compact?: boolean }) {
-  const [state, setState] = useState<'idle' | 'copied' | 'manual'>('idle')
+  const [manual, setManual] = useState(false)
   const message = nudgeMessage(d)
   const copy = async () => {
-    try { await navigator.clipboard.writeText(message); setState('copied') } catch { setState('manual') }
+    try { await navigator.clipboard.writeText(message); toast(`Message copied. Paste it to ${firstName(d.ownerName)} in Telegram or Messenger.`) }
+    catch { setManual(true) }
   }
   return <span className={compact ? 'war-room__nudge war-room__nudge--compact' : 'war-room__nudge'}>
-    <button type="button" className="button button--secondary" onClick={() => void copy()} aria-label={`Nudge ${d.ownerName}: copy a message about ${d.title}`}><Copy className="icon" size={16} aria-hidden="true" />Nudge owner</button>
-    {state === 'copied' ? <span role="status" className="muted">Message copied. Paste it to {firstName(d.ownerName)} in Telegram or Messenger.</span> : null}
-    {state === 'manual' ? <label className="war-room__manual">Copy this message<textarea readOnly value={message} rows={4} onFocus={e => e.currentTarget.select()} /></label> : null}
+    <Button variant="secondary" size="sm" icon={<Copy />} onClick={() => void copy()} aria-label={`Nudge ${d.ownerName}: copy a message about ${d.title}`}>Nudge owner</Button>
+    {manual ? <label className="war-room__manual">Copy this message<textarea readOnly value={message} rows={4} onFocus={e => e.currentTarget.select()} /></label> : null}
   </span>
 }
 
-function CellDialog({ row, cell, onClose }: { row: Row; cell: Cell; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const titleId = useId()
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-    return () => { if (dialog?.open) dialog.close() }
-  }, [])
-  const week = cell.column.earlier ? 'Earlier weeks' : `Week of ${labelDay(cell.column.start)}`
-  const canNudge = !!row.unit?.canNudge
-  return <dialog ref={ref} className="war-room__dialog" aria-labelledby={titleId} onClose={onClose} onClick={e => { if (e.target === e.currentTarget) onClose() }}>
-    <div className="war-room__dialog-head">
-      <h2 id={titleId}>{row.name} · {week}</h2>
-      <button type="button" className="button button--secondary" onClick={onClose} aria-label="Close"><X className="icon" size={18} aria-hidden="true" /></button>
-    </div>
-    {cell.column.milestones.length ? <p className="muted"><Flag className="icon" size={14} aria-hidden="true" /> {cell.column.milestones.map(m => `${m.label} ${labelDay(m.day)}`).join(' · ')}</p> : null}
-    <ul className="war-room__dialog-list">{cell.items.map(({ d, health }) => <li key={d.id}>
+function CellSheet({ open, onClose }: { open: { row: Row; cell: Cell } | null; onClose: () => void }) {
+  // Keep the last cell while the sheet slides away.
+  const last = useRef(open)
+  if (open) last.current = open
+  const shown = open ?? last.current
+  const week = !shown ? '' : shown.cell.column.earlier ? 'Earlier weeks' : `Week of ${labelDay(shown.cell.column.start)}`
+  const canNudge = !!shown?.row.unit?.canNudge
+  return <Sheet open={!!open} onClose={onClose} title={shown ? `${shown.row.name}, ${week.charAt(0).toLowerCase() + week.slice(1)}` : ''}
+    description={shown?.cell.column.milestones.length ? shown.cell.column.milestones.map(m => `${m.label} ${labelDay(m.day)}`).join(' · ') : undefined}>
+    {shown ? <ul className="war-room__dialog-list">{shown.cell.items.map(({ d, health }) => <li key={d.id}>
       <h3>{d.title}</h3>
-      <p><Status state={health} label={healthLabel[health]} tone={healthTone[health]} /> · {due(d)}</p>
-      <p>Owner: {d.ownerName}{d.waiting ? ' · waiting on another committee' : ''}{d.blocked ? ' · marked blocked' : ''}</p>
+      <p className="war-room__dialog-meta"><Status state={health} label={healthLabel[health]} tone={healthTone[health]} /><span>{due(d)}</span></p>
+      <p className="war-room__dialog-meta">Owner: {d.ownerName}{d.waiting ? ' · waiting on another committee' : ''}{d.blocked ? ' · marked stuck' : ''}</p>
       <ProgressBar d={d} />
       <div className="war-room__actions">
-        <Link className="button button--secondary" to={'/deliverables/' + d.id} onClick={onClose}><ExternalLink className="icon" size={16} aria-hidden="true" />Open</Link>
+        <Link className="button button--secondary button--sm" to={'/deliverables/' + d.id} onClick={onClose}><ExternalLink className="icon" size={16} aria-hidden="true" />Open</Link>
         {canNudge && health !== 'done' ? <NudgeButton d={d} /> : null}
       </div>
-    </li>)}</ul>
-  </dialog>
+    </li>)}</ul> : null}
+  </Sheet>
 }
 
 function Presenter({ room, phase, refresh, onExit }: { room: WarRoom; phase: string; refresh: () => void; onExit: () => void }) {
@@ -237,7 +227,7 @@ function Presenter({ room, phase, refresh, onExit }: { room: WarRoom; phase: str
   return <div ref={ref} className="war-room-present" role="dialog" aria-modal="true" aria-label="War room, presenting" tabIndex={-1}>
     <div className="war-room-present__head">
       <h1>War room</h1>
-      <button type="button" className="button button--secondary" onClick={onExit}><X className="icon" size={20} aria-hidden="true" />Exit (Esc)</button>
+      <Button variant="secondary" icon={<X />} onClick={onExit}>Exit (Esc)</Button>
     </div>
     <TopStrip room={room} phase={phase} large />
     <Heatmap room={room} presenting />

@@ -100,6 +100,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
   const codeInput = useRef<HTMLInputElement>(null)
   const emailInput = useRef<HTMLInputElement>(null)
   const lastTried = useRef('')
+  const [open, setOpen] = useState(false)
 
   const waitSeconds = Math.max(0, Math.ceil((resendAt - now) / 1000))
   useEffect(() => {
@@ -113,6 +114,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
   }, [resendAt])
 
   useEffect(() => { if (sentTo) codeInput.current?.focus() }, [sentTo])
+  useEffect(() => { if (open && !sentTo) emailInput.current?.focus() }, [open, sentTo])
 
   function hold(seconds: number) { const current = Date.now(); setNow(current); setResendAt(current + seconds * 1000) }
 
@@ -175,9 +177,12 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
   const errorId = `${id}-error`
   const Icon = notice?.tone === 'stop' ? MailX : notice?.tone === 'wait' ? Clock3 : CircleAlert
   const codeInvalid = notice?.field === true
-  return <details className="email-code">
-    <summary className="email-code__summary">Can't use Google? Get a code by email</summary>
-    <div className="email-code__body">
+  const bodyId = `${id}-body`
+  return <div className="email-code">
+    <button type="button" className="si-btn si-btn--glass email-code__toggle" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen(value => !value)}>
+      {open ? 'Hide email code sign-in' : 'Use an email code instead'}
+    </button>
+    {open ? <div className="email-code__body" id={bodyId}>
       {!sentTo ? <form className="email-code__form" onSubmit={submitEmail} noValidate>
         <p className="muted">If your school Google account says "Access blocked", we can email you a sign-in code instead. You still need to be on this term's roster.</p>
         <div className="form-field">
@@ -189,7 +194,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
             onBlur={() => { if (email.trim()) setEmailError(emailProblem(email)) }} />
           {emailError ? <p className="field-error" id={`${id}-email-error`}>{emailError}</p> : null}
         </div>
-        <button className="button button--secondary" type="submit" disabled={busy || waitSeconds > 0}>
+        <button className="button button--inverse button--block" type="submit" disabled={busy || waitSeconds > 0}>
           {busy ? 'Sending code…' : waitSeconds > 0 ? `Try again in ${clock(waitSeconds)}` : 'Email me a code'}
         </button>
       </form> : <form className="email-code__form" onSubmit={submitCode} noValidate>
@@ -202,7 +207,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
             onChange={(event) => changeCode(event.target.value)} />
           {codeInvalid ? <p className="field-error" id={errorId} role="alert">{notice.title}{notice.body ? ' ' + notice.body : ''}</p> : null}
         </div>
-        <button className="button button--secondary" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+        <button className="button button--inverse button--block" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
         <div className="email-code__actions">
           <button className="button button--quiet" type="button" disabled={busy || waitSeconds > 0} onClick={() => void send(sentTo)}>
             {waitSeconds > 0 ? `Send a new code in ${clock(waitSeconds)}` : 'Send a new code'}
@@ -219,6 +224,6 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
             : notice.hold ? <p className="email-code__notice-wait">You can try again now.</p> : null}
         </div>
       </div> : null}
-    </div>
-  </details>
+    </div> : null}
+  </div>
 }

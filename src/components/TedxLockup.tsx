@@ -26,3 +26,6 @@ function OfficialLogo({ priority }: { priority: boolean }) {
 }
 
 export const licenseLine = 'This independent TEDx event is operated under license from TED.'
+
+/** Who to contact when something breaks. Shown in the sidebar footer. */
+export const developerContact = { name: 'Keene Brigado', role: 'web development head', email: 'keene.xander.brigado@student.ateneo.edu' }

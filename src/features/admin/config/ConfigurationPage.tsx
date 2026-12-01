@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react'
+import {Button,Skeleton,StageEmptyState,confirmSheet} from '../../../components/stage'
 import{useAutoRefresh}from'../../shared/useAutoRefresh'
 import {Check,Minus,X} from 'lucide-react'
 import {Status} from '../../../components/Status'
@@ -30,8 +31,8 @@ export function ConfigurationHub({api,term,identity,type,catalog}:{api:Configura
  useAutoRefresh(()=>setEpoch(n=>n+1),{intervalMs:30_000})
  const current=state?.epoch===epoch?state:null
  return <><PageHeading title={current?.data?.typeLabel??'Service setup'} description={type?'Edit a draft, check it, then publish. Requests already sent keep the version they were sent with.':'Each service needs a receiving committee, a contact, a lead time, a form and a workflow before members can send requests.'}/>
- <nav className="page-actions" aria-label="Service setup"><Link className="button button--quiet" to={type?'/admin/config':'/admin'}>{type?'All services':'Admin'}</Link><Link className="button button--quiet" to="/requests">Member view</Link></nav>
- {!current?<LoadingState/>:current.error?<ErrorState title="Couldn't load service setup" description="Check your connection and try again. Anything you typed is kept." action={<button className="button button--secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</button>}/>:current.data?<><p>Receiving committee: {current.data.serviceLabel??<>Not set. <Link to="/admin/process">Set it in Phases, statuses and services</Link></>}{current.data.governedKind!=='general'?' · Budget and Publicity services are published from their own setup.':''}</p><ConfigurationEditor key={epoch} api={api} data={current.data} identity={identity} refreshed={()=>setEpoch(n=>n+1)}/></>:current.items.length?<ServiceReadiness api={api} term={term} catalog={catalog} items={current.items} epoch={epoch}/>:<p>No services you can set up. Ask a workspace admin.</p>}</>
+ {type?<nav className="page-actions" aria-label="Service setup"><Link className="button button--quiet" to="/admin/config">All services</Link></nav>:<nav className="cfg-scope" aria-label="Which view"><Link className="cfg-scope__tab" to="/admin/config" aria-current="page">Admin view</Link><Link className="cfg-scope__tab" to="/requests">Member view</Link></nav>}
+ {!current?(type?<LoadingState/>:<Skeleton rows={4} label="Loading services"/>):current.error?<ErrorState title="Couldn't load service setup" description="Check your connection and try again. Anything you typed is kept." action={<button className="button button--secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</button>}/>:current.data?<><p>Receiving committee: {current.data.serviceLabel??<>Not set. <Link to="/admin/process">Set it in Phases, statuses and services</Link></>}{current.data.governedKind!=='general'?' · Budget and Publicity services are published from their own setup.':''}</p><ConfigurationEditor key={epoch} api={api} data={current.data} identity={identity} refreshed={()=>setEpoch(n=>n+1)}/></>:current.items.length?<ServiceReadiness api={api} term={term} catalog={catalog} items={current.items} epoch={epoch}/>:<StageEmptyState compact title="No services to set up yet" description="Services are added in Phases and statuses. Once one exists, set up its form and workflow here." action={<Link className="button button--secondary" to="/admin/process">Open Phases and statuses</Link>}/>}</>
 }
 type ReadinessRow={id:string;checks:[string,boolean|null][];needsProcess:boolean;setup:ServiceSetup|null}
 function ServiceReadiness({api,term,catalog,items,epoch}:{api:ConfigurationApi;term:string;catalog?:CatalogApi;items:{id:string;label:string;governedKind:string}[];epoch:number}){
@@ -47,11 +48,13 @@ function ServiceReadiness({api,term,catalog,items,epoch}:{api:ConfigurationApi;t
   }))
   if(live)setRows({epoch,value})
  })();return()=>{live=false}},[api,catalog,term,items,epoch])
- return <ul className="service-cards">{items.map(item=>{const row=rows?.value[item.id],missing=row?.checks.filter(([,ok])=>ok===false).length??0;return <li key={item.id}><article className="panel service-card"><h2><Link to={'/admin/config/'+item.id}>{item.label}</Link></h2>
-  {!row?<p className="muted">Checking setup…</p>:<ul className="setup-checklist" aria-label={'Setup for '+item.label}>{row.checks.map(([label,ok])=><li key={label} className={ok?'setup-checklist__done':ok===false?'setup-checklist__missing':'muted'}>{ok?<Check size={16} aria-hidden="true"/>:ok===false?<X size={16} aria-hidden="true"/>:<Minus size={16} aria-hidden="true"/>}{label}<span className="visually-hidden">{ok?' done':ok===false?' missing':' unknown'}</span></li>)}</ul>}
-  {row?.setup?<ServiceSwitch api={api} label={item.label} setup={row.setup} onChange={setup=>setRows(r=>r&&r.epoch===epoch?{epoch,value:{...r.value,[item.id]:{...row,setup}}}:r)}/>:null}
-  {row?missing?<Link className="button button--secondary" to={row.needsProcess?'/admin/process':'/admin/config/'+item.id}>Finish setup</Link>:row.setup?null:<p className="muted">Ready for requests.</p>:null}
-  {item.governedKind!=='general'?<p className="muted">{item.governedKind==='fin'?'Budget (FIN)':'Publicity sign-off'} service</p>:null}
+ // The one red button on the page: Open on the first service that is ready but not open yet.
+ const spotlight=items.find(item=>{const row=rows?.value[item.id];return row&&row.setup&&!row.setup.open&&!row.setup.problems.length&&!row.checks.some(([,ok])=>ok===false)})?.id
+ return <ul className="service-cards">{items.map(item=>{const row=rows?.value[item.id],missing=row?.checks.filter(([,ok])=>ok===false).length??0,done=row?.checks.filter(([,ok])=>ok===true).length??0;return <li key={item.id}><article className="card service-card" aria-labelledby={'svc-'+item.id}><div className="service-card__head"><h2 id={'svc-'+item.id}>{item.label}</h2>{item.governedKind!=='general'?<span className="st-chip">{item.governedKind==='fin'?'Budget (FIN)':'Publicity (MCD)'}</span>:null}</div>
+  {!row?<Skeleton rows={2} variant="lines" label={"Checking "+item.label}/>:<><p className="service-card__count">{done} of {row.checks.length} steps done</p><ul className="setup-checklist" aria-label={'Setup for '+item.label}>{row.checks.map(([label,ok])=><li key={label} className={ok?'setup-checklist__done':ok===false?'setup-checklist__missing':'muted'}>{ok?<Check size={16} aria-hidden="true"/>:ok===false?<X size={16} aria-hidden="true"/>:<Minus size={16} aria-hidden="true"/>}{label}<span className="visually-hidden">{ok?' done':ok===false?' missing':' unknown'}</span></li>)}</ul></>}
+  {row?.setup?<ServiceSwitch api={api} label={item.label} setup={row.setup} spotlight={spotlight===item.id} onChange={setup=>setRows(r=>r&&r.epoch===epoch?{epoch,value:{...r.value,[item.id]:{...row,setup}}}:r)}/>:null}
+  <div className="service-card__actions">{row&&missing?<Link className="button button--secondary button--sm" to={row.needsProcess?'/admin/process':'/admin/config/'+item.id}>Finish setup</Link>:null}<Link className="button button--quiet button--sm" to={'/admin/config/'+item.id}>Edit form and workflow</Link></div>
+  {row&&!missing&&!row.setup?<p className="muted">Ready for requests.</p>:null}
  </article></li>})}</ul>
 }
 
@@ -64,11 +67,11 @@ const problemText:Record<ServiceProblem,string>={
  reviewer:'The receiving committee needs a head (or FIN or MCD member) who can review.',
  finance_privacy:'Finance privacy rules need an owner who is an active FIN member other than you. If they were set up before and expired, fix them in Privacy settings.',
 }
-function ServiceSwitch({api,label,setup,onChange}:{api:ConfigurationApi;label:string;setup:ServiceSetup;onChange:(setup:ServiceSetup)=>void}){
+function ServiceSwitch({api,label,setup,spotlight,onChange}:{api:ConfigurationApi;label:string;setup:ServiceSetup;spotlight?:boolean;onChange:(setup:ServiceSetup)=>void}){
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),pending=useRef<{open:boolean;key:string}|null>(null)
  async function change(open:boolean){
   if(!api.setServiceOpen)return
-  if(!open&&!window.confirm('Close '+label+'? People can\'t send new requests until you open it again. Requests already sent stay as they are.'))return
+  if(!open&&!await confirmSheet({title:'Close '+label+'?',body:'People can\'t send new requests until you open it again. Requests already sent stay as they are.',confirmLabel:'Close service',cancelLabel:'Keep it open',tone:'danger'}))return
   const request=pending.current?.open===open?pending.current:{open,key:crypto.randomUUID()};pending.current=request
   setBusy(true);setError('')
   const result=await api.setServiceOpen(setup.typeId,open,open?'Opened from Service setup':'Closed from Service setup',request.key)
@@ -79,13 +82,13 @@ function ServiceSwitch({api,label,setup,onChange}:{api:ConfigurationApi;label:st
  }
  const last=setup.lastChange
  return <div className="service-switch">
-  <p><Status state={setup.open?'open':'draft'} label={setup.open?'Open for requests':'Not open yet'}/></p>
+  <p><Status state={setup.open?'done':'draft'} label={setup.open?'Open for requests':'Not open yet'}/></p>
   {setup.open&&setup.reviewerName?<p className="muted">First reviewer: {setup.reviewerName}</p>:null}
   {last?<p className="muted">{last.action==='service_opened'?'Opened':'Closed'} by {last.by??'an admin'}, {formatDateTime(last.at)}</p>:null}
   {!setup.open&&setup.problems.length?<ul className="service-switch__todo" aria-label={'Before opening '+label}>{setup.problems.map(p=><li key={p}>{problemText[p]}</li>)}</ul>:null}
   {setup.open
-   ?<button type="button" className="button button--quiet" disabled={busy||!api.setServiceOpen} onClick={()=>void change(false)}>{busy?'Closing…':'Close service'}</button>
-   :<button type="button" className="button button--secondary" disabled={busy||!api.setServiceOpen||setup.problems.length>0} onClick={()=>void change(true)}>{busy?'Opening…':'Open service'}</button>}
+   ?<Button size="sm" variant="quiet" pending={busy} pendingLabel="Closing…" disabled={!api.setServiceOpen} onClick={()=>void change(false)}>Close service</Button>
+   :<Button size="sm" variant={spotlight?'primary':'secondary'} pending={busy} pendingLabel="Opening…" disabled={!api.setServiceOpen||setup.problems.length>0} onClick={()=>void change(true)}>Open service</Button>}
   {!setup.open&&!setup.problems.length?<p className="muted">Opening lets members send requests and puts the reviewer in charge. You can close it again any time.</p>:null}
   {error?<p role="alert">{error}</p>:null}
  </div>

@@ -1,33 +1,27 @@
-.email-code { border-top: 1px solid var(--color-line); padding-top: var(--space-4); }
-.email-code__summary {
-  display: flex; align-items: center; min-height: var(--control-min-size);
-  color: var(--color-ink-secondary); font-weight: 600; cursor: pointer; border-radius: var(--radius-control);
-}
-.email-code__summary:hover { color: var(--color-ink); }
-.email-code__summary:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.email-code__body { display: grid; gap: var(--space-3); padding-top: var(--space-3); }
-.email-code__form { display: grid; gap: var(--space-3); min-width: 0; }
+/* Email code sign-in: a glass toggle under "Continue with Google" opens a small form. */
+.email-code { display: grid; gap: var(--sp-3); min-width: 0; }
+.email-code__body { display: grid; gap: var(--sp-3); }
+.email-code__form { display: grid; gap: var(--sp-3); min-width: 0; }
 .email-code__form p { margin: 0; overflow-wrap: anywhere; }
-.email-code__form input { width: 100%; min-height: var(--control-min-size); box-sizing: border-box; }
+.email-code__form input { width: 100%; min-height: var(--tap); box-sizing: border-box; }
 .email-code__code { font-variant-numeric: tabular-nums; letter-spacing: 0.25em; font-size: 1.25rem; }
-.email-code__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.email-code__actions .button { min-height: var(--control-min-size); }
+.email-code__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.email-code__actions .button { min-height: var(--tap); }
 
 /* Limit and failure notices: a tinted panel with an icon, a one-line title, the why, and a live countdown. */
 .email-code__notice {
-  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3); align-items: start;
-  padding: var(--space-3) var(--space-4); border: 1px solid var(--color-line-strong); border-left-width: 4px;
-  border-radius: var(--radius-control); background: var(--color-surface-subtle); overflow-wrap: anywhere;
-  animation: panelReveal 200ms var(--ease-standard) both;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-3); align-items: start;
+  padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line-strong); overflow-wrap: anywhere;
+  animation: emailNotice 200ms var(--ease-out) both;
 }
+@keyframes emailNotice { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
 .email-code__notice p { margin: 0; }
-.email-code__notice p + p, .email-code__notice [role=alert] + p { margin-top: var(--space-1); }
-.email-code__notice-icon { margin-top: 2px; color: var(--color-ink-secondary); }
-.email-code__notice-title { font-weight: 700; color: var(--color-ink); }
-.email-code__notice [role=alert] p:not(.email-code__notice-title) { color: var(--color-ink-secondary); }
-.email-code__notice-wait { font-size: .875rem; color: var(--color-ink-secondary); font-variant-numeric: tabular-nums; }
-.email-code__notice-wait strong { color: var(--color-ink); }
-.email-code__notice--wait { border-left-color: var(--color-ink-secondary); }
-.email-code__notice--stop, .email-code__notice--error { border-left-color: var(--color-danger); background: var(--color-danger-soft); }
-.email-code__notice--stop .email-code__notice-icon, .email-code__notice--error .email-code__notice-icon { color: var(--color-danger); }
+.email-code__notice p + p, .email-code__notice [role=alert] + p { margin-top: var(--sp-1); }
+.email-code__notice-icon { margin-top: 2px; color: var(--ink-2); }
+.email-code__notice-title { font-weight: 700; color: var(--ink); }
+.email-code__notice [role=alert] p:not(.email-code__notice-title) { color: var(--ink-2); }
+.email-code__notice-wait { font-size: var(--fs-sm); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.email-code__notice-wait strong { color: var(--ink); }
+.email-code__notice--stop, .email-code__notice--error { background: var(--accent-soft); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent-ink) 45%, transparent); }
+.email-code__notice--stop .email-code__notice-icon, .email-code__notice--error .email-code__notice-icon { color: var(--accent-ink); }
 @media (prefers-reduced-motion: reduce) { .email-code__notice { animation: none; } }

@@ -9,6 +9,7 @@ import { downloadCsv } from '../../exports/downloadCsv'
 import { DataError, datasets, type AdminDataApi, type Cell, type Column, type Dataset, type DatasetId } from './api'
 import './data.css'
 import { NoAccess, EmptyBoard, EmptySearch } from '../../../components/illustrations'
+import { Sheet } from '../../../components/stage'
 
 type Sort = { key: string; desc: boolean } | null
 type Load = { key: string; data: Dataset | null; error: DataError | null }
@@ -47,6 +48,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
   const [sort, setSort] = useState<Sort>(null)
   const [selected, setSelected] = useState<{ row: number; col: number } | null>(null)
   const [reload, setReload] = useState(0)
+  const [record, setRecord] = useState<number | null>(null)
   const [load, setLoad] = useState<Load | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
   const key = refreshKey(context.termId + ':' + sheet, reload)
@@ -102,7 +104,8 @@ export function DataPage({ api }: { api: AdminDataApi }) {
   const busy = !current
 
   return <div className="data-page">
-    <PageHeading title="Data" description="A read-only look at the workspace records, like a spreadsheet. To change something, use its own page." />
+    <PageHeading title="Data" description="A read-only look at the workspace records. To change something, use its own page." />
+    <nav className="data-sets" aria-label="Sheets">{datasets.map(d => <button key={d.id} type="button" className={'data-set' + (d.id === sheet ? ' is-active' : '')} aria-current={d.id === sheet ? 'page' : undefined} onClick={() => { setRecord(null); openSheet(d.id) }}>{d.label}</button>)}</nav>
     <div className="data-toolbar">
       <label className="data-search"><Search className="icon" size={16} aria-hidden="true" /><span className="visually-hidden">Search this sheet</span>
         <input type="search" value={query} placeholder="Search this sheet" onChange={e => setParam('q', e.target.value)} /></label>
@@ -140,15 +143,25 @@ export function DataPage({ api }: { api: AdminDataApi }) {
             })}
           </tr>)}</tbody>
         </table> : <div className="data-grid__loading" role="status">Loading sheet</div>}
+        {data && rows.length ? <ul className="data-cards" aria-label={`${datasets.find(d => d.id === sheet)?.label} records`}>{rows.slice(0, 200).map((row, r) => {
+          const [first, ...rest] = data.columns
+          return <li key={r}><button type="button" className="data-card press" onClick={() => setRecord(r)}>
+            <span className="data-card__title">{display(row[first.key], first) || 'Untitled'}</span>
+            {rest.slice(0, 2).map(c => <span key={c.key} className="data-card__field"><span className="data-card__label">{c.label}</span> {c.type === 'bool' ? (row[c.key] ? 'Yes' : 'No') : display(row[c.key], c) || 'Not set'}</span>)}
+          </button></li>
+        })}{rows.length > 200 ? <li className="data-card__more">Showing the first 200. Search to narrow the list.</li> : null}</ul> : null}
         {data && !rows.length ? <div className="data-grid__empty"><EmptyState level={3} illustration={query ? <EmptySearch size={96} /> : <EmptyBoard size={96} />}
           title={query ? 'No rows match your search' : `No ${(datasets.find(d => d.id === sheet)?.label ?? 'rows').toLowerCase()} yet`}
           description={query ? 'Try another word, or clear the search.' : 'Rows appear here as soon as the workspace has some. Pick another sheet above.'} /></div> : null}
       </div>}
 
     <div className="data-foot">
-      <nav className="data-tabs" aria-label="Sheets">{datasets.map(d => <button key={d.id} type="button" className={'data-tab' + (d.id === sheet ? ' is-active' : '')} aria-current={d.id === sheet ? 'page' : undefined} onClick={() => openSheet(d.id)}>{d.label}</button>)}</nav>
+      <nav className="data-tabs" aria-label="Sheets (bottom)">{datasets.map(d => <button key={d.id} type="button" className={'data-tab' + (d.id === sheet ? ' is-active' : '')} aria-current={d.id === sheet ? 'page' : undefined} onClick={() => openSheet(d.id)}>{d.label}</button>)}</nav>
       {data ? <p className="data-foot__count">{rows.length === data.rows.length ? `${data.rows.length} rows` : `${rows.length} of ${data.rows.length} rows`}{data.truncated ? ' (first rows only)' : ''} · Read {timeFormat.format(new Date(data.readAt))}</p> : null}
     </div>
+    {data && record !== null && rows[record] ? <Sheet open onClose={() => setRecord(null)} title={display(rows[record][data.columns[0].key], data.columns[0]) || 'Record'} description={datasets.find(d => d.id === sheet)?.label}>
+      <dl className="data-record">{data.columns.map(c => <div key={c.key}><dt>{c.label}</dt><dd>{c.type === 'bool' ? (rows[record][c.key] ? 'Yes' : 'No') : display(rows[record][c.key], c) || 'Not set'}</dd></div>)}</dl>
+    </Sheet> : null}
     <p className="data-note">Budget, privacy requests, check-ins and private profile details aren't shown here. They stay on their own pages for the people assigned to them.</p>
   </div>
 }

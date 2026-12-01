@@ -1,1 +1,1 @@
-.work-reference{min-width:0;margin-block:16px 24px}.work-reference p{margin:0 0 12px}.work-reference--compact{margin-block:8px 12px}.work-reference--compact p{margin:0}
+.work-reference{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;min-width:0;margin-block:8px 0}.work-reference p{margin:0;flex:1 1 10rem;min-width:0}.work-reference__copy{display:flex;flex-wrap:wrap;gap:6px}.work-reference--compact{display:block;margin-block:4px 8px}.work-reference__none{margin:8px 0 0}

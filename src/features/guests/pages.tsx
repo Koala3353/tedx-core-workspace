@@ -2,6 +2,12 @@ import { appPath } from '../../lib/basePath'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLoaderData, useNavigate, useRouteLoaderData } from 'react-router'
 import { PageHeading, Panel } from '../../components/Page'
+import { Button, confirmSheet, InlineError, Row, RowList, Skeleton, StageEmptyState, StageLight, toast } from '../../components/stage'
+import { FileText, ListChecks } from 'lucide-react'
+import { eventName, licenseLine } from '../../components/TedxLockup'
+import { GoogleG } from '../auth/SignInCountdown'
+import '../auth/signin.css'
+import './guests.css'
 import { TextField } from '../../components/TextField'
 import { EmptyResults, ListToolbar, useListFilter } from '../../components/list'
 import { isGuest,type AuthGateway,type AuthResult,type WorkspaceContext } from '../auth/gateway'
@@ -10,7 +16,7 @@ import { refreshKey, settled } from '../shared/settled'
 import { Pending, PendingButton } from '../../components/PendingButton'
 import { invitationUrl, readInvitationFragment, type GuestGateway, type GuestInvitation, type GuestWork } from './gateway'
 import { EmptyState } from '../../components/FeedbackState'
-import { NothingShared, EmptyPeople } from '../../components/illustrations'
+import { EmptyPeople } from '../../components/illustrations'
 
 export function SharedWork({api}:{api?:GuestGateway}) {
   const context=useRouteLoaderData('workspace') as WorkspaceContext|undefined
@@ -43,19 +49,18 @@ function SharedWorkList({api,term}:{api:GuestGateway;term:string}) {
     }
   },[])
   const current=settled(loaded,key)
-  return <Panel title="Shared work">
-    {!current?<p role="status">Loading your shared work…</p>:current.work?<>{current.work.items.length?
-      <ul className="guest-list">{current.work.items.map(item=><li key={item.id}>
-        <Link className="button button--secondary" to={(item.kind==='task'?'/tasks/':'/deliverables/')+item.id}>{item.title}</Link>
-      </li>)}</ul>:<EmptyState level={3} illustration={<NothingShared />} title="Nothing shared with you yet" description="Tasks and deliverables the organizer who invited you shares will show up here. Ask them if you expected something."/>}
-      {page>1||current.work.hasMore?<div className="auth-actions">
-        {page>1?<button className="button button--secondary" type="button" disabled={!!paging} onClick={()=>{setPaging('prev');setPage(page-1)}}><Pending when={paging==='prev'}>Previous</Pending></button>:null}
-        {current.work.hasMore?<button className="button button--secondary" type="button" disabled={!!paging} onClick={()=>{setPaging('next');setPage(page+1)}}><Pending when={paging==='next'}>Next</Pending></button>:null}
+  return <section className="guest-shared" aria-label="Shared work">
+    {!current?<Skeleton rows={3} label="Loading your shared work"/>:current.work?<>{current.work.items.length?
+      <RowList title="Tasks and deliverables" count={current.work.items.length}>{current.work.items.map(item=><Row key={item.id}
+        icon={item.kind==='task'?<ListChecks/>:<FileText/>} title={item.title} meta={item.kind==='task'?'Task':'Deliverable'}
+        to={(item.kind==='task'?'/tasks/':'/deliverables/')+item.id}/>)}</RowList>
+      :<StageEmptyState art="nothingAssigned" level={3} title="Nothing shared with you yet" description="Tasks and deliverables the organizer who invited you shares will show up here. Ask them if you expected something."/>}
+      {page>1||current.work.hasMore?<div className="guest-pager">
+        {page>1?<Button size="sm" variant="secondary" pending={paging==='prev'} disabled={!!paging} onClick={()=>{setPaging('prev');setPage(page-1)}}>Newer</Button>:<span/>}
+        {current.work.hasMore?<Button size="sm" variant="secondary" pending={paging==='next'} disabled={!!paging} onClick={()=>{setPaging('next');setPage(page+1)}}>Older</Button>:null}
       </div>:null}
-    </>:<><p role="alert">Couldn't load your shared work. Try again, or ask the organizer who invited you.</p>
-      <button className="button button--secondary" type="button" onClick={()=>setRevision(value=>value+1)}>Try again</button>
-    </>}
-  </Panel>
+    </>:<InlineError title="Couldn't load your shared work" description="Try again, or ask the organizer who invited you." onRetry={()=>setRevision(value=>value+1)}/>}
+  </section>
 }
 
 export function SponsorPage({api}:{api:GuestGateway}) {
@@ -117,7 +122,7 @@ export function SponsorPage({api}:{api:GuestGateway}) {
       {loading&&!items.length?<p role="status">Loading invitations…</p>:loadFailed?<><p role="alert">Couldn't load your invitations.</p><PendingButton className="button button--secondary" pending={loading} pendingLabel="Trying again…" onClick={()=>{setLoading(true);setAttempt(n=>n+1)}}>Try again</PendingButton></>:items.length===0?<EmptyState level={3} illustration={<EmptyPeople size={96} />} title="No invitations yet" description="Create one above, then share the link with the speaker or partner yourself. Each invitation shows up here with when its access ends."/>:<>{items.length>6?<ListToolbar filter={invitations} label="Search invitations" placeholder="Search by email" noun={['invitation','invitations']}/>:null}{!invitations.results.length?<EmptyResults query={invitations.query} noun="invitations" onClear={invitations.clear}/>:<ul className="guest-list">{invitations.results.map(item=><li key={item.id}>
         <h3>{item.email}</h3><p>{invitationState(item)} · Ends {formatDateTime(item.expiresAt)}</p>
         <p className="muted">{item.scopeMode === 'explicit_records' ? (item.sharedRecordCount === undefined ? 'Some work shared' : `${item.sharedRecordCount} ${item.sharedRecordCount === 1 ? 'item' : 'items'} shared`) : 'Nothing shared yet'}</p>
-        {!item.revokedAt?<div className="auth-actions"><button className="button button--secondary" disabled={busy} aria-busy={acting==='renew:'+item.id||undefined} onClick={()=>void create(undefined,item)}><Pending when={acting==='renew:'+item.id} label="Renewing…">Renew invitation for {item.email}</Pending></button><button className="button button--secondary" disabled={busy} onClick={()=>{if(window.confirm('Revoke this guest\'s access? They are signed out of this invitation right away.'))void mutate(async()=>{await api.revoke(item,crypto.randomUUID());setNotice('Access revoked. The guest is signed out of this invitation.')},'revoke:'+item.id)}} aria-busy={acting==='revoke:'+item.id||undefined}><Pending when={acting==='revoke:'+item.id} label="Revoking…">Revoke access for {item.email}</Pending></button></div>:null}
+        {!item.revokedAt?<div className="auth-actions"><button className="button button--secondary" disabled={busy} aria-busy={acting==='renew:'+item.id||undefined} onClick={()=>void create(undefined,item)}><Pending when={acting==='renew:'+item.id} label="Renewing…">Renew invitation for {item.email}</Pending></button><button className="button button--secondary" disabled={busy} onClick={()=>{void(async()=>{if(await confirmSheet({title:`Revoke access for ${item.email}?`,body:'They are signed out of this invitation right away. You can invite them again later.',confirmLabel:'Revoke access',cancelLabel:'Cancel',tone:'danger'}))await mutate(async()=>{await api.revoke(item,crypto.randomUUID());toast('Access revoked. The guest is signed out of this invitation.')},'revoke:'+item.id)})()}} aria-busy={acting==='revoke:'+item.id||undefined}><Pending when={acting==='revoke:'+item.id} label="Revoking…">Revoke access for {item.email}</Pending></button></div>:null}
       </li>)}</ul>}</>}
     </Panel>
   </>
@@ -148,20 +153,27 @@ export function RedeemPage({gateway}:{gateway:AuthGateway}) {
     try {await gateway.signOut();await gateway.beginGoogle('/guest/redeem')}
     catch {setError('Couldn\'t start Google sign-in. Try again, or ask the organizer who invited you.');setBusy('')}
   }
-  return <main className="standalone-page auth-page">
-    <h1>Accept your guest invitation</h1>
-    <p>Sign in with the Google account the invite was sent to. It doesn't have to be a school account.</p>
-    <Panel title="What you'll be able to see"><p>Only the work shared with you, until your invitation ends.</p></Panel>
-    <p>After signing in, open the invite link again and accept it here. Lost the link? Ask the organizer who invited you for a new one.</p>
-    {auth.state==='unavailable'?<p role="status">Google sign-in isn't working right now. Ask the organizer who invited you.</p>:null}
-    {error?<p role="alert">{error}</p>:null}
-    <div className="auth-actions">
-      {token?<button className="button" disabled={!!busy||!gateway.guests||['unavailable','signed_out','error'].includes(auth.state)} aria-busy={busy==='redeem'||undefined}
-        onClick={()=>void redeem()}><Pending when={busy==='redeem'} label="Accepting…">Accept invitation</Pending></button>:null}
-      <button className="button button--secondary" disabled={!!busy||auth.state==='unavailable'} aria-busy={busy==='signin'||undefined} onClick={()=>void signIn()}><Pending when={busy==='signin'} label="Opening Google…">Sign in or switch Google account</Pending></button>
-      {otherShared?<Link className="button button--secondary" to="/shared">Open work already shared with you</Link>:null}
-    </div>
-    <p>Can't use that Google account? Ask the organizer who invited you.</p>
-    <Link className="button button--secondary" to="/login">Back to sign-in</Link>
-  </main>
+  return <div className="signin stage">
+    <StageLight haze={10} />
+    <div className="si-grain" aria-hidden="true" />
+    <main className="si-main">
+      <div className="si si--single">
+        <div className="si-card">
+          <img className="si-logo si-logo--card" src={`${import.meta.env.BASE_URL}brand/tedx-logo-on-dark.png`} width={2087} height={322} alt={`${eventName}, x = independently organized TED event`} />
+          <h1>Accept your guest invitation</h1>
+          <p>Sign in with the Google account the invite was sent to. It doesn't have to be a school account. You'll see only the work shared with you, until your invitation ends.</p>
+          {!token?<p className="si-note" role="status">Open the invite link again after signing in, and accept it here. Lost the link? Ask the organizer who invited you for a new one.</p>:null}
+          {auth.state==='unavailable'?<p className="si-note si-note--alert" role="status">Google sign-in isn't working right now. Ask the organizer who invited you.</p>:null}
+          {error?<p className="si-note si-note--alert" role="alert">{error}</p>:null}
+          {token?<button type="button" className="si-btn si-btn--primary" aria-disabled={!!busy||!gateway.guests||['unavailable','signed_out','error'].includes(auth.state)||undefined} aria-busy={busy==='redeem'||undefined}
+            onClick={()=>{if(!busy&&gateway.guests&&!['unavailable','signed_out','error'].includes(auth.state))void redeem()}}>{busy==='redeem'?<><span className="si-spin" aria-hidden="true"/>Accepting…</>:'Accept invitation'}</button>:null}
+          <button type="button" className={token?'si-btn si-btn--glass':'si-btn si-btn--primary'} aria-disabled={!!busy||auth.state==='unavailable'||undefined} aria-busy={busy==='signin'||undefined}
+            onClick={()=>{if(!busy&&auth.state!=='unavailable')void signIn()}}>{busy==='signin'?<><span className="si-spin" aria-hidden="true"/>Opening Google…</>:<><span className="si-g"><GoogleG/></span>Sign in or switch Google account</>}</button>
+          {otherShared?<Link className="si-btn si-btn--glass" to="/shared">Open work already shared with you</Link>:null}
+          <Link className="si-guest" to="/login">Back to sign-in</Link>
+        </div>
+      </div>
+    </main>
+    <p className="si-foot">{licenseLine}</p>
+  </div>
 }

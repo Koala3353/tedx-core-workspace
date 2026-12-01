@@ -1,8 +1,8 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
-import {Link,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
-import {PageHeading,Panel} from '../../components/Page'
-import {TextField} from '../../components/TextField'
-import {Pending,PendingButton} from '../../components/PendingButton'
+import {Link,useNavigate,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
+import {Package,PackageCheck,Search} from 'lucide-react'
+import {PageHeading} from '../../components/Page'
+import {Button,Disclosure,HeroCard,Row,RowList,StatusPill,TextField,toast} from '../../components/stage'
 import {EmptyState,ErrorState,LoadingState} from '../../components/FeedbackState'
 import type {WorkspaceContext} from '../auth/gateway'
 import {forgetRecordDrafts} from '../auth/draftScope'
@@ -80,9 +80,8 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
   // Background checks (focus, every 30s) stay quiet: no status line, no inert list, no locked editor.
   const [checking,setChecking]=useState(true),[loud,setLoud]=useState(true),[pressed,setPressed]=useState(''),[failed,setFailed]=useState(false)
   const [choice,setChoice]=useState<InventoryAction|null>(null)
-  const [receipt,setReceipt]=useState<InventoryReceipt|null>(null)
   const generation=useRef(0),initialized=useRef(false),activeChoice=useRef<InventoryAction|null>(null)
-  const confirmation=useRef<HTMLParagraphElement>(null)
+  const top=useRef<HTMLDivElement>(null),navigate=useNavigate()
   const editor=useRef<HTMLDivElement>(null),focusEditor=useRef(false)
   const focusedItem=useRef<string|null>(null)
 
@@ -92,7 +91,6 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
     try{
       const next=await api.read(term,loanId,itemPage,loanPage,query)
       if(generation.current!==current)return
-      if(!next)setReceipt(null)
       const opened=activeChoice.current
       if(opened){
         const records=next?details(next,opened):null
@@ -102,7 +100,7 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
           opened.kind==='reassign'&&!records?.item?.canReassign||opened.kind==='finance'&&!records?.item?.canStartFinance
         if(losesScope){
           forgetRecordDrafts('loan'in opened?opened.loan:'item'in opened?opened.item:'register')
-          setReceipt(null);setChoice(null);activeChoice.current=null
+          setChoice(null);activeChoice.current=null
         }
       }
       setWorkspace(next)
@@ -125,7 +123,6 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
     const timer=setInterval(check,30000)
     return()=>{generation.current++;clearInterval(timer);window.removeEventListener('focus',check);document.removeEventListener('visibilitychange',check)}
   },[load])
-  useEffect(()=>{if(receipt)confirmation.current?.focus()},[receipt])
   // A scanned item label opens /inventory?item=<id>: bring that item into view once.
   const itemListed=!!focusItem&&!!workspace?.items.some(i=>i.id===focusItem)
   useEffect(()=>{
@@ -139,125 +136,135 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
   function choose(selected:InventoryAction){
     focusEditor.current=true
     activeChoice.current=selected
-    setReceipt(null);setChoice(selected)
+    setChoice(selected)
   }
   function close(){activeChoice.current=null;setChoice(null)}
-  function saved(value:InventoryReceipt){close();setReceipt(value);void load()}
+  function saved(value:InventoryReceipt){
+    close()
+    if('loanId'in value)toast((loanId?'Saved':'Reserved')+' · '+value.reference,loanId?undefined:{action:{label:'Open booking',run:()=>navigate('/inventory/'+value.loanId+termQuery)}})
+    else if('financeRequestId'in value)toast('Budget request (FIN) draft created.',{action:{label:'Open it',run:()=>navigate('/finance/'+term+'/'+value.financeRequestId+termQuery)}})
+    else toast('Inventory item saved.')
+    top.current?.focus({preventScroll:true})
+    void load()
+  }
 
   const retained=workspace&&choice?details(workspace,choice):null
-  const loansHref='/inventory'+termQuery
   const itemForLoan=loanId?workspace?.items[0]:undefined
   return <div className="inventory">
-    <PageHeading title={loanId?'Inventory booking':'Borrow inventory'} description={workspace?.termLabel}/>
-    {loanId?<Link className="button button--secondary" to={loansHref}>Back to inventory</Link>:null}
+    <div ref={top} tabIndex={-1} className="inventory-anchor">
+      <PageHeading title={loanId?'Inventory booking':'Borrow inventory'} description={loanId?workspace?.termLabel:'Reserve equipment and supplies from Logistics, then collect them at pickup.'}/>
+    </div>
     {failed?<ErrorState title="Couldn't load inventory" description="Check your connection and try again. What you typed is kept."
-      action={<PendingButton className="button button--secondary" pending={loud} pendingLabel="Trying again…" onClick={()=>load()}>Try again</PendingButton>}/>:null}
+      action={<Button variant="secondary" pending={loud} pendingLabel="Trying again…" onClick={()=>load()}>Try again</Button>}/>:null}
     {!workspace&&checking?<LoadingState title="Loading inventory"/>:null}
     {!workspace&&!checking&&!failed?<EmptyState illustration={<NotSwitchedOn />} title="Inventory isn't switched on yet" description="Borrowing isn't open for this term yet. Ask Logistics if you need equipment."
       action={<Link className="button button--secondary" to="/people">Find a contact</Link>}/>:null}
-    {workspace?<div hidden={failed}>
-      {receipt?<p ref={confirmation} tabIndex={-1} role="status" className="inventory-result">
-        {'loanId'in receipt?<>{loanId?'Saved':'Reserved'} · {receipt.reference}{!loanId?
-          <> <Link className="button button--secondary" to={'/inventory/'+receipt.loanId+termQuery}>Open booking {receipt.reference}</Link></>:null}</>:
-          'financeRequestId'in receipt?<>Budget request (FIN) draft created. <Link className="button button--secondary" to={'/finance/'+term+'/'+receipt.financeRequestId+termQuery}>Open budget request</Link></>:
-          'Inventory item saved.'}
-      </p>:null}
-      {loud&&workspace&&!pressed?<p role="status" className="refreshing-hint"><span className="pending-spinner" aria-hidden="true"/>Updating stock and bookings…</p>:null}
-      <div>
-        {loanId&&workspace.loans[0]?<LoanSummary loan={workspace.loans[0]} item={itemForLoan} term={term}
-          termQuery={termQuery} choose={choose} editing={!!choice} editable={workspace.editable}/>:null}
-        {choice&&retained?<div ref={editor} tabIndex={-1}>
-          <InventoryEditor key={JSON.stringify(choice)} choice={choice} api={api} term={term} workspace={workspace}
-            item={retained.item} loan={retained.loan} checking={loud}
-            allowed={canUse(workspace,choice,retained.loan,retained.item)} refresh={()=>void load()} saved={saved} close={close}/>
-        </div>:null}
-        {!loanId?<div className="inventory-sections" aria-busy={loud||undefined}>
-          <Panel title="Item availability">
-            <form className="inventory-search" onSubmit={event=>{
-              event.preventDefault()
-              changeItemPage(1)
-              if(filter.trim()!==query)setPressed('find')
-              setQuery(filter.trim())
-            }}>
-              <TextField id="inventory-item-search" label="Search by item or pickup location" type="search"
-                maxLength={160} value={filter} disabled={!!choice} onChange={event=>setFilter(event.target.value)}/>
-              <button className="button button--secondary" disabled={!!choice}><Pending when={loud&&pressed==='find'}>Find items</Pending></button>
-            </form>
-            {focusItem&&!itemListed&&!loud&&!query&&itemPage===1?<p className="muted">The scanned item isn't on this page. Search for it by name.</p>:null}
-            {workspace.steward&&!choice?<button className="button button--secondary" onClick={()=>choose({kind:'register'})}>Register an item</button>:null}
-            {workspace.items.length?<ul className="inventory-list">{workspace.items.map(i=><li key={i.id} id={'inventory-item-'+i.id} tabIndex={i.id===focusItem?-1:undefined} className={i.id===focusItem?'inventory-item--focused':undefined} aria-current={i.id===focusItem?'true':undefined}>
-              <h3>{i.name}</h3><p><strong>{i.available} available</strong> · {i.kind==='returnable'?'Returnable equipment':'Consumable supplies'}</p>
-              <p>{i.location} · {i.custodian?'In charge: '+i.custodian:'Needs someone in charge'}</p>
-              {!choice?<div className="auth-actions">
-                {i.canReserve&&i.available>0?<button className="button" onClick={()=>choose({kind:'reserve',item:i.id})}>Reserve {i.name}</button>:null}
-                {i.canReassign&&(i.needsCustodian||workspace.custodians.some(person=>person.id!==i.custodianId))?
-                  <button className="button button--secondary" onClick={()=>choose({kind:'reassign',item:i.id})}>
-                    {i.needsCustodian?'Assign someone in charge':'Change who\'s in charge'} · {i.name}</button>:null}
-                {i.canStartFinance?<button className="button button--secondary" onClick={()=>choose({kind:'finance',item:i.id})}>Request purchase · {i.name}</button>:null}
-              </div>:null}
-            </li>)}</ul>:<EmptyState level={3} illustration={query?<EmptySearch size={96} />:<EmptyInbox size={96} />} title={query?'No items match this search':'No items listed yet'} description={query?'Try another word, or clear the search to see everything.':'Logistics lists the equipment you can borrow here. Ask them about available stock.'}/>}
-            {itemPage>1||workspace.moreItems?<div className="auth-actions">
-              <button className="button button--secondary" disabled={!!choice||itemPage===1} onClick={()=>{setPressed('items-prev');changeItemPage(v=>v-1)}}><Pending when={loud&&pressed==='items-prev'}>Previous</Pending></button>
-              <button className="button button--secondary" disabled={!!choice||!workspace.moreItems} onClick={()=>{setPressed('items-next');changeItemPage(v=>v+1)}}><Pending when={loud&&pressed==='items-next'}>Next</Pending></button>
+    {workspace?<div className="inventory-stack" hidden={failed}>
+      {loud&&!pressed?<p role="status" className="refreshing-hint"><span className="pending-spinner" aria-hidden="true"/>Updating stock and bookings…</p>:null}
+      {loanId&&workspace.loans[0]?<LoanSummary loan={workspace.loans[0]} item={itemForLoan} term={term}
+        termQuery={termQuery} choose={choose} editing={!!choice} editable={workspace.editable}/>:null}
+      {choice&&retained?<div ref={editor} tabIndex={-1} className="inventory-anchor">
+        <InventoryEditor key={JSON.stringify(choice)} choice={choice} api={api} term={term} workspace={workspace}
+          item={retained.item} loan={retained.loan} checking={loud}
+          allowed={canUse(workspace,choice,retained.loan,retained.item)} refresh={()=>void load()} saved={saved} close={close}/>
+      </div>:null}
+      {!loanId?<div className="inventory-sections" aria-busy={loud||undefined}>
+        <section className="inventory-section" aria-labelledby="inventory-items">
+          <div className="st-group__head"><h2 id="inventory-items">What you can borrow</h2>
+            {workspace.steward&&!choice?<span className="st-group__act"><Button variant="secondary" size="sm" onClick={()=>choose({kind:'register'})}>Add an item</Button></span>:null}</div>
+          <form className="inventory-search" role="search" onSubmit={event=>{
+            event.preventDefault()
+            changeItemPage(1)
+            if(filter.trim()!==query)setPressed('find')
+            setQuery(filter.trim())
+          }}>
+            <TextField id="inventory-item-search" label="Search by item or pickup location" type="search"
+              maxLength={160} value={filter} disabled={!!choice} onChange={event=>setFilter(event.target.value)}/>
+            <Button type="submit" variant="secondary" icon={<Search/>} disabled={!!choice} pending={loud&&pressed==='find'} pendingLabel="Finding…">Find</Button>
+          </form>
+          {focusItem&&!itemListed&&!loud&&!query&&itemPage===1?<p className="inventory-muted">The scanned item isn't on this page. Search for it by name.</p>:null}
+          {workspace.items.length?<ul className="inventory-list">{workspace.items.map(i=><li key={i.id} id={'inventory-item-'+i.id} tabIndex={i.id===focusItem?-1:undefined}
+            className={'card inventory-item'+(i.id===focusItem?' inventory-item--focused':'')} aria-current={i.id===focusItem?'true':undefined}>
+            <div className="inventory-item__head">
+              <span className="inventory-item__ic" aria-hidden="true"><Package size={18}/></span>
+              <div className="inventory-item__txt"><h3>{i.name}</h3>
+                <p className="inventory-muted">{i.kind==='returnable'?'Returnable':'Used up'} · {i.location}</p>
+                <p className="inventory-muted">{i.custodian?'In charge: '+i.custodian:'Needs someone in charge'}</p></div>
+              <span className="inventory-item__count"><b className="tnum">{i.available}</b><span>available</span></span>
+            </div>
+            {!choice?<div className="inventory-actions">
+              {i.canReserve&&i.available>0?<Button variant="secondary" size="sm" onClick={()=>choose({kind:'reserve',item:i.id})} aria-label={'Reserve '+i.name}>Reserve</Button>:null}
+              {i.canReassign&&(i.needsCustodian||workspace.custodians.some(person=>person.id!==i.custodianId))?
+                <Button variant="quiet" size="sm" onClick={()=>choose({kind:'reassign',item:i.id})} aria-label={(i.needsCustodian?'Assign someone in charge of ':'Change who\'s in charge of ')+i.name}>
+                  {i.needsCustodian?'Assign someone in charge':'Change who\'s in charge'}</Button>:null}
+              {i.canStartFinance?<Button variant="quiet" size="sm" onClick={()=>choose({kind:'finance',item:i.id})} aria-label={'Request purchase of '+i.name}>Request purchase</Button>:null}
             </div>:null}
-          </Panel>
-          <Panel title={workspace.steward?'Bookings you look after':'My bookings'}>
-            {workspace.loans.length?<ul className="inventory-list">{workspace.loans.map(l=><li key={l.id}>
-              <h3><Link className="button button--secondary" to={'/inventory/'+l.id+termQuery}>{l.item} · {l.reference}</Link></h3>
-              <p>{loanStates[l.state]} · {l.quantity} units{l.custodian?' · '+l.borrower:''}</p>
-              <p>{l.kind==='returnable'?'Return by '+formatDay(l.dueOn):'Pickup '+formatDay(l.startsOn)}</p>
-            </li>)}</ul>:<EmptyState level={3} illustration={<EmptyCalendar size={96} />} title="No bookings yet" description="Reserve an item above. Your bookings and their return dates show up here."/>}
-            {loanPage>1||workspace.moreLoans?<div className="auth-actions">
-              <button className="button button--secondary" disabled={!!choice||loanPage===1} onClick={()=>{setPressed('loans-prev');changeLoanPage(v=>v-1)}}><Pending when={loud&&pressed==='loans-prev'}>Previous</Pending></button>
-              <button className="button button--secondary" disabled={!!choice||!workspace.moreLoans} onClick={()=>{setPressed('loans-next');changeLoanPage(v=>v+1)}}><Pending when={loud&&pressed==='loans-next'}>Next</Pending></button>
-            </div>:null}
-          </Panel>
-        </div>:null}
-      </div>
-      <div className="auth-actions">
-        <Link className="button button--secondary" to="/people">Find inventory help</Link>
-      </div>
+          </li>)}</ul>:<EmptyState level={3} illustration={query?<EmptySearch size={96} />:<EmptyInbox size={96} />} title={query?'No items match this search':'No items listed yet'} description={query?'Try another word, or clear the search to see everything.':'Logistics lists the equipment you can borrow here. Ask them about available stock.'}/>}
+          {itemPage>1||workspace.moreItems?<div className="inventory-actions inventory-pager">
+            <Button variant="secondary" size="sm" disabled={!!choice||itemPage===1} pending={loud&&pressed==='items-prev'} pendingLabel="Loading…" onClick={()=>{setPressed('items-prev');changeItemPage(v=>v-1)}}>Previous</Button>
+            <Button variant="secondary" size="sm" disabled={!!choice||!workspace.moreItems} pending={loud&&pressed==='items-next'} pendingLabel="Loading…" onClick={()=>{setPressed('items-next');changeItemPage(v=>v+1)}}>Next</Button>
+          </div>:null}
+        </section>
+        <section className="inventory-section">
+          {workspace.loans.length?<RowList title={workspace.steward?'Bookings you look after':'My bookings'} count={workspace.loans.length}>
+            {workspace.loans.map(l=><Row key={l.id} to={'/inventory/'+l.id+termQuery} icon={<PackageCheck/>}
+              title={l.item} meta={l.reference+' · '+l.quantity+' '+(l.quantity===1?'unit':'units')+(l.custodian?' · '+l.borrower:'')+' · '+(l.kind==='returnable'?'Return by '+formatDay(l.dueOn):'Pickup '+formatDay(l.startsOn))}
+              value={<StatusPill state={loanTone[l.state]} label={loanStates[l.state]}/>} label={'Open booking '+l.reference+', '+l.item+', '+loanStates[l.state]}/>)}
+          </RowList>:<><div className="st-group__head"><h2>{workspace.steward?'Bookings you look after':'My bookings'}</h2></div>
+            <EmptyState level={3} illustration={<EmptyCalendar size={96} />} title="No bookings yet" description="Reserve an item and your bookings and return dates show up here."/></>}
+          {loanPage>1||workspace.moreLoans?<div className="inventory-actions inventory-pager">
+            <Button variant="secondary" size="sm" disabled={!!choice||loanPage===1} pending={loud&&pressed==='loans-prev'} pendingLabel="Loading…" onClick={()=>{setPressed('loans-prev');changeLoanPage(v=>v-1)}}>Previous</Button>
+            <Button variant="secondary" size="sm" disabled={!!choice||!workspace.moreLoans} pending={loud&&pressed==='loans-next'} pendingLabel="Loading…" onClick={()=>{setPressed('loans-next');changeLoanPage(v=>v+1)}}>Next</Button>
+          </div>:null}
+          <p className="inventory-muted inventory-help">Need something that isn't listed? <Link to="/people">Find inventory help</Link></p>
+        </section>
+      </div>:null}
     </div>:null}
   </div>
 }
 
+const loanTone={reserved:'scheduled',issued:'active',partial:'pending',complete:'completed',cancelled:'cancelled'} as const
+
 function LoanSummary({loan:l,item,term,termQuery,choose,editing,editable}:{
   loan:Loan;item?:StockItem;term:string;termQuery:string;choose:(a:InventoryAction)=>void;editing:boolean;editable:boolean
 }){
-  return <Panel title={l.item+' · '+l.reference}>
-    <p><strong>{loanStates[l.state]}</strong>{l.consumed?' · picked up to use up':''}</p>
-    <p>{l.quantity} units · Pickup {formatDay(l.startsOn)}{l.kind==='returnable'?' · Return by '+formatDay(l.dueOn):''}</p>
-    <p>{l.location} · {item?.custodian?'In charge: '+item.custodian:'Needs someone in charge'}</p>
-    {l.custodian?<p>Borrower {l.borrower}{!l.borrowerActive?' · no longer on the roster':''}</p>:null}
-    {l.state==='reserved'?<p>{l.custodian&&!canIssue(l)?'Check the pickup date and that the borrower is still on the roster before handing it over.':
-      'Collect it at pickup. The person in charge records the handover.'}</p>:null}
-    {l.kind==='returnable'&&l.state!=='reserved'&&l.state!=='cancelled'?<dl className="inventory-balance">
-      <div><dt>Still out</dt><dd>{l.outstanding}</dd></div><div><dt>Returned</dt><dd>{l.returned}</dd></div>
-      {l.damaged?<div><dt>Damaged</dt><dd>{l.damaged}</dd></div>:null}
-      {l.lost?<div><dt>Lost</dt><dd>{l.lost}</dd></div>:null}
-    </dl>:null}
-    {editable&&!editing?<div className="auth-actions">
-      {l.custodian&&l.state==='reserved'&&canIssue(l)?
-        <button className="button" onClick={()=>choose({kind:'movement',loan:l.id,action:'issue'})}>Hand over</button>:null}
-      {l.state==='reserved'?<button className="button button--secondary" onClick={()=>choose({kind:'movement',loan:l.id,action:'cancel'})}>Cancel booking</button>:null}
-      {l.custodian&&l.outstanding>0?<button className="button" onClick={()=>choose({kind:'movement',loan:l.id,action:'return'})}>Record return</button>:null}
-    </div>:null}
-    {editable&&!editing&&l.custodian&&l.outstanding>0?<details className="work-section"><summary>Report damage or loss</summary>
-      <div className="auth-actions">
-        <button className="button button--secondary" onClick={()=>choose({kind:'movement',loan:l.id,action:'damage'})}>Record damaged units</button>
-        <button className="button button--secondary" onClick={()=>choose({kind:'movement',loan:l.id,action:'loss'})}>Record lost units</button>
-      </div></details>:null}
-    {l.relatedWork?<p>Related work <Link className="button button--secondary" to={'/'+(l.relatedWork.kind==='task'?'tasks':'deliverables')+'/'+l.relatedWork.id+termQuery}>{l.relatedWork.label}</Link></p>:null}
-    <details className="work-section"><summary>Booking history</summary>
-      <ol className="inventory-list">{l.history.map(h=><li key={h.version}>
-        <p>{historyNames[h.action]} · {h.quantity} units{h.condition?' · '+conditions[h.condition]:''} · {formatDateTime(h.at)}</p>
+  const handover=l.custodian&&l.state==='reserved'&&canIssue(l),returning=l.custodian&&l.outstanding>0
+  return <>
+    <HeroCard label={<>{l.reference} <StatusPill state={loanTone[l.state]} label={loanStates[l.state]}/></>} title={l.item}
+      subtitle={l.quantity+' '+(l.quantity===1?'unit':'units')+' · Pickup '+formatDay(l.startsOn)+(l.kind==='returnable'?' · Return by '+formatDay(l.dueOn):'')+(l.consumed?' · used up':'')}
+      actions={editable&&!editing&&(handover||returning||l.state==='reserved')?<>
+        {handover?<Button onClick={()=>choose({kind:'movement',loan:l.id,action:'issue'})}>Hand over</Button>:null}
+        {returning?<Button onClick={()=>choose({kind:'movement',loan:l.id,action:'return'})}>Record return</Button>:null}
+        {l.state==='reserved'?<Button variant="danger" onClick={()=>choose({kind:'movement',loan:l.id,action:'cancel'})}>Cancel booking</Button>:null}
+      </>:undefined}>
+      <p>{l.location} · {item?.custodian?'In charge: '+item.custodian:'Needs someone in charge'}</p>
+      {l.custodian?<p>Borrower {l.borrower}{!l.borrowerActive?' · no longer on the roster':''}</p>:null}
+      {l.state==='reserved'?<p className="inventory-muted">{l.custodian&&!canIssue(l)?'Check the pickup date and that the borrower is still on the roster before handing it over.':
+        'Collect it at pickup. The person in charge records the handover.'}</p>:null}
+      {l.kind==='returnable'&&l.state!=='reserved'&&l.state!=='cancelled'?<dl className="inventory-balance">
+        <div><dt>Still out</dt><dd className="tnum">{l.outstanding}</dd></div><div><dt>Returned</dt><dd className="tnum">{l.returned}</dd></div>
+        {l.damaged?<div><dt>Damaged</dt><dd className="tnum">{l.damaged}</dd></div>:null}
+        {l.lost?<div><dt>Lost</dt><dd className="tnum">{l.lost}</dd></div>:null}
+      </dl>:null}
+    </HeroCard>
+    {l.relatedWork?<RowList title="Related work"><Row to={'/'+(l.relatedWork.kind==='task'?'tasks':'deliverables')+'/'+l.relatedWork.id+termQuery} title={l.relatedWork.label}
+      meta={l.relatedWork.kind==='task'?'Task':'Deliverable'}/></RowList>:null}
+    {editable&&!editing&&l.custodian&&l.outstanding>0?<Disclosure title="Report damage or loss">
+      <div className="inventory-actions">
+        <Button variant="secondary" size="sm" onClick={()=>choose({kind:'movement',loan:l.id,action:'damage'})}>Record damaged units</Button>
+        <Button variant="secondary" size="sm" onClick={()=>choose({kind:'movement',loan:l.id,action:'loss'})}>Record lost units</Button>
+      </div></Disclosure>:null}
+    <Disclosure title="Booking history" meta={l.history.length}>
+      {l.history.length?<ol className="inventory-history">{l.history.map(h=><li key={h.version}>
+        <p><strong>{historyNames[h.action]}</strong> · {h.quantity} {h.quantity===1?'unit':'units'}{h.condition?' · '+conditions[h.condition]:''}</p>
+        <p className="inventory-muted">{formatDateTime(h.at)}</p>
         {h.note?<p className="record-text">{h.note}</p>:null}
-        {h.evidence?<p>Photo or file attached</p>:null}
-        {h.financeRequestId?<Link className="button button--secondary" to={'/finance/'+term+'/'+h.financeRequestId+termQuery}>Open budget follow-up</Link>:
-          h.financeStarted?<p>Budget follow-up (FIN) started</p>:null}
+        {h.evidence?<p className="inventory-muted">Photo or file attached</p>:null}
+        {h.financeRequestId?<Link className="button button--secondary button--sm" to={'/finance/'+term+'/'+h.financeRequestId+termQuery}>Open budget follow-up</Link>:
+          h.financeStarted?<p className="inventory-muted">Budget follow-up (FIN) started</p>:null}
         {h.incidentId&&l.canStartFinance&&!h.financeStarted&&!editing?
-          <button className="button button--secondary" onClick={()=>choose({kind:'replacement',loan:l.id,incident:h.incidentId!})}>Request a replacement budget</button>:null}
-      </li>)}</ol>
-    </details>
-  </Panel>
+          <Button variant="secondary" size="sm" onClick={()=>choose({kind:'replacement',loan:l.id,incident:h.incidentId!})}>Request a replacement budget</Button>:null}
+      </li>)}</ol>:<p className="inventory-muted">Nothing recorded yet.</p>}
+    </Disclosure>
+  </>
 }

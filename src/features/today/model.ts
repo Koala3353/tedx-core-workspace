@@ -2,7 +2,7 @@ import type { OverviewRow } from '../overview/api'
 import type { Announcement } from '../announcements/api'
 import type { CalendarEvent } from '../calendar/api'
 import { manilaDay } from '../timeline/dates'
-import { addDaysTo, dueState, eventWhen, manilaToday, relativeDue, timeAgo, waitingFor } from '../../lib/format'
+import { addDaysTo, dueState, eventWhen, formatDayLabel, formatTime, manilaToday, relativeDue, timeAgo, waitingFor } from '../../lib/format'
 
 export type TodayVerb = 'Open' | 'Review' | 'Acknowledge'
 export type TodayKind = OverviewRow['source'] | 'announcement' | 'event'
@@ -21,6 +21,16 @@ export type TodayItem = {
   /** Present for announcements that can be acknowledged in place. */
   announcement?: Announcement
   sortAt: number
+  /** The work item's state (todo, in_progress, ready_for_review…) when it comes from the overview. */
+  state?: string
+  /** Committee name, when known. */
+  committee?: string | null
+  /** The next person on the item (the assignee who sent it for review, for example). */
+  person?: string
+  /** An event that has started and not ended yet. */
+  live?: boolean
+  /** A row the viewer checks and accepts (submitted task, approval, deliverable sign-off). */
+  review?: boolean
 }
 
 export type TodaySections = {
@@ -31,6 +41,10 @@ export type TodaySections = {
   later: TodayItem[]
   waiting: TodayItem[]
   comingUp: TodayItem[]
+  /** Work the viewer checks and accepts: approvals and tasks sent to them for review. Also in needsOk. */
+  reviews: TodayItem[]
+  /** Announcements that need "I've read this". Also in needsOk. */
+  toRead: TodayItem[]
   /** Items that need the person now (overdue, OK, incoming, this week). */
   count: number
   /** Earliest known upcoming deadline, for the empty state. */
@@ -70,9 +84,18 @@ export function fromOverview(row: OverviewRow, now: Date): TodayItem {
     when: late && row.source === 'review' ? 'Overdue' : when,
     late,
     href: hrefFor(row),
-    verb: row.source === 'review' ? 'Review' : 'Open',
+    verb: isReview(row) ? 'Review' : 'Open',
     sortAt: deadline(row),
+    state: row.state,
+    committee: row.committee,
+    person: row.person,
+    review: isReview(row),
   }
+}
+
+/** Something the viewer checks and accepts: an approval, or a task someone else sent them for review. */
+export function isReview(row: OverviewRow): boolean {
+  return row.source === 'review' || (row.source === 'task' && row.lane === 'actionable' && row.state === 'ready_for_review' && row.owner !== 'You')
 }
 
 export function fromAnnouncement(item: Announcement, now: Date): TodayItem {
@@ -106,13 +129,28 @@ function calendarHref(event: CalendarEvent): string {
   return day ? `/calendar?month=${day.slice(0, 7)}${anchor}` : '/calendar' + anchor
 }
 
+/** "5 Dec": the day without the weekday. */
+const shortDay = (day: string) => formatDayLabel(day).split(' ').slice(1).join(' ')
+
+/** "Happening now, ends 5 Dec" for an event that has started and not ended; null otherwise. */
+export function happeningNow(event: CalendarEvent, now: Date = new Date()): string | null {
+  const start = eventStart(event), end = eventEnd(event), at = now.getTime()
+  if (!Number.isFinite(start) || !Number.isFinite(end) || start > at || end <= at) return null
+  const today = manilaToday(now)
+  const last = event.allDay ? addDaysTo(event.endOn ?? today, -1) : manilaDay(event.endsAt ?? now.toISOString())
+  if (!event.allDay && last === today) return `Happening now, ends ${formatTime(event.endsAt)}`
+  return last === today ? 'Happening now, ends today' : `Happening now, ends ${shortDay(last)}`
+}
+
 export function fromEvent(event: CalendarEvent, now: Date): TodayItem {
+  const live = happeningNow(event, now)
   return {
     key: 'event:' + event.key,
     kind: 'event',
     title: event.title,
     who: event.location,
-    when: eventWhen(event, now),
+    live: !!live,
+    when: live ?? eventWhen(event, now),
     late: false,
     href: event.href ?? calendarHref(event),
     verb: 'Open',
@@ -127,20 +165,23 @@ export function comingUpWindow(now: Date = new Date()): { from: string; to: stri
 }
 
 export function buildSections(rows: OverviewRow[], announcements: Announcement[], events: CalendarEvent[], now: Date = new Date()): TodaySections {
-  const sections: TodaySections = { overdue: [], needsOk: [], incoming: [], week: [], later: [], waiting: [], comingUp: [], count: 0, nextDeadline: null }
+  const sections: TodaySections = { overdue: [], needsOk: [], incoming: [], week: [], later: [], waiting: [], comingUp: [], reviews: [], toRead: [], count: 0, nextDeadline: null }
   for (const row of rows) {
     const item = fromOverview(row, now)
     if (row.lane === 'waiting') { sections.waiting.push(item); continue }
-    if (item.late) sections.overdue.push(item)
-    else if (row.source === 'review') sections.needsOk.push(item)
+    if (item.review) sections.reviews.push(item)
+    else if (item.late) sections.overdue.push(item)
     else if (row.source === 'handoff' || row.source === 'request') sections.incoming.push(item)
     else if (['today', 'soon'].includes(dueState(row, now))) sections.week.push(item)
     else sections.later.push(item)
   }
   for (const announcement of announcements) {
-    if (announcement.requiredAck && !announcement.acknowledged && !announcement.expired) sections.needsOk.push(fromAnnouncement(announcement, now))
+    if (announcement.requiredAck && !announcement.acknowledged && !announcement.expired) sections.toRead.push(fromAnnouncement(announcement, now))
   }
+  // A task's or deliverable's own deadline is already its row above: show each piece of work once.
+  const shown = new Set(rows.map(hrefFor))
   sections.comingUp = events
+    .filter(event => !(event.href && shown.has(event.href)))
     .filter(event => event.state !== 'cancelled' && Number.isFinite(eventStart(event)) && (eventEnd(event) > now.getTime() || eventStart(event) >= now.getTime()))
     .sort((a, b) => eventStart(a) - eventStart(b))
     .slice(0, 2)
@@ -151,6 +192,8 @@ export function buildSections(rows: OverviewRow[], announcements: Announcement[]
   sections.incoming.sort(byDeadline)
   sections.later.sort(byDeadline)
   sections.waiting.sort(byDeadline)
+  sections.reviews.sort((a, b) => Number(b.late) - Number(a.late) || byDeadline(a, b))
+  sections.needsOk = [...sections.reviews, ...sections.toRead]
   sections.count = sections.overdue.length + sections.needsOk.length + sections.incoming.length + sections.week.length
   sections.nextDeadline = [...sections.later, ...sections.waiting].filter(item => item.sortAt < Number.MAX_SAFE_INTEGER).sort(byDeadline)[0] ?? null
   return sections

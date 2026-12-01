@@ -2,7 +2,8 @@ import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore, 
 import { useLocation, useRouteLoaderData } from 'react-router'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
-import { isStandalone } from '../../app/InstallWorkspace'
+import { installPlatform, isStandalone } from '../../app/InstallWorkspace'
+import { Button, ProgressBar } from '../../components/stage'
 import { safeStorage, type ClientStateApi } from '../../lib/clientState'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { ProfileGateway } from '../account/gateway'
@@ -21,6 +22,8 @@ import './setup-wizard.css'
 const slots = ['welcome', 'profile', 'notifications', 'look', 'install', 'done', 'notifications'] as const
 type StepId = typeof slots[number]
 const sequence: readonly StepId[] = ['welcome', 'profile', 'notifications', 'look', 'install', 'done']
+/** On iPhone and iPad, notifications only work from the Home Screen app, so Install comes first. */
+const iosSequence: readonly StepId[] = ['welcome', 'profile', 'install', 'notifications', 'look', 'done']
 
 type Local = { step: number; done: boolean }
 const localKey = (who: string) => 'tedx-setup:' + who
@@ -107,9 +110,10 @@ function Wizard({ identity, startAt, preview = false, clientState, onClose }: {
   const live = !preview
   const profile: ProfileGateway | undefined = live && !identity.guest ? gateway?.profile : undefined
   const notifications: NotificationsApi | undefined = live && !identity.guest ? gateway?.notifications : undefined
-  const steps = sequence.filter(id => !(identity.guest && (id === 'profile' || id === 'notifications')) && !(id === 'install' && isStandalone()))
-  const resume = sequence.indexOf(slots[Math.min(Math.max(startAt, 0), slots.length - 1)])
-  const first = Math.max(0, steps.findIndex(id => sequence.indexOf(id) >= resume))
+  const [order] = useState(() => installPlatform(false) === 'ios' ? iosSequence : sequence)
+  const steps = order.filter(id => !(identity.guest && (id === 'profile' || id === 'notifications')) && !(id === 'install' && isStandalone()))
+  const resume = order.indexOf(slots[Math.min(Math.max(startAt, 0), slots.length - 1)])
+  const first = Math.max(0, steps.findIndex(id => order.indexOf(id) >= resume))
   const [index, setIndex] = useState(first)
   const [direction, setDirection] = useState<'forward' | 'back'>('forward')
   const [busy, setBusy] = useState(false)
@@ -183,10 +187,8 @@ function Wizard({ identity, startAt, preview = false, clientState, onClose }: {
     <div ref={dialog} className="setup-dialog" role="dialog" aria-modal="true" aria-labelledby={headingId} onKeyDown={keys}>
       <header className="setup-head">
         <div className="setup-progress">
-          <ol className="setup-dots" aria-hidden="true">
-            {steps.map((id, i) => <li key={id} data-state={i < index ? 'done' : i === index ? 'current' : 'todo'} />)}
-          </ol>
-          <span className="setup-count">Step {index + 1} of {steps.length}</span>
+          <span className="setup-count" aria-hidden="true">Step <b>{index + 1}</b> of {steps.length}</span>
+          <ProgressBar value={index + 1} max={steps.length} tone="ink" label={`Step ${index + 1} of ${steps.length}`} />
         </div>
         {!last ? <button type="button" className="setup-later" onClick={later} aria-keyshortcuts="Escape">Finish later</button> : null}
       </header>
@@ -197,21 +199,21 @@ function Wizard({ identity, startAt, preview = false, clientState, onClose }: {
               : step === 'notifications' ? <NotificationsStep {...props} api={notifications} termId={identity.termId} />
                 : step === 'look' ? <LookStep {...props} />
                   : step === 'install' ? <InstallStep {...props} />
-                    : <DoneStep {...props} guest={identity.guest} />}
+                    : <DoneStep {...props} guest={identity.guest} api={notifications} termId={identity.termId}
+                      goTo={id => { const target = steps.indexOf(id as StepId); if (target >= 0) { setDirection('back'); setIndex(target); save(steps[target]) } }} />}
         </section>
       </div>
       <footer className={`setup-foot${last ? ' setup-foot--final' : ''}`}>
-        {index > 0 ? <button type="button" className="button button--secondary setup-back" disabled={busy} onClick={() => void go(index - 1)}>
-          <ArrowLeft className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /><span>Back</span>
+        {index > 0 ? <button type="button" className="setup-back" disabled={busy} onClick={() => void go(index - 1)} aria-label="Back">
+          <ArrowLeft className="icon" size={20} strokeWidth={1.75} aria-hidden="true" />
         </button> : <span />}
         <span className="setup-foot__end">
-          {last ? <button type="button" className="button" onClick={finish}>Open the workspace</button>
+          {last ? <Button className="button setup-next" onClick={finish}>Open the workspace</Button>
             : <>
               {index > 0 ? <button type="button" className="setup-skip" disabled={busy} onClick={() => { commit.current = null; void go(index + 1) }}>{step === 'notifications' ? 'Skip for now' : 'Skip'}</button> : null}
-              <button type="button" className="button setup-next" disabled={busy} onClick={() => void go(index + 1)}>
-                <span>{busy ? 'Saving…' : index === 0 ? 'Get started' : 'Next'}</span>
-                {!busy ? <ArrowRight className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /> : null}
-              </button>
+              <Button className="button setup-next" variant="primary" pending={busy} pendingLabel="Saving…" onClick={() => void go(index + 1)}>
+                {index === 0 ? 'Get started' : 'Continue'}<ArrowRight className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />
+              </Button>
             </>}
         </span>
       </footer>

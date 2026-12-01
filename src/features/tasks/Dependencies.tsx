@@ -1,25 +1,111 @@
-import {stateLabel} from '../../components/Status'
-import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {SearchSelect} from '../../components/list'
-import {Link} from 'react-router'
-import {Panel} from '../../components/Page'
-import {LoadingState,ErrorState} from '../../components/FeedbackState'
-import {TextField} from '../../components/TextField'
-import {mapCommandError} from '../../lib/commands'
-import type {DependenciesApi,DependencyInput,DependencyView} from './dependenciesApi'
-export function Dependencies({api,id,onPendingChange,onSaved}:{api:DependenciesApi;id:string;onPendingChange?:(pending:boolean)=>void;onSaved?:()=>void}){
- const [data,setData]=useState<DependencyView|null>(),[loadError,setLoadError]=useState(false),[reload,setReload]=useState(0),[search,setSearch]=useState(''),[query,setQuery]=useState('')
- const [predecessor,setPredecessor]=useState(''),[type,setType]=useState<'finish_to_start'|'informational'>('finish_to_start'),[required,setRequired]=useState(true),[reason,setReason]=useState(''),[exception,setException]=useState(false),[error,setError]=useState(''),[saved,setSaved]=useState(''),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false)
- const pending=useRef<{input:DependencyInput;key:string}|null>(null)
- useEffect(()=>{let live=true;void api.read(id,query).then(r=>{if(live){setData(r);setLoadError(false)}}).catch(()=>{if(live)setLoadError(true)});return()=>{live=false}},[api,id,query,reload])
- async function send(input:DependencyInput){const request=pending.current??{input,key:crypto.randomUUID()};pending.current=request;setBusy(true);onPendingChange?.(true);setError('');let result;try{result=await api.execute(request.input,request.key)}catch(e){result={ok:false as const,error:mapCommandError(e)}}setBusy(false);if(!result.ok){setError(result.error.message);setUncertain(result.error.retryable);onPendingChange?.(result.error.retryable);if(!result.error.retryable)pending.current=null;return}pending.current=null;setUncertain(false);onPendingChange?.(false);onSaved?.();setSaved('Saved.');setReload(n=>n+1)}
- function add(e:FormEvent){e.preventDefault();if(!data)return;const selected=data.options.find(o=>o.id===predecessor);if(!selected){setError('Choose a task this one waits on.');return}void send({command:'add',predecessorId:predecessor,successorId:id,type,required:type==='informational'?false:required,predecessorVersion:selected.version,successorVersion:data.version,reason})}
- return <Panel title="Waits on / next steps">{loadError?<ErrorState title="Dependencies unavailable" description="Check your connection and try again. Anything you typed is kept." action={<button className="button button--secondary" type="button" onClick={()=>setReload(n=>n+1)}>Try again</button>}/>:null}{error?<p role="alert">{error} Anything you typed is kept.</p>:null}{saved?<p role="status">{saved}</p>:null}{uncertain?<button className="button" disabled={busy} onClick={()=>pending.current&&void send(pending.current.input)}>Try again</button>:null}
- {data===undefined&&!loadError?<LoadingState title="Loading dependencies"/>:data===null?<p>Dependencies aren't available for this task.</p>:data?<>
- <p>{data.blocked?'Waiting on another task. It has to finish before this one can start or be completed.':'Nothing is blocking this task.'}</p>{data.restricted?<p>Some linked tasks aren't visible to you. Ask the task owner.</p>:null}
- <ul className="guest-list">{data.items.map(d=><li key={d.id}><h3><Link to={'/tasks/'+d.predecessorId}>{d.title}</Link></h3><p>{d.type==='informational'?'For reference only (never blocks)':d.required?'Must finish first':'Should finish first (optional)'} · {stateLabel(d.state)}{d.archived?' · The task it waits on was archived before it finished':''}</p>{d.state==='cancelled'&&d.required?<p>Cancelling the other task doesn't clear this. A manager for this area has to record an exception.</p>:null}{d.canRemove?<button className="button button--secondary" disabled={busy||uncertain||!reason.trim()||d.required&&!exception} onClick={()=>void send({command:'remove',dependencyId:d.id,predecessorVersion:d.predecessorVersion,successorVersion:data.version,scopeException:d.required&&exception,reason})}>{d.required?'Record an exception and remove the block':'Remove dependency link'}</button>:null}</li>)}</ul>
- {data.canManage?<form className="deliverable-editor" onSubmit={add}><fieldset disabled={busy||uncertain}><TextField id="dependency-search" label="Find a task this waits on" value={search} maxLength={120} onChange={e=>setSearch(e.target.value)}/><button type="button" className="button button--secondary" onClick={()=>{setQuery(search);setReload(n=>n+1)}}>Search tasks</button><p>Shows up to 50 tasks you manage. Linking doesn't share either task with anyone new.</p><div className="form-field"><label htmlFor="dependency-predecessor">Waits on (required)</label><SearchSelect id="dependency-predecessor" required value={predecessor} onChange={setPredecessor} placeholder="Type a task" options={data.options.map(o=>({value:o.id,label:o.name}))}/></div><div className="form-field"><label htmlFor="dependency-type">Dependency type</label><select id="dependency-type" value={type} onChange={e=>setType(e.target.value as typeof type)}><option value="finish_to_start">Finish-to-start</option><option value="informational">For reference only</option></select></div>{type==='finish_to_start'?<label className="editor-check"><input type="checkbox" checked={required} onChange={e=>setRequired(e.target.checked)}/>Must finish first</label>:null}<TextField id="dependency-reason" label="Why are you changing this?" required maxLength={2000} value={reason} onChange={e=>setReason(e.target.value)}/><button className="button" type="submit">Add dependency</button><label className="editor-check"><input type="checkbox" checked={exception} onChange={e=>setException(e.target.checked)}/>Skip this requirement (I've explained why above).</label><p>You need to manage both tasks to skip a requirement. Skipping never removes a Budget or Publicity sign-off.</p></fieldset></form>:null}
- <h3>Work that follows this task</h3>{data.restrictedNextSteps?<p>Some next steps aren't visible to you. Ask the task owner.</p>:null}{!data.nextSteps.length?<p className="muted">Nothing waits on this task yet.</p>:null}<ul className="guest-list">{data.nextSteps.map((next,i)=><li key={next.id+next.type+i}><Link to={'/tasks/'+next.id}>{next.title}</Link><p>{next.type==='informational'?'Follow-up for reference':next.required?'Must wait for this task':'Optional next step'}: {stateLabel(next.state)}</p></li>)}</ul>
- <h3>Change history</h3>{!data.history.length?<p className="muted">No changes yet. Links added or removed show up here.</p>:null}<ul>{data.history.map((h,i)=><li key={i}><p className="record-text">{stateLabel(h.operation)}: {h.reason}</p></li>)}</ul>
- </>:null}</Panel>
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import { Plus } from 'lucide-react'
+import { SearchSelect } from '../../components/list'
+import { LoadingState, ErrorState } from '../../components/FeedbackState'
+import { Button, Checkbox, Disclosure, RadioGroup, StatusPill, TextField, confirmSheet, toast } from '../../components/stage'
+import { mapCommandError } from '../../lib/commands'
+import { formatDay } from '../shared/dates'
+import type { DependenciesApi, DependencyInput, DependencyView } from './dependenciesApi'
+
+type Kind = 'must' | 'should' | 'reference'
+const kinds: { value: Kind; label: string; hint: string }[] = [
+  { value: 'must', label: 'Must finish first', hint: 'This task can\'t be finished until that one is done.' },
+  { value: 'should', label: 'Should finish first', hint: 'A reminder only. It doesn\'t stop anyone.' },
+  { value: 'reference', label: 'Just for reference', hint: 'Linked so people can find it. It never blocks.' },
+]
+
+/** "Needs first": the tasks this one waits on, what waits on it, and (for heads) adding or removing links. */
+export function Dependencies({ api, id, onPendingChange, onSaved }: { api: DependenciesApi; id: string; onPendingChange?: (pending: boolean) => void; onSaved?: () => void }) {
+  const [data, setData] = useState<DependencyView | null>(), [loadError, setLoadError] = useState(false), [reload, setReload] = useState(0), [search, setSearch] = useState(''), [query, setQuery] = useState('')
+  const [predecessor, setPredecessor] = useState(''), [kind, setKind] = useState<Kind>('must'), [reason, setReason] = useState(''), [exception, setException] = useState(false)
+  const [error, setError] = useState(''), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [reasonError, setReasonError] = useState('')
+  const pending = useRef<{ input: DependencyInput; key: string } | null>(null)
+  useEffect(() => {
+    let live = true
+    void api.read(id, query).then(r => { if (live) { setData(r); setLoadError(false) } }).catch(() => { if (live) setLoadError(true) })
+    return () => { live = false }
+  }, [api, id, query, reload])
+
+  async function send(input: DependencyInput) {
+    const request = pending.current ?? { input, key: crypto.randomUUID() }
+    pending.current = request
+    setBusy(true); onPendingChange?.(true); setError('')
+    let result
+    try { result = await api.execute(request.input, request.key) } catch (e) { result = { ok: false as const, error: mapCommandError(e) } }
+    setBusy(false)
+    if (!result.ok) {
+      setError(result.error.message); setUncertain(result.error.retryable); onPendingChange?.(result.error.retryable)
+      if (!result.error.retryable) pending.current = null
+      toast(result.error.retryable ? 'Couldn\'t confirm that. Try again.' : result.error.message, { tone: 'error' })
+      return false
+    }
+    pending.current = null; setUncertain(false); onPendingChange?.(false)
+    toast(input.command === 'add' ? 'Link added.' : 'Link removed.')
+    setPredecessor(''); setReason(''); setException(false)
+    onSaved?.(); setReload(n => n + 1)
+    return true
+  }
+  function add(e?: FormEvent) {
+    e?.preventDefault()
+    if (!data) return Promise.resolve(false)
+    const selected = data.options.find(o => o.id === predecessor)
+    if (!selected) { setError('Choose the task this one needs first.'); return Promise.resolve(false) }
+    if (!reason.trim()) { setReasonError('Say why, so others can follow the change.'); return Promise.resolve(false) }
+    return send({ command: 'add', predecessorId: predecessor, successorId: id, type: kind === 'reference' ? 'informational' : 'finish_to_start', required: kind === 'must',
+      predecessorVersion: selected.version, successorVersion: data.version, reason })
+  }
+
+  if (loadError) return <ErrorState title="Couldn't load what this needs first" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
+  if (data === undefined) return <LoadingState title="Loading linked tasks" rows={2} />
+  if (data === null) return <p className="muted">Linked tasks aren't available for this task.</p>
+  return <div className="dep">
+    <p className="dep__lead">{data.blocked ? 'Waiting on another task. It has to finish before this one can be finished.' : data.items.length ? 'Nothing is holding this task up.' : 'This task doesn\'t need anything else first.'}</p>
+    {data.restricted ? <p className="muted">Some linked tasks are private to their committee. Ask the person who set this task.</p> : null}
+    {error ? <p className="field-error" role="alert">{error}</p> : null}
+    {uncertain ? <Button variant="secondary" size="sm" onClick={() => pending.current ? send(pending.current.input) : false}>Try again</Button> : null}
+    {data.items.length ? <ul className="dep__list">{data.items.map(d => <li key={d.id} className="dep__row">
+      <div className="dep__txt"><Link to={'/tasks/' + d.predecessorId}>{d.title}</Link>
+        <span className="muted">{d.type === 'informational' ? 'Just for reference' : d.required ? 'Must finish first' : 'Should finish first'}{d.archived ? ' · archived before it finished' : ''}</span>
+        {d.state === 'cancelled' && d.required ? <span className="muted">That task was cancelled, but the link still holds. A head can remove it.</span> : null}</div>
+      <StatusPill state={d.state} />
+      {d.canRemove ? <Button variant="quiet" size="sm" disabled={busy || uncertain} onClick={() => { void (async () => {
+        if (!reason.trim()) { setReasonError('Say why you are removing the link first.'); toast('Say why in the box above, then remove it.', { tone: 'info' }); return }
+        if (d.required && !exception) { toast('Tick "Skip this requirement" below to remove a must-finish link.', { tone: 'info' }); return }
+        const ok = await confirmSheet({ title: d.required ? 'Skip this requirement?' : 'Remove this link?', body: d.required ? `This task no longer waits for "${d.title}". Budget and Publicity sign-offs still apply.` : `"${d.title}" stays as it is. Only the link goes.`, confirmLabel: d.required ? 'Skip it' : 'Remove link', tone: 'danger' })
+        if (ok) await send({ command: 'remove', dependencyId: d.id, predecessorVersion: d.predecessorVersion, successorVersion: data.version, scopeException: d.required && exception, reason })
+      })() }}>Remove</Button> : null}
+    </li>)}</ul> : null}
+
+    {data.canManage ? <TextField id="dependency-reason" label="Why are you changing these links?" hint="Needed to add or remove a link. Helps others follow the change." maxLength={2000} value={reason}
+      error={reasonError || undefined} onChange={e => { setReason(e.target.value); setReasonError('') }} /> : null}
+    {data.canManage ? <Disclosure title="Link a task this needs first" icon={<Plus aria-hidden="true" />} flush>
+      <form className="dep__form" onSubmit={e => { void add(e) }} noValidate>
+        <fieldset disabled={busy || uncertain}>
+          <div className="dep__search">
+            <TextField id="dependency-search" label="Find a task" value={search} maxLength={120} onChange={e => setSearch(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setQuery(search); setReload(n => n + 1) } }} />
+            <Button variant="secondary" size="sm" onClick={() => { setQuery(search); setReload(n => n + 1) }}>Search</Button>
+          </div>
+          <p className="field-hint">Shows up to 50 tasks you manage. Linking doesn't share either task with anyone new.</p>
+          <div className="form-field"><label htmlFor="dependency-predecessor">Needs this first</label>
+            <SearchSelect id="dependency-predecessor" value={predecessor} onChange={v => { setPredecessor(v); setError('') }} placeholder="Type a task" options={data.options.map(o => ({ value: o.id, label: o.name }))} /></div>
+          <RadioGroup label="How strict is it?" value={kind} onChange={setKind} options={kinds.map(k => ({ value: k.value, label: k.label, hint: k.hint }))} />
+          <Button variant="secondary" pendingLabel="Adding…" onClick={() => add()}>Add link</Button>
+        </fieldset>
+      </form>
+    </Disclosure> : null}
+    {data.items.some(d => d.canRemove && d.required) ? <Checkbox checked={exception} onChange={e => setException(e.target.checked)} label="Skip this requirement"
+      hint="Only when you manage both tasks. Say why in the box above. Sign-offs are never skipped." /> : null}
+
+    <h3 className="dep__h">What waits on this task</h3>
+    {data.restrictedNextSteps ? <p className="muted">Some tasks that follow are private to their committee.</p> : null}
+    {data.nextSteps.length ? <ul className="dep__list">{data.nextSteps.map((next, i) => <li key={next.id + next.type + i} className="dep__row">
+      <div className="dep__txt"><Link to={'/tasks/' + next.id}>{next.title}</Link><span className="muted">{next.type === 'informational' ? 'Linked for reference' : next.required ? 'Waits for this task' : 'Should wait for this task'}</span></div>
+      <StatusPill state={next.state} />
+    </li>)}</ul> : <p className="muted">Nothing waits on this task yet.</p>}
+
+    {data.history.length ? <><h3 className="dep__h">Changes to these links</h3>
+      <ul className="dep__history">{data.history.map((h, i) => <li key={i}><span className="muted">{formatDay(h.recordedAt)} · {h.operation === 'add' ? 'Added' : h.operation === 'remove' ? 'Removed' : 'Skipped'}</span> {h.reason}</li>)}</ul></> : null}
+  </div>
 }

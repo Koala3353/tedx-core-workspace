@@ -1,5 +1,6 @@
 import { formatDateTime } from '../../shared/dates'
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import { Panel } from '../../../components/Page'
 import { PendingButton } from '../../../components/PendingButton'
 import { toast } from '../../../components/Toast'
@@ -36,7 +37,7 @@ export function CommitteeRoles({ api, data, term, identity, refresh }: {
     ],
   })
   if (!api.saveSeat || roster === undefined) return null
-  if (!roster) return <Panel title="Committee roles"><p role="status">Couldn't load roles. Refresh the page to try again.</p></Panel>
+  if (!roster) return <Panel title="Committee and leadership positions"><p role="status">Couldn't load roles. Refresh the page to try again.</p></Panel>
   if (!roster.positions.length) return null
 
   const canEdit = data.canPublish && !selection
@@ -69,15 +70,15 @@ export function CommitteeRoles({ api, data, term, identity, refresh }: {
     </li>
   }
 
-  return <Panel title="Committee and leadership roles">
-    <p>Assign people from the approved roster. Heads manage their own committee. VP HRTD, PMs and WebDev Heads also receive workspace administration.</p>
+  return <Panel title="Committee and leadership positions">
+    <p>Each person's position this term, from the approved roster. Heads manage their own committee. VP HRTD, PMs and WebDev Heads also get workspace administration. Extra access on top of a position is in <Link to="/admin/access">Roles &amp; access</Link>.</p>
     <div className="auth-actions">
-      <button className="button" disabled={!canEdit || !hasMembers} onClick={() => setSelection({ seat: null, remove: false })}>Assign a role</button>
+      <button className="button" disabled={!canEdit || !hasMembers} onClick={() => setSelection({ seat: null, remove: false })}>Give someone a position</button>
     </div>
-    {!hasMembers && <p>Add the person to the roster below first, then give them a role.</p>}
+    {!hasMembers && <p>Add the person to the roster below first, then give them a position.</p>}
     {editorFor(null)}
-    <ListToolbar filter={list} label="Search roles" placeholder="Search name, role or committee" noun={['assignment', 'assignments']} />
-    {!sorted.length ? list.active ? <EmptyResults query={list.query} noun="assignments" onClear={list.clear} /> : <p>No one has a role yet.</p>
+    <ListToolbar filter={list} label="Search roles" placeholder="Search name, role or committee" noun={['position', 'positions']} />
+    {!sorted.length ? list.active ? <EmptyResults query={list.query} noun="positions" onClear={list.clear} /> : <p>No one has a role yet.</p>
       : <GroupedList items={sorted} renderItem={row} forceOpen={list.active} storageKey="admin-roles"
         groupOf={seat => { const unit = unitOf(roleOf(seat)); return unit ? { key: unit.id, label: unit.name } : { key: 'leadership', label: 'Leadership', order: -1 } }} />}
   </Panel>

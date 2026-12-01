@@ -3,7 +3,8 @@ import { stripBase } from '../lib/basePath'
 /**
  * Warms route chunks before they are needed: when a pointer rests on, a finger lands on, or
  * focus reaches a link to a lazy page, and once the browser is idle after the first render.
- * Only downloads (and evaluates) code; no data is read. Skipped on Save-Data and 2G.
+ * Skipped on Save-Data and 2G. With `onData`, link intent (pointer or touch, not keyboard focus)
+ * also starts the destination's first reads; the read cache keeps each to one request at a time.
  */
 export type Preload = () => Promise<unknown>
 type Rule = readonly [pattern: RegExp, preload: Preload]
@@ -28,15 +29,17 @@ function warm(preload: Preload) {
 }
 
 /** Delegated listeners for every same-app link, plus an idle warm-up of the likely next pages. */
-export function installRoutePrefetch(rules: readonly Rule[], onIdle: readonly Preload[]): () => void {
+export function installRoutePrefetch(rules: readonly Rule[], onIdle: readonly Preload[], onData?: (path: string) => void): () => void {
   if (typeof document === 'undefined') return () => {}
   const forPath = (path: string) => rules.find(([pattern]) => pattern.test(path))?.[1]
   const onIntent = (event: Event) => {
     if (constrained()) return
     const anchor = (event.target as Element | null)?.closest?.('a[href]') as HTMLAnchorElement | null
     if (!anchor || anchor.origin !== window.location.origin || anchor.target === '_blank') return
-    const preload = forPath(stripBase(anchor.pathname))
+    const path = stripBase(anchor.pathname)
+    const preload = forPath(path)
     if (preload) warm(preload)
+    if (onData && event.type !== 'focusin') { try { onData(path.replace(/(.)\/$/, '$1')) } catch { /* Prefetch is optional. */ } }
   }
   const options = { passive: true, capture: true } as const
   for (const type of ['pointerover', 'focusin', 'touchstart'] as const) document.addEventListener(type, onIntent, options)

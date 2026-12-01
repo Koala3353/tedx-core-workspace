@@ -9,7 +9,7 @@ import type {ArchivedCustody,TurnoverApi,TurnoverCommand,TurnoverSetup,TurnoverW
 export type TurnoverEdit={kind:'unit'|'obligation';id:string}|{kind:'transfer'|'nominate'|'prepare'|'freeze'|'archive'|'verify'|'complete'}|
   {kind:'acceptRecords'|'acceptCustody';id:string}|{kind:'custodyAction';id:string;action:'hold'|'release_hold'|'correction'}
 export const categoryName=(v:string)=>({operational:'Regular work',restricted:'Restricted records',finance:'Budget',prism:'Check-ins (confidential)',security:'Security records',privacy:'Privacy records',profile:'Private profiles',guest:'Guest records',learning:'Learning records',backup:'Recovery records'}[v]??'Private records')
-const labels:Record<TurnoverEdit['kind'],string>={unit:'Check committee',obligation:'Record item outcome',transfer:'Plan a handover',nominate:'Name a custodian for private records',prepare:'Start term handover',freeze:'Freeze the term',archive:'Export the archive',verify:'Check the archive',complete:'Complete handover',acceptRecords:'Accept records',acceptCustody:'Accept private records',custodyAction:'Save archive change'}
+const labels:Record<TurnoverEdit['kind'],string>={unit:'Check committee',obligation:'Record item outcome',transfer:'Plan a handover',nominate:'Name a person in charge of private records',prepare:'Start term handover',freeze:'Freeze the term',archive:'Export the archive',verify:'Check the archive',complete:'Complete handover',acceptRecords:'Accept records',acceptCustody:'Accept private records',custodyAction:'Save archive change'}
 export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking,refresh,saved,close}:{api:TurnoverApi;term:string;workspace:TurnoverWorkspace;setup:TurnoverSetup|null;custody:ArchivedCustody|null;edit:TurnoverEdit;checking:boolean;refresh:()=>void;saved:(message:string)=>void;close:()=>void}){
   const people=usePeopleOptions(term).people
   const input=useId(),running=useRef(false),target='id'in edit?edit.id:w.case?.id??term
@@ -58,25 +58,25 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
       {edit.kind==='prepare'?choice('approval','Approval',w.approvals.map(a=>({id:a.id,name:a.reference+' · '+(a.scope==='synthetic'?'Practice run':'Real handover')}))):null}
       {edit.kind==='unit'||edit.kind==='obligation'?<><p>{unit?.name??work?.reference??work?.title}</p><div className="form-field"><label htmlFor={input+'owner'}>Responsible person</label><PersonPicker id={input+'owner'} required value={f.owner} onChange={value=>change('owner',value)} options={personOptions(labelPeople(w.people,people,'membershipId'))}/></div></>:null}
       {edit.kind==='obligation'?<>
-        {choice('outcome','Outcome',work?.state==='completed'?[{id:'resolved',name:'Done'}]:work?.state==='cancelled'?[{id:'cancelled',name:'Cancelled'}]:[{id:'carry',name:'Carry over to next term (successor must accept)'}])}
-        {f.outcome==='carry'?choice('successor','Successor',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term}))):null}
+        {choice('outcome','Outcome',work?.state==='completed'?[{id:'resolved',name:'Done'}]:work?.state==='cancelled'?[{id:'cancelled',name:'Cancelled'}]:[{id:'carry',name:'Carry over to next term (next person in charge must accept)'}])}
+        {f.outcome==='carry'?choice('successor','Next person in charge',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term}))):null}
       </>:null}
       {edit.kind==='transfer'?<>
-        <p>The successor will be able to read the records you pick. The access you pick below is removed once they accept. Private records need their own custodian.</p>
-        {choice('successor','Successor',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term})))}
+        <p>The next person in charge will be able to read the records you pick. The access you pick below is removed once they accept. Private records need their own person in charge.</p>
+        {choice('successor','Next person in charge',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term})))}
         <fieldset><legend>Records</legend>{checks('work_',w.work.filter(x=>x.transferable).map(x=>({id:x.id,name:(x.reference?x.reference+' · ':'')+x.title})))}</fieldset>
         <details><summary>Access to remove from outgoing members</summary><fieldset><legend>Roles</legend>{checks('role_',w.roles)}</fieldset><fieldset><legend>Record access</legend>{checks('grant_',w.grants)}</fieldset></details>
       </>:null}
       {edit.kind==='nominate'?<>
-        <p>The custodian can place holds and add corrections, but can't open Budget, evaluation or file contents. They need the right role in next term first.</p>
-        {choice('authority','Incoming custodian',setup?.authorities.map(a=>({id:a.id,name:a.name+' · '+categoryName(a.category)}))??[])}
-        {!setup?.authorities.length?<p>No one is eligible yet. Start next term and give someone the custodian role in Administration, then come back.</p>:null}
+        <p>The person in charge can place holds and add corrections, but can't open Budget, evaluation or file contents. They need the right role in next term first.</p>
+        {choice('authority','Incoming person in charge',setup?.authorities.map(a=>({id:a.id,name:a.name+' · '+categoryName(a.category)}))??[])}
+        {!setup?.authorities.length?<p>No one is eligible yet. Start next term and give someone the person in charge role in Administration, then come back.</p>:null}
         {authority?<fieldset><legend>Records for {categoryName(authority.category)}</legend>{checks('work_',authority.category==='prism'?(setup?.privateRoots??[]).map(r=>({id:r.id,name:r.reference})):w.work.filter(x=>x.classification===authority.category).map(x=>({id:x.id,name:(x.reference?x.reference+' · ':'')+x.title})))}</fieldset>:null}
       </>:null}
       {edit.kind==='freeze'?<p>Freezing stops normal edits to this term. Every committee and item needs an outcome first.</p>:null}
       {edit.kind==='archive'?<p>This starts or resumes the archive export. The archive operator then exports records and files and test-restores them before the archive can be checked.</p>:null}
       {edit.kind==='verify'?<p>Checks the exported files and test restore. It fails if any record is missing or changed.</p>:null}
-      {edit.kind==='complete'?<p>Do this once every successor and custodian has accepted. It archives the term and removes the outgoing access you picked.</p>:null}
+      {edit.kind==='complete'?<p>Do this once everyone you named has accepted. It archives the term and removes the outgoing access you picked.</p>:null}
       {edit.kind==='acceptRecords'?<p>By accepting, you take responsibility for these records and any carried-over work.</p>:null}
       {edit.kind==='acceptCustody'?<p>By accepting, you agree to manage holds and corrections for these private records until the end date. You won't see their contents.</p>:null}
       {edit.kind==='custodyAction'&&custody?<>

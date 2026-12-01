@@ -6,7 +6,7 @@ import { workspaceOrigin,type Mail } from './provider.ts'
 // Each kind has a plain-text body and an HTML body built from the shared layout (layout.ts).
 export const reminderTypes=['task_due_soon','task_overdue','deliverable_due_soon','deliverable_overdue',
   'approval_waiting','announcement_unacknowledged','event_countdown','digest','welcome','nudge_sign_in','nudge_install',
-  'nudge_tutorial','nudge_reminders','weekly_digest'] as const
+  'nudge_tutorial','nudge_reminders','weekly_digest','work_assigned'] as const
 export type ReminderType=typeof reminderTypes[number]
 
 const CONTROL=new RegExp('[\\x00-\\x1f\\x7f'+String.fromCharCode(0x2028,0x2029)+']+','g')
@@ -84,6 +84,21 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
           body:[[`Hi, your ${kind} `,{strong:title},' is still open.']],
           detail:{kind:'facts',rows:[['Was due',due],['Days overdue',String(-left)]]},
           after:["If it's done, mark it complete. If the deadline needs to move, update it or let your head know."],button:open})
+    }
+    case 'work_assigned': {
+      // New task or deliverable for this member (migration 20261130210000_email_work_assigned).
+      const what=c.kind==='deliverable'?'deliverable':c.kind==='task'?'task':null
+      const title=clean(c.title,160)
+      const due=c.dueOn===null||c.dueOn===undefined?null:day(c.dueOn)
+      if(!what||!title||(c.dueOn!==null&&c.dueOn!==undefined&&!due))return null
+      const button=what==='deliverable'?'Open deliverable':'Open task'
+      const lines=[`Hi, you have a new ${what}: "${title}".`,
+        ...(due?[`It's due ${due}.`]:[]),'Open it to see the details and get started.']
+      return compose(type as ReminderType,`New ${what} for you: `+clean(title,80),lines,link,
+        {preheader:due?`"${clean(title,80)}" is due ${due}.`:`"${clean(title,80)}" is now yours.`,
+          heading:`You have a new ${what}`,body:[[`Hi, you have a new ${what}: `,{strong:title},'.']],
+          ...(due?{detail:{kind:'facts' as const,rows:[['Due',due] as [string,string]]}}:{}),
+          after:['Open it to see the details and get started.'],button})
     }
     case 'approval_waiting':
       return compose(type as ReminderType,'A request is waiting for your review',

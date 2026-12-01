@@ -1,9 +1,12 @@
 import { EmailCodeSignIn } from './EmailCodeSignIn'
 import '../shared/shared.css'
 import { appPath } from '../../lib/basePath'
-import { ChevronRight, LogOut, MessageSquareText, TriangleAlert } from 'lucide-react'
-import { TedxLockup, licenseLine } from '../../components/TedxLockup'
-import { Countdown } from '../../components/Countdown'
+import { SettingsPage } from '../account/SettingsPage'
+import { eventName, licenseLine } from '../../components/TedxLockup'
+import { Button, OfflinePage, StageLight, toast } from '../../components/stage'
+import { createPortal } from 'react-dom'
+import { GoogleG, SignInCountdown } from './SignInCountdown'
+import './signin.css'
 import {SiteLogo} from '../admin/site/SiteLogo'
 import {SiteEditMode} from '../admin/site/SiteEditMode'
 import {usePublishedSite} from '../admin/site/usePublishedSite'
@@ -22,22 +25,9 @@ import { Link, Outlet, useLoaderData, useLocation, useNavigate, useNavigation, u
 import { onPageReturn } from '../../lib/pageReturn'
 import { pollDelay } from '../shared/useAutoRefresh'
 import { useDelayedFlag } from '../../lib/useDelayedFlag'
-import { ProfileEditor } from '../account/ProfileEditor'
-import { SettingsSection, ThemeSettings } from '../account/Settings'
-import { PageHeading } from '../../components/Page'
-import { DeveloperMessageDialog } from '../developer-message/DeveloperMessageDialog'
-import { GuestContactEditor } from '../account/GuestContactEditor'
 import { LoadingState } from '../../components/FeedbackState'
-import { Pending } from '../../components/PendingButton'
-import { Reveal } from '../../components/Reveal'
 import { AppShell } from '../../app/AppShell'
 import { canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from '../../app/MemberPreview'
-import { InstallWorkspace } from '../../app/InstallWorkspace'
-import { ReplayTourButton } from '../tutorial/Tutorial'
-import { RecommendedAlerts } from '../notifications/RecommendedAlerts'
-import { SetupAgainButton } from '../setup-wizard/SetupWizard'
-import { DriveConnection } from '../integrations/drive/DriveSource'
-import { DevicePush } from '../notifications/DevicePush'
 import type { NavigationCapability } from '../../app/navigation'
 import type { AuthGateway, AuthResult, WorkspaceContext } from './gateway'
 import { consumeReturnPath, isGuest } from './gateway'
@@ -53,6 +43,7 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
   const [signingOut, setSigningOut] = useState(false)
   const [offlineError, setOfflineError] = useState('')
   const offlineHeading = useRef<HTMLHeadingElement>(null)
+  const navigate = useNavigate()
   const draftIdentity=workspace?JSON.stringify([workspace.termId,isGuest(workspace)?'guest:'+workspace.guestAccessId:'core:'+workspace.memberId,[...(workspace.capabilities??[])].sort()]):'signed-out'
   useEffect(() => { if (offline) offlineHeading.current?.focus() }, [offline])
   // Access checks run in the background and never remount the page. A return to the tab
@@ -105,6 +96,29 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
     }
   }, [revalidate])
 
+  // "Go to Today" while offline: show the saved page under a slim notice instead of the full screen.
+  const [browsingSaved, setBrowsingSaved] = useState(false)
+  // Inside the app shell the offline notice replaces only the page area: the header and tab bar stay.
+  const [shellSlot, setShellSlot] = useState<HTMLElement | null>(null)
+  useEffect(() => {
+    if (!offline) { setShellSlot(null); return }
+    setShellSlot(document.getElementById('main-content'))
+  }, [offline])
+  useEffect(() => {
+    document.documentElement.classList.toggle('workspace-offline', offline && !!shellSlot && !browsingSaved)
+    return () => document.documentElement.classList.remove('workspace-offline')
+  }, [offline, shellSlot, browsingSaved])
+  useEffect(() => { if (!offline) setBrowsingSaved(false) }, [offline])
+  // The last time an access check finished while online, for "Last synced at".
+  const [lastSyncedAt, setLastSyncedAt] = useState<number | null>(null)
+  useEffect(() => { if (state === 'idle' && workspace && navigator.onLine) setLastSyncedAt(Date.now()) }, [state, workspace])
+  async function tryAgain(): Promise<boolean> {
+    if (!navigator.onLine) { await new Promise(resolve => window.setTimeout(resolve, 600)); if (!navigator.onLine) return false }
+    try { await revalidate() } catch { /* the online check below decides */ }
+    if (navigator.onLine) { setOffline(false); return true }
+    return false
+  }
+
   async function leaveOffline() {
     setSigningOut(true)
     setOfflineError('')
@@ -118,8 +132,19 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
   }
 
   return <FinDecisionMemory identity={draftIdentity}><FinanceMemory identity={draftIdentity}><ReviewMemory identity={draftIdentity}><RequestMemory identity={draftIdentity}><FormDrafts identity={draftIdentity}><ScheduleDrafts identity={draftIdentity}><HandoffDrafts identity={draftIdentity}><EditSafety key={draftIdentity}>
-    {offline?<main className="standalone-page"><h1 ref={offlineHeading} tabIndex={-1}>You’re offline</h1><p role="status">Reconnect to check your current access and resume work. If you tried to save just before the connection dropped, check the result before trying again.</p>{workspace?<button className="button button--secondary" disabled={signingOut} onClick={()=>void leaveOffline()}>Sign out of this browser</button>:null}{offlineError?<p role="alert">{offlineError}</p>:null}</main>:null}
-    <div hidden={offline} inert={offline||slowCheck&&!!workspace}>{state === 'loading' && !workspace && location.pathname !== '/auth/callback' ? <main className="standalone-page"><LoadingState /></main> : <Outlet />}</div>
+    {offline?(() => {
+      if (shellSlot && browsingSaved) return createPortal(<div className="st-offline-bar offline-notice" role="status">
+        <span className="st-offline-bar__dot" aria-hidden="true" />
+        <span className="st-offline-bar__text">You're offline. This is the last saved copy; changes can't be sent yet.</span>
+        <Button variant="inverse" size="sm" pendingLabel="Reconnecting…" successLabel="Back online"
+          onClick={async () => { const ok = await tryAgain(); if (ok) toast('Back online.'); return ok }}>Try again</Button>
+      </div>, shellSlot, 'offline')
+      const notice = <OfflinePage className="offline-notice" headingRef={offlineHeading} onRetry={tryAgain} lastSyncedAt={lastSyncedAt}
+        onToday={shellSlot ? () => { setBrowsingSaved(true); void navigate('/') } : undefined}
+        onSignOut={workspace ? () => void leaveOffline() : undefined} signingOut={signingOut} note={offlineError || undefined} />
+      return shellSlot ? createPortal(notice, shellSlot, 'offline') : <main className="standalone-page">{notice}</main>
+    })():null}
+    <div hidden={offline&&!shellSlot} inert={offline&&!shellSlot||slowCheck&&!!workspace}>{state === 'loading' && !workspace && location.pathname !== '/auth/callback' ? <main className="standalone-page"><LoadingState /></main> : <Outlet />}</div>
   </EditSafety></HandoffDrafts></ScheduleDrafts></FormDrafts></RequestMemory></ReviewMemory></FinanceMemory></FinDecisionMemory>
 }
 
@@ -139,45 +164,60 @@ export function ProtectedShell({notifications,gateway}:{notifications?:Notificat
   return <NotificationCenter api={notifications} term={member.termId} identity={'memberId'in member?member.memberId:member.guestAccessId}><AppShell context={{ audience: isGuest(member) ? 'guest' : 'core', capabilities: member.capabilities as NavigationCapability[], connected: [...(gateway?.growth ? ['mentoring'] : []), ...(gateway?.inventory ? ['inventory'] : [])] }} identity={{ displayName: member.displayName }} preview={false} headerAction={canPreviewAsMember(member)?<Link className="button button--secondary" to={memberPreviewPath}>View as member</Link>:undefined} sitePresentation={site.presentation} siteUnavailable={site.unavailable} siteLogo={gateway?.site&&site.presentation?.logo?<SiteLogo api={gateway.site} term={member.termId} scope={siteScope} asset={site.presentation.logo.assetId} approval={site.presentation.logo.approvalId}/>:undefined} siteEditor={gateway?.siteWording?<SiteEditMode api={gateway.siteWording} context={member} onPublished={()=>setSiteEpoch(n=>n+1)}/>:undefined} content={gateway?<CurrentRecordScope gateway={gateway}><Outlet /></CurrentRecordScope>:undefined} /></NotificationCenter>
 }
 
+const LOGO_ON_DARK = `${import.meta.env.BASE_URL}brand/tedx-logo-on-dark.png`
+
 export function LoginPage({ gateway }: { gateway: AuthGateway }) {
   const result = useLoaderData() as AuthResult
   const location = useLocation()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const denied = result.state === 'denied' || new URLSearchParams(location.search).get('reason') === 'denied'
-  const returnTo=safeReturnPath(new URLSearchParams(location.search).get('returnTo'))
-  const guestEntry=returnTo==='/shared'||returnTo==='/my-part'||returnTo==='/guest/redeem'
+  const [guestHelp, setGuestHelp] = useState(false)
+  const params = new URLSearchParams(location.search)
+  const denied = result.state === 'denied' || params.get('reason') === 'denied'
+  const returnTo = safeReturnPath(params.get('returnTo'))
+  const guestEntry = returnTo === '/shared' || returnTo === '/my-part' || returnTo === '/guest/redeem'
+  const termProblem = new URLSearchParams(returnTo.split('?')[1]).has('term')
   async function start(switchAccount = false) {
+    if (busy) return
     setBusy(true); setError('')
     try {
       if (switchAccount) await gateway.signOut()
       await gateway.beginGoogle(returnTo)
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Sign-in could not start.'); setBusy(false) }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Sign-in could not start. Try again.'); setBusy(false) }
   }
-  return <div className="stage">
-  <main className="stage-main">
-    <div className="stage-lockup"><TedxLockup size="lg" /></div>
-    <div className="stage-identity"><Countdown variant="hero" /></div>
-    <div className="stage-panel auth-panel">
-    <h1>Sign in to your workspace</h1>
-    {new URLSearchParams(safeReturnPath(new URLSearchParams(location.search).get('returnTo')).split('?')[1]).has('term')?<p>The selected term could not be opened. You can <Link to="/search">return to current workspace search</Link> or retry sign-in for the selected term below.</p>:null}
-    {guestEntry?<p>Use the Google account your invite was sent to. If your invite expired, ask the organizer who sent it for a new link.</p>:
-      <p>Sign in with your <strong>student.ateneo.edu</strong> Google account. Only organizers on this term's roster can get in. Not on it yet? Ask your committee head.</p>}
-    {new URLSearchParams(location.search).get('reason') === 'expired' ? <p role="status">Your previous session has ended. Sign in again to continue where you left off.</p> : null}
-    {result.state === 'unavailable' ? <section className="feedback-state feedback-state--error"><TriangleAlert className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /><h2>Setup needed</h2><p>Sign-in isn't set up for this address yet.</p></section> : <>
-      {denied ? <p role="alert">{guestEntry?'We couldn\'t confirm your guest invite. Make sure you\'re using the Google account it was sent to, or ask the organizer who invited you.':
-        'This account isn\'t on this term\'s roster. Try another account or ask your committee head to add you.'}</p> : null}
-      {result.state === 'error' ? <p role="alert">We couldn't check your access. Try again in a moment.</p> : null}
-      <button className="button" disabled={busy} onClick={() => void start(denied)}>{busy ? 'Opening Google…' : denied ? 'Use another Google account' : 'Continue with Google'}</button>
-      {!guestEntry ? <EmailCodeSignIn requestCode={email => gateway.requestEmailCode(email)} verifyCode={(email, code) => gateway.verifyEmailCode(email, code)}
-        onSignedIn={() => window.location.replace(appPath(returnTo))} /> : null}
-    </>}
-    {error ? <p className="field-error" role="alert">{error}</p> : null}
-    <p className="muted">Guest? Open the invite link an organizer sent you. Use the Google account it was sent for.</p>
-    {import.meta.env.DEV ? <Link className="button button--secondary" to="/preview">View development shell preview</Link> : null}
-    </div>
-  </main>
-  <footer className="stage-footer"><p className="license-line">{licenseLine}</p></footer>
+  return <div className="signin stage">
+    <StageLight haze={14} />
+    <div className="si-grain" aria-hidden="true" />
+    <main className="si-main">
+      <div className="si">
+        <div className="si-stagecol">
+          <img className="si-logo" src={LOGO_ON_DARK} width={2087} height={322} alt={`${eventName}, x = independently organized TED event`} />
+          <SignInCountdown />
+        </div>
+        <div className="si-card">
+          <h1>{guestEntry ? 'Welcome, guest' : 'Welcome backstage'}</h1>
+          <p>{guestEntry ? 'Sign in with the Google account your invite was sent to.' : <>Your team is already here. Sign in with your <strong>student.ateneo.edu</strong> Google account.</>}</p>
+          {termProblem ? <p className="si-note" role="status">That term couldn't be opened. Sign in again, or <Link to="/search">go back to your current workspace</Link>.</p> : null}
+          {params.get('reason') === 'expired' ? <p className="si-note" role="status">You were signed out after a while. Sign in again to pick up where you left off.</p> : null}
+          {result.state === 'unavailable' ? <p className="si-note si-note--alert" role="alert">Sign-in isn't set up for this address yet. Ask your committee head.</p> : <>
+            {denied ? <p className="si-note si-note--alert" role="alert">{guestEntry ? 'We couldn\'t confirm your guest invite. Use the Google account it was sent to, or ask the organizer who invited you.'
+              : 'This account isn\'t on this term\'s roster. Try another account, or ask your committee head to add you.'}</p> : null}
+            {result.state === 'error' ? <p className="si-note si-note--alert" role="alert">We couldn't check your access. Try again in a moment.</p> : null}
+            <button type="button" className="si-btn si-btn--primary" aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void start(denied)}>
+              {busy ? <span className="si-spin" aria-hidden="true" /> : <span className="si-g"><GoogleG /></span>}
+              {busy ? 'Opening Google…' : denied ? 'Use another Google account' : 'Continue with Google'}
+            </button>
+            {!guestEntry ? <EmailCodeSignIn requestCode={email => gateway.requestEmailCode(email)} verifyCode={(email, code) => gateway.verifyEmailCode(email, code)}
+              onSignedIn={() => window.location.replace(appPath(returnTo))} /> : null}
+          </>}
+          {error ? <p className="si-note si-note--alert" role="alert">{error}</p> : null}
+          {!guestEntry ? <button type="button" className="si-guest" aria-expanded={guestHelp} aria-controls="si-guest-help" onClick={() => setGuestHelp(open => !open)}>Speaker or guest? Use the link in your invite.</button> : null}
+          {guestHelp && !guestEntry ? <p className="si-note" id="si-guest-help">Open the invite link an organizer sent you, then sign in with the Google account it was sent to. Lost it? Ask the organizer for a new one.</p> : null}
+          {import.meta.env.DEV ? <Link className="si-dev" to="/preview">Development shell preview</Link> : null}
+        </div>
+      </div>
+    </main>
+    <p className="si-foot">{licenseLine}</p>
   </div>
 }
 
@@ -205,71 +245,7 @@ export function CallbackPage({ gateway }: { gateway: AuthGateway }) {
     <Link className="button" to={retryPath==='/'?'/login':'/login?returnTo='+encodeURIComponent(retryPath)}>Start sign-in again</Link></> : <LoadingState />}</main>
 }
 
+/** Settings (/account). The page itself lives in features/account. */
 export function AccountPage({ gateway }: { gateway: AuthGateway }) {
-  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const [error, setError] = useState('')
-  const [busy, setBusy] = useState<'' | 'switch' | 'out' | 'everywhere'>('')
-  const [confirmEverywhere, setConfirmEverywhere] = useState(false)
-  const [messaging, setMessaging] = useState(false)
-  const guest = !!context && isGuest(context)
-  async function leave(how: 'switch' | 'out' | 'everywhere') {
-    setBusy(how); setError('')
-    try { await gateway.signOut({ everywhere: how === 'everywhere' }); if (how === 'switch') await gateway.beginGoogle('/'); else window.location.replace(appPath('/login')) }
-    catch (cause) { setError(cause instanceof Error ? cause.message : 'Couldn\'t sign you out. Try again.'); setBusy('') }
-  }
-  return <div className="settings">
-    <PageHeading title="Settings" description={guest ? 'Your access comes from your invitation and ends when it expires.' : 'Your access comes from your committee role. Everything here only changes things for you.'} />
-    {context && !guest && gateway.profile ? <SettingsSection id="profile" title="Profile" lead="Optional. Core members see what you add, so they can reach you.">
-      <ProfileEditor key={context.memberId + context.termId} api={gateway.profile} termId={context.termId} bare />
-    </SettingsSection> : null}
-    {context && isGuest(context) && gateway.guestContacts ? <SettingsSection id="guest-contacts" title="Your contacts" lead="Your own details and the contacts the organizer shared with you.">
-      <GuestContactEditor key={context.guestAccessId} api={gateway.guestContacts} termId={context.termId} bare />
-    </SettingsSection> : null}
-    <SettingsSection id="appearance" title="Appearance" lead="Changes right away, on this device only.">
-      <ThemeSettings />
-    </SettingsSection>
-    <SettingsSection id="alerts" title="Alerts and reminders" lead="Updates always show in the app. This is about extra nudges.">
-      {context && !guest && gateway.notifications ? <RecommendedAlerts key={context.memberId + context.termId} api={gateway.notifications} term={context.termId} /> : null}
-      <Link className="settings-link" to="/notifications">
-        <span className="settings-link__text"><span className="settings-link__label">Alert settings</span><span className="settings-link__hint">Right away, a daily digest or off. Email and Telegram live here too.</span></span>
-        <ChevronRight className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Link>
-      {context && !guest && gateway.notifications?.push ? <DevicePush key={context.memberId + context.termId} api={gateway.notifications.push}
-        term={context.termId} canManage={context.capabilities.includes('admin.configure')} /> : null}
-    </SettingsSection>
-    <SettingsSection id="install" title="Install the app" lead="Open it from your home screen like any other app.">
-      <InstallWorkspace />
-    </SettingsSection>
-    {context ? <SettingsSection id="tour" title="Getting started" lead={guest ? 'Run the short setup again: theme, reminders and the app.' : 'A short walk through Today, Work, Event, Team and search, or the setup steps again.'}>
-      <div className="auth-actions">{!guest ? <ReplayTourButton /> : null}<SetupAgainButton /></div>
-    </SettingsSection> : null}
-    {context && !guest && gateway.files?.drive ? <SettingsSection id="connections" title="Connections" lead="Link your Google Drive to attach files from it.">
-      <DriveConnection key={context.memberId+context.termId} api={gateway.files.drive} term={context.termId} />
-    </SettingsSection> : null}
-    <SettingsSection id="privacy" title="Privacy and your data" lead="What the workspace keeps about you, and how to ask for a copy or a correction.">
-      <Link className="settings-link" to="/privacy">
-        <span className="settings-link__text"><span className="settings-link__label">Privacy notice and requests</span><span className="settings-link__hint">Read the notice or make a data request.</span></span>
-        <ChevronRight className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Link>
-    </SettingsSection>
-    {gateway.developerMessage ? <SettingsSection id="help" title="Help" lead="Something broken or confusing? Tell the developer directly.">
-      <div className="auth-actions"><button type="button" className="button button--secondary" onClick={() => setMessaging(true)}><MessageSquareText className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Message the developer</button></div>
-    </SettingsSection> : null}
-    <SettingsSection id="session" title="Signed in" lead={context?.displayName ? <>As <strong>{context.displayName}</strong>.</> : undefined}>
-      <div className="auth-actions">
-        <button className="button button--secondary" disabled={!!busy} aria-busy={busy === 'switch' || undefined} onClick={() => void leave('switch')}><Pending when={busy === 'switch'} label="Opening Google…">Switch Google account</Pending></button>
-        <button className="button button--quiet" disabled={!!busy} aria-busy={busy === 'out' || undefined} onClick={() => void leave('out')}><Pending when={busy === 'out'} label="Signing out…"><LogOut className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Sign out</Pending></button>
-        <button className="button button--quiet" disabled={!!busy} aria-expanded={confirmEverywhere} aria-controls="sign-out-everywhere" onClick={() => setConfirmEverywhere(open => !open)}>Sign out of all devices</button>
-      </div>
-      {confirmEverywhere ? <Reveal className="settings-confirm"><div id="sign-out-everywhere">
-        <p data-reveal-focus>This signs you out on every phone, tablet and computer, including this one. Use it if you lost a device or signed in somewhere shared.</p>
-        <div className="auth-actions">
-          <button className="button" disabled={!!busy} aria-busy={busy === 'everywhere' || undefined} onClick={() => void leave('everywhere')}><Pending when={busy === 'everywhere'} label="Signing out everywhere…">Sign out everywhere</Pending></button>
-          <button className="button button--secondary" disabled={busy === 'everywhere'} onClick={() => setConfirmEverywhere(false)}>Cancel</button>
-        </div>
-      </div></Reveal> : null}
-      {error ? <p role="alert">{error}</p> : null}
-    </SettingsSection>
-    {messaging && gateway.developerMessage ? <DeveloperMessageDialog api={gateway.developerMessage} onClose={() => setMessaging(false)} /> : null}
-  </div>
+  return <SettingsPage gateway={gateway} />
 }

@@ -1,80 +1,249 @@
-import {ScheduleEditor} from '../timeline/ScheduleEditor'
-import {PersonPicker,personOptions} from '../../components/list'
-import type {TimelineApi} from '../timeline/api'
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { Panel } from '../../components/Page'
+import { AlertTriangle, CalendarClock, ChevronLeft } from 'lucide-react'
+import { ScheduleEditor } from '../timeline/ScheduleEditor'
+import type { TimelineApi } from '../timeline/api'
+import { PersonPicker, personOptions } from '../../components/list'
 import { LoadingState } from '../../components/FeedbackState'
-import { TextField } from '../../components/TextField'
+import { Button, Checkbox, Disclosure, SaveBar, SelectField, Sheet, SheetActions, TextAreaField, TextField, confirmSheet, focusFirstInvalid, toast } from '../../components/stage'
 import { celebrate, submitterOf } from '../../components/celebrate'
+import { BoardSwitches, saveItemBoards, useBoardsApi, useItemBoards } from '../tasks/BoardField'
+import type { BoardId } from '../event-boards/api'
 import type { AuthoringCommand, AuthoringContext, DeliverableAction, DeliverableCommands, DeliverableData } from './commands'
-const labels:Record<DeliverableAction,string>={approve_proposal:'Approve proposal',start:'Start work',submit:'Submit for acceptance',accept:'Accept deliverable',revise:'Return to draft',cancel:'Cancel deliverable'}
-export function DeliverableEditor({api,termId,id,onSaved,onReload,timeline,onPendingChange,onCancel}:{onCancel?:()=>void;timeline?:TimelineApi;onPendingChange?:(pending:boolean)=>void;api:DeliverableCommands;termId:string;id?:string;onSaved:(id:string)=>void;onReload?:()=>void}){
-  const [context,setContext]=useState<AuthoringContext|null|undefined>(undefined)
-  const [error,setError]=useState('');const [busy,setBusy]=useState(false);const [uncertain,setUncertain]=useState(false)
-  const [reload,setReload]=useState(0);const [notice,setNotice]=useState('')
-  const [lead,setLead]=useState('');const [propose,setPropose]=useState(true)
-  const [action,setAction]=useState<DeliverableAction|'none'>('none')
-  const[schedulePending,setSchedulePending]=useState(false)
-  useEffect(()=>{onPendingChange?.(schedulePending)},[schedulePending,onPendingChange])
-  const pending=useRef<{input:AuthoringCommand;key:string}|null>(null)
-  // The button that submitted, so confirmed success can play its feedback there.
-  const lastButton=useRef<HTMLElement|null>(null)
-  useEffect(()=>{let active=true;void api.read(termId,id).then(c=>{if(active){setContext(c);setLead(c?.data?.leadUnitId??c?.units[0]?.id??'');setPropose(!c?.units[0]?.canManage);setError('')}}).catch(()=>{if(active){setError('Couldn\'t load the deliverable form. Refresh the page to try again.');setContext(undefined)}});return()=>{active=false}},[api,termId,id,reload])
-  function refresh(reloadOverview=true){setContext(undefined);pending.current=null;setUncertain(false);setAction('none');setError('');setReload(reload+1);if(reloadOverview)onReload?.()}
-  async function run(input:AuthoringCommand){
-    const request=pending.current??{input,key:crypto.randomUUID()};pending.current=request;setBusy(true);setError('');setNotice('')
-    const result=await api.execute(request.input,request.key);setBusy(false)
-    if(!result.ok){setError(result.error.message);setUncertain(result.error.retryable);if(!result.error.retryable)pending.current=null;return}
-    pending.current=null;setUncertain(false);void celebrate(lastButton.current,request.input.command==='create'?'create':request.input.command==='transition'&&request.input.action==='accept'?'complete':'save');setNotice('Saved.');onSaved(result.value.workItemId);refresh(false)
+import '../tasks/tasks.css'
+import './deliverables.css'
+
+export const actionLabels: Record<DeliverableAction, string> = { approve_proposal: 'Approve proposal', start: 'Start work', submit: 'Ask for acceptance', accept: 'Accept deliverable', revise: 'Send back to draft', cancel: 'Cancel deliverable' }
+const actionDone: Record<DeliverableAction, string> = { approve_proposal: 'Proposal approved.', start: 'Started.', submit: 'Sent for acceptance.', accept: 'Accepted.', revise: 'Sent back to draft.', cancel: 'Deliverable cancelled.' }
+const actionSuccess: Record<DeliverableAction, string> = { approve_proposal: 'Approved', start: 'Started', submit: 'Sent', accept: 'Accepted', revise: 'Sent back', cancel: 'Cancelled' }
+
+/** One idempotent command at a time; a retryable failure keeps its key for "Try again". */
+function useRun(api: DeliverableCommands) {
+  const pending = useRef<{ input: AuthoringCommand; key: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function run(input: AuthoringCommand) {
+    const same = pending.current && JSON.stringify(pending.current.input) === JSON.stringify(input)
+    const request = same ? pending.current! : { input, key: crypto.randomUUID() }
+    pending.current = request
+    setBusy(true)
+    const result = await api.execute(request.input, request.key)
+    setBusy(false)
+    if (result.ok || !result.error.retryable) pending.current = null
+    return result
   }
-  function save(event:FormEvent<HTMLFormElement>){
-    event.preventDefault();if(!context)return;lastButton.current=submitterOf(event)
-    const fields=new FormData(event.currentTarget);const text=(k:string)=>String(fields.get(k)??'')
-    const proposal=!context.units.find(u=>u.id===lead)?.canManage||propose
-    const values:DeliverableData={title:text('title'),summary:text('summary'),body:text('body'),ownerId:id?text('ownerId'):proposal?context.memberId:text('ownerId'),leadUnitId:lead,
-      phase:text('phase'),outcome:text('outcome'),criteria:text('criteria'),dueOn:text('dueOn')||null,dueAt:context.data?.dueAt??null,classification:(context.data?.classification??text('classification')) as DeliverableData['classification'],reason:text('reason')}
-    void run(id?{command:'update',id,data:values,version:context.version!}:{command:'create',termId,data:values,propose:proposal})
-  }
-  function transition(event:FormEvent<HTMLFormElement>){event.preventDefault();if(!context||!id)return;lastButton.current=submitterOf(event);const fields=new FormData(event.currentTarget);const selected=String(fields.get('action')) as DeliverableAction;void run({command:'transition',id,action:selected,reason:String(fields.get('reason')??''),evidence:String(fields.get('evidence')??'')||null,version:context.version!,criteriaRevision:fields.get('confirmed')?context.criteriaRevision??undefined:undefined})}
-  if(context===null)return null
-  const d=context?.data;const canManage=context?.units.find(u=>u.id===lead)?.canManage
-  const content=<>
-    {error?<p role="alert">{error}</p>:null}{notice?<p role="status">{notice}</p>:null}
-    {id?<button className="button button--quiet" data-discard-edits disabled={busy||uncertain||schedulePending} onClick={()=>refresh()}>Discard changes</button>:null}
-    {uncertain?<button className="button" disabled={busy||schedulePending} onClick={()=>pending.current&&void run(pending.current.input)}>Try again</button>:null}
-    {context===undefined?!error?<LoadingState title="Loading the form"/>:null:<>
-      {context.queue.length?<div><h3>Deliverables that need a new owner</h3><ul>{context.queue.map(q=><li key={q.id}><Link to={'/deliverables/'+q.id}>{q.title}</Link></li>)}</ul></div>:null}
-      {id?<p className="muted">Status: {context.state?.replaceAll('_',' ')}</p>:<p className="muted">If you're not a head, this goes to your committee head to approve.</p>}
-      {!id||context.editable?<form key={reload+':'+context.version} onSubmit={save} className="deliverable-editor">
-        <fieldset disabled={busy||uncertain||schedulePending}>
-          <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title}/>
-          <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="Visible to everyone who can see this deliverable."/>
-          <div className="form-field"><label htmlFor="deliverable-lead">Lead committee (required)</label><select id="deliverable-lead" name="leadUnitId" required value={lead} disabled={!!id&&!context.manager} onChange={e=>setLead(e.target.value)}>{context.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
-          {!id&&canManage?<label className="editor-check"><input type="checkbox" checked={propose} onChange={e=>setPropose(e.target.checked)}/>Submit as my proposal</label>:null}
-          <div className="form-field"><label htmlFor="deliverable-owner">Owner (required)</label><PersonPicker id="deliverable-owner" name="ownerId" required defaultValue={d?.ownerId??context.memberId} disabled={!!id&&!context.manager||!id&&(!canManage||propose)} options={personOptions(context.owners,{selfId:context.memberId,leadingOptions:d&&!context.owners.some(o=>o.id===d.ownerId)?[{value:d.ownerId,label:'Current owner (no longer active)'}]:[]})}/></div>
-          {id&&!context.manager?<input type="hidden" name="ownerId" value={d?.ownerId}/>:null}
-          <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase}/>
-          <TextField id="deliverable-due" name="dueOn" type="date" label="Due date" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn??''} hint={d?.dueAt?'This deliverable has an exact due time, which stays as is.':'Ends at 11:59 PM Manila time.'}/>
-          <TextField id="deliverable-outcome" name="outcome" label="Outcome" required maxLength={4000} defaultValue={d?.outcome}/>
-          <div className="form-field"><label htmlFor="deliverable-criteria">What counts as done (required)</label><textarea id="deliverable-criteria" name="criteria" required maxLength={8000} defaultValue={d?.criteria}/></div>
-          <div className="form-field"><label htmlFor="deliverable-body">Working notes</label><textarea id="deliverable-body" name="body" maxLength={20000} defaultValue={d?.body}/></div>
-          {!id?<div className="form-field"><label htmlFor="deliverable-visibility">Who can see it (required)</label><select id="deliverable-visibility" name="classification" defaultValue="restricted"><option value="restricted">Only people working on it</option><option value="ordinary">All core members</option></select></div>:<p>Who can see it: {d?.classification==='ordinary'?'All core members':'Only people working on it'}</p>}
-          {id?<TextField id="deliverable-reason" name="reason" label="Why are you changing this?" required maxLength={2000} hint="Helps others follow changes to the deadline, owner or what counts as done."/>:null}
-          <button className="button" disabled={busy||uncertain||schedulePending} type="submit">{busy?'Saving…':id?'Save deliverable':canManage&&!propose?'Create deliverable':'Propose deliverable'}</button>
-        </fieldset>
-      </form>:null}
-      {id&&context.actions.length?<form data-edit-form data-pending-command={busy||uncertain} onSubmit={transition} className="deliverable-editor"><fieldset disabled={busy||uncertain||schedulePending}>
-        <h3>Move it forward</h3><p>It can only be accepted once every checklist item and required sign-off is done.</p>
-        <div className="form-field"><label htmlFor="deliverable-action">Action</label><select id="deliverable-action" name="action" value={action==='none'?context.actions[0]:action} onChange={e=>setAction(e.target.value as DeliverableAction)}>{context.actions.map(a=><option key={a} value={a}>{labels[a]}</option>)}</select></div>
-        <TextField id="transition-reason" name="reason" label="Note" required maxLength={2000}/>
-        <div className="form-field"><label htmlFor="deliverable-evidence">What was delivered (links, notes)</label><textarea id="deliverable-evidence" name="evidence" maxLength={4000}/></div>
-        {(action==='none'?context.actions[0]:action)==='accept'?<label className="editor-check"><input name="confirmed" type="checkbox" required/>I checked the final work against every "what counts as done" item.</label>:null}
-        <p className="muted">Add what was delivered before you submit.</p>
-        <button className="button" type="submit">{busy?'Applying…':labels[action==='none'?context.actions[0]:action]}</button>
-      </fieldset></form>:null}
-    </>}
-    {id&&timeline?<ScheduleEditor key={id} api={timeline} id={id} disabled={busy||uncertain} onPendingChange={setSchedulePending}/>:null}
-  </>
-  return id?<Panel title="Manage deliverable">{content}</Panel>:<section className="panel" aria-label="New deliverable"><h2>New deliverable</h2>{content}{onCancel?<button type="button" className="button button--quiet" onClick={onCancel}>Cancel</button>:null}</section>
+  return { run, busy }
 }
+
+/**
+ * Moves a deliverable forward (approve, start, ask for acceptance, accept, send back, cancel).
+ * A short sheet asks for the note the server needs, and what was delivered when it matters.
+ */
+export function DeliverableActionSheet({ api, id, context, action, open, onClose, onDone, onConflict }: {
+  api: DeliverableCommands; id: string; context: AuthoringContext; action: DeliverableAction | null; open: boolean
+  onClose: () => void; onDone: (action: DeliverableAction) => void; onConflict: () => void
+}) {
+  const fid = useId()
+  const { run } = useRun(api)
+  const [note, setNote] = useState(''), [evidence, setEvidence] = useState(''), [ack, setAck] = useState(false), [error, setError] = useState('')
+  useEffect(() => { if (open) { setError(''); setAck(false) } }, [open])
+  if (!action) return null
+  const needsEvidence = action === 'submit' || action === 'accept'
+  async function go() {
+    if (!action || context.version === null) return false
+    if (!note.trim()) { setError('Add a short note.'); return false }
+    if (action === 'submit' && !evidence.trim()) { setError('Say what was delivered, with links if you have them.'); return false }
+    if (action === 'accept' && !ack) { setError('Tick the box to confirm you checked the work.'); return false }
+    const result = await run({ command: 'transition', id, action, reason: note.trim(), evidence: evidence.trim() || null, version: context.version, criteriaRevision: action === 'accept' ? context.criteriaRevision ?? undefined : undefined })
+    if (!result.ok) {
+      if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { onClose(); onConflict(); return false }
+      setError(result.error.message); return false
+    }
+    window.setTimeout(() => { setNote(''); setEvidence(''); onDone(action) }, 700)
+    return true
+  }
+  return <Sheet open={open} onClose={onClose} title={actionLabels[action]}
+    description={action === 'submit' ? 'A head of the lead committee checks it against what counts as done.' : action === 'accept' ? 'Accepting closes it. Check the work against every "what counts as done" item first.' : action === 'cancel' ? 'It leaves every list. The record stays.' : undefined}
+    footer={<SheetActions>
+      <Button block variant={action === 'cancel' ? 'danger' : 'primary'} pendingLabel="Saving…" successLabel={actionSuccess[action]} onClick={() => go()}>{actionLabels[action]}</Button>
+      <Button block variant="quiet" onClick={onClose}>Back</Button>
+    </SheetActions>}>
+    <div className="dv-sheet">
+      <TextField id={fid + '-note'} label="Note" hint="Shown in the history so others can follow." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
+      {needsEvidence ? <TextAreaField id={fid + '-evidence'} label="What was delivered" hint="Links and a line about each." maxLength={4000} value={evidence} onChange={e => { setEvidence(e.target.value); setError('') }} /> : null}
+      {action === 'accept' ? <Checkbox checked={ack} onChange={e => { setAck(e.target.checked); setError('') }} label="I checked the final work against every &quot;what counts as done&quot; item." /> : null}
+      {error ? <p className="field-error" role="alert"><AlertTriangle aria-hidden="true" />{error}</p> : null}
+    </div>
+  </Sheet>
+}
+
+/** New deliverable (id absent) or the Edit deliverable view (id present, saved from the sticky save bar). */
+export function DeliverableEditor({ api, termId, id, onSaved, onReload, timeline, onPendingChange, onCancel }: {
+  onCancel?: () => void; timeline?: TimelineApi; onPendingChange?: (pending: boolean) => void; api: DeliverableCommands; termId: string; id?: string; onSaved: (id: string) => void; onReload?: () => void
+}) {
+  const [context, setContext] = useState<AuthoringContext | null | undefined>(undefined)
+  const [loadError, setLoadError] = useState('')
+  const [epoch, setEpoch] = useState(0)
+  useEffect(() => {
+    let active = true
+    void api.read(termId, id).then(c => { if (active) { setContext(c); setLoadError('') } }).catch(() => { if (active) { setLoadError('Couldn\'t load the deliverable form. Refresh the page to try again.'); setContext(undefined) } })
+    return () => { active = false }
+  }, [api, termId, id, epoch])
+  if (context === null) return null
+  if (!context) return loadError ? <p className="field-error" role="alert">{loadError}</p> : <LoadingState title="Loading the form" rows={4} />
+  return <Form key={epoch + ':' + context.version} api={api} termId={termId} id={id} context={context} onSaved={onSaved} onCancel={onCancel} timeline={timeline}
+    onPendingChange={onPendingChange} onReload={() => { setContext(undefined); setEpoch(n => n + 1); onReload?.() }} />
+}
+
+function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPendingChange, onReload }: {
+  api: DeliverableCommands; termId: string; id?: string; context: AuthoringContext; onSaved: (id: string) => void; onCancel?: () => void
+  timeline?: TimelineApi; onPendingChange?: (pending: boolean) => void; onReload: () => void
+}) {
+  const formId = useId().replace(/:/g, '') + '-deliverable-form'
+  const form = useRef<HTMLFormElement>(null)
+  const { run, busy } = useRun(api)
+  const d = context.data
+  const [lead, setLead] = useState(d?.leadUnitId ?? context.units[0]?.id ?? '')
+  const [propose, setPropose] = useState(!context.units[0]?.canManage)
+  const [dirty, setDirty] = useState(false)
+  const [message, setMessage] = useState<string | undefined>()
+  const [conflict, setConflict] = useState(false)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [schedulePending, setSchedulePending] = useState(false)
+  const [other, setOther] = useState<DeliverableAction | null>(null)
+  useEffect(() => { onPendingChange?.(schedulePending) }, [schedulePending, onPendingChange])
+  const boardsApi = useBoardsApi()
+  const boards = useItemBoards(id ? boardsApi : undefined, id)
+  const [boardValue, setBoardValue] = useState<BoardId[] | null>(null)
+  useEffect(() => { if (boards) setBoardValue(boards.boards) }, [boards])
+  const canManage = context.units.find(u => u.id === lead)?.canManage
+  const editable = !id || context.editable
+
+  function recompute(nextBoards = boardValue) {
+    if (!id || !form.current || !d) return
+    const f = new FormData(form.current)
+    const v = (k: string, fallback: string) => f.has(k) ? String(f.get(k) ?? '') : fallback
+    const changed = (['title', 'summary', 'body', 'phase', 'outcome', 'criteria'] as const).some(k => v(k, d[k]) !== d[k])
+      || v('dueOn', d.dueOn ?? '') !== (d.dueOn ?? '') || v('ownerId', d.ownerId) !== d.ownerId || lead !== d.leadUnitId
+      || !!boards && !!nextBoards && JSON.stringify([...nextBoards].sort()) !== JSON.stringify([...boards.boards].sort())
+    setDirty(changed)
+  }
+  useEffect(() => { recompute() }, [lead])
+  function discard() {
+    form.current?.reset(); setLead(d?.leadUnitId ?? lead); setBoardValue(boards?.boards ?? null); setErrors({}); setMessage(undefined); setDirty(false)
+    form.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+  }
+  function check(fields: FormData) {
+    const next: Record<string, string> = {}
+    if (!String(fields.get('title') ?? '').trim()) next.title = 'Add a title.'
+    if (!String(fields.get('phase') ?? '').trim()) next.phase = 'Say which phase this is in.'
+    if (!d?.dueAt && !String(fields.get('dueOn') ?? '')) next.dueOn = 'Pick a date.'
+    if (!String(fields.get('outcome') ?? '').trim()) next.outcome = 'Describe the outcome.'
+    if (!String(fields.get('criteria') ?? '').trim()) next.criteria = 'Say what counts as done.'
+    if (id && dirtyTask(fields) && !String(fields.get('reason') ?? '').trim()) next.reason = 'Say why you are changing it.'
+    return next
+  }
+  function dirtyTask(fields: FormData) {
+    if (!d) return true
+    const v = (k: string, fallback: string) => fields.has(k) ? String(fields.get(k) ?? '') : fallback
+    return (['title', 'summary', 'body', 'phase', 'outcome', 'criteria'] as const).some(k => v(k, d[k]) !== d[k]) || v('dueOn', d.dueOn ?? '') !== (d.dueOn ?? '') || v('ownerId', d.ownerId) !== d.ownerId || lead !== d.leadUnitId
+  }
+
+  async function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const button = submitterOf(event)
+    const fields = new FormData(event.currentTarget)
+    const found = check(fields)
+    setErrors(found)
+    if (Object.keys(found).length) { const n = Object.keys(found).length; setMessage(`${n} ${n === 1 ? 'field needs' : 'fields need'} a look`); const el = event.currentTarget; window.setTimeout(() => focusFirstInvalid(el)); return }
+    const text = (k: string) => String(fields.get(k) ?? '')
+    const proposal = !context.units.find(u => u.id === lead)?.canManage || propose
+    const values: DeliverableData = { title: text('title'), summary: text('summary'), body: text('body'), ownerId: id ? text('ownerId') || d?.ownerId || context.memberId : proposal ? context.memberId : text('ownerId'), leadUnitId: lead,
+      phase: text('phase'), outcome: text('outcome'), criteria: text('criteria'), dueOn: text('dueOn') || d?.dueOn || null, dueAt: d?.dueAt ?? null,
+      classification: (d?.classification ?? text('classification')) as DeliverableData['classification'], reason: text('reason') }
+    let savedId = id
+    if (!id || dirtyTask(fields)) {
+      const result = await run(id ? { command: 'update', id, data: values, version: context.version! } : { command: 'create', termId, data: values, propose: proposal })
+      if (!result.ok) {
+        if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { setConflict(true); setMessage('Changed by someone else') }
+        else { setMessage('Not saved'); toast(result.error.message, { tone: 'error' }) }
+        return
+      }
+      savedId = result.value.workItemId
+    }
+    if (id && boardsApi && boards && boardValue && JSON.stringify([...boardValue].sort()) !== JSON.stringify([...boards.boards].sort())) {
+      try { await saveItemBoards(boardsApi, id, boardValue, boards.version, crypto.randomUUID()) }
+      catch (e) { setMessage('Board not saved'); toast(e instanceof Error ? e.message : 'Couldn\'t update the board.', { tone: 'error' }); return }
+    }
+    if (!id) void celebrate(button, 'create')
+    form.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+    toast(id ? 'Deliverable saved.' : proposal ? 'Proposed. Your committee head will review it.' : 'Deliverable created.')
+    onSaved(savedId!)
+  }
+
+  const others = context.actions.filter(a => a === 'revise' || a === 'cancel')
+  const fields = <fieldset disabled={busy || !editable || schedulePending}>
+    {context.queue.length ? <div className="td-note"><AlertTriangle aria-hidden="true" /><div><p><b>These need a new owner:</b></p>
+      <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
+    {!id ? <p className="field-hint">If you're not a head, this goes to your committee head to approve.</p> : null}
+    <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
+    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="Shown to everyone who can see this deliverable." />
+    <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => setLead(e.target.value)}>
+      {context.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+    </SelectField>
+    {!id && canManage ? <Checkbox checked={propose} onChange={e => setPropose(e.target.checked)} label="Send it as my proposal" hint="Untick to create it straight away as a head." /> : null}
+    <div className="form-field"><label htmlFor="deliverable-owner">Owner (required)</label>
+      <PersonPicker id="deliverable-owner" name="ownerId" required defaultValue={d?.ownerId ?? context.memberId} disabled={!!id && !context.manager || !id && (!canManage || propose)}
+        options={personOptions(context.owners, { selfId: context.memberId, leadingOptions: d && !context.owners.some(o => o.id === d.ownerId) ? [{ value: d.ownerId, label: 'Current owner (no longer active)' }] : [] })} /></div>
+    {id && !context.manager ? <input type="hidden" name="ownerId" value={d?.ownerId} /> : null}
+    <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-event, Event day." />
+    <TextField id="deliverable-due" name="dueOn" type="date" label="Aim to finish by" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
+      hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day, up to 11:59 PM Manila time.'} />
+    <TextAreaField id="deliverable-outcome" name="outcome" label="Outcome" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="What it makes possible for the event." />
+    <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="One item per line works well. The head checks against this." />
+    <TextAreaField id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
+    {!id ? <SelectField id="deliverable-visibility" name="classification" label="Who can see it" defaultValue="restricted" hint="Heads and PMs can always see it.">
+      <option value="restricted">Only the people working on it</option><option value="ordinary">All core members</option>
+    </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
+    {id && boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label">Show on board</p><p className="field-hint">Puts it on an event board with its date and status.</p>
+      <BoardSwitches idPrefix={formId + '-board'} value={boardValue} available={boards.available} disabled={!boards.canEdit || busy} onChange={next => { setBoardValue(next); recompute(next) }} /></div> : null}
+    {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="Needed when you change the details. Helps others follow changes to the date, owner or what counts as done." /> : null}
+  </fieldset>
+
+  if (!id) return <section className="tl-create dv-create" aria-label="New deliverable"><h2>New deliverable</h2>
+    <form ref={form} data-edit-form data-pending-command={busy} className="te-form" onSubmit={save} noValidate>
+      {fields}
+      <div className="te-actions">
+        <Button type="submit" pending={busy} pendingLabel="Saving…">{canManage && !propose ? 'Create deliverable' : 'Propose deliverable'}</Button>
+        {onCancel ? <Button variant="quiet" onClick={onCancel}>Cancel</Button> : null}
+      </div>
+    </form>
+  </section>
+
+  return <div className="te">
+    <div className="te-bar"><button type="button" className="te-back" data-discard-edits onClick={() => onCancel?.()}><ChevronLeft aria-hidden="true" />Deliverable</button></div>
+    <h1 className="te-heading">Edit deliverable</h1>
+    <p className="te-sub">{d?.title}</p>
+    {conflict ? <div className="td-banner" role="alert">
+      <AlertTriangle aria-hidden="true" />
+      <div><p><b>Someone else changed this deliverable while you were editing.</b> What you typed is still here. Copy anything you want to keep, then load the latest version.</p>
+        <span data-discard-edits><Button variant="secondary" size="sm" onClick={onReload}>Load the latest</Button></span></div>
+    </div> : null}
+    {!editable ? <p className="td-note"><AlertTriangle aria-hidden="true" />You can't change the details at this stage.</p> : null}
+    <form id={formId} ref={form} data-edit-form data-pending-command={busy} className="te-form" onSubmit={save} noValidate onInput={() => recompute()} onChange={() => recompute()}>{fields}</form>
+    {timeline ? <div className="card card--flush te-sections"><Disclosure title="Start date" icon={<CalendarClock aria-hidden="true" />}>
+      <ScheduleEditor key={id} api={timeline} id={id} disabled={busy} onPendingChange={setSchedulePending} />
+    </Disclosure></div> : null}
+    {others.length ? <section className="te-other" aria-label="Other actions">
+      {others.map(a => <Button key={a} variant={a === 'cancel' ? 'danger' : 'secondary'} onClick={() => { void (async () => {
+        if (dirty) { toast('Save or discard your changes first.', { tone: 'info' }); return }
+        if (a === 'cancel' && !await confirmSheet({ title: 'Cancel this deliverable?', body: 'It leaves every list. The record stays, and a head can look it up later.', confirmLabel: 'Continue', cancelLabel: 'Keep it', tone: 'danger' })) return
+        setOther(a)
+      })() }}>{actionLabels[a]}</Button>)}
+    </section> : null}
+    <DeliverableActionSheet api={api} id={id} context={context} action={other} open={!!other} onClose={() => setOther(null)} onConflict={() => setConflict(true)}
+      onDone={a => { setOther(null); toast(actionDone[a]); onSaved(id) }} />
+    <SaveBar dirty={dirty} saving={busy} form={formId} onDiscard={discard} message={message} saveLabel="Save changes" />
+  </div>
+}
+
+export { actionDone }

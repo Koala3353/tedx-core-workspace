@@ -1,18 +1,15 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import '../shared/shared.css'
-import { Panel } from '../../components/Page'
-import { TextField } from '../../components/TextField'
-import { LoadingState } from '../../components/FeedbackState'
-import { contactError, contactHandle, contactText, contactUrl } from '../people/contacts'
 import { useRevalidator } from 'react-router'
-import { celebrate } from '../../components/celebrate'
+import { Button, TextField, focusFirstInvalid, Skeleton } from '../../components/stage'
+import { contactError, contactHandle, contactText, contactUrl } from '../people/contacts'
 import { invalidatePeopleOptions } from '../people/peopleOptions'
 import { cleanDisplayName, displayNameError, profileFields, visibleToCore, type OwnProfile, type ProfileGateway, type ProfileValues } from './gateway'
 
 const empty: ProfileValues = { course: null, yearLevel: null, messenger: null, telegram: null }
 const pick = (p: ProfileValues): ProfileValues => ({ course: p.course, yearLevel: p.yearLevel, messenger: p.messenger, telegram: p.telegram })
 
-/** Save changed profile values, then make them visible to core members. Shared by Account and the setup wizard. */
+/** Save changed profile values, then make them visible to core members. Shared by Settings and the setup wizard. */
 export async function saveProfile(api: ProfileGateway, termId: string, base: OwnProfile, values: ProfileValues,
   requestId: (signature: string) => string): Promise<OwnProfile> {
   // Explicit whitelist keeps server identity/version fields out of payloads.
@@ -28,124 +25,114 @@ export function profileDirty(base: OwnProfile, values: ProfileValues): boolean {
   return profileFields.some(field => (base[field.value] ?? '') !== (values[field.value] ?? ''))
 }
 
-/** `bare` drops the panel and heading, for the Settings page which supplies its own section heading. */
-export function ProfileEditor({ api, termId, bare = false }: { api: ProfileGateway; termId: string; bare?: boolean }) {
+/**
+ * Settings > Profile: display name and the optional details, with one Save for all of it.
+ * The display name is its own server command; it saves first when it changed, then the details.
+ * Retries reuse the same request ids, so nothing applies twice.
+ */
+export function ProfileEditor({ api, termId, onDirtyChange, onSaved }: {
+  api: ProfileGateway; termId: string; onDirtyChange?: (dirty: boolean) => void; onSaved?: (profile: OwnProfile) => void
+}) {
   const [current, setCurrent] = useState<OwnProfile | null>(null)
   const [values, setValues] = useState<ProfileValues>(empty)
+  const [name, setName] = useState('')
   const [touched, setTouched] = useState(false)
-  const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
+  const [loadError, setLoadError] = useState(false)
   const [reload, setReload] = useState(0)
   const pending = useRef(new Map<string, string>())
+  const form = useRef<HTMLFormElement>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
+  const revalidator = useRevalidator()
+
   useEffect(() => {
     let active = true
     void api.read(termId).then(result => {
       if (!active) return
-      setCurrent(result); setValues(pick(result)); pending.current.clear()
-    }).catch(() => { if (active) setError('Couldn\'t load your profile. Check your connection and try again.') })
+      setCurrent(result); setValues(pick(result)); setName(result.displayName); setLoadError(false); pending.current.clear()
+    }).catch(() => { if (active) setLoadError(true) })
     return () => { active = false }
   }, [api, termId, reload])
-  const fields = profileFields.filter(field => current?.contactsAvailable || (field.value !== 'messenger' && field.value !== 'telegram'))
-  const problems = { messenger: contactError('messenger', values.messenger), telegram: contactError('telegram', values.telegram) }
-  const dirty = !!current && profileDirty(current, values)
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!current || busy) return
-    setTouched(true)
-    if (problems.messenger || problems.telegram) return
-    if (!dirty) { setNotice('No changes to save.'); return }
-    setBusy(true); setError(''); setNotice('')
-    try {
-      // The same details keep the same request ids, so a retry can't apply twice.
-      const latest = await saveProfile(api, termId, current, values, signature => {
-        const key = termId + signature
-        if (!pending.current.has(key)) pending.current.set(key, crypto.randomUUID())
-        return pending.current.get(key)!
-      })
-      pending.current.clear()
-      setCurrent(latest); setValues(pick(latest)); setTouched(false)
-      setNotice('Saved.')
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Couldn\'t save. Try again.') }
-    finally { setBusy(false) }
-  }
-  const content = <>
-    {!bare ? <p className="muted">Everything here is optional. Core members can see what you add, so they can reach you.</p> : null}
-    {error ? <p role="alert">{error}</p> : null}{notice ? <p role="status">{notice}</p> : null}
-    {!current && !error ? <LoadingState /> : null}
-    {current && api.rename && current.nameVersion !== null ? <DisplayNameForm api={api} termId={termId} profile={current} onSaved={next => setCurrent({ ...current, ...next })} /> : null}
-    {current ? <form onSubmit={event => void save(event)} noValidate>
-        <fieldset className="profile-fields" disabled={busy}>
-          <legend className="visually-hidden">Profile details</legend>
-          {fields.map(field => {
-            const problem = field.value === 'messenger' || field.value === 'telegram' ? problems[field.value] : ''
-            const handle = field.value === 'messenger' || field.value === 'telegram' ? contactHandle(field.value, values[field.value]) : null
-            return <div key={field.value}>
-              <TextField id={`profile-${field.value}`} label={field.label} hint={field.hint} placeholder={field.placeholder} maxLength={field.max}
-                value={values[field.value] ?? ''} autoComplete="off" spellCheck={false}
-                error={touched && problem ? problem : undefined}
-                onBlur={() => { if (problem) setTouched(true) }}
-                onChange={event => setValues({ ...values, [field.value]: event.target.value || null })} />
-              {handle && (field.value === 'messenger' || field.value === 'telegram') ? <p className="muted">Opens as <a href={contactUrl(field.value, handle)} target="_blank" rel="noopener noreferrer">{contactText(field.value, handle)}</a></p> : null}
-            </div>
-          })}
-          <div className="auth-actions"><button className="button" type="submit">{busy ? 'Saving…' : 'Save'}</button>{dirty ? <button className="button button--quiet" type="button" onClick={() => { setValues(pick(current)); setTouched(false); setNotice(''); setError('') }}>Discard changes</button> : null}</div>
-        </fieldset>
-      </form> : error ? <button className="button button--secondary" type="button" onClick={() => { setError(''); setReload(reload + 1) }}>Try again</button> : null}
-  </>
-  return bare ? <div className="profile-editor">{content}</div> : <Panel title="Your profile">{content}</Panel>
-}
 
-/**
- * Your display name, as everyone in the workspace sees it. Saved on its own (it isn't part of the
- * private profile). The same name keeps the same request id, so a retry can't apply twice.
- * Names already copied onto older records (task owners, history) keep the name used at the time.
- */
-function DisplayNameForm({ api, termId, profile, onSaved }: { api: ProfileGateway; termId: string; profile: OwnProfile; onSaved: (next: { displayName: string; nameVersion: number }) => void }) {
-  const [name, setName] = useState(profile.displayName)
-  const [touched, setTouched] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState('')
-  const pending = useRef<{ signature: string; key: string } | null>(null)
-  const revalidator = useRevalidator()
-  const problem = displayNameError(name)
-  const dirty = cleanDisplayName(name) !== profile.displayName
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    if (busy || !api.rename || profile.nameVersion === null) return
-    setTouched(true)
-    if (problem || !dirty) return
-    const clean = cleanDisplayName(name), signature = JSON.stringify([clean, profile.nameVersion])
-    const request = pending.current?.signature === signature ? pending.current : { signature, key: crypto.randomUUID() }
-    pending.current = request
-    const button = (event.nativeEvent as SubmitEvent).submitter
-    setBusy(true); setError('')
-    try {
-      const next = await api.rename(termId, clean, profile.nameVersion, request.key)
-      pending.current = null
-      setName(next.displayName); setTouched(false)
-      await celebrate(button, 'save')
-      onSaved(next)
-      invalidatePeopleOptions(termId)
-      // The header and menus read the name from the workspace context.
-      void revalidator.revalidate()
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Couldn\'t save your name. Try again.')
-    } finally { setBusy(false) }
+  const canRename = !!api.rename && current?.nameVersion !== null && current?.nameVersion !== undefined
+  const fields = profileFields.filter(field => current?.contactsAvailable || (field.value !== 'messenger' && field.value !== 'telegram'))
+  const problems = { name: canRename ? displayNameError(name) : '', messenger: contactError('messenger', values.messenger), telegram: contactError('telegram', values.telegram) }
+  const nameDirty = canRename && !!current && cleanDisplayName(name) !== current.displayName
+  const dirty = !!current && (nameDirty || profileDirty(current, values))
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
+
+  function requestId(signature: string) {
+    const key = termId + signature
+    if (!pending.current.has(key)) pending.current.set(key, crypto.randomUUID())
+    return pending.current.get(key)!
   }
-  return <form className="display-name-form" onSubmit={event => void submit(event)} noValidate>
-    <fieldset className="profile-fields" disabled={busy}>
-      <legend className="visually-hidden">Display name</legend>
-      <TextField id="profile-display-name" label="Display name" maxLength={160} autoComplete="name" value={name}
-        hint="How your name shows on tasks, the directory and pickers. Older records keep the name used at the time."
-        error={touched && problem ? problem : undefined}
-        onBlur={() => { if (problem) setTouched(true) }}
-        onChange={event => { setName(event.target.value); setError('') }} />
-      {error ? <p role="alert">{error}</p> : null}
-      <div className="auth-actions">
-        <button className="button" type="submit" disabled={!dirty && !busy}>{busy ? 'Saving…' : 'Save name'}</button>
-        {dirty && !busy ? <button className="button button--quiet" type="button" onClick={() => { setName(profile.displayName); setTouched(false); setError('') }}>Discard change</button> : null}
+
+  async function save(): Promise<boolean> {
+    if (!current) return false
+    setTouched(true); setError('')
+    if (problems.name || problems.messenger || problems.telegram) {
+      requestAnimationFrame(() => { if (form.current) focusFirstInvalid(form.current) })
+      return false
+    }
+    if (!dirty) return false
+    try {
+      let base = current
+      if (nameDirty && api.rename && base.nameVersion !== null) {
+        const clean = cleanDisplayName(name)
+        const next = await api.rename(termId, clean, base.nameVersion, requestId(JSON.stringify(['name', clean, base.nameVersion])))
+        base = { ...base, ...next }
+        setCurrent(base); setName(next.displayName)
+        invalidatePeopleOptions(termId)
+        // The header and menus read the name from the workspace context.
+        void revalidator.revalidate()
+      }
+      if (profileDirty(base, values)) {
+        base = await saveProfile(api, termId, base, values, requestId)
+        setCurrent(base); setValues(pick(base))
+      }
+      pending.current.clear(); setTouched(false)
+      form.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+      onSaved?.(base)
+      return true
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Couldn\'t save. Try again.')
+      return false
+    }
+  }
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    saveButton.current?.click()
+  }
+
+  if (loadError && !current) return <div className="profile-editor">
+    <p role="alert">Couldn't load your profile. Check your connection and try again.</p>
+    <Button variant="secondary" onClick={() => { setLoadError(false); setReload(n => n + 1) }}>Try again</Button>
+  </div>
+  if (!current) return <div className="profile-editor"><Skeleton rows={4} /></div>
+
+  return <form ref={form} className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>
+    {canRename ? <TextField id="profile-display-name" label="Display name" maxLength={160} autoComplete="name" value={name}
+      hint="How your name shows on tasks, the directory and pickers. Older records keep the name used at the time."
+      error={touched && problems.name ? problems.name : undefined}
+      onChange={event => { setName(event.target.value); setError('') }} /> : null}
+    {fields.map(field => {
+      const contact = field.value === 'messenger' || field.value === 'telegram' ? field.value : null
+      const problem = contact ? problems[contact] : ''
+      const handle = contact ? contactHandle(contact, values[contact]) : null
+      return <div key={field.value} className="profile-editor__field">
+        <TextField id={`profile-${field.value}`} label={field.label} hint={field.hint} placeholder={field.placeholder} maxLength={field.max}
+          value={values[field.value] ?? ''} autoComplete="off" spellCheck={false}
+          error={touched && problem ? problem : undefined}
+          onBlur={() => { if (problem) setTouched(true) }}
+          onChange={event => { setValues({ ...values, [field.value]: event.target.value || null }); setError('') }} />
+        {handle && contact ? <p className="profile-editor__opens">Opens as <a href={contactUrl(contact, handle)} target="_blank" rel="noopener noreferrer">{contactText(contact, handle)}</a></p> : null}
       </div>
-    </fieldset>
+    })}
+    {error ? <p className="settings-error" role="alert">{error}</p> : null}
+    <div className="profile-editor__actions">
+      <Button ref={saveButton} block onClick={() => save()} pendingLabel="Saving…" successLabel="Saved" data-idle={!dirty || undefined}>Save profile</Button>
+      <p className="profile-editor__state" aria-live="polite">{dirty ? 'You have changes that aren\'t saved yet.' : 'Everything is saved.'}</p>
+    </div>
   </form>
 }

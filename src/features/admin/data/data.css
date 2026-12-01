@@ -69,3 +69,28 @@
   .data-tab { min-height: var(--control-min-size); }
 }
 @media (prefers-reduced-motion: reduce) { .data-spin { animation: none; } }
+
+/* Stage: dataset chips on top, cards on phones, the grid from 768px */
+.data-sets { display: flex; gap: var(--sp-2); margin: 0 calc(-1 * var(--gutter)) var(--sp-3); padding: 0 var(--gutter) 2px; overflow-x: auto; scrollbar-width: none; }
+.data-sets::-webkit-scrollbar { display: none; }
+.data-set { flex: none; min-height: var(--tap); padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.data-set.is-active { background: var(--inverse); color: var(--on-inverse); }
+.data-page .data-tool, .data-page .data-search input { min-height: var(--tap); }
+.data-cards { display: none; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.data-card { display: grid; gap: 4px; width: 100%; min-height: var(--tap); padding: var(--sp-3) var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.data-card__title { font-family: var(--font-display); font-weight: 600; overflow-wrap: anywhere; }
+.data-card__field { color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.data-card__label { color: var(--muted); }
+.data-card__more { padding: var(--sp-2); color: var(--muted); font-size: var(--fs-sm); text-align: center; }
+.data-record { display: grid; gap: 0; margin: 0; }
+.data-record > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-3); padding: var(--sp-2) 0; border-bottom: 1px solid var(--line); }
+.data-record dt { color: var(--muted); font-size: var(--fs-sm); }
+.data-record dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 767px) {
+  .data-page .data-grid { border: 0; background: none; overflow: visible; max-height: none; }
+  .data-page .data-formula, .data-page .data-tabs { display: none; }
+  /* Beats the shell's phone rule that turns every table into a scroll block. */
+  .workspace-main .data-page .data-grid > table:not(.data-x) { display: none; }
+  .data-cards { display: grid; }
+}
+@media (min-width: 768px) { .data-sets { display: none; } }

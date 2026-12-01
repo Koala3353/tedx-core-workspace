@@ -41,6 +41,16 @@ POST <web app URL>?ts=<unix seconds>&sig=<hex HMAC-SHA256(HMAC_SECRET, ts + "." 
 8. Copy the **Web app URL** (it ends in `/exec`). That is `APPS_SCRIPT_URL`.
 9. In the editor, run `doGet` once to check that the project saves and authorizes cleanly.
 
+The manifest asks for four permissions: send email, see your email address, connect to external services
+(`runReminders` and the report functions call the Supabase functions) and manage triggers
+(`installReminderTrigger`). If an older copy of `appsscript.json` is in the editor, `runReminders` fails with
+"You do not have permission to call UrlFetchApp.fetch"; paste the current manifest and run it once to
+approve the new permissions.
+
+`runReminders` calls `dispatch-notifications`, then `email-adapter`, then `dispatch-telegram` (only once the
+Script property `TELEGRAM_DISPATCH_SECRET` exists). Full ordered setup, including Telegram:
+`email-previews/round10/NOTIFICATIONS-SETUP.md`.
+
 To change the code later, use **Deploy -> Manage deployments -> Edit -> Version: New version** so the
 URL stays the same. Creating a new deployment gives a new URL, and then `APPS_SCRIPT_URL` has to be
 updated in Supabase.

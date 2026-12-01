@@ -3,16 +3,17 @@ import type { Committee, NewPerson, NudgeKind, Position, PositionTier, TeamPerso
 export const tutorialSteps = 7
 export const schoolEmail = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@student\.ateneo\.edu$/
 
-export const waveLabels: Record<Wave, string> = { wave1: 'Wave 1', wave1_5: 'Wave 1.5', core: 'Core' }
+// The stored value stays `core`; people see "Returning core" so it is not mistaken for the Core position.
+export const waveLabels: Record<Wave, string> = { wave1: 'Wave 1', wave1_5: 'Wave 1.5', core: 'Returning core' }
 export const waveOptions: { value: Wave; label: string }[] = [
-  { value: 'wave1', label: 'Wave 1' }, { value: 'wave1_5', label: 'Wave 1.5' }, { value: 'core', label: 'Core' },
+  { value: 'wave1', label: 'Wave 1' }, { value: 'wave1_5', label: 'Wave 1.5' }, { value: 'core', label: 'Returning core' },
 ]
 
 export const skipReasons: Record<string, string> = {
   invalid: 'The row could not be read',
   not_school_email: 'Not an @student.ateneo.edu address',
   invalid_name: 'Name is missing or too long',
-  invalid_wave: 'Wave must be Wave 1, Wave 1.5 or Core',
+  invalid_wave: 'Wave must be Wave 1, Wave 1.5 or Returning core',
   duplicate: 'Listed twice in this batch',
   unknown_committee: 'Committee not found',
   unknown_role: 'Position not found',
@@ -60,7 +61,7 @@ export function parseWave(raw: string): Wave | null | undefined {
   if (!v) return null
   if (['wave1', 'w1', '1', 'wave_1'].includes(v)) return 'wave1'
   if (['wave1.5', 'wave1_5', 'w1.5', '1.5', 'wave1,5', 'wave_1_5'].includes(v)) return 'wave1_5'
-  if (['core', 'coreteam', 'wave0'].includes(v)) return 'core'
+  if (['returningcore', 'returning', 'core', 'coreteam', 'wave0'].includes(v)) return 'core'
   return undefined
 }
 
@@ -184,7 +185,7 @@ export function previewRows(text: string, committees: Committee[], open: Positio
     const committee = matchCommittee(committeeText, committees)
     if (committee === undefined) errors.push(`No committee called "${committeeText}"`)
     const wave = parseWave(waveText)
-    if (wave === undefined) errors.push(`Wave "${waveText}" isn't Wave 1, Wave 1.5 or Core`)
+    if (wave === undefined) errors.push(`Wave "${waveText}" isn't Wave 1, Wave 1.5 or Returning core`)
     const position = matchPosition(positionText, committee ?? null, open)
     if (position.warning) warnings.push(position.warning)
     const person = errors.length ? null : { name, email, committeeCode: committee?.code ?? null, roleCode: position.roleCode, wave: wave ?? null }

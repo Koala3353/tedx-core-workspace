@@ -1,20 +1,31 @@
-.room-booking { margin-block: var(--space-4); min-width: 0; }
-.room-booking form, .room-booking .room-fields, .room-booking fieldset {
-  display: grid;
-  gap: 12px;
-  min-width: 0;
-}
-.room-booking form > fieldset { border: 0; padding: 0; margin: 0; }
-.room-booking .room-fields { max-width: 38rem; }
+/* Room booking card, Stage layout. Rendered inside request and review pages. */
+.room-booking { display: grid; gap: var(--sp-4); margin-block: var(--sp-4); min-width: 0; overflow-wrap: anywhere; }
+.room-booking .room-anchor { outline: none; }
+.room-booking .room-head { display: flex; gap: var(--sp-3); align-items: flex-start; }
+.room-booking .room-head__ic { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-sm); background: var(--fill-1); color: var(--ink-2); }
+.room-booking .room-head h2 { margin: 0; font-size: var(--fs-h2); }
+.room-booking .room-head p { margin: 2px 0 0; }
+.room-booking .room-muted { color: var(--muted); font-size: var(--fs-sm); }
+.room-booking p { margin: 0; }
+.room-booking .room-details { display: grid; gap: var(--sp-2); }
+.room-booking .room-state { display: flex; }
+.room-booking .room-alt { display: grid; gap: var(--sp-1); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--info-soft); }
+.room-booking .room-contact { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); }
+.room-booking .room-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.room-booking .room-note { display: grid; gap: var(--sp-2); justify-items: start; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--warn-soft); }
+.room-booking .room-form { display: grid; gap: var(--sp-4); padding-top: var(--sp-4); border-top: 1px solid var(--line); min-width: 0; }
+.room-booking .room-form > h3 { margin: 0; font-size: var(--fs-h3); outline: none; }
+.room-booking .room-form > fieldset, .room-booking .room-fields { display: grid; gap: var(--sp-4); min-width: 0; max-width: 38rem; border: 0; padding: 0; margin: 0; }
+.room-booking .room-equipment { display: grid; gap: 0; border: 0; padding: 0; margin: 0; min-width: 0; }
+.room-booking .room-equipment legend { margin-bottom: var(--sp-1); font-weight: 600; }
+.room-booking .room-times { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--sp-3); }
+.room-booking .room-times .form-field { margin: 0; }
+.room-booking .room-fields > .button { justify-self: start; }
+.room-booking .room-available { display: grid; gap: var(--sp-2); }
+.room-booking .room-available ul { display: flex; flex-wrap: wrap; gap: var(--sp-1); list-style: none; margin: 0; padding: 0; }
+.room-booking .room-review { display: grid; gap: var(--sp-1); justify-items: start; padding: var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); }
 .room-booking :is(input, select) { min-width: 0; max-width: 100%; }
-.room-booking select {
-  min-height: 44px;
-  padding: 8px;
-  color: var(--color-ink);
-  background: var(--color-surface);
-  border: 1px solid var(--color-muted);
-  border-radius: var(--radius-control);
-}
-.room-booking .button { min-height: 44px; min-width: 44px; white-space: normal; }
-.room-check { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; }
-.room-booking li + li { margin-top: 8px; }
+@media (max-width: 30rem) { .room-booking .room-actions > :is(.button, button) { flex: 1 1 100%; } }
+/* controls.css themes every checkbox as position: relative, which beats the kit Checkbox and leaves a 22px gap. */
+.room-booking .st-check > input { position: absolute; }
+.room-booking .room-equipment legend { padding: 0; }

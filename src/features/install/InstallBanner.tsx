@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
+import { Button, Sheet, SheetActions } from '../../components/stage'
 import { Check, Compass, Share, Smartphone, SquarePlus, X } from 'lucide-react'
 import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
 import { useShellServices } from '../../app/shellServices'
@@ -102,49 +103,19 @@ export function InstallBanner() {
         <strong>Get the TEDx app on your home screen</strong>
         <span>{status || 'Opens faster and sends reminders'}</span>
       </div>
-      <button className="button button--secondary install-banner__go" type="button" onClick={() => void start()}>{platform === 'in-app' ? 'How to install' : 'Install'}</button>
+      <button className="button button--secondary button--sm install-banner__go" type="button" onClick={() => void start()}>{platform === 'in-app' ? 'How to install' : 'Install'}</button>
       <button className="icon-button install-banner__close" type="button" aria-label="Not now" title="Not now" onClick={dismiss}><X className="icon" size={18} strokeWidth={1.5} aria-hidden="true" /></button>
     </aside>
     {sheet ? <InstallSheet platform={platform} onClose={() => setSheet(false)} /> : null}
   </>
 }
 
-/** Bottom sheet with install steps for iPhone Safari, in-app browsers and other browsers. */
-export function InstallSheet({ platform, onClose }: { platform: ReturnType<typeof installPlatform>; onClose: () => void }) {
-  const titleId = useId()
-  const panel = useRef<HTMLDivElement>(null)
-  const returnFocus = useRef<Element | null>(null)
-  const close = useRef(onClose)
-  useEffect(() => { close.current = onClose }, [onClose])
-
-  useEffect(() => {
-    returnFocus.current = document.activeElement
-    panel.current?.querySelector<HTMLElement>('button')?.focus()
-    const key = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') { event.preventDefault(); close.current() }
-      if (event.key !== 'Tab' || !panel.current) return
-      const focusable = Array.from(panel.current.querySelectorAll<HTMLElement>('button, a[href]'))
-      const first = focusable[0], last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus() }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus() }
-    }
-    document.addEventListener('keydown', key)
-    return () => {
-      document.removeEventListener('keydown', key)
-      if (returnFocus.current instanceof HTMLElement) returnFocus.current.focus()
-    }
-  }, [])
-
-  return <div className="install-sheet" role="presentation" onClick={event => { if (event.target === event.currentTarget) onClose() }}>
-    <div className="install-sheet__panel" ref={panel} role="dialog" aria-modal="true" aria-labelledby={titleId}>
-      <div className="install-sheet__head">
-        <h2 id={titleId}>{platform === 'in-app' ? 'Open in Safari or Chrome first' : 'Add the app to your home screen'}</h2>
-        <button className="icon-button" type="button" aria-label="Close" onClick={onClose}><X className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /></button>
-      </div>
-      <InstallSteps platform={platform} />
-      <button className="button button--secondary" type="button" onClick={onClose}>Done</button>
-    </div>
-  </div>
+/** Install steps in the shared Stage sheet, for iPhone Safari, in-app browsers and other browsers. */
+export function InstallSheet({ platform, onClose, open = true }: { platform: ReturnType<typeof installPlatform>; onClose: () => void; open?: boolean }) {
+  return <Sheet open={open} onClose={onClose} title={platform === 'in-app' ? 'Open in Safari or Chrome first' : 'Add the app to your home screen'}
+    footer={<SheetActions><Button block variant="secondary" onClick={onClose}>Done</Button></SheetActions>}>
+    <InstallSteps platform={platform} />
+  </Sheet>
 }
 
 /** The three install steps for a platform. Used by the sheet and the setup wizard. */

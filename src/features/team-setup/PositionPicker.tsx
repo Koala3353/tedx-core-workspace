@@ -1,4 +1,5 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState } from 'react'
+import { Button } from '../../components/stage'
 import type { Position, PositionFailure, TeamPerson, TeamSetupApi } from './api'
 import { positionGroups, positionLabel } from './model'
 
@@ -29,8 +30,10 @@ export function PositionSelect({ id, positions, value, onChange, describedBy, em
  * Give, change or clear one person's position. Works for people who haven't signed in yet:
  * the position is saved now and takes effect when they first sign in.
  */
-export function ChangePosition({ api, termId, person, positions, onChanged }: {
+export function ChangePosition({ api, termId, person, positions, onChanged, hideLabel }: {
   api: TeamSetupApi; termId: string; person: TeamPerson; positions: Position[]; onChanged: (message: string) => void
+  /** When a heading above already says "Position". */
+  hideLabel?: boolean
 }) {
   const [code, setCode] = useState(person.positionCode ?? '')
   const [busy, setBusy] = useState(false)
@@ -39,24 +42,24 @@ export function ChangePosition({ api, termId, person, positions, onChanged }: {
   const current = person.positionCode ?? ''
   const chosen = positions.find(p => p.roleCode === code)
 
-  async function submit(event: FormEvent) {
-    event.preventDefault()
-    if (busy || code === current) return
+  async function save(): Promise<boolean> {
+    if (busy || code === current) return false
     const key = person.membershipId + ':' + code
     // The same choice keeps the same request id, so a retry after a dropped connection is safe.
     if (request.current?.key !== key) request.current = { key, id: crypto.randomUUID() }
     setBusy(true); setError('')
     const outcome = await api.setPosition(termId, person.membershipId, code || null, request.current.id)
     setBusy(false)
-    if (!outcome.ok) { setError(failureText[outcome.reason]); return }
+    if (!outcome.ok) { setError(failureText[outcome.reason]); return false }
     request.current = null
     onChanged(code ? `${person.name} is now ${chosen?.roleName ?? 'in that position'}.` : `${person.name} no longer has a position.`)
+    return true
   }
 
   const hintId = `ts-change-position-hint-${person.membershipId}`
-  return <form className="ts-form" onSubmit={submit}>
+  return <form className="ts-form" onSubmit={event => { event.preventDefault(); void save() }}>
     <div className="form-field">
-      <label htmlFor={`ts-change-position-${person.membershipId}`}>Position</label>
+      <label htmlFor={`ts-change-position-${person.membershipId}`} className={hideLabel ? 'visually-hidden' : undefined}>Position</label>
       <p className="field-hint" id={hintId}>
         {person.signedIn ? 'Leadership and head positions can have more than one person.'
           : "They haven't signed in yet. You can still set their position now. It applies when they first sign in."}
@@ -65,8 +68,9 @@ export function ChangePosition({ api, termId, person, positions, onChanged }: {
     </div>
     {chosen?.administrator ? <p className="ts-muted">This position also opens Admin for them.</p> : null}
     {error ? <p className="field-error" role="alert">{error}</p> : null}
-    <div className="ts-sheet-actions">
-      <button type="submit" className="button button--secondary" disabled={busy || code === current}>{busy ? 'Saving…' : code ? 'Save position' : 'Clear position'}</button>
-    </div>
+    {code !== current ? <div className="ts-sheet-actions">
+      <Button variant="secondary" pendingLabel="Saving…" successLabel="Saved" onClick={save}>{code ? 'Save position' : 'Clear position'}</Button>
+      <Button variant="quiet" onClick={() => { setCode(current); setError('') }}>Cancel</Button>
+    </div> : null}
   </form>
 }

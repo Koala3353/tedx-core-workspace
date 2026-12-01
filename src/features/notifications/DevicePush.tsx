@@ -29,8 +29,10 @@ const statusText: Record<DeviceState, string> = {
  * Turning on asks the browser for permission (only from the button press), subscribes with the
  * workspace's public key and saves the device. The list shows every device the person turned on.
  */
-export function DevicePush({ api, term, canManage, mode, installHint }: {
+export function DevicePush({ api, term, canManage, mode, installHint, listOnly = false }: {
   api: PushApi; term: string; canManage: boolean; mode?: string
+  /** Settings > Alerts: the on/off switch lives above, so show only the test and the device list. */
+  listOnly?: boolean
   /** Where the iPhone Home Screen steps are. Defaults to the Settings install section. */
   installHint?: React.ReactNode
 }) {
@@ -66,7 +68,7 @@ export function DevicePush({ api, term, canManage, mode, installHint }: {
     navigator.serviceWorker.addEventListener('message', listen)
     return () => navigator.serviceWorker.removeEventListener('message', listen)
   }, [refresh])
-  // The recommended-alerts summary above can turn this device on too.
+  // Alert settings elsewhere on the page can turn this device on too.
   useEffect(() => {
     window.addEventListener(alertsChangedEvent, refresh)
     return () => window.removeEventListener(alertsChangedEvent, refresh)
@@ -120,8 +122,8 @@ export function DevicePush({ api, term, canManage, mode, installHint }: {
   }
 
   const others = devices ?? []
-  return <div className="device-push">
-    <div className="device-push__row" ref={toggle}>
+  return <div className="device-push" ref={listOnly ? toggle : undefined}>
+    {!listOnly ? <div className="device-push__row" ref={toggle}>
       <BellRing className="icon device-push__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
       <span className="device-push__text">
         <strong id={labelId}>Notifications on this device</strong>
@@ -129,11 +131,11 @@ export function DevicePush({ api, term, canManage, mode, installHint }: {
       </span>
       {state === 'on' ? <PendingButton className="button button--secondary" pendingLabel="Turning off…" aria-describedby={labelId} onClick={() => turnOff()}>Turn off</PendingButton>
         : state === 'off' ? <PendingButton className="button" pendingLabel="Turning on…" aria-describedby={labelId} onClick={() => turnOn()}>Turn on</PendingButton> : null}
-    </div>
-    {state === 'ios-install' ? <p className="device-push__note">{installHint ?? <Link to="/account#install">How to add it to your Home Screen</Link>}</p> : null}
+    </div> : null}
+    {state === 'ios-install' && !listOnly ? <p className="device-push__note">{installHint ?? <Link to="/account#install">How to add it to your Home Screen</Link>}</p> : null}
     {state === 'on' && mode && mode !== 'immediate' ? <p className="device-push__note">Your alerts are set to {mode === 'digest' ? 'Daily digest' : 'Off'}, so devices only get alerts when that is set to Right away.</p> : null}
-    {state === 'on' ? <div className="auth-actions">
-      <PendingButton className="button button--secondary" pendingLabel="Sending…" onClick={event => sendTest(event.currentTarget)}>Send a test notification</PendingButton>
+    {state === 'on' ? <div className="device-push__actions">
+      <PendingButton className="button button--secondary button--sm" pendingLabel="Sending…" successLabel="Sent" onClick={event => sendTest(event.currentTarget)}>Send a test notification</PendingButton>
     </div> : null}
     {error ? <p className="device-push__error" role="alert">{error}</p> : null}
     {others.length ? <div className="device-push__devices">

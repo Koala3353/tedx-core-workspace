@@ -1,0 +1,106 @@
+/* Sign-in: one soft spotlight on a black stage, the official lockup, a living countdown and one red
+   button. The stage is always dark (.stage scope), whatever the theme. Motion is transform and
+   opacity only; the light pauses off screen and under reduced motion. */
+.signin { --accent-soft: rgba(235, 0, 40, .14); --warn-soft: rgba(245, 181, 68, .14); --ok-soft: rgba(61, 220, 132, .14); position: relative; isolation: isolate; overflow: hidden; min-height: 100dvh; display: grid; grid-template-rows: 1fr auto; color: #f5f5f2; background: #000; container-type: inline-size; }
+.signin .st-light__beam { top: -4%; width: min(1100px, 190cqw); margin-left: calc(min(1100px, 190cqw) / -2); animation: siBreathe 7s ease-in-out infinite alternate; }
+@keyframes siBreathe { from { opacity: .8; transform: scaleX(.97); } to { opacity: 1; transform: scaleX(1.03); } }
+.si-grain { position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .045;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>"); }
+
+.si-main { box-sizing: border-box; display: grid; align-items: center; width: 100%; padding: max(56px, calc(var(--safe-t) + 40px)) max(var(--gutter), var(--safe-r)) 32px max(var(--gutter), var(--safe-l)); }
+.si { display: grid; justify-items: center; width: 100%; max-width: 400px; margin: 0 auto; text-align: center; }
+.si-stagecol { display: grid; justify-items: center; width: 100%; }
+.si-logo { display: block; width: min(100%, 300px); height: auto; filter: drop-shadow(0 2px 12px rgba(0, 0, 0, .6)); }
+
+/* Countdown */
+.si-count { margin-top: 44px; display: grid; justify-items: center; }
+.si-kicker { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #a3a39e; }
+.si-today { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.75rem, 7cqi, 2.5rem); letter-spacing: -0.03em; }
+.si-days { margin-top: 8px; display: grid; justify-items: center; gap: 6px; }
+.si-num { display: flex; font-family: var(--font-display); font-variant-numeric: tabular-nums; font-feature-settings: "tnum", "cv11"; letter-spacing: -0.04em; line-height: 1; }
+.si-days .si-num { font-weight: 650; font-size: clamp(64px, 20cqi, 104px); color: #f7f6f1; text-shadow: 0 2px 24px rgba(255, 246, 232, .12); }
+.si-lab { font-family: var(--font-display); font-weight: 600; font-size: .75rem; letter-spacing: .08em; text-transform: uppercase; color: #9a9a94; }
+.si-hms { margin-top: 20px; display: flex; align-items: flex-start; justify-content: center; }
+.si-u { display: grid; justify-items: center; gap: 8px; min-width: 60px; }
+.si-u .si-num { font-weight: 600; font-size: 30px; color: #e9e8e3; }
+.si-sep { display: flex; flex-direction: column; justify-content: center; gap: 7px; height: 30px; padding: 0 4px; }
+.si-sep i { display: block; width: 4px; height: 4px; border-radius: 50%; background: #6a6a65; }
+.si-dg { display: block; height: 1em; overflow: hidden; -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 90%, transparent); }
+.si-dg > span { display: flex; flex-direction: column; transition: transform 460ms var(--spring-snappy); will-change: transform; }
+.si-dg b { display: block; height: 1em; font-weight: inherit; }
+.si-date { margin: 16px 0 0; font-size: .8125rem; color: #9a9a94; }
+
+/* The sign-in card */
+.si-card { margin-top: 52px; width: 100%; display: grid; gap: 12px; text-align: center; }
+.si-card h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.375rem; letter-spacing: -0.02em; line-height: 1.15; text-wrap: balance; color: #fff; }
+.si-card > p { margin: 0 0 8px; font-size: .96875rem; line-height: 1.5; color: #c9c8c2; text-wrap: balance; }
+.si-card > p strong { color: #f5f5f2; font-weight: 600; }
+.si-card [role=alert], .si-card [role=status] { color: #f5f5f2; }
+.si-note { margin: 0; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(255, 255, 255, .06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); font-size: .875rem; line-height: 1.45; text-align: left; color: #e9e8e3; }
+.si-note--alert { box-shadow: inset 0 0 0 1px rgba(255, 69, 98, .45); background: rgba(235, 0, 40, .1); }
+.si-note a { color: #fff; }
+
+.si-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 22px; border: 0; border-radius: var(--r-pill); font-family: var(--font-display); font-weight: 650; font-size: 1rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+  transition: transform var(--d-snappy) var(--spring-snappy), box-shadow 200ms ease, background-color 200ms ease, opacity 200ms ease; }
+.si-btn:active:not([aria-disabled='true']) { transform: scale(.98); transition-duration: var(--d-press), 200ms, 200ms, 200ms; transition-timing-function: var(--ease-out), ease, ease, ease; }
+.si-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.si-btn[aria-disabled='true'] { opacity: .6; cursor: progress; }
+.si-btn--primary { background: linear-gradient(180deg, #f2153a, #e3002a); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .5); }
+.si-btn--glass { background: rgba(255, 255, 255, .06); color: #f2f1ec; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 1px 0 rgba(255, 255, 255, .08); }
+@media (hover: hover) and (pointer: fine) {
+  .si-btn--primary:hover { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .28), inset 0 -1px 0 rgba(0, 0, 0, .18), 0 1px 2px rgba(0, 0, 0, .5), 0 10px 32px -8px rgba(235, 0, 40, .6); }
+  .si-btn--glass:hover { background: rgba(255, 255, 255, .1); }
+}
+.si-g { flex: none; display: grid; place-items: center; width: 26px; height: 26px; margin-left: -6px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .25); }
+.si-g svg { width: 16px; height: 16px; }
+.si-spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: siSpin .7s linear infinite; }
+@keyframes siSpin { to { transform: rotate(360deg); } }
+
+.si-guest { justify-self: center; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 4px; border: 0; background: none; font: inherit; font-size: .875rem; color: #a3a39e; text-decoration: underline; text-decoration-color: rgba(255, 255, 255, .28); text-underline-offset: 4px; text-decoration-thickness: 1px; cursor: pointer; }
+.si-guest:hover { color: #d6d5cf; }
+.si-guest:focus-visible { outline: 2px solid #fff; outline-offset: 2px; border-radius: 6px; }
+.si-dev { justify-self: center; color: #a3a39e; font-size: .8125rem; }
+
+/* Email code, inside the card */
+.signin .email-code { display: grid; gap: 12px; text-align: left; }
+.signin .email-code__body { display: grid; gap: 12px; padding: 16px; border-radius: var(--r-md); background: rgba(20, 20, 22, .72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); animation: siReveal 260ms var(--ease-out) both; }
+@keyframes siReveal { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+.signin .email-code .muted { color: #b5b4ae; font-size: .875rem; }
+.signin .email-code label { color: #f5f5f2; }
+
+.si-foot { margin: 0; padding: 0 24px calc(20px + var(--safe-b)); text-align: center; font-size: .75rem; line-height: 1.5; color: #8a8a84; text-wrap: balance; }
+
+/* Wide: the stage and countdown on the left, the card on the right */
+@container (min-width: 860px) {
+  .signin .st-light__beam, .signin .st-light__pool { left: 31%; }
+  .signin .st-light__carpet { left: 31%; }
+  .signin .st-light__vig { background: radial-gradient(ellipse 90% 80% at 31% 40%, transparent 45%, rgba(0, 0, 0, .45) 80%, rgba(0, 0, 0, .8) 100%); }
+  .si { max-width: 1040px; grid-template-columns: 1.15fr .85fr; align-items: center; column-gap: clamp(40px, 7cqi, 96px); justify-items: stretch; text-align: left; }
+  .si-stagecol { text-align: center; }
+  .si-logo { width: min(100%, 380px); }
+  .si-card { margin-top: 0; padding: 36px 32px 28px; border-radius: var(--r-xl); background: rgba(20, 20, 22, .62); -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08), inset 0 1px 0 rgba(255, 255, 255, .06), 0 30px 60px -24px rgba(0, 0, 0, .85); text-align: left; }
+  .si-card h1 { font-size: 1.625rem; }
+  .si-card > p { text-wrap: pretty; }
+  .si-guest, .si-dev { justify-self: start; }
+}
+/* Phone landscape: short screens keep the countdown compact. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .si-count { margin-top: 20px; }
+  .si-days .si-num { font-size: 56px; }
+  .si-card { margin-top: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signin .st-light__beam { animation: none; transform: none; }
+  .si-dg > span { transition: none; }
+  .si-btn { transition: opacity 200ms ease; }
+  .si-btn:active:not([aria-disabled='true']) { transform: none; }
+  .si-spin { animation-duration: 2s; }
+  .signin .email-code__body { animation: siFade 160ms ease both; }
+}
+@keyframes siFade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Offline: inside the app shell the OfflinePage replaces the page area only (header and tab bar stay). */
+.workspace-offline #main-content > :not(.offline-notice) { display: none; }
+#main-content > .st-offline { padding-block: var(--sp-4, 16px) var(--sp-6, 32px); }
+.standalone-page > .st-offline { padding-top: 0; }

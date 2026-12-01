@@ -26,7 +26,7 @@ export function WorkHelp({guest,canSearch=false,children}:{guest:boolean;canSear
  return <nav aria-label="Work and help" className="overview-help">
   <Link className="button button--secondary" to="/tasks">My tasks</Link>
   {canSearch&&!guest?<Link className="button button--secondary" to="/search">Find</Link>:null}
-  {!guest?<Link className="button button--secondary" to="/requests">Ask a committee</Link>:null}
+  {!guest?<Link className="button button--secondary" to="/requests">Request from another committee</Link>:null}
   {children}
   <Link className="button button--secondary" to="/resources">Resources & Start Here</Link>
   {guest?<Link className="button button--secondary" to="/shared">Shared with me</Link>:<Link className="button button--secondary" to="/people">Find a contact</Link>}

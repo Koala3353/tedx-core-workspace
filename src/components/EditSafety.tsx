@@ -1,29 +1,109 @@
-import {useEffect,useRef,type ReactNode} from 'react'
-import {useBlocker} from 'react-router'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useBlocker } from 'react-router'
+import { Button } from './stage/Button'
+import { Sheet, SheetActions } from './stage/Sheet'
+import { confirmSheet } from './stage/confirm'
+import { focusFirstInvalid } from './TextField'
+import { toast } from './Toast'
 
-// Guard deliberate work editors only; no draft values enter browser storage.
-export function EditSafety({children}:{children:ReactNode}){
- const root=useRef<HTMLDivElement>(null),dirty=useRef(new WeakSet<Element>())
- const pending=()=>!!root.current?.querySelector('[data-pending-command="true"]')
- const unsaved=()=>Array.from(root.current?.querySelectorAll('[data-edit-form]')??[]).some(form=>dirty.current.has(form))||!!root.current?.querySelector('[data-unsaved-changes="true"]')
- const blocker=useBlocker(()=>unsaved()||pending())
- useEffect(()=>{const warn=(event:BeforeUnloadEvent)=>{if(unsaved()||pending()){event.preventDefault();event.returnValue=''}};window.addEventListener('beforeunload',warn);return()=>window.removeEventListener('beforeunload',warn)},[])
- useEffect(()=>{
-  const container=root.current
-  const saved=(event:Event)=>{if(event.target instanceof Element)dirty.current.delete(event.target)}
-  container?.addEventListener('workspace-edit-saved',saved)
-  return()=>container?.removeEventListener('workspace-edit-saved',saved)
- },[])
- function changed(target:EventTarget|null){
-  const form=target instanceof Element?target.closest('[data-edit-form]'):null
-  if(form)dirty.current.add(form)
- }
- return <div ref={root} className="edit-safety" onChangeCapture={e=>changed(e.target)} onInputCapture={e=>changed(e.target)} onClickCapture={e=>{
-  if(!(e.target instanceof Element)||!e.target.closest('[data-discard-edits]'))return
-  if(pending()||unsaved()&&!window.confirm('Discard unsaved edits and refresh this work?')){e.preventDefault();e.stopPropagation();return}
-  dirty.current=new WeakSet()
- }}>
- {blocker.state==='blocked'?<section className="panel" role="alert" aria-label="Keep your unsaved work"><h2>{pending()?'Check whether saved before leaving':'Leave your unsaved work?'}</h2><p>{pending()?'A command is still being checked. Keep this page open and retry the same command; creating a new attempt could repeat the action.':'Your entered work may be discarded. Keep editing or explicitly discard it before leaving.'}</p><div className="auth-actions"><button className="button" onClick={()=>blocker.reset()}>Keep editing</button>{!pending()?<button className="button button--secondary" onClick={()=>{dirty.current=new WeakSet();blocker.proceed()}}>Discard edits and leave</button>:null}</div></section>:null}
- {children}
- </div>
+/*
+ * Guards deliberate work editors; no draft values enter browser storage. Same contract as before:
+ * - mark an editor with data-edit-form (dirty on the first input/change inside it);
+ * - or flag data-unsaved-changes="true" / data-pending-command="true" yourself;
+ * - dispatch `workspace-edit-saved` (bubbling) from the form when it saved;
+ * - a button with data-discard-edits asks before throwing work away.
+ * Leaving with unsaved work raises a bottom sheet where the thumb is, not a panel at the top.
+ */
+export function EditSafety({ children }: { children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null)
+  const dirty = useRef(new WeakSet<Element>())
+  const confirmed = useRef(false)
+  const [saving, setSaving] = useState(false)
+  const pending = () => !!root.current?.querySelector('[data-pending-command="true"]')
+  const dirtyForms = () => Array.from(root.current?.querySelectorAll('[data-edit-form]') ?? []).filter(form => dirty.current.has(form))
+  const unsaved = () => dirtyForms().length > 0 || !!root.current?.querySelector('[data-unsaved-changes="true"]')
+  const blocker = useBlocker(() => unsaved() || pending())
+  const blocked = blocker.state === 'blocked'
+  const commandPending = blocked && pending()
+
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => { if (unsaved() || pending()) { event.preventDefault(); event.returnValue = '' } }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  })
+  useEffect(() => {
+    const container = root.current
+    const saved = (event: Event) => { if (event.target instanceof Element) dirty.current.delete(event.target) }
+    container?.addEventListener('workspace-edit-saved', saved)
+    return () => container?.removeEventListener('workspace-edit-saved', saved)
+  }, [])
+
+  function changed(target: EventTarget | null) {
+    const form = target instanceof Element ? target.closest('[data-edit-form]') : null
+    if (form) dirty.current.add(form)
+  }
+
+  /** The one form "Save and go" can submit: a dirty edit form, or the form inside a flagged section. */
+  function saveTarget(): HTMLFormElement | null {
+    const forms = dirtyForms().filter((f): f is HTMLFormElement => f instanceof HTMLFormElement)
+    if (forms.length === 1) return forms[0]
+    if (forms.length > 1) return null
+    const flagged = Array.from(root.current?.querySelectorAll('[data-unsaved-changes="true"]') ?? [])
+    const inside = flagged.flatMap(el => el instanceof HTMLFormElement ? [el] : Array.from(el.querySelectorAll('form')))
+    return inside.length === 1 ? inside[0] : null
+  }
+  const target = blocked && !commandPending && (saving || saveTarget() !== null)
+
+  async function saveAndGo() {
+    const form = saveTarget()
+    if (!form || blocker.state !== 'blocked') return
+    setSaving(true)
+    const el: HTMLFormElement = form
+    const ok = await new Promise<boolean>(resolve => {
+      let settled = false
+      // Validation failed (or nothing will be saved): stop and show the field.
+      const check = window.setTimeout(() => { if (el.querySelector('[aria-invalid="true"]') || !el.isConnected) done(false) }, 200)
+      const limit = window.setTimeout(() => done(false), 15000)
+      function done(value: boolean) {
+        if (settled) return
+        settled = true
+        window.clearTimeout(check); window.clearTimeout(limit)
+        el.removeEventListener('workspace-edit-saved', onSaved)
+        resolve(value)
+      }
+      function onSaved() { done(true) }
+      el.addEventListener('workspace-edit-saved', onSaved)
+      el.requestSubmit()
+    })
+    setSaving(false)
+    if (ok) { dirty.current = new WeakSet(); blocker.proceed?.(); return }
+    blocker.reset?.()
+    if (!focusFirstInvalid(form)) toast('Not saved yet. Check the form, then try again.', { tone: 'error' })
+  }
+
+  return <div ref={root} className="edit-safety" onChangeCapture={e => changed(e.target)} onInputCapture={e => changed(e.target)} onClickCapture={e => {
+    if (!(e.target instanceof Element)) return
+    const trigger = e.target.closest<HTMLElement>('[data-discard-edits]')
+    if (!trigger) return
+    if (confirmed.current) { confirmed.current = false; dirty.current = new WeakSet(); return }
+    if (pending()) { e.preventDefault(); e.stopPropagation(); return }
+    if (!unsaved()) { dirty.current = new WeakSet(); return }
+    e.preventDefault(); e.stopPropagation()
+    void confirmSheet({ title: 'Discard your changes?', body: 'What you typed here will be lost. This cannot be undone.', confirmLabel: 'Discard changes', cancelLabel: 'Keep editing', tone: 'danger' })
+      .then(ok => { if (ok && trigger.isConnected) { confirmed.current = true; trigger.click() } })
+  }}>
+    <Sheet open={blocked} onClose={() => { if (!saving) blocker.reset?.() }} dismissible={!saving}
+      title={commandPending ? 'Still checking your last save' : 'You have unsaved changes'}
+      description={commandPending
+        ? 'Stay on this page and try the same action again, so nothing is done twice.'
+        : target ? 'Save before you go?' : 'If you leave now, what you typed here will be lost.'}
+      footer={<SheetActions>
+        {commandPending ? <Button block variant="primary" onClick={() => blocker.reset?.()}>Stay on this page</Button> : <>
+          {target ? <Button block variant="primary" pending={saving} pendingLabel="Saving…" onClick={() => saveAndGo()}>Save and go</Button> : null}
+          <Button block variant={target ? 'secondary' : 'primary'} disabled={saving} onClick={() => { dirty.current = new WeakSet(); blocker.proceed?.() }}>Discard changes</Button>
+          <Button block variant="quiet" disabled={saving} onClick={() => blocker.reset?.()}>Keep editing</Button>
+        </>}
+      </SheetActions>} />
+    {children}
+  </div>
 }

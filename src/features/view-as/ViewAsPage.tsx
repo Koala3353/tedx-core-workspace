@@ -91,13 +91,14 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   if (!context) content = <LoadingState />
   else content = <>
     <section className="view-as-banner" aria-label="Member preview">
-      <Eye className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />
-      <div className="view-as-banner__body">
-        <MemberCombobox label="Previewing as" options={options} selectedId={member?.membershipId ?? sampleOptionId} onSelect={select} />
-        {hint ? <p className="view-as-banner__hint">{hint}</p> : null}
-        {retry ? <button className="button button--secondary view-as-banner__retry" type="button" onClick={() => setEpoch(n => n + 1)}>Try again</button> : null}
+      <div className="view-as-banner__row">
+        <Eye className="icon view-as-banner__eye" size={18} strokeWidth={1.75} aria-hidden="true" />
+        <div className="view-as-banner__body">
+          <MemberCombobox label="Previewing as" options={options} selectedId={member?.membershipId ?? sampleOptionId} onSelect={select} />
+        </div>
+        <Link className="button button--secondary button--sm view-as-banner__exit" replace to="/admin">Exit preview</Link>
       </div>
-      <Link className="button button--secondary view-as-banner__exit" replace to="/admin">Exit preview</Link>
+      {hint ? <p className="view-as-banner__hint">{hint}{retry ? <> <button className="view-as-banner__retry" type="button" onClick={() => setEpoch(n => n + 1)}>Try again</button></> : null}</p> : null}
       <p className="visually-hidden" role="status">{loadingMember ? '' : `Viewing as ${name}, ${member ? 'read-only' : 'sample data'}`}</p>
     </section>
     {loadingMember ? <LoadingState title="Loading the member list" />
@@ -110,15 +111,13 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
     identity={{ displayName: name, unitName: unit || undefined }}
     preview={false}
     memberPreviewPath={memberPreviewPath}
-    headerAction={<Link className="button" replace to="/admin">Return to admin view</Link>}
     content={content}
   />
 }
 
-/** A button that looks like the member's real action but does nothing here. */
+/** Names the member's action as plain text: in a read-only preview nothing should look tappable. */
 function Locked({ children }: { children: ReactNode }) {
-  return <button className="button button--secondary view-as-locked" type="button" aria-disabled="true" title={lockedHint}
-    onClick={event => event.preventDefault()}>{children}<span className="visually-hidden"> ({lockedHint.toLowerCase()})</span></button>
+  return <span className="view-as-locked" title={lockedHint}>{children}<span className="visually-hidden"> ({lockedHint.toLowerCase()})</span></span>
 }
 
 
@@ -169,7 +168,6 @@ function PreviewToday({ api, termId, member, onSample }: Shared) {
   return <div className="today">
     <header className="today-head">
       <div><h1>Today</h1><p className="today-head__summary"><span>{summaryFor(outcome)}</span></p></div>
-      <Locked>Customize</Locked>
     </header>
     <div className="today-body" title={lockedHint}>
       <Gate outcome={outcome} member={member} onRetry={() => setEpoch(n => n + 1)} onSample={onSample}>{ready => {
@@ -216,7 +214,7 @@ function PreviewWork({ api, termId, member, onSample }: Shared) {
   const retry = () => setEpoch(n => n + 1)
   return <div className="hub view-as">
     <PageHeading title="Work" description={`Tasks, deliverables and asks for ${member.name}.`} />
-    <div className="view-as-actions"><Locked>Ask a committee</Locked><Locked>New task</Locked></div>
+    <p className="view-as-actions">Read-only. They can also <Locked>ask a committee</Locked> and <Locked>add a task</Locked> here.</p>
     <div title={lockedHint}>
       <Gate outcome={today} member={member} onRetry={retry} onSample={onSample}>{ready => {
         const now = new Date()
@@ -256,7 +254,6 @@ function PreviewNotifications({ api, termId, member, onSample }: Shared) {
               <span>{timeAgo(item.at)}</span>
             </span>
           </span>
-          {!item.read ? <Locked>Mark as read</Locked> : null}
         </li>)}
       </ul>
       : <EmptyState illustration={<EmptyNotifications />} title="No notifications" description={`${member.name} has nothing here yet.`} />}

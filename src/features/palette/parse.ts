@@ -132,3 +132,27 @@ export function looksLikeQuickAdd(input: string, committees: readonly Committee[
   const parsed = parseQuickAdd(input, committees)
   return parsed.title.length >= 3 && (!!parsed.committee || !!parsed.dueOn)
 }
+
+export type Person = { id: string; name: string }
+/** "for Pia" at the end, or "@Pia" anywhere, in a quick-add title. */
+export type PersonMention = { text: string; name: string; person: Person | null; rest: string }
+
+/**
+ * Finds who a task is for: "Book mics for Pia", "@Pia book mics", "for Pia Reyes". Matches a full
+ * name, or a first name that only one person has. Returns the mention even when no one matches,
+ * so the form can say so instead of silently ignoring it.
+ */
+export function findPersonMention(title: string, people: readonly Person[]): PersonMention | null {
+  const at = /(?:^|\s)@([A-Za-z][\w'.-]*(?:\s+[A-Z][\w'.-]*)?)/.exec(title)
+  const tail = at ? null : /\s+for\s+([A-Z][\w'.-]*(?:\s+[A-Z][\w'.-]*)?)\s*$/.exec(title)
+  const match = at ?? tail
+  if (!match) return null
+  const name = match[1].trim()
+  const wanted = normal(name)
+  const full = people.filter(p => normal(p.name) === wanted)
+  const first = people.filter(p => normal(p.name.split(/\s+/)[0] ?? '') === normal(name.split(/\s+/)[0] ?? ''))
+  const startsWith = people.filter(p => wanted.length >= 3 && normal(p.name).startsWith(wanted))
+  const person = full.length === 1 ? full[0] : first.length === 1 && !name.includes(' ') ? first[0] : startsWith.length === 1 ? startsWith[0] : null
+  const rest = tidy(title.slice(0, match.index) + ' ' + title.slice(match.index + match[0].length))
+  return { text: match[0].trim(), name, person, rest }
+}

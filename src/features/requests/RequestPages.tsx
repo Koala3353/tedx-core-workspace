@@ -1,12 +1,14 @@
 import {recordAuthority,useRecordAuthority,forgetRecordDrafts} from '../auth/draftScope'
 import {refreshKey,settled} from '../shared/settled'
-import {Status, stateLabel} from '../../components/Status'
-import {useEffect,useRef,useState} from 'react'
+import {stateLabel} from '../../components/Status'
+import {useEffect,useRef,useState,type ReactNode} from 'react'
 import {Link,Navigate,useNavigate,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
-import {PageHeading,Panel} from '../../components/Page'
-import {TextField} from '../../components/TextField'
+import {ArrowLeft,FileText,History,Send} from 'lucide-react'
+import {PageHeading} from '../../components/Page'
+import {TextField,TextAreaField} from '../../components/TextField'
 import {celebrate} from '../../components/celebrate'
-import {LoadingState,ErrorState,EmptyState} from '../../components/FeedbackState'
+import {Button,Card,Disclosure,RowList,Row,Sheet,SheetActions,StatusPill,focusFirstInvalid,toast} from '../../components/stage'
+import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
 import type {WorkspaceContext} from '../auth/gateway'
 import type {CatalogApi,CatalogEntry} from './catalog/api'
 import type {FormsApi} from '../forms/api'
@@ -15,7 +17,7 @@ import {FormRenderer} from '../forms/FormRenderer'
 import {useFormDrafts} from '../forms/Drafts'
 import type {FilesApi} from '../files/api'
 import {Files} from '../files/Files'
-import type {RequestsApi,RequestView,RequestList,RequestReceipt} from './api'
+import type {RequestsApi,RequestView,RequestList,RequestReceipt,RequestState} from './api'
 import {useRequestMemory} from './Memory'
 import {MigrationPreview} from './MigrationPreview'
 import {MigrationTools} from './MigrationTools'
@@ -25,31 +27,64 @@ import {RoomBookingPanel} from '../rooms/BookingPanel'
 import './requests.css'
 import {Pager} from '../shared/Pager'
 import {useAutoRefresh} from '../shared/useAutoRefresh'
-import { EmptyInbox, EmptySearch, NoAccess } from '../../components/illustrations'
 const subject=(c:WorkspaceContext)=>'memberId'in c?c.memberId:c.guestAccessId
 const number=(v:string|null)=>v&&/^[1-9][0-9]{0,3}$/.test(v)?Number(v):1
+
+/** Plain words for where a request stands (same words as the Help tab). */
+const requestStatus:Record<RequestState,{label:string;tone:'ok'|'info'|'warn'|'neutral'}>={
+ draft:{label:'Draft',tone:'neutral'},revision_draft:{label:'Draft',tone:'neutral'},paused:{label:'Paused',tone:'neutral'},
+ in_review:{label:'Waiting',tone:'info'},needs_revision:{label:'Needs changes',tone:'warn'},approved:{label:'Accepted',tone:'ok'},
+ rejected:{label:'Declined',tone:'neutral'},completed:{label:'Done',tone:'ok'},cancelled:{label:'Cancelled',tone:'neutral'},
+}
+function RequestStatus({state,label}:{state:RequestState;label?:string}){const s=requestStatus[state];return <StatusPill state={state} label={label??s?.label} tone={s?.tone}/>}
+
+/** The shell header already has the back button, so this only holds the extra links. */
+function RequestNav({children}:{children?:ReactNode}){
+ return <nav className="request-nav" aria-label="Request links">{children}</nav>
+}
+
 export function NewRequestPage({api,catalog}:{api:RequestsApi;catalog:CatalogApi}){
  const c=useRouteLoaderData('workspace')as WorkspaceContext,{typeId=''}=useParams(),[reload,setReload]=useState(0),key=refreshKey(c.termId+subject(c)+typeId,reload);
  const[state,setState]=useState<{key:string;entry:CatalogEntry|null;error:boolean}|null>(null);useAutoRefresh(()=>setReload(n=>n+1));
  useEffect(()=>{let live=true;void catalog.read(c.termId,typeId).then(rows=>{if(live)setState({key,entry:rows?.[0]??null,error:false})}).catch(()=>{if(live)setState({key,entry:null,error:true})});return()=>{live=false}},[catalog,c.termId,typeId,key]);
  const current=settled(state,key);
- return <><PageHeading title="Start a request" description="Give your request a title to save a draft. Nothing is sent until you submit."/><nav className="page-actions" aria-label="Requests"><Link className="button button--quiet" to="/requests">All services</Link><Link className="button button--quiet" to="/requests/mine">My requests</Link></nav>{!current?<LoadingState/>:<NewDraft key={c.termId+subject(c)+typeId} api={api} termId={c.termId} typeId={typeId} entry={current.entry} unavailable={current.error}/>}</>
+ return <div className="request-page"><PageHeading title="Start a request" description="Give it a title to save a private draft. Nothing is sent until you submit."/>
+  <nav className="request-nav" aria-label="Requests"><Link className="button button--quiet button--sm" to="/requests"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true"/>All services</Link><Link className="button button--quiet button--sm" to="/requests/mine">My requests</Link></nav>
+  {!current?<Skeleton rows={2} variant="lines" label="Loading the service"/>:<NewDraft key={c.termId+subject(c)+typeId} api={api} termId={c.termId} typeId={typeId} entry={current.entry} unavailable={current.error} retry={()=>setReload(n=>n+1)}/>}</div>
 }
-function NewDraft({api,termId,typeId,entry,unavailable}:{api:RequestsApi;termId:string;typeId:string;entry:CatalogEntry|null;unavailable:boolean}){
- const navigate=useNavigate(),m=useRequestMemory(api,'new:'+termId+':'+typeId,{title:''});
- async function create(from?:HTMLElement){const r=await m.run(entry?{kind:'create',termId,typeId,formVersionId:entry.formVersionId,workflowVersionId:entry.workflowVersionId,title:m.fields.title}:undefined);if(r){void celebrate(from,'save');void navigate('/requests/'+r.termId+'/'+r.requestId)}}
- return <Panel title={entry?.label??'Finish starting your request'}>{entry?<><p>{entry.need}</p><p className="muted">Next you'll fill in the details and can attach files. Drafts stay private until you submit.</p><TextField id="request-title" label="Request title" required maxLength={240} value={m.fields.title} disabled={m.locked} onChange={e=>m.change({title:e.target.value})}/></>:<p>{unavailable?'Couldn\'t load this service. Check your connection and try again.':'This service isn\'t open yet.'} If you already started a draft, you can still finish creating it.</p>}
- {m.error?<p role="alert">{m.error}</p>:null}{m.pending?<p role="status">We couldn't confirm the draft was saved. Try again to finish; you won't get a duplicate.</p>:null}
- <button className="button" disabled={m.busy||!m.pending&&(!entry||!m.fields.title.trim())} onClick={e=>void create(e.currentTarget)}>{m.busy?'Saving draft…':m.pending?'Try again':'Save draft and continue'}</button></Panel>
+function NewDraft({api,termId,typeId,entry,unavailable,retry}:{api:RequestsApi;termId:string;typeId:string;entry:CatalogEntry|null;unavailable:boolean;retry:()=>void}){
+ const navigate=useNavigate(),m=useRequestMemory(api,'new:'+termId+':'+typeId,{title:''}),[titleError,setTitleError]=useState(false),box=useRef<HTMLDivElement>(null);
+ async function create(from?:HTMLElement){
+  if(!m.pending&&entry&&!m.fields.title.trim()){setTitleError(true);requestAnimationFrame(()=>{if(box.current)focusFirstInvalid(box.current)});return false}
+  const r=await m.run(entry?{kind:'create',termId,typeId,formVersionId:entry.formVersionId,workflowVersionId:entry.workflowVersionId,title:m.fields.title}:undefined);
+  if(r){box.current?.dispatchEvent(new Event('workspace-edit-saved',{bubbles:true}));void celebrate(from,'save');void navigate('/requests/'+r.termId+'/'+r.requestId);return true}return false
+ }
+ return <Card raised className="request-hero" aria-label="New request"><div ref={box} className="request-new" data-edit-form>
+  {entry?<><h2 className="request-service__title">{entry.label}</h2><p className="request-service__need">{entry.need}</p><p className="muted">Next you'll fill in the details and can attach files. Drafts stay private until you submit.</p>
+   <TextField id="request-title" label="Give it a title" hint="A few words, like &quot;Room 204 for orientation&quot;." required maxLength={240} value={m.fields.title} disabled={m.locked} error={titleError?'Add a title so you can find this later.':undefined} onChange={e=>{setTitleError(false);m.change({title:e.target.value})}}/></>
+  :unavailable?<InlineError title="Couldn't load this service" description="Check your connection and try again. If you already started a draft, you can still finish creating it." onRetry={retry} noDeveloper/>
+  :<p className="request-hero__line">This service isn't taking requests yet. If you already started a draft, you can still finish creating it. Otherwise <Link to="/team/ask">find who to ask</Link>.</p>}
+  {m.error?<p role="alert" className="request-alert">{m.error}</p>:null}{m.pending?<p role="status" className="muted">We couldn't confirm the draft was saved. Try again to finish. You won't get a duplicate.</p>:null}
+  {entry||m.pending?<div className="request-service__acts"><Button variant="primary" pending={m.busy} pendingLabel="Saving draft…" onClick={e=>create(e.currentTarget)}>{m.pending?'Try again':'Save draft and continue'}</Button></div>:null}
+ </div></Card>
 }
+
 export function MyRequestsPage({api}:{api:RequestsApi}){
  const c=useRouteLoaderData('workspace')as WorkspaceContext,[params,setParams]=useSearchParams(),page=number(params.get('page')),[reload,setReload]=useState(0),key=refreshKey(c.termId+subject(c)+':'+page,reload);
  const[state,setState]=useState<{key:string;result:RequestList|null;error:boolean}|null>(null);useAutoRefresh(()=>setReload(n=>n+1));
  useEffect(()=>{let live=true;void api.list(c.termId,page).then(result=>{if(live)setState({key,result,error:false})}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}},[api,c.termId,page,key]);const current=settled(state,key);
- return <><PageHeading title="My requests" description="Requests you've started or sent. Drafts stay private until you submit."/><div className="page-actions"><Link className="button" to="/requests">Start a request</Link></div>{!current?<LoadingState/>:current.error?<ErrorState title="Couldn't load your requests" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Try again</button>}/>:!current.result?<EmptyState illustration={<NoAccess />} title="Requests aren't available to you" description="Only organizers on this term's roster can make requests."/>:<>
- {!current.result.items.length?<EmptyState illustration={<EmptyInbox />} title="No requests yet" description="Pick a service to ask another committee for help."/>:<ul className="guest-list">{current.result.items.map(r=><li key={r.id}><h2><Link to={'/requests/'+r.termId+'/'+r.id}>{r.trackingId??'Draft'} · {r.title}</Link></h2><p>{r.typeLabel} · <Status state={r.state}/></p><p className="muted">Needed by {requestDate(r.requestedOn)}{r.acceptedOn?' · Agreed for '+requestDate(r.acceptedOn):''}</p></li>)}</ul>}
- <Pager label="My requests pages" page={page} total={current.result.total} onMove={p=>setParams({page:String(p)})}/></>}</>
+ const items=current?.result?.items??[]
+ return <div className="request-page"><PageHeading title="My requests" description="What you've asked other committees for, and where each one stands. Drafts stay private until you submit."/>
+  {items.length?<nav className="request-nav" aria-label="Requests"><Link className="button button--secondary button--sm" to="/requests"><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Request from another committee</Link></nav>:null}
+  {!current?<Skeleton rows={3} label="Loading your requests"/>
+  :current.error?<InlineError title="Couldn't load your requests" description="Check your connection and try again." onRetry={()=>setReload(n=>n+1)}/>
+  :!current.result?<StageEmptyState framed art="noAccess" title="Requests aren't open to you" description="Only organizers on this term's roster can send requests. Ask your committee head."/>
+  :<>{!items.length?<StageEmptyState framed art="noRequests" title="No requests yet" description="Need a room, a poster or a budget? Ask the right committee once and track it here." action={<Link className="button button--primary" to="/requests">Request from another committee</Link>}/>
+   :<RowList title="Your requests" count={current.result.total}>{items.map(r=>{const s=requestStatus[r.state];return <Row key={r.id} to={'/requests/'+r.termId+'/'+r.id} icon={<FileText size={18} strokeWidth={1.75}/>} title={r.title} meta={[r.typeLabel,r.trackingId,r.acceptedOn?'Agreed for '+requestDate(r.acceptedOn):r.requestedOn?'Needed by '+requestDate(r.requestedOn):null].filter(Boolean).join(' · ')} value={<RequestStatus state={r.state}/>} label={`Open ${r.title}, ${s?.label??stateLabel(r.state)}`}/>})}</RowList>}
+   <Pager label="My requests pages" page={page} total={current.result.total} onMove={p=>setParams({page:String(p)})}/></>}
+ </div>
 }
+
 export function RequestDetailPage({api,forms,files,roomBookings}:{api:RequestsApi;forms:FormsApi;files?:FilesApi;roomBookings?:RoomBookingApi}){
  const c=useRouteLoaderData('workspace')as WorkspaceContext,{requestTermId='',requestId=''}=useParams(),[params,setParams]=useSearchParams(),page=number(params.get('history')),revision=params.has('revision')?number(params.get('revision')):undefined,[reload,setReload]=useState(0),key=refreshKey(subject(c)+c.termId+requestTermId+requestId+':'+page+':'+revision,reload);
  const {observe,epoch:scopeEpoch}=useRecordAuthority(requestId);useAutoRefresh(()=>setReload(n=>n+1));
@@ -57,31 +92,74 @@ export function RequestDetailPage({api,forms,files,roomBookings}:{api:RequestsAp
  useEffect(()=>{let live=true;void(async()=>{const record=await api.read(requestTermId,requestId,revision,page),options=record?.canEdit?await forms.options(requestTermId,record.typeId,record.id):null;if(live){observe(record?recordAuthority(record.state,['request'],[record.canEdit,record.canSubmit,record.canRevise,record.canCancel]):null);setState({key,record,options,error:false})}})().catch(()=>{if(live)setState({key,record:null,options:null,error:true})});return()=>{live=false}},[api,forms,requestTermId,requestId,revision,page,key,observe]);const current=settled(state,key);
  if(current?.record?.governedKind==='mcd')return <Navigate replace to={'/publicity/'+requestTermId+'/'+requestId}/>;
  if(current?.record?.governedKind==='fin')return <Navigate replace to={'/finance/'+requestTermId+'/'+requestId}/>;
- return <><PageHeading title="Request" description="Track what you asked for and what happens next."/><nav className="page-actions" aria-label="Requests"><Link className="button button--quiet" to="/requests/mine">My requests</Link><Link className="button button--quiet" to={"/reviews/"+requestTermId+"/"+requestId}>Review history</Link></nav>
- {roomBookings&&'memberId'in c&&c.termId===requestTermId?<RoomBookingPanel key={subject(c)+requestTermId+requestId} api={roomBookings} term={requestTermId} request={requestId} refreshToken={reload}/>:null}
- {!current?<LoadingState/>:current.error?<ErrorState title="Couldn't load this request" description="Check your connection and try again. Anything you typed is kept." action={<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Try again</button>}/>:!current.record?<EmptyState illustration={<EmptySearch />} title="Request not found" description="It may have been deleted, or you don't have access to it."/>:<RequestBody key={subject(c)+c.termId+current.record.id+current.record.version+page+revision+scopeEpoch} r={current.record} api={api} options={current.options} files={files} refresh={()=>setReload(n=>n+1)} selectRevision={n=>setParams(p=>{p.set('revision',String(n));return p})} historyPage={n=>setParams(p=>{p.set('history',String(n));return p})}/>}
- </>
+ const room=roomBookings&&'memberId'in c&&c.termId===requestTermId?<RoomBookingPanel key={subject(c)+requestTermId+requestId} api={roomBookings} term={requestTermId} request={requestId} refreshToken={reload}/>:null
+ const nav=<RequestNav><Link className="button button--quiet button--sm" to={"/reviews/"+requestTermId+"/"+requestId}><History size={16} strokeWidth={1.75} aria-hidden="true"/>Review history</Link></RequestNav>
+ return <div className="request-page">{nav}
+  {!current?<><h1 className="visually-hidden">Request</h1><Skeleton rows={4} variant="lines" label="Loading this request"/>{room}</>
+  :current.error?<><PageHeading title="Request"/><InlineError title="Couldn't load this request" description="Check your connection and try again. Anything you typed is kept." onRetry={()=>setReload(n=>n+1)}/>{room}</>
+  :!current.record?<><PageHeading title="Request"/><StageEmptyState framed art="noMatches" title="Request not found" description="It may have been deleted, or it isn't shared with you." action={<Link className="button button--secondary" to="/requests/mine">My requests</Link>}/></>
+  :<RequestBody key={subject(c)+c.termId+current.record.id+current.record.version+page+revision+scopeEpoch} r={current.record} api={api} options={current.options} files={files} room={room} refresh={()=>setReload(n=>n+1)} selectRevision={n=>setParams(p=>{p.set('revision',String(n));return p})} historyPage={n=>setParams(p=>{p.set('history',String(n));return p})}/>}
+ </div>
 }
-function RequestBody({r,api,options,files,refresh,selectRevision,historyPage}:{r:RequestView;api:RequestsApi;options:FormOptions|null;files?:FilesApi;refresh:()=>void;selectRevision:(n:number)=>void;historyPage:(n:number)=>void}){
+function RequestBody({r,api,options,files,room,refresh,selectRevision,historyPage}:{r:RequestView;api:RequestsApi;options:FormOptions|null;files?:FilesApi;room:ReactNode;refresh:()=>void;selectRevision:(n:number)=>void;historyPage:(n:number)=>void}){
  const m=useRequestMemory(api,r.id,{title:r.title,requestedOn:r.draft?.requestedOn??'',reason:'',confirmCancel:''}),formDrafts=useFormDrafts(),draftKey='request:'+r.id+':'+r.formVersionId,[metadataError,setMetadataError]=useState<'title'|'date'|''>(''),[downloadError,setDownloadError]=useState(''),[downloadBusy,setDownloadBusy]=useState(false),draftForm=useRef<HTMLDivElement>(null);
+ const[cancelOpen,setCancelOpen]=useState(false),[reasonError,setReasonError]=useState(false),[actionFailed,setActionFailed]=useState(false);
  function confirmed(receipt:RequestReceipt){if(receipt.formChanged)forgetRecordDrafts(r.id);else if(receipt.state!=='draft'&&receipt.state!=='revision_draft')formDrafts?.delete(draftKey);refresh()}
- async function retry(){const receipt=await m.run();if(receipt)confirmed(receipt)}
- async function action(kind:'begin'|'cancel'){const receipt=await m.run({kind,id:r.id,version:r.version,reason:m.fields.reason});if(receipt)confirmed(receipt)}
+ async function retry(){const receipt=await m.run();if(receipt){toast('Done. Your last change went through.');confirmed(receipt);return true}return false}
+ async function action(kind:'begin'|'cancel'){setActionFailed(false);const receipt=await m.run({kind,id:r.id,version:r.version,reason:m.fields.reason});if(receipt){setCancelOpen(false);toast(kind==='cancel'?'Request cancelled. Its history stays here.':'Draft opened. Make your changes, then submit again.');confirmed(receipt);return true}setActionFailed(true);return false}
  async function download(id:string){if(!files||downloadBusy)return;setDownloadBusy(true);setDownloadError('');try{const blob=await files.download(r.id,id),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.selected?.files.find(f=>f.id===id)?.name??'submitted-file';a.click();setTimeout(()=>URL.revokeObjectURL(url),0)}catch{setDownloadError('Couldn\'t download this file. Check your connection and try again.')}finally{setDownloadBusy(false)}}
- return <div className="request-detail" data-pending-command={m.locked}><Panel title={(r.trackingId??'Draft')+' · '+r.title}><p><Status state={r.state} label={r.state==='paused'?'Submitted · workflow paused':undefined}/></p><p role="status">{r.nextAction}</p><dl className="request-payload"><div><dt>Service</dt><dd>{r.serviceLabel??'Not set up yet'} · {r.typeLabel}</dd></div><div><dt>Needed by (first asked)</dt><dd>{requestDate(r.originalRequestedOn)}</dd></div><div><dt>Agreed date</dt><dd>{r.acceptedOn?requestDate(r.acceptedOn):'Not agreed yet'}</dd></div></dl></Panel>
- {m.error?<p role="alert">{m.error}</p>:null}{m.pending?<Panel title="Finish your last action"><p>We couldn't confirm your last change went through. Try again; it won't be applied twice.</p><button className="button" disabled={m.busy} onClick={()=>void retry()}>Try again</button></Panel>:null}
- {r.canEdit&&r.draft?<div data-edit-form ref={draftForm}><Panel title={r.state==='revision_draft'?'Revision draft':'Draft'}>
- <p className="muted">Save a draft any time. Fill in the required fields before you submit.</p>
- <TextField id="saved-request-title" label="Request title" required error={metadataError==='title'?'Enter a title.':undefined} value={m.fields.title} maxLength={240} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,title:e.target.value})}}/>
- <TextField id="request-requested-on" type="date" min="0001-01-01" max="9999-12-31" error={metadataError==='date'?'Use a valid requested date.':undefined} label="Needed by" hint="The committee confirms the date after they review it." value={m.fields.requestedOn} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,requestedOn:e.target.value})}}/>
- {!options?<ErrorState title="Couldn't load the form choices" description="Refresh the page to try again."/>:<FormRenderer draftKey={draftKey} definition={r.form} restricted={r.classification==='restricted'} options={options} initial={{values:r.draft.values,money:r.draft.requestedCentavos===null?'':(r.draft.requestedCentavos/100).toFixed(2)}} mode="request" locked={m.locked} submitDisabled={!r.canSubmit} submitLabel={r.state==='revision_draft'?'Submit revised request':'Submit request'} validate={async(values,centavos,intent)=>{if(!m.fields.title.trim()){setMetadataError('title');document.getElementById('saved-request-title')?.focus();throw Error('Enter a title.')}if(m.fields.requestedOn&&!validDate(m.fields.requestedOn)){setMetadataError('date');document.getElementById('request-requested-on')?.focus();throw Error('Use a valid requested date.')}setMetadataError('');const kind=intent==='save'?'save':r.state==='revision_draft'?'revise':'submit',receipt=await m.run({kind,input:{id:r.id,values,centavos,requestedOn:m.fields.requestedOn||null,title:m.fields.title,version:r.version}});if(!receipt)throw Error('We couldn\'t confirm that saved. Your answers are kept; try again.');void celebrate(draftForm.current?.querySelector('button[type=submit][value='+(intent==='save'?'save':'submit')+']'),kind==='save'?'save':'send');confirmed(receipt);return{valid:true,errors:{},values,snapshots:{},requestedCentavos:centavos}}}/>}
- {!r.canSubmit?<p>You can't submit yet because this service isn't fully set up. Your draft is saved.</p>:null}
- 
- </Panel></div>:r.draft&&!r.selected?<Panel title="Saved draft"><p>Needed by: {requestDate(r.draft.requestedOn)}</p><RequestPayload form={r.form} values={r.draft.values} snapshots={r.draft.snapshots} centavos={r.draft.requestedCentavos}/></Panel>:null}
- {r.canEdit&&r.state==='draft'&&r.revision===0&&api.previewMigration?<MigrationPreview read={api.previewMigration} id={r.id} version={r.version} locked={m.locked}>{api.prepareMigration&&api.reviewMigration&&api.reviewMigrationUndo&&options?<MigrationTools api={api} id={r.id} version={r.version} options={options} locked={m.locked} reason={m.fields.migrationReason??''} changeReason={value=>m.change({...m.fields,migrationReason:value})} send={async command=>{const receipt=await m.run(command);if(receipt)confirmed(receipt)}}/>:null}</MigrationPreview>:null}
- {r.canEdit&&files?<Files api={files} workId={r.id}/>:null}
- {r.selected?<Panel title={'Submitted version '+r.selected.revision}><div className="form-field"><label htmlFor="request-revision">Earlier versions</label><select id="request-revision" value={r.selected.revision} onChange={e=>selectRevision(Number(e.target.value))}>{r.revisionHeaders.map(h=><option key={h.revision} value={h.revision}>Version {h.revision} · {h.title}</option>)}</select></div><h3>{r.selected.title}</h3><p>Needed by {requestDate(r.selected.requestedOn)} · Submitted {requestDate(r.selected.submittedAt)}</p><RequestPayload form={r.form} values={r.selected.values} snapshots={r.selected.snapshots} centavos={r.selected.requestedCentavos}/><details><summary>Technical details</summary><p className="record-text">File checksum: <code>{r.selected.manifestHash}</code></p></details>{downloadError?<p role="alert">{downloadError}</p>:null}<ul>{r.selected.files.map(f=><li key={f.id}><p>{f.name} · {f.size} bytes</p><button className="button button--secondary" disabled={!files||downloadBusy} onClick={()=>void download(f.id)}>Download {f.name}</button></li>)}</ul></Panel>:null}
- <div data-edit-form><Panel title="Request actions"><div className="request-actions">{r.canRevise?<button className="button button--secondary" disabled={m.locked} onClick={()=>void action('begin')}>Edit and resubmit</button>:null}{r.canCancel?<><TextField id="request-cancel-reason" label="Why are you cancelling?" value={m.fields.reason} maxLength={2000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/><label><input type="checkbox" checked={m.fields.confirmCancel==='yes'} disabled={m.locked} onChange={e=>m.change({...m.fields,confirmCancel:e.target.checked?'yes':''})}/>Yes, cancel this request. Its history stays visible.</label><button className="button button--secondary" disabled={m.locked||!m.fields.reason.trim()||m.fields.confirmCancel!=='yes'} onClick={()=>void action('cancel')}>Cancel request</button></>:<p className="muted">Nothing for you to do right now.</p>}</div></Panel></div>
- <details className="work-section"><summary>Activity history</summary><Panel title="Activity"><ol>{r.history.items.map((h,i)=><li key={h.at+h.action+i}><p>{stateLabel(h.action)} · version {h.revision} · {h.actor} · {requestDate(h.at)}</p>{h.reason?<p className="record-text">{h.reason}</p>:null}</li>)}</ol><nav className="auth-actions" aria-label="Request activity pages"><button className="button button--secondary" disabled={r.history.page===1} onClick={()=>historyPage(r.history.page-1)}>Previous</button><span>Page {r.history.page}</span><button className="button button--secondary" disabled={r.history.page*25>=r.history.total} onClick={()=>historyPage(r.history.page+1)}>Next</button></nav></Panel></details>
+ const metaDirty=!!r.draft&&(m.fields.title!==r.title||(m.fields.requestedOn??'')!==(r.draft.requestedOn??''))
+ const editing=r.canEdit&&!!r.draft
+ return <div className="request-detail" data-pending-command={m.locked}>
+  <Card raised className="request-title-card">
+   <div className="request-title-card__top"><RequestStatus state={r.state} label={r.state==='paused'?'Sent · on hold':undefined}/>{r.trackingId?<span className="request-title-card__id">{r.trackingId}</span>:null}</div>
+   <h1 className="request-title-card__h">{r.title}</h1>
+   <p className="request-next" role="status"><b>What happens next</b>{r.nextAction}</p>
+   <dl className="request-facts"><div><dt>Service</dt><dd>{r.serviceLabel&&r.serviceLabel!==r.typeLabel?r.serviceLabel+' · '+r.typeLabel:r.typeLabel}</dd></div><div><dt>Needed by (first asked)</dt><dd>{requestDate(r.originalRequestedOn)}</dd></div><div><dt>Agreed date</dt><dd>{r.acceptedOn?requestDate(r.acceptedOn):'Not agreed yet'}</dd></div></dl>
+  </Card>
+  {room}
+  {m.pending?<Card className="request-section" aria-label="Finish your last change"><h2>Finish your last change</h2><p>We couldn't confirm it went through. Try again. It won't be applied twice.</p>{m.error?<p role="alert" className="request-alert">{m.error}</p>:null}<Button variant="primary" pending={m.busy} pendingLabel="Trying again…" onClick={()=>retry()}>Try again</Button></Card>:null}
+  {editing&&r.draft?<div data-edit-form ref={draftForm}><Card className="request-section" aria-labelledby="request-draft-h"><h2 id="request-draft-h">{r.state==='revision_draft'?'Your changes':'Your draft'}</h2>
+   <p className="muted">Save any time. Fill in what's needed, then submit.</p>
+   <div className="configured-form">
+   <TextField id="saved-request-title" label="Request title" required error={metadataError==='title'?'Add a title.':undefined} value={m.fields.title} maxLength={240} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,title:e.target.value})}}/>
+   <TextField id="request-requested-on" type="date" min="0001-01-01" max="9999-12-31" error={metadataError==='date'?'Pick a real date, or leave it empty.':undefined} label="Needed by" hint="The committee confirms the date after they look at it." value={m.fields.requestedOn} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,requestedOn:e.target.value})}}/>
+   </div>
+   {!options?<InlineError title="Couldn't load the form choices" description="Reload the page to try again. Your draft is saved." noDeveloper/>:<FormRenderer draftKey={draftKey} definition={r.form} restricted={r.classification==='restricted'} options={options} initial={{values:r.draft.values,money:r.draft.requestedCentavos===null?'':(r.draft.requestedCentavos/100).toFixed(2)}} mode="request" locked={m.locked} submitDisabled={!r.canSubmit} submitLabel={r.state==='revision_draft'?'Submit the changes':'Submit request'}
+    extraDirty={metaDirty} onDiscardExtra={()=>{setMetadataError('');m.change({...m.fields,title:r.title,requestedOn:r.draft?.requestedOn??''})}}
+    validate={async(values,centavos,intent)=>{
+     const invalid=(which:'title'|'date',msg:string)=>{setMetadataError(which);requestAnimationFrame(()=>{if(draftForm.current)focusFirstInvalid(draftForm.current)});throw Error(msg)}
+     if(!m.fields.title.trim())invalid('title','Add a title, then try again.')
+     if(m.fields.requestedOn&&!validDate(m.fields.requestedOn))invalid('date','Pick a real "Needed by" date, then try again.')
+     setMetadataError('');const kind=intent==='save'?'save':r.state==='revision_draft'?'revise':'submit',receipt=await m.run({kind,input:{id:r.id,values,centavos,requestedOn:m.fields.requestedOn||null,title:m.fields.title,version:r.version}});
+     if(!receipt)throw Error('We couldn\'t confirm that saved. Your answers are kept. Try again.');
+     void celebrate(draftForm.current?.querySelector('button[type=submit][value='+(intent==='save'?'save':'submit')+']'),kind==='save'?'save':'send');
+     toast(kind==='save'?'Draft saved':'Sent. We\'ll let you know when they reply.');confirmed(receipt);return{valid:true,errors:{},values,snapshots:{},requestedCentavos:centavos}}}/>}
+   {!r.canSubmit?<p className="muted">You can't submit yet because this service isn't fully set up. Your draft is saved. <Link to="/team/ask">Find who to ask</Link>.</p>:null}
+  </Card></div>:r.draft&&!r.selected?<Card className="request-section" aria-labelledby="request-saved-h"><h2 id="request-saved-h">Saved draft</h2><p>Needed by {requestDate(r.draft.requestedOn)}</p><RequestPayload form={r.form} values={r.draft.values} snapshots={r.draft.snapshots} centavos={r.draft.requestedCentavos}/></Card>:null}
+  {r.canEdit&&r.state==='draft'&&r.revision===0&&api.previewMigration?<MigrationPreview read={api.previewMigration} id={r.id} version={r.version} locked={m.locked}>{api.prepareMigration&&api.reviewMigration&&api.reviewMigrationUndo&&options?<MigrationTools api={api} id={r.id} version={r.version} options={options} locked={m.locked} reason={m.fields.migrationReason??''} changeReason={value=>m.change({...m.fields,migrationReason:value})} send={async command=>{const receipt=await m.run(command);if(receipt)confirmed(receipt)}}/>:null}</MigrationPreview>:null}
+  {r.canEdit&&files?<Files api={files} workId={r.id}/>:null}
+  {r.selected?<Card className="request-section" aria-labelledby="request-sent-h"><h2 id="request-sent-h">What you sent{r.revisionHeaders.length>1?` (version ${r.selected.revision})`:''}</h2>
+   {r.revisionHeaders.length>1?<div className="form-field"><label htmlFor="request-revision">Earlier versions</label><select id="request-revision" value={r.selected.revision} onChange={e=>selectRevision(Number(e.target.value))}>{r.revisionHeaders.map(h=><option key={h.revision} value={h.revision}>Version {h.revision} · {h.title}</option>)}</select></div>:null}
+   <p><b>{r.selected.title}</b><br/><span className="muted">Needed by {requestDate(r.selected.requestedOn)} · Sent {requestDate(r.selected.submittedAt)}</span></p>
+   <RequestPayload form={r.form} values={r.selected.values} snapshots={r.selected.snapshots} centavos={r.selected.requestedCentavos}/>
+   {downloadError?<p role="alert" className="request-alert">{downloadError}</p>:null}
+   {r.selected.files.length?<ul className="request-files">{r.selected.files.map(f=><li key={f.id}><span>{f.name} <span className="muted">· {Math.max(1,Math.round(f.size/1024))} KB</span></span><Button variant="secondary" size="sm" disabled={!files||downloadBusy} onClick={()=>download(f.id)}>Download</Button></li>)}</ul>:null}
+   <details className="request-tech"><summary>Technical details</summary><p className="record-text muted">File checksum: <code>{r.selected.manifestHash}</code></p></details>
+  </Card>:null}
+  {r.canRevise||r.canCancel?<Card className="request-section" aria-labelledby="request-actions-h"><h2 id="request-actions-h">Change this request</h2>
+   {actionFailed&&m.error&&!cancelOpen?<p role="alert" className="request-alert">{m.error}</p>:null}
+   <div className="request-service__acts">{r.canRevise?<Button variant={editing?'secondary':'primary'} disabled={m.locked&&!m.busy} pending={m.busy&&!cancelOpen} pendingLabel="Opening…" onClick={()=>action('begin')}>Edit and resubmit</Button>:null}
+    {r.canCancel?<Button variant="danger" disabled={m.locked} onClick={()=>{setReasonError(false);setCancelOpen(true)}}>Cancel request</Button>:null}</div>
+  </Card>:null}
+  <Sheet open={cancelOpen} onClose={()=>{if(!m.busy)setCancelOpen(false)}} title="Cancel this request?" description="The committee stops working on it. Its history stays visible."
+   footer={<SheetActions><Button block variant="primary" pending={m.busy} pendingLabel="Cancelling…" onClick={()=>{if(!m.fields.reason.trim()){setReasonError(true);requestAnimationFrame(()=>focusFirstInvalid(document.querySelector('.st-sheet')??document));return false}return action('cancel')}}>Cancel request</Button><Button block variant="quiet" disabled={m.busy} onClick={()=>setCancelOpen(false)}>Keep it</Button></SheetActions>}>
+   <TextAreaField id="request-cancel-reason" label="Why are you cancelling?" hint="The committee sees this." value={m.fields.reason} maxLength={2000} disabled={m.locked} error={reasonError?'Say why in a few words.':undefined} onChange={e=>{setReasonError(false);m.change({...m.fields,reason:e.target.value})}}/>
+   {actionFailed&&m.error?<p role="alert" className="request-alert">{m.error}</p>:null}
+  </Sheet>
+  <Disclosure title="History" icon={<History size={18} strokeWidth={1.75}/>} meta={r.history.total||undefined}>
+   <ol className="request-history">{r.history.items.map((h,i)=><li key={h.at+h.action+i}><p>{stateLabel(h.action)}</p><p className="muted">{h.actor} · {requestDate(h.at)} · version {h.revision}</p>{h.reason?<p className="record-text">{h.reason}</p>:null}</li>)}</ol>
+   {r.history.total>25||r.history.page>1?<nav className="pager" aria-label="History pages"><button type="button" className="button button--secondary button--sm" disabled={r.history.page===1} onClick={()=>historyPage(r.history.page-1)}>Previous</button><span className="muted">Page {r.history.page}</span><button type="button" className="button button--secondary button--sm" disabled={r.history.page*25>=r.history.total} onClick={()=>historyPage(r.history.page+1)}>Next</button></nav>:null}
+  </Disclosure>
  </div>
 }

@@ -1,64 +1,66 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
-import { Panel } from '../../components/Page'
-import { TextField } from '../../components/TextField'
-import { LoadingState } from '../../components/FeedbackState'
+import { Mail } from 'lucide-react'
+import { Button, RowList, Row, Skeleton, TextField } from '../../components/stage'
 import type { GuestContactGateway, GuestContactView } from './guestContacts'
 
-/** `bare` drops the panel and heading, for the Settings page which supplies its own section heading. */
-export function GuestContactEditor({ api, termId, bare = false }: { api: GuestContactGateway; termId: string; bare?: boolean }) {
+/** Settings > Your contacts (guests): their own details, one Save, and the contacts shared with them. */
+export function GuestContactEditor({ api, termId, onDirtyChange }: { api: GuestContactGateway; termId: string; onDirtyChange?: (dirty: boolean) => void }) {
   const [data, setData] = useState<GuestContactView | null>(null)
   const [name, setName] = useState('')
   const [contact, setContact] = useState('')
   const [error, setError] = useState('')
-  const [notice, setNotice] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const pending = useRef<{ signature: string; id: string } | null>(null)
+  const saveButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
     let active = true
     void api.read(termId).then(result => {
       if (!active) return
-      setData(result); setName(result.own.displayName); setContact(result.own.contactRoute ?? ''); pending.current = null
-    }).catch(() => { if (active) setError('Couldn\'t load your contacts. Check your connection and try again.') })
+      setData(result); setName(result.own.displayName); setContact(result.own.contactRoute ?? ''); setLoadError(false); pending.current = null
+    }).catch(() => { if (active) setLoadError(true) })
     return () => { active = false }
   }, [api, termId, attempt])
-  async function save(event: FormEvent) {
-    event.preventDefault()
-    if (!data || busy) return
-    setBusy(true); setError(''); setNotice('')
+  const dirty = !!data && (name !== data.own.displayName || contact !== (data.own.contactRoute ?? ''))
+  useEffect(() => { onDirtyChange?.(dirty) }, [dirty, onDirtyChange])
+
+  async function save(): Promise<boolean> {
+    if (!data || !dirty) return false
+    setError('')
     const values = { displayName: name || null, contactRoute: contact || null }
     const signature = JSON.stringify([termId, data.own.version, values])
     if (pending.current?.signature !== signature) pending.current = { signature, id: crypto.randomUUID() }
     try {
       const result = await api.save(termId, values, data.own.version, pending.current.id)
       setData(result); setName(result.own.displayName); setContact(result.own.contactRoute ?? '')
-      pending.current = null; setNotice('Saved. Only you can see these.')
-    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Couldn\'t save. Try again.') }
-    finally { setBusy(false) }
+      pending.current = null
+      return true
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Couldn\'t save. Try again.'); return false }
   }
-  const content = <>
-    <p>You can see your own contact details and any contacts the organizer shared with you.</p>
-    <p><Link to="/shared">Shared with me</Link> · <Link to="/resources">Resources & Start Here</Link></p>
-    {error ? <p role="alert">{error}</p> : null}{notice ? <p role="status">{notice}</p> : null}
-    {!data && !error ? <LoadingState /> : null}
-    {data ? <>
-      <p>Verified Google email: {data.own.verifiedEmail}</p>
-      <p>Only you can see these. Both fields are optional.</p>
-      <form onSubmit={event => void save(event)}>
-        <fieldset className="profile-fields" disabled={busy}>
-          <legend>Your own details</legend>
-          <TextField id="guest-contact-name" label="Display name" maxLength={200} value={name} onChange={event => setName(event.target.value)} autoComplete="off" />
-          <TextField id="guest-contact-route" label="Preferred contact route" maxLength={320} value={contact} onChange={event => setContact(event.target.value)} autoComplete="off" />
-          <button className="button" type="submit">Save my contact details</button>
-        </fieldset>
-      </form>
-      <h3>Shared contacts</h3>
-      {data.sharedContacts.length ? <ul className="guest-list shared-contact-list">{data.sharedContacts.map(person => <li key={person.id}>
-        <h4>{person.name}</h4>{person.organizationContact ? <a className="button button--secondary" href={`mailto:${encodeURIComponent(person.organizationContact)}`}>Email {person.name}</a> : <p>No contact details shared</p>}
-      </li>)}</ul> : <p>No other contacts are shared with this invitation. Ask the person who gave you the link for help.</p>}
-    </> : null}
-    <button className="button button--secondary" type="button" disabled={busy} onClick={() => { setData(null); setError(''); setNotice(''); setAttempt(attempt + 1) }}>Discard changes</button>
-  </>
-  return bare ? <div className="guest-contact-editor">{content}</div> : <Panel title="Your contacts" id="guest-contacts">{content}</Panel>
+  function submit(event: FormEvent) { event.preventDefault(); saveButton.current?.click() }
+
+  if (loadError && !data) return <div className="profile-editor">
+    <p role="alert">Couldn't load your contacts. Check your connection and try again.</p>
+    <Button variant="secondary" onClick={() => { setLoadError(false); setAttempt(n => n + 1) }}>Try again</Button>
+  </div>
+  if (!data) return <div className="profile-editor"><Skeleton rows={3} /></div>
+
+  return <div className="profile-editor">
+    <form className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>
+      <p className="profile-editor__lead">Signed in as <strong>{data.own.verifiedEmail}</strong>. Only you can see these, and both are optional.</p>
+      <TextField id="guest-contact-name" label="Display name" maxLength={200} value={name} onChange={event => setName(event.target.value)} autoComplete="off" />
+      <TextField id="guest-contact-route" label="Best way to reach you" hint="A phone number, email or handle." maxLength={320} value={contact} onChange={event => setContact(event.target.value)} autoComplete="off" />
+      {error ? <p className="settings-error" role="alert">{error}</p> : null}
+      <div className="profile-editor__actions">
+        <Button ref={saveButton} block onClick={() => save()} pendingLabel="Saving…" successLabel="Saved" data-idle={!dirty || undefined}>Save my details</Button>
+        <p className="profile-editor__state" aria-live="polite">{dirty ? 'You have changes that aren\'t saved yet.' : 'Everything is saved.'}</p>
+      </div>
+    </form>
+    {data.sharedContacts.length ? <RowList title="Contacts shared with you" headingLevel={3}>
+      {data.sharedContacts.map(person => <Row key={person.id} icon={<Mail />} title={person.name}
+        meta={person.organizationContact ?? 'No contact details shared'}
+        href={person.organizationContact ? `mailto:${encodeURIComponent(person.organizationContact)}` : undefined}
+        label={person.organizationContact ? `Email ${person.name}` : undefined} />)}
+    </RowList> : <p className="profile-editor__lead">No other contacts are shared with this invitation. Ask the person who gave you the link.</p>}
+  </div>
 }

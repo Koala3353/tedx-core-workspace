@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { Copy, Link2, Plus, UserPlus } from 'lucide-react'
 import { Status } from '../../components/Status'
+import { confirmSheet } from '../../components/stage'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { manilaToday, relativeDue } from '../../lib/format'
 import type { CommandResult } from '../../lib/commands'
@@ -162,7 +163,7 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
   const done = speaker.requirements.filter(r => r.status === 'done').length
   const invite = speaker.invitation ? invitationLabels[speaker.invitation.state] : { state: 'not_started', label: 'Not invited yet' }
   async function remove() {
-    if (!window.confirm(`Remove ${speaker.name} from the speaker list? Their checklist is kept in the records but hidden.`)) return
+    if (!await confirmSheet({ title: `Remove ${speaker.name}?`, body: `${speaker.name} leaves the speaker list. Their checklist is kept in the records but hidden.`, confirmLabel: `Remove ${speaker.name}`, cancelLabel: 'Cancel', tone: 'danger' })) return
     const values = { email: speaker.email, name: speaker.name, talkTitle: speaker.talkTitle, contactMembershipId: speaker.contact?.membershipId ?? null, archived: true }
     const r = request(JSON.stringify(['archive', speaker.id, speaker.version]))
     const result = await api.saveSpeaker(termId, speaker, values, r.id)
@@ -237,7 +238,7 @@ function RequirementRow({ api, termId, item, canManage, today, onChanged }: { ap
       <div className="form-field speaker-row__edit-note"><label htmlFor={id + '-note'}>Note to the speaker</label><input id={id + '-note'} maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></div>
       <div className="speaker-row__edit-actions">
         {dirty ? <button className="button button--secondary" type="button" disabled={busy} onClick={() => void save()}>Save</button> : null}
-        <button className="button button--secondary" type="button" disabled={busy} onClick={() => { if (window.confirm(`Remove "${item.label}" from this checklist?`)) void save(true) }}>Remove</button>
+        <button className="button button--secondary" type="button" disabled={busy} onClick={() => { void (async () => { if (await confirmSheet({ title: `Remove "${item.label}"?`, body: 'It comes off this speaker\'s checklist.', confirmLabel: 'Remove', cancelLabel: 'Cancel', tone: 'danger' })) await save(true) })() }}>Remove</button>
       </div>
     </div> : item.note ? <p className="speaker-row__note">Note to the speaker: {item.note}</p> : null}
     {error ? <p className="field-error" role="alert">{error}</p> : null}

@@ -1,0 +1,23 @@
+/* Deliverable detail and list (Stage). Shares the task detail layout (tasks.css). */
+.dv-block { display: grid; gap: var(--sp-3); padding: 0 4px 8px; }
+.dv-block > p { margin: 0; color: var(--ink-2); line-height: 1.5; max-width: 65ch; }
+.dv-lines { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); color: var(--ink-2); }
+.dv-lines li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; min-height: 40px; padding: 6px 0; }
+.dv-lines li + li { box-shadow: 0 -1px 0 var(--line); }
+.dv-lines b { color: var(--ink); font-weight: 600; }
+.dv-h { margin: var(--sp-2) 0 4px; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); color: var(--ink); }
+.dv-h:first-child { margin-top: 0; }
+.dv-ready { display: grid; gap: var(--sp-2); min-width: 0; }
+.dv-ready > p { margin: 0; }
+.dv-ready .auth-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.dv-embed .panel { border-top: 0; padding-top: 0; margin-bottom: 0; }
+.dv-embed .panel > h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.dv-sheet { display: grid; gap: var(--sp-2); }
+.dv-queue { margin: 4px 0 0; padding-left: 18px; }
+.dv-vis { margin: 0; font-size: var(--fs-sm); }
+.dv-create { margin-bottom: var(--sp-4); }
+.deliverable-facts { display: grid; gap: 12px; margin: 0 0 12px; }
+.deliverable-facts > div { display: grid; gap: 2px; min-width: 0; }
+.deliverable-facts dt { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.deliverable-facts dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+@media (min-width: 30rem) { .deliverable-facts { grid-template-columns: 1fr 1fr; } }

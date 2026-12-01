@@ -8,19 +8,16 @@ export interface TelegramBot {
   // Best effort: a failed answer or edit never changes what the button already did.
   answer(callbackId:string,text:string):Promise<boolean>
   edit(chat:string,messageId:number,text:string,keyboard:TelegramKeyboard):Promise<boolean>
+  // The bot's public username from getMe, or null when Telegram does not answer or rejects the token.
+  me():Promise<string|null>
 }
+export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
 export const telegramChat=/^[1-9][0-9]{0,15}$/
 
 export function validateTelegramOrigin(origin:string) {
   const url=new URL(origin)
   if(url.origin!==origin||url.protocol!=='https:'||url.port||!/^[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(url.hostname))
     throw Error('Telegram frontend origin is invalid')
-}
-
-export function telegramAlert(origin:string,mode:'immediate'|'digest') {
-  validateTelegramOrigin(origin)
-  return (mode==='digest'?'You have workspace updates.':'You have a workspace update.')+
-    ' Open your notifications.\n'+origin+'/notifications'
 }
 
 export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot {
@@ -33,6 +30,13 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
     return {response,result:JSON.parse(new TextDecoder().decode(await bounded(response.body,8192)))}
   }
   return {
+    async me() {
+      try {
+        const {response,result}=await call('getMe',{})
+        const name=result?.result?.username
+        return response.ok&&result?.ok===true&&result.result?.is_bot===true&&typeof name==='string'&&telegramBotName.test(name)?name:null
+      } catch {return null}
+    },
     async answer(callbackId,text) {
       if(!/^[A-Za-z0-9_-]{1,64}$/.test(callbackId)) return false
       try {

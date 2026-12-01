@@ -1,69 +1,112 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
-import type { WorkspaceContext } from '../auth/gateway'
-import { PageHeading, Panel } from '../../components/Page'
-import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
-import { EmptyResults, GroupedList, ListToolbar, useListFilter } from '../../components/list'
+import { Search, Settings2 } from 'lucide-react'
+import { isGuest, type WorkspaceContext } from '../auth/gateway'
+import { PageHeading } from '../../components/Page'
+import { matchesWords } from '../../components/list'
+import { Avatar, Disclosure, InlineError, Row, RowList, SegmentedTabs, Sheet, Skeleton, StageEmptyState, announce } from '../../components/stage'
 import type { PeopleGateway, Person } from './gateway'
 import { ContactLinks } from './ContactLinks'
-import { EmptyPeople, EmptyInbox } from '../../components/illustrations'
+import { HiddenField } from '../admin/visibility/HiddenField'
+import './people.css'
 
 export function DirectoryPage({ api }: { api: PeopleGateway }) {
-  const context = useRouteLoaderData('workspace') as WorkspaceContext; const [params]=useSearchParams()
-  return <PeoplePage key={context.termId} api={api} termId={context.termId} focusId={params.get('contact')??undefined} />
+  const context = useRouteLoaderData('workspace') as WorkspaceContext; const [params] = useSearchParams()
+  return <PeoplePage key={context.termId} api={api} termId={context.termId} focusId={params.get('contact') ?? undefined} />
 }
 
-export function PeoplePage({ api, termId,focusId }: { api: PeopleGateway; termId: string;focusId?:string }) {
+const ALL = '__all'
+
+const hiddenNames: Record<string, string> = { messenger: 'Messenger', telegram: 'Telegram', phone: 'Phone', externalContact: 'Other contact' }
+/** "Messenger, Telegram and phone" for the fields the server hid. */
+function hiddenLabel(fields: string[]) {
+  // Brand names keep their capitals; plain words go lower case after the first.
+  const names = fields.map(f => hiddenNames[f] ?? 'Contact').map((n, i) => i && !['Messenger', 'Telegram'].includes(n) ? n.toLowerCase() : n)
+  return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]
+}
+
+/**
+ * People: search first, committee chips, the directory grouped by committee (yours first), and a
+ * person sheet with contact buttons. Admins also get a way into Team setup for that person.
+ */
+export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termId: string; focusId?: string }) {
   const [data, setData] = useState<Awaited<ReturnType<PeopleGateway['read']>> | null>(null)
   const [error, setError] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  const [query, setQuery] = useState('')
+  const [committee, setCommittee] = useState(ALL)
+  const [open, setOpen] = useState<string | null>(focusId ?? null)
   useEffect(() => {
     let active = true
-    void api.read(termId).then(result => { if (active) setData(result) }).catch(() => { if (active) setError(true) })
+    void api.read(termId).then(result => { if (active) { setData(result); setError(false) } }).catch(() => { if (active) setError(true) })
     return () => { active = false }
   }, [api, termId, attempt])
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const selfIds = [context && 'memberId' in context ? context.memberId : null, context && 'termMembershipId' in context ? (context as { termMembershipId?: string }).termMembershipId : null].filter((id): id is string => !!id)
-  return <>
-    <PageHeading title="People" description="Who to ask for what, and everyone on the core team." />
-    {error ? <ErrorState title="Couldn't load People" description="Check your connection and try again." action={<button className="button button--secondary" onClick={() => { setError(false); setData(null); setAttempt(attempt + 1) }}>Try again</button>} /> : !data ? <LoadingState /> : <>
-      {focusId?<p><Link to="/people">Show everyone</Link></p>:null}<Panel title="Who to ask">
-        {data.processes.length ? <ul className="guest-list">{data.processes.map(process => <li key={process.id} id={`process-${process.id}`}>
-          <h3>{process.name}</h3>
-          {process.primary.length || process.backup.length ? <p>{process.primary.length ? 'Contact: ' + process.primary.map(p => p.name).join(', ') : 'Contact: not assigned yet'}{process.backup.length ? ' · Backup: ' + process.backup.map(p => p.name).join(', ') : ''}</p> : <p className="muted">No contact yet. Ask your committee head.</p>}
-        </li>)}</ul> : <EmptyState level={3} illustration={<EmptyInbox size={88} />} title="No contacts set up yet" description="Who handles room bookings, budget and other jobs shows up here once admins set it up. Until then, ask your committee head." action={<Link className="button button--secondary" to="/team/ask">Who do I ask?</Link>} />}
-      </Panel>
-      <Panel title="Member directory">
-        <Directory people={data.people.filter(person => !focusId || person.id === focusId)} selfIds={selfIds} />
-      </Panel>
-    </>}
-  </>
-}
+  const manager = !!context && !isGuest(context) && ['roles.manage', 'admin.configure'].some(c => context.capabilities.includes(c))
 
-/**
- * Everyone on the core team, searchable (accent-insensitive) by name, committee or role and grouped by
- * committee. Your own committee is listed first so the people you work with most are at the top.
- */
-function Directory({ people, selfIds }: { people: Person[]; selfIds: string[] }) {
-  const mine = people.find(person => selfIds.includes(person.id))?.units[0]
-  const list = useListFilter(people, {
-    storageKey: 'people-directory',
-    text: person => [person.name, ...person.units, ...person.roles, person.course, person.skills],
-    filters: [{ key: 'committee', label: 'Committee', get: person => person.units, noneLabel: 'No committee', first: mine ? [mine] : [] }],
-  })
-  if (!people.length) return <EmptyState level={3} illustration={<EmptyPeople />} title="No one in the directory yet" description="Everyone on the core team shows up here once the PMs add this term's roster." />
-  const sorted = [...list.results].sort((a, b) => a.name.localeCompare(b.name))
-  return <>
-    <ListToolbar filter={list} label="Search people" placeholder="Search name, committee or role" noun={['person', 'people']} />
-    {!sorted.length ? <EmptyResults query={list.query} noun="people" onClear={list.clear} />
-      : <GroupedList items={sorted} listClassName="guest-list" forceOpen={list.active} storageKey="people-directory"
-        groupOf={person => person.units[0] ? { key: person.units[0], label: person.units[0] + (person.units[0] === mine ? ' (your committee)' : ''), order: person.units[0] === mine ? -2 : 0 } : person.roles.length ? { key: 'leadership', label: 'Leadership and other roles', order: -1 } : { key: 'none', label: 'No committee yet', order: 1 }}
-        renderItem={person => <li key={person.id}>
-          <h3>{person.name}</h3>
-          <p>{[person.roles.join(' · ') || 'No role yet', person.units.length > 1 ? 'Also ' + person.units.slice(1).join(', ') : null].filter(Boolean).join(' · ')}</p>
-          <ContactLinks name={person.name} messenger={person.messenger} telegram={person.telegram} />
-          {person.contact ? <p><a href={`mailto:${person.contact}`}>{person.contact}</a></p> : null}
-          {person.course || person.year ? <p className="muted">{[person.course, person.year].filter(Boolean).join(' · ')}</p> : null}
-        </li>} />}
-  </>
+  const people = useMemo(() => [...(data?.people ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [data])
+  const mine = people.find(p => selfIds.includes(p.id))?.units[0]
+  const committees = useMemo(() => {
+    const set = new Set(people.flatMap(p => p.units))
+    return [...set].sort((a, b) => a === mine ? -1 : b === mine ? 1 : a.localeCompare(b))
+  }, [people, mine])
+  const shown = people.filter(p => (committee === ALL || p.units.includes(committee))
+    && matchesWords([p.name, ...p.units, ...p.roles, p.course, p.skills].filter(Boolean).join(' '), query))
+  const groups = useMemo(() => {
+    const map = new Map<string, Person[]>()
+    for (const p of shown) {
+      const key = committee !== ALL ? committee : p.units[0] ?? (p.roles.length ? 'Leadership and other roles' : 'No committee yet')
+      map.set(key, [...(map.get(key) ?? []), p])
+    }
+    const rank = (k: string) => k === mine ? -2 : k === 'Leadership and other roles' ? -1 : k === 'No committee yet' ? 1 : 0
+    return [...map].sort(([a], [b]) => rank(a) - rank(b) || a.localeCompare(b))
+  }, [shown, committee, mine])
+  useEffect(() => { if (data) announce(`${shown.length} ${shown.length === 1 ? 'person' : 'people'} shown`) }, [shown.length, data])
+  const person = open ? people.find(p => p.id === open) ?? null : null
+
+  return <div className="people-page">
+    <PageHeading title="People" description={data ? `${people.length} people in ${committees.length} committees` : 'Everyone on the core team this term.'} />
+    {error && !data ? <InlineError title="Couldn't load People" description="Check your connection and try again." onRetry={() => setAttempt(n => n + 1)} />
+      : !data ? <Skeleton rows={6} label="Loading people" />
+        : !people.length ? <StageEmptyState title="No one in the directory yet" description="Everyone on the core team shows up here once the project managers add this term's roster." art="nothingAssigned" />
+          : <>
+            <div className="people-search">
+              <Search aria-hidden="true" />
+              <label htmlFor="people-search" className="visually-hidden">Search people</label>
+              <input id="people-search" type="search" placeholder="Search by name, committee or role" autoComplete="off" value={query} onChange={e => setQuery(e.target.value)} />
+            </div>
+            <div className="people-chips">
+              <SegmentedTabs as="radio" size="sm" label="Committee" value={committee} onChange={setCommittee}
+                options={[{ value: ALL, label: 'Everyone' }, ...committees.map(c => ({ value: c, label: c === mine ? `${c} (yours)` : c }))]} />
+            </div>
+            {!shown.length ? <StageEmptyState compact title="No one matches that" description="Try a first name or a committee." art="noOneMatches" />
+              : groups.map(([name, list]) => <RowList key={name} title={name === mine ? `${name} (your committee)` : name} count={list.length} headingLevel={2}>
+                {list.map(p => <Row key={p.id} icon={<Avatar name={p.name} size="sm" />} title={p.name}
+                  meta={p.roles.join(' · ') || 'Member'} onClick={() => setOpen(p.id)} label={`${p.name}, ${p.roles.join(', ') || 'member'}. Open contact details`} />)}
+              </RowList>)}
+            {data.processes.length ? <Disclosure title="Who handles what" meta={data.processes.length}>
+              <ul className="people-who">{data.processes.map(process => <li key={process.id} id={`process-${process.id}`}>
+                <span className="people-who__job">{process.name}</span>
+                <span className="people-who__name">{process.primary.length ? process.primary.map(p => p.name).join(', ') : 'Not set yet'}{process.backup.length ? `, backup ${process.backup.map(p => p.name).join(', ')}` : ''}</span>
+              </li>)}</ul>
+              <p className="people-hint">Not sure who to ask? <Link to="/team/ask">Who do I ask?</Link></p>
+            </Disclosure> : null}
+          </>}
+    {person ? <Sheet open={!!open} onClose={() => setOpen(null)} title={person.name} description={[person.roles.join(' · ') || 'Member', person.units.join(', ')].filter(Boolean).join(' · ')}>
+      <div className="people-sheet__head"><Avatar name={person.name} size="lg" /></div>
+      <ContactLinks name={person.name} messenger={person.messenger} telegram={person.telegram} />
+      <dl className="people-facts">
+        {person.contact ? <div><dt>Email</dt><dd><a href={`mailto:${person.contact}`}>{person.contact}</a></dd></div> : null}
+        {person.course || person.year ? <div><dt>Course</dt><dd>{[person.course, person.year].filter(Boolean).join(', year ')}</dd></div> : null}
+        {person.skills ? <div><dt>What they're good at</dt><dd>{person.skills}</dd></div> : null}
+        {person.pronunciation ? <div><dt>Say their name</dt><dd>{person.pronunciation}</dd></div> : null}
+        {person.hidden?.length ? <div><dt>{hiddenLabel(person.hidden)}</dt><dd><HiddenField by={person.hiddenBy ?? 'org'} label={hiddenLabel(person.hidden)} /></dd></div>
+          : !person.contact && !person.messenger && !person.telegram ? <div><dt>Contact</dt><dd>Nothing shared yet. Ask their committee head.</dd></div> : null}
+      </dl>
+      {manager ? <RowList label="Admin" plain>
+        <Row icon={<Settings2 />} title="Manage in Team setup" meta="Position, nudges, remove from the team" to={`/team/setup?person=${encodeURIComponent(person.id)}`} />
+      </RowList> : null}
+    </Sheet> : null}
+  </div>
 }

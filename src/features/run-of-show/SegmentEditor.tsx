@@ -1,4 +1,5 @@
 import { useId, useState, type FormEvent } from 'react'
+import { Button } from '../../components/stage'
 import { segmentKinds, type Segment, type SegmentInput, type Unit } from './api'
 import { kindLabels } from './time'
 
@@ -26,9 +27,9 @@ export function SegmentEditor({ segment, units, busy, error, onSave, onCancel }:
   function submit(event: FormEvent) {
     event.preventDefault()
     const m = Number(minutes), s = Number(seconds)
-    if (!title.trim()) { setProblem('Give the segment a name, like “Speaker 3: Juan dela Cruz”.'); return }
+    if (!title.trim()) { setProblem('Give the segment a name, like “Speaker 3: Juan dela Cruz”.'); document.getElementById(`${id}-title`)?.focus(); return }
     if (!Number.isInteger(m) || !Number.isInteger(s) || m < 0 || s < 0 || s > 59 || m * 60 + s > 86400) {
-      setProblem('Enter the length as whole minutes and 0 to 59 seconds.'); return
+      setProblem('Enter the length as whole minutes and 0 to 59 seconds.'); document.getElementById(`${id}-min`)?.focus(); return
     }
     setProblem('')
     onSave({
@@ -39,8 +40,7 @@ export function SegmentEditor({ segment, units, busy, error, onSave, onCancel }:
   }
 
   const shown = problem || error
-  return <form className="ros-editor" onSubmit={submit} aria-labelledby={`${id}-heading`} noValidate>
-    <h3 id={`${id}-heading`}>{segment ? `Edit ${segment.title}` : 'Add a segment'}</h3>
+  return <form className="ros-editor" onSubmit={submit} aria-label={segment ? `Edit ${segment.title}` : 'Add a segment'} noValidate>
     <div className="ros-editor__grid">
       <div className="form-field ros-editor__wide">
         <label htmlFor={`${id}-title`}>Name (required)</label>
@@ -84,8 +84,8 @@ export function SegmentEditor({ segment, units, busy, error, onSave, onCancel }:
     </div>
     {shown ? <p className="field-error" role="alert">{shown}</p> : null}
     <div className="ros-editor__actions">
-      <button type="submit" className="button" disabled={busy}>{busy ? 'Saving…' : segment ? 'Save segment' : 'Add segment'}</button>
-      <button type="button" className="button button--secondary" onClick={onCancel} disabled={busy}>Cancel</button>
+      <Button type="submit" block pending={busy} pendingLabel="Saving…">{segment ? 'Save segment' : 'Add segment'}</Button>
+      <Button type="button" block variant="quiet" onClick={onCancel} disabled={busy}>Cancel</Button>
     </div>
   </form>
 }

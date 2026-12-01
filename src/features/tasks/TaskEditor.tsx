@@ -1,111 +1,427 @@
-import {stateLabel} from '../../components/Status'
-import {ScheduleEditor} from '../timeline/ScheduleEditor'
-import {PersonPicker,SearchSelect,personOptions,type PickerPerson,type SearchOption} from '../../components/list'
-import type {TimelineApi} from '../timeline/api'
-import{useEffect,useRef,useState,type FormEvent}from'react'
-import{TextField}from'../../components/TextField'
-import{celebrate,submitterOf}from'../../components/celebrate'
-import{LoadingState}from'../../components/FeedbackState'
-import{useRouteLoaderData}from'react-router'
-import type{WorkspaceContext}from'../auth/gateway'
-import type{TasksApi,TaskItem,TaskOptions,TaskInput}from'./api'
-import{labelPeople,usePeopleOptions}from'../people/peopleOptions'
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useRouteLoaderData } from 'react-router'
+import { AlertTriangle, CalendarClock, ChevronLeft, Plus, Trash2, UserRoundCog, Users } from 'lucide-react'
+import { ScheduleEditor } from '../timeline/ScheduleEditor'
+import type { TimelineApi } from '../timeline/api'
+import { PersonPicker, SearchSelect, personOptions, type PickerPerson, type SearchOption } from '../../components/list'
+import { Button, Checkbox, Disclosure, SaveBar, SelectField, TextAreaField, TextField, confirmSheet, focusFirstInvalid, toast } from '../../components/stage'
+import { celebrate, submitterOf } from '../../components/celebrate'
+import { LoadingState } from '../../components/FeedbackState'
+import type { WorkspaceContext } from '../auth/gateway'
+import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
+import type { BoardId } from '../event-boards/api'
+import { BoardSwitches, saveItemBoards, useBoardsApi, useItemBoards } from './BoardField'
+import type { TasksApi, TaskItem, TaskOptions, TaskInput } from './api'
+import './tasks.css'
+
 // Value of the "Entire core team" choice; never a real committee id.
-const coreTeam='core-team'
-export function TaskEditor({focused=false,personal=false,api,termId,item,onSaved,timeline,onPendingChange,onCancel,prefill}: {prefill?:{title?:string;dueOn?:string;leadUnitId?:string};focused?:boolean;personal?:boolean;api:TasksApi;termId:string;item?:TaskItem;onSaved:(id:string)=>void;timeline?:TimelineApi;onPendingChange?:(pending:boolean)=>void;onCancel?:()=>void}){
- const[options,setOptions]=useState<TaskOptions|null>();const[error,setError]=useState('');const[busy,setBusy]=useState(false);const[uncertain,setUncertain]=useState(false);const[checks,setChecks]=useState(item?.checklist??[])
- const[schedulePending,setSchedulePending]=useState(false)
- const context=useRouteLoaderData('workspace') as WorkspaceContext|undefined
- // Only PMs and full admins can send one task to every core member.
- const canSendToCore=!!api.createForCoreTeam&&!!context&&['admin.configure','roles.manage'].every(c=>context.capabilities.includes(c))
- const[audience,setAudience]=useState(prefill?.leadUnitId??'')
- const[confirmCore,setConfirmCore]=useState(false)
- const[coreSent,setCoreSent]=useState<number|null>(null)
- const coreKey=useRef<string|null>(null)
- async function sendToCore(data:Record<string,unknown>){
-  if(!api.createForCoreTeam)return
-  const key=coreKey.current??crypto.randomUUID();coreKey.current=key
-  setBusy(true);setError('')
-  const result=await api.createForCoreTeam(termId,data,key)
-  setBusy(false)
-  if(!result.ok){setError(result.message);if(!result.retryable)coreKey.current=null;if(result.missing)setConfirmCore(false);return}
-  coreKey.current=null;void celebrate(lastButton.current,'send');setConfirmCore(false);setCoreSent(result.created)
-  if(formRef.current)formRef.current.dispatchEvent(new Event('workspace-edit-saved',{bubbles:true}))
- }
- useEffect(()=>{onPendingChange?.(schedulePending)},[schedulePending,onPendingChange])
- const formRef=useRef<HTMLFormElement>(null)
- const pending=useRef<{input:TaskInput;key:string}|null>(null)
- // The button that submitted, so confirmed success can play its feedback there.
- const lastButton=useRef<HTMLElement|null>(null)
- useEffect(()=>{let active=true;void api.options?.(termId).then(o=>{if(active)setOptions(o)}).catch(()=>{if(active)setError('Couldn\'t load the task form. Refresh the page to try again.')});return()=>{active=false}},[api,termId])
- // Committee and position labels for the assignee and collaborator lists (same people, same member ids).
- const people=usePeopleOptions(termId).people
- const manager=(!item||item.canManage)&&!item?.contributionId;const terminal=item?.state==='done'||item?.state==='cancelled'
- const lockedContent=item?.state==='ready_for_review'
- const quickChecklist=focused&&!!item?.checklist.length&&!terminal&&!lockedContent&&!item?.archivedAt
- const checklistChanged=JSON.stringify(checks)!==JSON.stringify(item?.checklist)
- function toggleCheck(id:string,done:boolean){setChecks(previous=>previous.map(check=>check.id===id?{...check,done}:check))}
- async function send(input:TaskInput){if(!api.execute)return;const p=pending.current??{input,key:crypto.randomUUID()};pending.current=p;setBusy(true);setError('');const result=await api.execute(p.input,p.key);setBusy(false);if(!result.ok){setError(result.error.message);setUncertain(result.error.retryable);if(!result.error.retryable)pending.current=null;return}pending.current=null;setUncertain(false);void celebrate(lastButton.current,successKind(p.input));if(formRef.current){formRef.current.dataset.pendingCommand='false';formRef.current.dispatchEvent(new Event('workspace-edit-saved',{bubbles:true}))}onSaved(result.value.workItemId)}
- function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();if(!options)return;lastButton.current=submitterOf(event);const form=new FormData(event.currentTarget);const value=(k:string,fallback:unknown='')=>String(form.get(k)??fallback??'');const mode=(event.nativeEvent as SubmitEvent).submitter?.getAttribute('value')??'save';const base={termId,id:item?.id,version:item?.version};
-  if(item&&mode!=='save'&&(value('title',item.title)!==item.title||value('summary',item.summary)!==item.summary||value('body')!==item.body||!item.dueAt&&value('dueOn',item.dueOn)!==(item.dueOn??'')||JSON.stringify(checks)!==JSON.stringify(item.checklist))){setError('Save your edits first, then change the assignee or status. Your changes are still here.');return}
-  if(mode==='assign'){void send({...base,command:'assign',data:{assigneeId:value('assigneeId'),assignedUnitId:value('assignedUnitId')||null,collaborators:form.getAll('collaborators').map(String).sort(),reason:value('reason')||'Assignment updated'}});return}
-  if(mode==='transition'){void send({...base,command:'transition',data:{state:(event.nativeEvent as SubmitEvent).submitter?.getAttribute('data-state')??value('state'),reason:value('reason')||'Status updated',evidence:value('evidence')}});return}
-  if(!item&&!personal&&value('leadUnitId')===coreTeam){
-   if(!confirmCore){setConfirmCore(true);return}
-   void sendToCore({title:value('title'),summary:value('summary'),body:value('body'),leadUnitId:null,parentId:value('parentId')||null,dueOn:value('dueOn')||null,dueAt:null,classification:value('classification','restricted'),taskType:value('taskType','ordinary'),assigneeId:null,assignedUnitId:null,collaborators:[],checklist:checks,reason:'Created'});return
+const coreTeam = 'core-team'
+type Check = TaskItem['checklist'][number]
+
+const finishOptions = <>
+  <option value="ordinary">The person doing it marks it done</option>
+  <option value="review_required">A head checks it first</option>
+  <option value="governed">It needs a Budget or Publicity sign-off</option>
+</>
+const visibilityOptions = <>
+  <option value="restricted">Only the people on this task</option>
+  <option value="ordinary">Everyone in the committee</option>
+</>
+const visibilityHint = 'People on the task are the person doing it, helpers, and whoever set it. Heads can always see their committee\'s tasks.'
+
+/**
+ * Three editors in one:
+ * - personal: a title and a button (Today and the overview use it);
+ * - create (no item): the New task form on the Tasks page;
+ * - edit (item): the Edit task view on a task, saved from the sticky save bar.
+ */
+export function TaskEditor(props: {
+  prefill?: { title?: string; dueOn?: string; leadUnitId?: string }; personal?: boolean; api: TasksApi; termId: string; item?: TaskItem
+  onSaved: (id: string) => void; timeline?: TimelineApi; onPendingChange?: (pending: boolean) => void; onCancel?: () => void
+  /** Edit view: open "Assign or reassign" (from the needs-reassignment banner). */
+  openAssign?: boolean
+  /** Edit view: load the latest copy (after someone else changed it). */
+  onReload?: () => void
+}) {
+  const { api, termId, item } = props
+  const [options, setOptions] = useState<TaskOptions | null>()
+  const [loadError, setLoadError] = useState('')
+  useEffect(() => {
+    let active = true
+    void api.options?.(termId).then(o => { if (active) setOptions(o) }).catch(() => { if (active) setLoadError('Couldn\'t load the task form. Refresh the page to try again.') })
+    return () => { active = false }
+  }, [api, termId])
+  if (!api.execute || options === null || item && !item.canEdit) return null
+  if (!options) return loadError ? <p role="alert" className="field-error">{loadError}</p> : <LoadingState title="Loading task options" />
+  if (item) return <EditTask {...props} item={item} options={options} />
+  if (props.personal) return <PersonalTask {...props} options={options} />
+  return <CreateTask {...props} options={options} />
+}
+
+type Common = Parameters<typeof TaskEditor>[0] & { options: TaskOptions }
+
+/** Idempotent sends: a retryable failure keeps the same key for "Try again". */
+function useSend(api: TasksApi) {
+  const pending = useRef<{ input: TaskInput; key: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  async function send(input: TaskInput) {
+    if (!api.execute) return null
+    const same = pending.current && JSON.stringify(pending.current.input) === JSON.stringify(input)
+    const request = same ? pending.current! : { input, key: crypto.randomUUID() }
+    pending.current = request
+    setBusy(true)
+    const result = await api.execute(request.input, request.key)
+    setBusy(false)
+    if (!result.ok && result.error.retryable) return result
+    pending.current = null
+    return result
   }
-  const data={title:value('title',item?.title),summary:value('summary',item?.summary),body:value('body'),leadUnitId:item?item.leadUnitId:value('leadUnitId')||null,parentId:item?.parentId??(value('parentId')||null),dueOn:item?.dueAt?null:value('dueOn',item?.dueOn)||null,dueAt:item?.dueAt??null,classification:item?.classification??value('classification','restricted'),taskType:item?.taskType??value('taskType','ordinary'),assigneeId:item?item.assigneeId:value('assigneeId',options.actorId),assignedUnitId:item?item.assignedUnitId:value('assignedUnitId')||value('leadUnitId')||null,collaborators:item?.collaborators??form.getAll('collaborators').map(String).sort(),checklist:checks,reason:value('reason')||(item?'Edited':'Created')};void send({...base,command:item?'update':'create',data:Object.fromEntries(Object.entries(data).filter(([k])=>!item||k!=='parentId'))})
- }
- if(!api.execute||options===null||item&&!item.canEdit)return null
- if(!options)return error?<p role="alert">{error}</p>:<LoadingState title="Loading task options"/>
- const members=labelPeople(options.members,people,'memberId')
-
- if(!item&&!personal&&coreSent!==null)return <div className="core-team-confirm" role="status"><p>Sent to {coreSent} core {coreSent===1?'member':'members'}. Each person sees it in My tasks.</p><div className="auth-actions"><button type="button" className="button button--secondary" onClick={()=>{setCoreSent(null);setAudience('')}}>Add another task</button>{onCancel?<button type="button" className="button button--quiet" onClick={onCancel}>Done</button>:null}</div></div>
- if(!item&&!personal)return <form ref={formRef} data-edit-form data-pending-command={busy||uncertain} className="deliverable-editor" onSubmit={submit}>{error?<p role="alert">{error}</p>:null}{uncertain?<button type="button" className="button" disabled={busy} onClick={()=>pending.current&&void send(pending.current.input)}>Try again</button>:null}<fieldset disabled={busy||uncertain}>
-  <TextField id="task-title" name="title" label="Title" required maxLength={240} autoFocus defaultValue={prefill?.title||undefined}/>
-  <div className="form-field"><label htmlFor="task-lead">Who is this for</label><select id="task-lead" name="leadUnitId" value={audience===coreTeam&&canSendToCore||options.units.some(u=>u.id===audience)?audience:''} onChange={e=>{setAudience(e.target.value);setConfirmCore(false);setError('')}}><option value="">Just me (personal task)</option>{canSendToCore?<option value={coreTeam}>Entire core team</option>:null}{options.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select>{audience===coreTeam?<p className="field-hint">Each core member gets their own copy in My tasks.</p>:null}</div>
-  {audience!==coreTeam?<div className="form-field"><label htmlFor="task-assignee">Assignee</label><PersonPicker id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members,{selfId:options.actorId})}/><p className="muted">To assign someone else, pick their committee above. Only that committee's head or a PM can assign other people.</p></div>:null}
-  <TextField id="task-date" name="dueOn" type="date" label="Due date" hint="Ends at 11:59 PM Manila time." defaultValue={prefill?.dueOn||undefined}/>
-  <details className="work-section"><summary>More options</summary>
-   <TextField id="task-summary" name="summary" label="Short description" hint="Visible to everyone who can see this task." maxLength={2000}/>
-   <div className="form-field"><label htmlFor="task-body">Notes</label><textarea id="task-body" name="body" maxLength={20000}/></div>
-   <div className="form-field"><label htmlFor="task-parent">Related deliverable</label><SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" options={parentOptions(options.parents,'None')}/></div>
-   <div className="form-field"><label htmlFor="task-type">How it gets finished</label><select id="task-type" name="taskType"><option value="ordinary">Assignee marks it done (with a note)</option><option value="review_required">Head reviews it before it's done</option><option value="governed">Needs Budget or Publicity sign-off first</option></select></div>
-   <div className="form-field"><label htmlFor="task-visibility">Who can see it</label><select id="task-visibility" name="classification"><option value="restricted">Only people on this task</option><option value="ordinary">Anyone with access to the committee</option></select></div>
-   <CollaboratorPicker members={members} actorId={options.actorId}/>
-   <h3>Checklist</h3>{checks.map((c,index)=><div className="form-field" key={c.id}><input aria-label={'Checklist item '+(index+1)} value={c.text} required maxLength={400} onChange={e=>setChecks(checks.map((x,i)=>i===index?{...x,text:e.target.value}:x))}/><button type="button" className="button button--quiet" onClick={()=>setChecks(checks.filter(x=>x.id!==c.id))}>Remove item {index+1}</button></div>)}<button type="button" className="button button--secondary" disabled={checks.length>=50} onClick={()=>setChecks([...checks,{id:crypto.randomUUID(),text:'',done:false}])}>Add checklist item</button>
-  </details>
-  {confirmCore?<div className="core-team-confirm" role="alert"><p>This sends the task to all {options.members.length>0?options.members.length+' core members':'core members'}.</p><div className="auth-actions form-actions"><button className="button" type="submit" value="save">{busy?'Sending…':'Send to everyone'}</button><button type="button" className="button button--quiet" onClick={()=>setConfirmCore(false)}>Back</button></div></div>
-  :<div className="auth-actions form-actions"><button className="button" type="submit" value="save">{busy?'Creating…':audience===coreTeam?'Continue':'Create task'}</button>{onCancel?<button type="button" className="button button--quiet" onClick={onCancel}>Cancel</button>:null}</div>}
- </fieldset></form>
- return <><form ref={formRef} data-edit-form data-pending-command={busy||uncertain} className="deliverable-editor" onSubmit={submit}>{error?<p role="alert">{error}</p>:null}{uncertain?<button type="button" className="button" disabled={busy} onClick={()=>pending.current&&void send(pending.current.input)}>Try again</button>:null}<fieldset disabled={busy||uncertain||terminal||schedulePending||!!item?.archivedAt}>
-  {quickChecklist?<div><h3>Checklist</h3>{checks.map(c=><label className="editor-check" key={c.id}><input type="checkbox" checked={c.done} onChange={e=>toggleCheck(c.id,e.target.checked)}/>{c.text||'New checklist item'}</label>)}</div>:null}
-  {personal?<TextField id="personal-task-title" name="title" label="Task title" autoFocus required maxLength={240}/>:<details className="work-section" open={!focused}><summary>Edit task</summary>{item?.contributionId?<p>This task is part of an agreement with another committee. To change what's delivered, who owns it or the deadline, ask the committee heads.</p>:null}<TextField id="task-title" name="title" label="Task title" required maxLength={240} defaultValue={item?.title} disabled={!!item&&!manager||lockedContent}/><TextField id="task-summary" name="summary" label="Short description" hint="Visible to everyone who can see this task." maxLength={2000} defaultValue={item?.summary} disabled={!!item&&!manager||lockedContent}/>
-  <div className="form-field"><label htmlFor="task-body">Task notes</label><textarea id="task-body" name="body" maxLength={20000} defaultValue={item?.body} readOnly={lockedContent}/></div>
-  {!item?<><div className="form-field"><label htmlFor="task-lead">Lead committee</label><select id="task-lead" name="leadUnitId"><option value="">Just me (personal task)</option>{options.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div><div className="form-field"><label htmlFor="task-parent">Related deliverable (optional)</label><SearchSelect id="task-parent" name="parentId" aria-describedby="task-parent-hint" placeholder="Type a deliverable" options={parentOptions(options.parents,'No related deliverable')}/><p id="task-parent-hint" className="field-hint">{options.parents?.length?'Choose a deliverable you can edit in this term.':'No deliverables available to link in this term.'}</p></div><div className="form-field"><label htmlFor="task-type">How it gets finished</label><select id="task-type" name="taskType"><option value="ordinary">Assignee marks it done (with a note)</option><option value="review_required">Head reviews it before it's done</option><option value="governed">Needs Budget or Publicity sign-off first</option></select></div><div className="form-field"><label htmlFor="task-visibility">Visibility</label><select id="task-visibility" name="classification"><option value="restricted">Only people on this task</option><option value="ordinary">Anyone with access to the committee</option></select></div></>:null}
-  <TextField id="task-date" name="dueOn" type="date" label="Due date" defaultValue={item?.dueOn??''} disabled={!!item&&(!manager||!!item.dueAt)||lockedContent} hint={item?.dueAt?'This task has an exact due time, which stays as is.':'Ends at 11:59 PM Manila time.'}/>
-  {!quickChecklist||manager?<h3>{quickChecklist?'Edit checklist items':'Checklist'}</h3>:null}{checks.map((c,index)=>quickChecklist&&!manager?null:<div className="form-field" key={c.id}>{!quickChecklist?<label className="editor-check"><input type="checkbox" disabled={lockedContent} checked={c.done} onChange={e=>toggleCheck(c.id,e.target.checked)}/>{c.text||'New checklist item'}</label>:null}{manager?<><input aria-label={'Checklist text '+(index+1)} value={c.text} required maxLength={400} readOnly={lockedContent} onChange={e=>setChecks(checks.map((x,i)=>i===index?{...x,text:e.target.value}:x))}/><button type="button" className="button button--secondary" disabled={lockedContent} onClick={()=>setChecks(checks.filter(x=>x.id!==c.id))}>Remove item {index+1}</button></>:null}</div>)}{manager?<button type="button" className="button button--secondary" disabled={checks.length>=50||lockedContent} onClick={()=>setChecks([...checks,{id:crypto.randomUUID(),text:'',done:false}])}>Add checklist item</button>:null}
-  </details>}{item?<TextField id="task-reason" name="reason" label="Why are you changing this? (optional)" maxLength={2000}/>:null}{item?.state==='ready_for_review'?<p>Return to In progress before editing submitted content.</p>:null}<button className="button" type="submit" value="save" disabled={lockedContent}>{busy?'Saving…':personal?'Create personal task':quickChecklist&&checklistChanged&&!manager?'Save checklist':item?'Save task':'Create task'}</button>
-  {!personal?<details className="work-section" open={!focused}><summary>Assign or cancel</summary><h3>Assignment</h3><p>Reassigning sends the task back to To do and clears its checklist ticks. Assigning to another committee needs that committee's head to accept.</p><div className="form-field"><label htmlFor="task-assignee">Assignee</label><PersonPicker disabled={!!item?.contributionId} id="task-assignee" name="assigneeId" defaultValue={item?.assigneeId??options.actorId} options={personOptions(members,{selfId:options.actorId,leadingOptions:item?.assigneeId&&!options.members.some(m=>m.id===item.assigneeId)?[{value:item.assigneeId,label:'Current assignee (retained)'}]:[]})}/></div>
-  <div className="form-field"><label htmlFor="task-unit">Receiving committee</label><select disabled={!!item?.contributionId} id="task-unit" name="assignedUnitId" defaultValue={item?.assignedUnitId??''}><option value="">Just me (personal task)</option>{options.units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div><CollaboratorPicker members={members} actorId={options.actorId} selected={item?.collaborators} disabled={!!item?.contributionId}/>
-  {item?<button className="button button--secondary" type="submit" value="assign" disabled={!!item.contributionId}>Confirm assignment</button>:null}{item?.progressActions?.includes('todo')?<button className="button button--secondary" type="submit" value="transition" data-state="todo">Return to To do</button>:null}{item?.progressActions?.includes('cancelled')?<button className="button button--secondary" type="submit" value="transition" data-state="cancelled">Cancel task</button>:null}</details>:null}
-  {item?<><h3>Progress</h3>{!item.progressActions?<div className="form-field"><label htmlFor="task-state">Task status</label><select id="task-state" name="state" defaultValue={item.state}>{['todo','in_progress','blocked','ready_for_review','done','cancelled'].map(s=><option key={s} value={s}>{stateLabel(s)}</option>)}</select></div>:null}<div className="form-field"><label htmlFor="task-evidence">Note for the reviewer (what you did, links)</label><textarea id="task-evidence" name="evidence" maxLength={4000} defaultValue={item.evidence??''}/></div><p>{item.taskType==='governed'?'This task closes after its Budget or Publicity sign-off is approved. You can\'t mark it done here.':item.taskType==='review_required'?'To finish: tick every checklist item, add a note, then send it for review. A committee head who isn\'t doing the task accepts it.':'To finish: tick every checklist item, add a note, and make sure it isn\'t marked blocked.'}</p>{item.progressActions?<div className="auth-actions">{item.progressActions.filter(s=>s!=='cancelled'&&s!=='todo').map(s=><button key={s} className="button" type="submit" value="transition" data-state={s}>{{in_progress:item.state==='blocked'?'Resume work':'Start work',blocked:'Mark blocked',ready_for_review:'Send for review',done:item.taskType==='review_required'?'Accept task':'Complete task',todo:'To do',cancelled:'Cancel task'}[s]}</button>)}{!item.progressActions.length?<p>Nothing to do here right now. Check for blockers or ask the task owner.</p>:null}</div>:<button className="button" type="submit" value="transition">Apply progress</button>}</>:null}
- </fieldset></form>{item&&timeline?<details className="work-section" open={!focused}><summary>Start date</summary><ScheduleEditor key={item.id} api={timeline} id={item.id} disabled={busy||uncertain} onPendingChange={setSchedulePending}/></details>:null}</>
+  return { send, busy }
 }
 
-/** Finishing a task earns confetti; creating gets a small spark; everything else is a check. */
-function successKind(input:TaskInput){return input.command==='create'?'create':input.command==='transition'&&(input.data as {state?:string}).state==='done'?'complete':'save'}
+/* ── Personal task (Today, overview) ──────────────────────── */
 
-/** Collaborators as a short checkbox list (a multi-select listbox is hard to use, especially on phones). */
-function CollaboratorPicker({members,actorId,selected=[],disabled=false}:{members:PickerPerson[];actorId:string;selected?:string[];disabled?:boolean}){
- const others=members.filter(m=>m.id!==actorId||selected.includes(m.id))
- // Same order and grouping as the person pickers: Leadership, then committees, then no committee.
- const groups:{label:string|undefined;people:PickerPerson[]}[]=[]
- for(const o of personOptions(others)){const p=others.find(m=>m.id===o.value)!;const last=groups[groups.length-1];if(last&&last.label===o.group)last.people.push(p);else groups.push({label:o.group,people:[p]})}
- const check=(m:PickerPerson)=><label key={m.id} className="editor-check"><input type="checkbox" name="collaborators" value={m.id} defaultChecked={selected.includes(m.id)}/><span>{m.name}{m.position?<span className="collaborator-picker__meta"> · {m.position}</span>:null}</span></label>
- return <fieldset className="collaborator-picker" disabled={disabled}><legend>Collaborators</legend>
-  {others.length?<div className="collaborator-picker__list">{groups.map((g,i)=>g.label?<div key={g.label} className="collaborator-picker__group" role="group" aria-label={g.label}><p className="collaborator-picker__heading" aria-hidden="true">{g.label}</p>{g.people.map(check)}</div>:<div key={'all'+i}>{g.people.map(check)}</div>)}</div>:<p className="muted">No one else to add yet.</p>}
- </fieldset>
+function PersonalTask({ api, termId, onSaved, options }: Common) {
+  const { send, busy } = useSend(api)
+  const [error, setError] = useState('')
+  const form = useRef<HTMLFormElement>(null)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const button = submitterOf(event)
+    const title = String(new FormData(event.currentTarget).get('title') ?? '').trim()
+    if (!title) { setError('Add a title so you know what this is.'); focusFirstInvalid(event.currentTarget); return }
+    const result = await send({ command: 'create', termId, data: { title, summary: '', body: '', leadUnitId: null, dueOn: null, dueAt: null, classification: 'restricted', taskType: 'ordinary', assigneeId: options.actorId, assignedUnitId: null, collaborators: [], checklist: [], reason: 'Created' } })
+    if (!result) return
+    if (!result.ok) { setError(result.error.message); toast(result.error.message, { tone: 'error' }); return }
+    void celebrate(button, 'create')
+    form.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+    onSaved(result.value.workItemId)
+  }
+  return <form ref={form} data-edit-form className="te-form te-form--inline" onSubmit={submit} noValidate>
+    <TextField id="personal-task-title" name="title" label="Task title" autoFocus required maxLength={240} error={error || undefined} onChange={() => setError('')} />
+    <div className="te-actions"><Button type="submit" pending={busy} pendingLabel="Creating…">Create personal task</Button></div>
+  </form>
 }
+
+/* ── New task ─────────────────────────────────────────────── */
+
+function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  // Only PMs and full admins can send one task to every core member.
+  const canSendToCore = !!api.createForCoreTeam && !!context && ['admin.configure', 'roles.manage'].every(c => context.capabilities.includes(c))
+  const people = usePeopleOptions(termId).people
+  const members = labelPeople(options.members, people, 'memberId')
+  const { send, busy } = useSend(api)
+  const [audience, setAudience] = useState(prefill?.leadUnitId ?? '')
+  const [checks, setChecks] = useState<Check[]>([])
+  const [error, setError] = useState('')
+  const [titleError, setTitleError] = useState('')
+  const [coreBusy, setCoreBusy] = useState(false)
+  const [coreSent, setCoreSent] = useState<number | null>(null)
+  const coreKey = useRef<string | null>(null)
+  const formRef = useRef<HTMLFormElement>(null)
+
+  async function sendToCore(data: Record<string, unknown>, button: HTMLElement | null) {
+    if (!api.createForCoreTeam) return
+    const ok = await confirmSheet({ title: `Send this task to all ${options.members.length || ''} core members?`.replace('  ', ' '), body: 'Each person gets their own copy in My tasks. You can\'t unsend it in one step.', confirmLabel: 'Send to everyone', cancelLabel: 'Back' })
+    if (!ok) return
+    const key = coreKey.current ?? crypto.randomUUID(); coreKey.current = key
+    setCoreBusy(true); setError('')
+    const result = await api.createForCoreTeam(termId, data, key)
+    setCoreBusy(false)
+    if (!result.ok) { setError(result.message); toast(result.message, { tone: 'error' }); if (!result.retryable) coreKey.current = null; return }
+    coreKey.current = null
+    void celebrate(button, 'send')
+    toast(`Sent to ${result.created} core ${result.created === 1 ? 'member' : 'members'}.`)
+    setCoreSent(result.created)
+    formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const button = submitterOf(event)
+    const form = new FormData(event.currentTarget)
+    const value = (k: string) => String(form.get(k) ?? '')
+    if (!value('title').trim()) { setTitleError('Add a title so people know what this is.'); focusFirstInvalid(event.currentTarget); return }
+    const list = checks.filter(c => c.text.trim())
+    const shared = { title: value('title'), summary: value('summary'), body: value('body'), parentId: value('parentId') || null, dueOn: value('dueOn') || null, dueAt: null,
+      classification: value('classification') || 'restricted', taskType: value('taskType') || 'ordinary', checklist: list }
+    if (value('leadUnitId') === coreTeam) { void sendToCore({ ...shared, leadUnitId: null, assigneeId: null, assignedUnitId: null, collaborators: [], reason: 'Created' }, button); return }
+    const result = await send({ command: 'create', termId, data: { ...shared, leadUnitId: value('leadUnitId') || null, assigneeId: value('assigneeId') || options.actorId,
+      assignedUnitId: value('leadUnitId') || null, collaborators: form.getAll('collaborators').map(String).sort(), reason: 'Created' } })
+    if (!result) return
+    if (!result.ok) { setError(result.error.message); toast(result.error.message, { tone: 'error' }); return }
+    void celebrate(button, 'create')
+    formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+    onSaved(result.value.workItemId)
+  }
+
+  if (coreSent !== null) return <div className="te-done" role="status">
+    <p>Sent to {coreSent} core {coreSent === 1 ? 'member' : 'members'}. Each person sees it in My tasks.</p>
+    <div className="te-actions">
+      <Button variant="secondary" onClick={() => { setCoreSent(null); setAudience('') }}>Add another task</Button>
+      {onCancel ? <Button variant="quiet" onClick={onCancel}>Done</Button> : null}
+    </div>
+  </div>
+
+  const assigneeHelp = audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'A task just for you. To give it to someone, pick their committee first.'
+  return <form ref={formRef} data-edit-form data-pending-command={busy || coreBusy} className="te-form" onSubmit={submit} noValidate>
+    <fieldset disabled={busy || coreBusy}>
+      <TextField id="task-title" name="title" label="What needs doing?" required maxLength={240} autoFocus defaultValue={prefill?.title || undefined}
+        error={titleError || undefined} onChange={() => setTitleError('')} />
+      <SelectField id="task-lead" name="leadUnitId" label="Who is this for?" value={audience === coreTeam && canSendToCore || options.units.some(u => u.id === audience) ? audience : ''}
+        onChange={e => { setAudience(e.target.value); setError('') }} hint={audience === coreTeam ? 'Each core member gets their own copy in My tasks.' : undefined}>
+        <option value="">Just me (personal task)</option>
+        {canSendToCore ? <option value={coreTeam}>Entire core team</option> : null}
+        {options.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+      </SelectField>
+      {audience !== coreTeam ? <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label><p className="field-hint">{assigneeHelp}</p>
+        <PersonPicker id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members, { selfId: options.actorId })} /></div> : null}
+      <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
+      <div className="te-more">
+        <Disclosure title="More options" flush>
+          <div className="te-stack">
+            <TextField id="task-summary" name="summary" label="Short description" hint="Shown under the title to everyone who can see the task." maxLength={2000} />
+            <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} />
+            <div className="form-field"><label htmlFor="task-parent">Part of a deliverable?</label>
+              <SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" options={parentOptions(options.parents, 'Not part of one')} /></div>
+            <SelectField id="task-type" name="taskType" label="How does it get finished?">{finishOptions}</SelectField>
+            <SelectField id="task-visibility" name="classification" label="Who can see it?" hint={visibilityHint}>{visibilityOptions}</SelectField>
+            {audience !== coreTeam ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
+            <ChecklistEditor checks={checks} onChange={setChecks} />
+          </div>
+        </Disclosure>
+      </div>
+      {error ? <p className="field-error" role="alert"><AlertTriangle aria-hidden="true" />{error}</p> : null}
+      <div className="te-actions">
+        <Button type="submit" pending={busy || coreBusy} pendingLabel={audience === coreTeam ? 'Sending…' : 'Creating…'}>{audience === coreTeam ? 'Send to everyone' : 'Create task'}</Button>
+        {onCancel ? <Button variant="quiet" onClick={onCancel}>Cancel</Button> : null}
+      </div>
+    </fieldset>
+  </form>
+}
+
+/* ── Edit task ────────────────────────────────────────────── */
+
+function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, timeline, openAssign, onPendingChange }: Common & { item: TaskItem }) {
+  const formId = useId().replace(/:/g, '') + '-task-form'
+  const formRef = useRef<HTMLFormElement>(null)
+  const people = usePeopleOptions(termId).people
+  const members = labelPeople(options.members, people, 'memberId')
+  const { send, busy } = useSend(api)
+  const manager = item.canManage && !item.contributionId
+  const terminal = item.state === 'done' || item.state === 'cancelled'
+  const locked = item.state === 'ready_for_review'
+  const frozen = terminal || !!item.archivedAt
+  const [checks, setChecks] = useState<Check[]>(item.checklist)
+  const [dirty, setDirty] = useState(false)
+  const [titleError, setTitleError] = useState('')
+  const [message, setMessage] = useState<string | undefined>()
+  const [conflict, setConflict] = useState(false)
+  const [schedulePending, setSchedulePending] = useState(false)
+  const boardsApi = useBoardsApi()
+  const boards = useItemBoards(boardsApi, item.id)
+  const [boardValue, setBoardValue] = useState<BoardId[] | null>(null)
+  const boardKey = useRef<string | null>(null)
+  useEffect(() => { if (boards) setBoardValue(boards.boards) }, [boards])
+  useEffect(() => { onPendingChange?.(schedulePending) }, [schedulePending, onPendingChange])
+  const conflictRef = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (conflict) { conflictRef.current?.scrollIntoView({ block: 'center' }); conflictRef.current?.focus({ preventScroll: true }) } }, [conflict])
+
+  const boardsChanged = !!boards && !!boardValue && JSON.stringify([...boardValue].sort()) !== JSON.stringify([...boards.boards].sort())
+  function recompute(nextChecks = checks, nextBoards = boardValue) {
+    const form = formRef.current
+    if (!form) return
+    const f = new FormData(form)
+    const v = (k: string, fallback: string) => f.has(k) ? String(f.get(k) ?? '') : fallback
+    const fields = v('title', item.title) !== item.title || v('summary', item.summary) !== item.summary || v('body', item.body) !== item.body
+      || !item.dueAt && v('dueOn', item.dueOn ?? '') !== (item.dueOn ?? '') || !!v('reason', '').trim()
+    const listChanged = JSON.stringify(nextChecks) !== JSON.stringify(item.checklist)
+    const boardChange = !!boards && !!nextBoards && JSON.stringify([...nextBoards].sort()) !== JSON.stringify([...boards.boards].sort())
+    setDirty(fields || listChanged || boardChange)
+    if (message && !conflict) setMessage(undefined)
+  }
+  function discard() {
+    formRef.current?.reset()
+    setChecks(item.checklist); setBoardValue(boards?.boards ?? null); setTitleError(''); setMessage(undefined); setDirty(false)
+    formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    const value = (k: string, fallback: string) => form.has(k) ? String(form.get(k) ?? '') : fallback
+    const title = value('title', item.title)
+    if (!title.trim()) { setTitleError('Add a title so people know what this is.'); setMessage('1 field needs a look'); focusFirstInvalid(event.currentTarget); return }
+    const list = checks.filter(c => c.text.trim())
+    const taskChanged = title !== item.title || value('summary', item.summary) !== item.summary || value('body', item.body) !== item.body
+      || !item.dueAt && value('dueOn', item.dueOn ?? '') !== (item.dueOn ?? '') || JSON.stringify(list) !== JSON.stringify(item.checklist)
+    if (taskChanged) {
+      const data = { title, summary: value('summary', item.summary), body: value('body', item.body), leadUnitId: item.leadUnitId, dueOn: item.dueAt ? null : value('dueOn', item.dueOn ?? '') || null,
+        dueAt: item.dueAt, classification: item.classification, taskType: item.taskType, assigneeId: item.assigneeId, assignedUnitId: item.assignedUnitId,
+        collaborators: item.collaborators, checklist: list, reason: value('reason', '').trim() || 'Edited' }
+      const result = await send({ command: 'update', termId, id: item.id, version: item.version, data })
+      if (!result) return
+      if (!result.ok) {
+        if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { setConflict(true); setMessage('Changed by someone else') }
+        else { setMessage(result.error.retryable ? 'Not saved yet. Try again.' : 'Not saved'); toast(result.error.message, { tone: 'error' }) }
+        return
+      }
+    }
+    if (boardsChanged && boardsApi && boards && boardValue) {
+      boardKey.current ??= crypto.randomUUID()
+      try { await saveItemBoards(boardsApi, item.id, boardValue, boards.version, boardKey.current); boardKey.current = null }
+      catch (e) {
+        boardKey.current = null
+        setMessage('Board not saved')
+        toast((taskChanged ? 'Saved the task, but not the board. ' : '') + (e instanceof Error ? e.message : 'Try again.'), { tone: 'error' })
+        if (taskChanged) { formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true })); onSaved(item.id) }
+        return
+      }
+    }
+    formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
+    toast('Task saved.')
+    onSaved(item.id)
+  }
+
+  return <div className="te">
+    <div className="te-bar">
+      <button type="button" className="te-back" data-discard-edits onClick={() => onCancel?.()}><ChevronLeft aria-hidden="true" />Task</button>
+    </div>
+    <h1 className="te-heading">Edit task</h1>
+    <p className="te-sub">{item.title}</p>
+    {conflict ? <div className="td-banner" role="alert" tabIndex={-1} ref={conflictRef}>
+      <AlertTriangle aria-hidden="true" />
+      <div><p><b>Someone else changed this task while you were editing.</b> What you typed is still here. Copy anything you want to keep, then load the latest version and add it again.</p>
+        <span data-discard-edits><Button variant="secondary" size="sm" onClick={() => onReload?.()}>Load the latest</Button></span></div>
+    </div> : null}
+    {locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />It's being reviewed, so it can't be changed now. Ask the reviewer to send it back first.</p> : null}
+    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived, so it can\'t be changed.' : 'This task is finished. Reopen it to make changes.'}</p> : null}
+    {item.contributionId ? <p className="td-note">This task is part of an agreement with another committee. To change what's delivered, who does it or the date, ask the committee heads.</p> : null}
+
+    <form id={formId} ref={formRef} data-edit-form data-pending-command={busy} className="te-form" onSubmit={submit} noValidate
+      onInput={() => recompute()} onChange={() => recompute()}>
+      <fieldset disabled={busy || frozen || locked}>
+        <TextField id="task-title" name="title" label="Title" required maxLength={240} defaultValue={item.title} disabled={!manager}
+          error={titleError || undefined} onChange={() => setTitleError('')} hint={!manager ? 'Only a head of this committee can change the title.' : undefined} />
+        <TextField id="task-summary" name="summary" label="Short description" hint="Shown under the title to everyone who can see the task." maxLength={2000} defaultValue={item.summary} disabled={!manager} />
+        <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} defaultValue={item.body} />
+        <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" defaultValue={item.dueOn ?? ''} disabled={!manager || !!item.dueAt}
+          hint={item.dueAt ? 'This task has an exact due time, which stays as it is.' : 'Any time that day, up to 11:59 PM Manila time.'} />
+        {manager ? <ChecklistEditor checks={checks} onChange={next => { setChecks(next); recompute(next) }} /> : null}
+        {boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label" id={formId + '-boards'}>Show on board</p>
+          <p className="field-hint">Puts this task on an event board with its date and status.</p>
+          <BoardSwitches idPrefix={formId + '-board'} value={boardValue} available={boards.available} disabled={!boards.canEdit || busy}
+            onChange={next => { setBoardValue(next); recompute(checks, next) }} /></div> : null}
+        <TextField id="task-reason" name="reason" label="Why the change?" hint="Optional. Helps others follow what changed." maxLength={2000} />
+      </fieldset>
+    </form>
+
+    {manager && !frozen ? <div className="card card--flush te-sections">
+      <Disclosure title="Assign or reassign" icon={<UserRoundCog aria-hidden="true" />} defaultOpen={openAssign} meta={item.assigneeName ?? 'No one'}>
+        <AssignForm api={api} termId={termId} item={item} options={options} members={members} disabled={busy} dirty={dirty} onSaved={() => onSaved(item.id)} onConflict={() => setConflict(true)} />
+      </Disclosure>
+      {timeline ? <Disclosure title="Start date" icon={<CalendarClock aria-hidden="true" />}>
+        <ScheduleEditor key={item.id} api={timeline} id={item.id} disabled={busy} onPendingChange={setSchedulePending} />
+      </Disclosure> : null}
+    </div> : timeline && !frozen ? <div className="card card--flush te-sections"><Disclosure title="Start date" icon={<CalendarClock aria-hidden="true" />}>
+      <ScheduleEditor key={item.id} api={timeline} id={item.id} disabled={busy} onPendingChange={setSchedulePending} />
+    </Disclosure></div> : null}
+
+    <OtherActions api={api} termId={termId} item={item} dirty={dirty} onSaved={() => onSaved(item.id)} onConflict={() => setConflict(true)} />
+    <SaveBar dirty={dirty} saving={busy} form={formId} onDiscard={discard} message={message} saveLabel="Save changes" />
+  </div>
+}
+
+function AssignForm({ api, termId, item, options, members, disabled, dirty, onSaved, onConflict }: {
+  api: TasksApi; termId: string; item: TaskItem; options: TaskOptions; members: PickerPerson[]; disabled: boolean; dirty: boolean; onSaved: () => void; onConflict: () => void
+}) {
+  const { send, busy } = useSend(api)
+  const form = useRef<HTMLFormElement>(null)
+  async function save() {
+    if (dirty) { toast('Save or discard your other changes first, then reassign.', { tone: 'info' }); return false }
+    if (!form.current) return false
+    const f = new FormData(form.current)
+    const result = await send({ command: 'assign', termId, id: item.id, version: item.version, data: {
+      assigneeId: String(f.get('assigneeId') ?? ''), assignedUnitId: String(f.get('assignedUnitId') ?? '') || null,
+      collaborators: f.getAll('collaborators').map(String).sort(), reason: 'Assignment updated' } })
+    if (!result) return false
+    if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') onConflict(); else toast(result.error.message, { tone: 'error' }); return false }
+    window.setTimeout(() => { toast('Assignment saved.'); onSaved() }, 600)
+    return true
+  }
+  return <form ref={form} className="te-stack" onSubmit={e => e.preventDefault()}>
+    <p className="field-hint">Giving it to someone new moves it back to To do and clears the checklist ticks. Giving it to another committee needs that committee's head to accept.</p>
+    <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label>
+      <PersonPicker id="task-assignee" name="assigneeId" defaultValue={item.assigneeId ?? options.actorId} options={personOptions(members, { selfId: options.actorId,
+        leadingOptions: item.assigneeId && !options.members.some(m => m.id === item.assigneeId) ? [{ value: item.assigneeId, label: 'Current person (no longer on the team)' }] : [] })} /></div>
+    <SelectField id="task-unit" name="assignedUnitId" label="Committee doing it" defaultValue={item.assignedUnitId ?? ''}>
+      <option value="">Just me (personal task)</option>
+      {options.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+    </SelectField>
+    <CollaboratorPicker members={members} actorId={options.actorId} selected={item.collaborators} />
+    <div className="te-actions"><Button variant="secondary" disabled={disabled} pending={busy} pendingLabel="Saving…" successLabel="Saved" onClick={() => save()}>Save assignment</Button></div>
+  </form>
+}
+
+function OtherActions({ api, termId, item, dirty, onSaved, onConflict }: { api: TasksApi; termId: string; item: TaskItem; dirty: boolean; onSaved: () => void; onConflict: () => void }) {
+  const { send } = useSend(api)
+  const moves = item.progressActions ?? []
+  if (!moves.includes('todo') && !moves.includes('cancelled')) return null
+  async function to(state: 'todo' | 'cancelled') {
+    if (dirty) { toast('Save or discard your changes first.', { tone: 'info' }); return false }
+    const result = await send({ command: 'transition', termId, id: item.id, version: item.version, data: { state, reason: state === 'cancelled' ? 'Cancelled' : 'Moved back to To do', evidence: item.evidence ?? '' } })
+    if (!result) return false
+    if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') onConflict(); else toast(result.error.message, { tone: 'error' }); return false }
+    toast(state === 'cancelled' ? 'Task cancelled.' : 'Moved back to To do.')
+    onSaved()
+    return true
+  }
+  return <section className="te-other" aria-label="Other actions">
+    {moves.includes('todo') ? <Button variant="secondary" pendingLabel="Saving…" onClick={() => to('todo')}>Move back to To do</Button> : null}
+    {moves.includes('cancelled') ? <Button variant="danger" icon={<Trash2 aria-hidden="true" />} onClick={() => { void (async () => {
+      const ok = await confirmSheet({ title: 'Cancel this task?', body: 'It leaves everyone\'s list. The record stays, and a head can reopen it later.', confirmLabel: 'Cancel task', cancelLabel: 'Keep it', tone: 'danger' })
+      if (ok) await to('cancelled')
+    })() }}>Cancel task</Button> : null}
+  </section>
+}
+
+/** Checklist items as text rows with a remove button, plus "Add an item". */
+function ChecklistEditor({ checks, onChange }: { checks: Check[]; onChange: (next: Check[]) => void }) {
+  const last = useRef<HTMLInputElement>(null)
+  const [focusNew, setFocusNew] = useState(false)
+  useEffect(() => { if (focusNew) { last.current?.focus(); setFocusNew(false) } }, [focusNew])
+  return <fieldset className="te-checks">
+    <legend>Checklist</legend>
+    <p className="field-hint">The person doing it ticks these off as they go. Empty items are left out.</p>
+    {checks.length ? <ol className="te-checks__list">{checks.map((c, index) => <li key={c.id} className="te-checks__row">
+      <input ref={index === checks.length - 1 ? last : undefined} aria-label={`Checklist item ${index + 1}`} value={c.text} maxLength={400} placeholder="Describe one step"
+        onChange={e => onChange(checks.map((x, i) => i === index ? { ...x, text: e.target.value } : x))} />
+      <button type="button" className="icon-button" aria-label={`Remove item ${index + 1}${c.text ? ': ' + c.text : ''}`} onClick={() => onChange(checks.filter(x => x.id !== c.id))}><Trash2 aria-hidden="true" /></button>
+    </li>)}</ol> : null}
+    <Button variant="quiet" size="sm" icon={<Plus aria-hidden="true" />} disabled={checks.length >= 50}
+      onClick={() => { onChange([...checks, { id: crypto.randomUUID(), text: '', done: false }]); setFocusNew(true) }}>Add an item</Button>
+  </fieldset>
+}
+
+/** Helpers as checkboxes, grouped like the person pickers, inside a disclosure (no scroll inside a scroll). */
+function CollaboratorPicker({ members, actorId, selected = [], disabled = false }: { members: PickerPerson[]; actorId: string; selected?: string[]; disabled?: boolean }) {
+  const others = members.filter(m => m.id !== actorId || selected.includes(m.id))
+  const groups: { label: string | undefined; people: PickerPerson[] }[] = []
+  for (const o of personOptions(others)) { const p = others.find(m => m.id === o.value)!; const last = groups[groups.length - 1]; if (last && last.label === o.group) last.people.push(p); else groups.push({ label: o.group, people: [p] }) }
+  const [count, setCount] = useState(selected.length)
+  return <fieldset className="collaborator-picker te-helpers" disabled={disabled} onChange={e => { const root = e.currentTarget; setCount(root.querySelectorAll('input[name="collaborators"]:checked').length) }}>
+    <legend className="visually-hidden">Helpers</legend>
+    <Disclosure title="Who's helping?" icon={<Users aria-hidden="true" />} meta={count ? `${count} picked` : 'No one'}>
+      {others.length ? groups.map((g, i) => <div key={(g.label ?? 'all') + i} className="te-helpers__group" role="group" aria-label={g.label}>
+        {g.label ? <p className="te-helpers__heading" aria-hidden="true">{g.label}</p> : null}
+        {g.people.map(m => <Checkbox key={m.id} name="collaborators" value={m.id} defaultChecked={selected.includes(m.id)} label={m.name} hint={m.position || undefined} />)}
+      </div>) : <p className="muted">No one else to add yet.</p>}
+    </Disclosure>
+  </fieldset>
+}
+
 // Deliverables to link a task to, searchable by name or reference, with the empty choice first.
-function parentOptions(parents:{id:string;name:string;reference?:{value:string}|null}[]|undefined,none:string):SearchOption[]{return[{value:'',label:none},...(parents??[]).map(p=>({value:p.id,label:p.name,meta:p.reference?.value}))]}
+function parentOptions(parents: { id: string; name: string; reference?: { value: string } | null }[] | undefined, none: string): SearchOption[] {
+  return [{ value: '', label: none }, ...(parents ?? []).map(p => ({ value: p.id, label: p.name, meta: p.reference?.value }))]
+}

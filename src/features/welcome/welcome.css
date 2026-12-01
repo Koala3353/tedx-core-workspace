@@ -1,0 +1,260 @@
+/*
+ * First-run welcome cinematic (WelcomeCinematic.tsx). A dark TED stage in both themes: a warm
+ * stage light from above, the red carpet glowing from the floor, Inter for display, Karla for body.
+ * The timeline lives in the component (Web Animations API); this file holds the frame and the
+ * resting states. Only transform and opacity animate.
+ */
+.wc {
+  --wc-red: #eb0028;
+  --wc-light: 255 244 232;
+  --wc-ink: #f6f5f2;
+  --wc-ink-2: #cfcfcb;
+  --wc-ink-3: #a3a39e;
+  --wc-bar: min(8vh, 64px);
+  --wc-x-size: min(30vmin, 190px);
+  position: fixed;
+  inset: 0;
+  z-index: 2147482000;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #050505;
+  color: var(--wc-ink);
+  font-family: var(--font-body, 'Karla Variable', Karla, Arial, sans-serif);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+}
+/* Until the type and artwork are ready, only the empty stage shows (no half-drawn first frame). */
+.wc:not(.is-playing) .wc-content,
+.wc:not(.is-playing) .wc-x,
+.wc:not(.is-playing) .wc-stage > * { visibility: hidden; }
+
+/* Stage. */
+.wc-stage { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.wc-stage > span { position: absolute; display: block; }
+.wc-ambient { inset: 0; background: radial-gradient(ellipse 70% 55% at 50% 46%, rgb(var(--wc-light) / 0.035), transparent 70%); }
+/* The round red carpet of the TED stage, seen from the house: a red glow rising from the floor. */
+.wc-carpet {
+  left: 50%;
+  bottom: calc(min(52vh, 440px) / -2);
+  width: min(170vw, 1500px);
+  height: min(52vh, 440px);
+  margin-left: calc(min(170vw, 1500px) / -2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(235 0 40 / 0.6), rgb(235 0 40 / 0.24) 45%, rgb(235 0 40 / 0.05) 72%, transparent);
+  transform-origin: 50% 100%;
+}
+.wc-pool {
+  left: 50%;
+  top: 50%;
+  width: min(96vw, 820px);
+  height: min(64vh, 560px);
+  margin: calc(min(64vh, 560px) / -2) 0 0 calc(min(96vw, 820px) / -2);
+  background: radial-gradient(closest-side, rgb(var(--wc-light) / 0.11), rgb(var(--wc-light) / 0.04) 55%, transparent);
+}
+/* The stage light hangs above the frame and swings on this pivot. */
+.wc-beam-pivot { left: 50%; top: -14vh; width: 0; height: 0; transform-origin: 0 0; }
+.wc-beam {
+  position: absolute;
+  top: 0;
+  left: calc(min(150vw, 1300px) / -2);
+  width: min(150vw, 1300px);
+  height: 132vh;
+  background: conic-gradient(from 158deg at 50% 0, transparent 0deg, rgb(var(--wc-light) / 0.05) 8deg, rgb(var(--wc-light) / 0.16) 22deg, rgb(var(--wc-light) / 0.05) 36deg, transparent 44deg);
+  -webkit-mask-image: linear-gradient(to bottom, #000 22%, transparent 90%);
+  mask-image: linear-gradient(to bottom, #000 22%, transparent 90%);
+  transform-origin: 50% 0;
+}
+.wc-vignette { inset: 0; background: radial-gradient(ellipse 85% 80% at 50% 48%, transparent 48%, rgb(0 0 0 / 0.82) 100%); }
+
+/* Letterbox bars, with the progress hairline on the edge of the lower one. */
+.wc-bar { position: absolute; left: 0; right: 0; z-index: 3; height: var(--wc-bar); background: #000; pointer-events: none; }
+.wc-bar--top { top: 0; transform: translateY(-100%); }
+.wc-bar--bottom { bottom: 0; transform: translateY(100%); }
+.wc-progress { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: rgb(255 255 255 / 0.07); overflow: hidden; }
+.wc-progress__fill { position: absolute; inset: 0; background: var(--wc-red); transform: scaleX(0); transform-origin: 0 50%; }
+
+/* The x of TEDx, drawn large at the centre of the stage before it flies into the logo. */
+.wc-x {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 4;
+  width: var(--wc-x-size);
+  height: var(--wc-x-size);
+  margin: calc(var(--wc-x-size) / -2) 0 0 calc(var(--wc-x-size) / -2);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.wc-x__inner { position: absolute; inset: 0; display: block; }
+.wc-x__glow {
+  position: absolute;
+  inset: -70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(235 0 40 / 0.55), rgb(235 0 40 / 0.16) 50%, transparent);
+  opacity: 0;
+}
+.wc-blade { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: var(--wc-red); opacity: 0; }
+
+/* Content. */
+.wc-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(92vw, 680px);
+  padding: calc(var(--wc-bar) + 12px) 0;
+  text-align: center;
+}
+.wc-content p { margin: 0; }
+
+/* The official artwork, opened outward from the x: two windows split at the x's centre, each
+   sliding open while its copy of the artwork slides the other way, so the logo stays still. */
+.wc-logo {
+  --wc-split: 22.11%;
+  position: relative;
+  width: min(84vw, 520px, 92vh);
+  aspect-ratio: 2087 / 322;
+  margin-bottom: clamp(18px, 4.4vh, 44px);
+}
+.wc-logo__half { position: absolute; top: 0; bottom: 0; display: block; overflow: hidden; }
+.wc-logo__half--left { left: 0; width: var(--wc-split); }
+.wc-logo__half--right { left: var(--wc-split); right: 0; }
+/* Each window starts beside its half (so nothing shows) and slides in, its leading edge opening the artwork. */
+.wc-logo__window { position: absolute; inset: 0; display: block; overflow: hidden; }
+.wc-logo__window--left { transform: translateX(101%); }
+.wc-logo__window--right { transform: translateX(-101%); }
+.wc-logo__counter { position: absolute; inset: 0; display: block; }
+.wc-logo__window--left > .wc-logo__counter { transform: translateX(-101%); }
+.wc-logo__window--right > .wc-logo__counter { transform: translateX(101%); }
+.wc-logo__img { position: absolute; top: 0; display: block; max-width: none; height: auto; -webkit-user-drag: none; }
+.wc-logo__half--left .wc-logo__img { left: 0; width: 452.28%; }
+.wc-logo__half--right .wc-logo__img { left: -28.387%; width: 128.387%; }
+/* A line of light rides each opening edge. */
+.wc-logo__edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  display: block;
+  background: linear-gradient(to bottom, transparent, rgb(var(--wc-light) / 0.95) 25%, rgb(var(--wc-light) / 0.95) 75%, transparent);
+  box-shadow: 0 0 10px 1px rgb(var(--wc-light) / 0.28);
+  opacity: 0;
+}
+.wc-logo__window--left .wc-logo__edge { left: 0; }
+.wc-logo__window--right .wc-logo__edge { right: 0; }
+
+.wc-title {
+  font-family: var(--font-display, 'Inter Variable', Inter, Helvetica, Arial, sans-serif);
+  font-weight: 650;
+  font-size: clamp(1.75rem, min(6.6vw, 8vh), 3.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.028em;
+  color: var(--wc-ink);
+  text-wrap: balance;
+}
+.wc-word { display: inline-block; opacity: 0; }
+.wc-red { color: var(--wc-red); }
+
+.wc-line { opacity: 0; }
+.wc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  margin-top: clamp(12px, 2vh, 18px) !important;
+  font-size: clamp(0.95rem, min(3.9vw, 3.6vh), 1.125rem);
+  line-height: 1.35;
+  color: var(--wc-ink-2);
+}
+.wc-meta__part { display: inline-flex; align-items: center; }
+.wc-meta__part:first-child { color: var(--wc-ink); font-weight: 600; }
+.wc-dot { width: 5px; height: 5px; margin: 0 0.7em; border-radius: 50%; background: var(--wc-red); }
+
+.wc-count {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 0.6rem;
+  margin-top: clamp(14px, 3.2vh, 30px) !important;
+}
+.wc-count__number {
+  display: inline-block;
+  font-family: var(--font-display, 'Inter Variable', Inter, Helvetica, Arial, sans-serif);
+  font-weight: 700;
+  font-size: clamp(2.25rem, min(10vw, 10.5vh), 4.25rem);
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: var(--wc-red);
+}
+.wc-count__label { font-size: clamp(1rem, min(4.1vw, 3.8vh), 1.25rem); color: var(--wc-ink-2); }
+
+.wc-tag {
+  margin-top: clamp(14px, 3vh, 28px) !important;
+  font-family: var(--font-display, 'Inter Variable', Inter, Helvetica, Arial, sans-serif);
+  font-weight: 560;
+  font-size: clamp(1rem, min(4.3vw, 3.9vh), 1.3rem);
+  line-height: 1.3;
+  letter-spacing: -0.012em;
+  color: var(--wc-ink);
+}
+.wc-tag--quiet { margin-top: 2px !important; font-weight: 440; color: var(--wc-ink-3); }
+
+/* Skip: reachable from the first frame, top right, clear of the notch. */
+.wc-skip {
+  position: absolute;
+  z-index: 6;
+  top: max(10px, env(safe-area-inset-top));
+  right: max(12px, env(safe-area-inset-right));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px 0 18px;
+  border: 1px solid rgb(255 255 255 / 0.22);
+  border-radius: 999px;
+  background: rgb(12 12 12 / 0.6);
+  color: var(--wc-ink);
+  font: 600 0.9375rem/1 var(--font-body, 'Karla Variable', Karla, Arial, sans-serif);
+  letter-spacing: 0.005em;
+  cursor: pointer;
+  user-select: none;
+  transition: transform 160ms ease-out, background-color 160ms ease, border-color 160ms ease;
+}
+.wc-skip svg { opacity: 0.8; }
+.wc-skip:active { transform: scale(0.97); }
+.wc-skip:focus-visible { outline: 2px solid #ffffff; outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .wc-skip:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.42); }
+}
+
+.wc-sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+
+/* Short landscape screens (phones on their side): a smaller lockup and tighter rhythm. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .wc { --wc-bar: 28px; --wc-x-size: 34vh; }
+  .wc-content { width: min(92vw, 760px); padding: 36px 0 30px; }
+  .wc-logo { width: min(54vw, 380px); margin-bottom: 12px; }
+  .wc-title br { display: none; }
+  .wc-skip { top: max(6px, env(safe-area-inset-top)); min-height: 40px; }
+}
+
+/* Reduced motion: the composed frame, no travelling x, everything at rest and only fading. */
+.wc--reduced .wc-x { display: none; }
+.wc--reduced .wc-bar { display: none; }
+.wc--reduced .wc-logo__window,
+.wc--reduced .wc-logo__counter { transform: none; }
+.wc--reduced .wc-word,
+.wc--reduced .wc-line { opacity: 1; }
+.wc--reduced .wc-logo,
+.wc--reduced .wc-title,
+.wc--reduced .wc-line,
+.wc--reduced .wc-stage { opacity: 0; }
+.wc--reduced .wc-progress { display: none; }

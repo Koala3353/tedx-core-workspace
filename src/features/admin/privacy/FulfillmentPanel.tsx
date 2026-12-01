@@ -17,7 +17,7 @@ const messages = {
   paused: 'This response isn\'t available right now. Ask the privacy contact why.',
   finished: 'Review recorded. The requester can now open their response.',
   identity_needed: 'Waiting for the requester\'s identity to be confirmed through the official privacy channel.',
-  stale: 'The profile, identity check or custodian changed. Add a new handling update before preparing another response.',
+  stale: 'The profile, identity check or person in charge changed. Add a new handling update before preparing another response.',
 }
 
 function ProfileValues({ values, sharing }: Pick<ProfileResponse, 'values' | 'sharing'>) {
@@ -142,7 +142,7 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
       <ProfileValues values={response.values} sharing={response.sharing} />
       <button type="button" className="button button--secondary" onClick={() => setResponse(null)}>Close</button>
     </section>}
-    {(view?.status === 'ready' || view?.status === 'prepared') && <section aria-label="Custodian response review">
+    {(view?.status === 'ready' || view?.status === 'prepared') && <section aria-label="Person in charge review">
       <p>Identity check {view.verificationReference} · Valid until {formatDateTime(view.validUntil)}</p>
       {Object.keys(view.values).length > 0 && <ProfileValues values={view.values} sharing={view.sharing} />}
       {view.status === 'ready' && <>
@@ -156,7 +156,7 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
           <label htmlFor={fieldId + '-value'}>Corrected value</label>
           <textarea id={fieldId + '-value'} value={decision.fields.value} rows={3} maxLength={1000}
             disabled={decision.locked} onChange={e => decision.change({ ...decision.fields, value: e.target.value })} />
-          <p>Leave it blank to clear the field. A second custodian checks the change before it's applied.</p>
+          <p>Leave it blank to clear the field. A second person in charge checks the change before it's applied.</p>
         </>}
         {stale && <button type="button" className="button button--secondary" disabled={decision.locked}
           onClick={() => decision.change({ ...decision.fields, base: String(version) })}>Keep my changes</button>}
@@ -173,7 +173,7 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
               onClick={() => void run({ action: 'approve', term, id, version, reviewHash: view.reviewHash! })}>
               {isCorrection ? 'Approve correction and release' : 'Approve and release'}
             </button>
-          : <p>Another privacy custodian has to review and release this.</p>}
+          : <p>Another privacy person in charge has to review and release this.</p>}
       </>}
     </section>}
     {decision.pending && view && view.status !== 'step_up' && <button type="button" className="button button--secondary" disabled={decision.busy}

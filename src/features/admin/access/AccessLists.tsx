@@ -47,9 +47,10 @@ export function AssignmentsPanel({ data, named }: { data: AccessData; named: (id
       { key: 'state', label: 'State', get: a => a.state !== 'active' ? a.state : a.effective ? 'active' : 'not active yet' },
     ],
   })
-  return <Panel title="Who has which role">
-    <ListToolbar filter={list} label="Search role assignments" placeholder="Search a name, role or committee" noun={['assignment', 'assignments']} />
-    {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="assignments" onClear={list.clear} /> : <p>No one has a role yet.</p>
+  return <Panel title="Who has extra access">
+    <p className="muted">Access given on top of a person's position, like a head's committee tools. Positions themselves (who heads or sits in which committee) are listed under Admin, Positions.</p>
+    <ListToolbar filter={list} label="Search access grants" placeholder="Search a name, role or committee" noun={['access grant', 'access grants']} />
+    {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="access grants" onClear={list.clear} /> : <p>No one has extra access yet.</p>
       : <GroupedList items={[...list.results].sort((a, b) => named(a.membershipId).localeCompare(named(b.membershipId)))} groupOf={groupOf} listClassName="access-list" forceOpen={list.active} storageKey="access-assignments"
         renderItem={a => <li key={a.id}><strong>{named(a.membershipId)}</strong> · {role(a)}{a.effective ? '' : ' · not active yet'}{a.state !== 'active' ? ' · ' + a.state : ''} · ends {accessDate(a.to)}{a.custodian ? ' · workspace owner' : ''}</li>} />}
   </Panel>

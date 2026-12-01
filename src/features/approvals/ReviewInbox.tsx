@@ -1,7 +1,10 @@
 import {useEffect,useState} from 'react'
-import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
+import {useRouteLoaderData,useSearchParams} from 'react-router'
 import {PageHeading} from '../../components/Page'
-import {LoadingState,ErrorState,EmptyState} from '../../components/FeedbackState'
+import {EmptyState} from '../../components/FeedbackState'
+import {RowList,Row,StatusPill} from '../../components/stage'
+import {InlineError,Skeleton} from '../../components/stage/states'
+import {Inbox} from 'lucide-react'
 import {EmptyResults,ListToolbar} from '../../components/list'
 import type {WorkspaceContext} from '../auth/gateway'
 import {requestDate} from '../requests/Payload'
@@ -36,11 +39,11 @@ export function ReviewInbox({api}:{api:InboxApi}){
  const showLane=(v:InboxLane)=>setParams(prev=>{const next=new URLSearchParams(prev);next.set('view',v);next.delete('page');return next})
  const move=(p:number)=>setParams(prev=>{const next=new URLSearchParams(prev);next.set('view',view);next.set('page',String(p));return next})
  const toolbar=toolbarState(filter,[committeeChips(result?.facets?.units,myUnits.units,filter.values.unit)])
- return <><PageHeading title="Inbox" description="Requests waiting for your review."/>
+ return <><PageHeading title="Inbox" description="Requests from other committees waiting for your review."/>
  <ViewTabs label="Inbox views" value={view} onChange={showLane} tabs={inboxLanes.map(([value,label])=>({value,label,count:counts?counts[value]:null}))}/>
  {current&&!current.error&&!current.result?null:<ListToolbar filter={toolbar} label="Search the inbox" placeholder="Search by title, tracking ID, service or requester" noun={['request','requests']} count={result?{shown:result.total,total:result.unfilteredTotal??result.total}:undefined}/>}
- {!current?<LoadingState title="Loading your inbox"/>:current.error?<ErrorState title="Couldn't load your inbox" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Try again</button>}/>:!current.result?<EmptyState illustration={<NoAccess />} title="The inbox isn't available to you" description="Only core members on this term's roster have an inbox."/>:<>
- {!current.result.items.length?current.result.total?<EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The inbox changed while you were browsing." action={<button className="button button--secondary" onClick={()=>move(1)}>Go to the first page</button>}/>:filter.active?<EmptyResults query={filter.query} noun="requests" onClear={()=>filter.clear()}/>:<EmptyState illustration={<EmptyInbox />} title={view==='all'?'Nothing to review right now':'Nothing here'} description={view==='all'?'Requests assigned to you or your committee show up here.':'Try another tab.'}/>:<ul className="guest-list">{current.result.items.map(r=><li key={r.id}><h2><Link to={'/reviews/'+r.termId+'/'+r.id}>{r.trackingId} · {r.title}</Link></h2><p>{r.serviceLabel} · {r.state.replaceAll('_',' ')} · {r.stageLabel}</p><p>Reviewer: {r.owner} · Next: {r.nextAction}</p><p className="muted">Needed by {requestDate(r.requestedOn)}{r.acceptedOn?' · Agreed for '+requestDate(r.acceptedOn):''} · Sent {requestDate(r.submittedAt)}{r.aging?' · Reminder due':''}</p></li>)}</ul>}
+ {!current?<Skeleton rows={4} label="Loading your inbox"/>:current.error?<InlineError title="Couldn't load your inbox" description="Check your connection, then try again." onRetry={()=>setReload(n=>n+1)}/>:!current.result?<EmptyState illustration={<NoAccess />} title="The inbox isn't available to you" description="Only core members on this term's roster have an inbox."/>:<>
+ {!current.result.items.length?current.result.total?<EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The inbox changed while you were browsing." action={<button className="button button--secondary" onClick={()=>move(1)}>Go to the first page</button>}/>:filter.active?<EmptyResults query={filter.query} noun="requests" onClear={()=>filter.clear()}/>:<EmptyState illustration={<EmptyInbox />} title={view==='all'?'Nothing to review right now':'Nothing here'} description={view==='all'?'Requests assigned to you or your committee show up here.':'Try another tab.'}/>:<RowList label="Requests to review">{current.result.items.map(r=><Row key={r.id} icon={<Inbox size={18} strokeWidth={1.75}/>} to={'/reviews/'+r.termId+'/'+r.id} title={r.title} meta={<>{r.trackingId} · Next: {r.nextAction}<br/>{r.acceptedOn?'Agreed for '+requestDate(r.acceptedOn):'Needed by '+requestDate(r.requestedOn)}{r.aging?' · Reminder due':''}</>} value={<StatusPill state={r.state}/>} label={`Review ${r.trackingId}, ${r.title}`}/>)}</RowList>}
  <Pager label="Inbox pages" page={page} total={current.result.total} onMove={move}/></>}
  </>
 }

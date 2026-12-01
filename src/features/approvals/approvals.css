@@ -1,0 +1,9 @@
+/* Stage: review detail */
+.review-summary{display:grid;gap:var(--sp-2);margin-bottom:var(--sp-6);min-width:0;overflow-wrap:anywhere}
+.review-summary p{margin:0}
+.review-summary__head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.review-summary__head h2{margin:0 auto 0 0;font-size:var(--fs-h3)}
+.review-people{margin:0;padding-left:1.25rem;color:var(--ink-2)}
+.review-file{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3);margin-block:var(--sp-2)}
+.review-file>span{min-width:0;overflow-wrap:anywhere}
+.request-detail code{word-break:break-all;font-size:var(--fs-min)}

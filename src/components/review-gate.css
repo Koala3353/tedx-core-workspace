@@ -1,0 +1,5 @@
+/* One sign-off line (ReviewGate). */
+.review-gate { min-width: 0; }
+.review-gate__line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin: 0; }
+.review-gate__line b { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+.review-gate__note { margin: 6px 0 0; font-size: var(--fs-sm); color: var(--muted); }

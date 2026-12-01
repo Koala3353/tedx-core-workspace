@@ -4,3 +4,36 @@
 .finance-line p,.finance-fields p{overflow-wrap:anywhere}
 .finance-fields select,#finance-history,.fin-authority-select{inline-size:100%;max-inline-size:100%;min-inline-size:0;min-block-size:var(--control-min-size);padding:var(--space-3);border:1px solid var(--color-line);border-radius:var(--radius-control);background:var(--color-surface);color:var(--color-ink);font:inherit}
 @media(max-width:45rem){.finance-line-fields{grid-template-columns:1fr}}
+
+/* Stage: Budget pages */
+.fin-page{display:grid;gap:var(--sp-5);min-width:0}
+.fin-page>*{margin-block:0}
+.fin-page>.page-heading{margin-bottom:0}
+.fin-page>.page-actions{margin:0}
+.fin-page .panel{margin-bottom:0}
+.fin-page .card{min-width:0;overflow-wrap:anywhere}
+.fin-summary-card{display:grid;gap:var(--sp-3)}
+.fin-summary-card>p{margin:0}
+.fin-head{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2) var(--sp-3)}
+.fin-head h2{margin:0 auto 0 0;font-size:var(--fs-h3)}
+.fin-note{margin:0;padding:var(--sp-3) var(--sp-4);border-radius:var(--r-sm);background:var(--warn-soft);color:var(--ink)}
+.fin-retry{display:grid;gap:var(--sp-2);justify-items:start}
+.fin-retry p{margin:0}
+.fin-facts{display:grid;gap:var(--sp-3);margin:0}
+.fin-facts>div{display:grid;gap:2px;min-width:0}
+.fin-facts dt{font-size:var(--fs-sm);color:var(--muted)}
+.fin-facts dd{margin:0;color:var(--ink)}
+@media(min-width:40rem){.fin-facts{grid-template-columns:minmax(9rem,12rem) 1fr;column-gap:var(--sp-5)}.fin-facts>div{display:contents}}
+.fin-lines{display:grid;gap:var(--sp-2);margin:var(--sp-4) 0;padding-left:1.25rem}
+.fin-lines li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--sp-1) var(--sp-3)}
+.fin-files,.fin-actions{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin-block:var(--sp-3)}
+.fin-actions>*{flex:1 1 11rem}
+.fin-files .button{max-width:100%}
+.fin-cancel{display:grid;gap:var(--sp-2);justify-items:start;margin-top:var(--sp-3)}
+.fin-hashes{display:grid;gap:var(--sp-2);margin:var(--sp-2) 0 0}
+.fin-hashes dt{font-size:var(--fs-sm);color:var(--muted)}
+.fin-hashes dd{margin:0}
+.fin-hashes code{font-size:var(--fs-min);word-break:break-all}
+.fin-queue{margin-block:var(--sp-6)}
+.fin-queue:first-child{margin-top:0}
+.fin-page .panel h3{margin-top:var(--sp-5)}

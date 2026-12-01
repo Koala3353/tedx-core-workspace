@@ -1,8 +1,9 @@
 import {useCallback,useEffect,useId,useRef,useState,type FormEvent} from 'react'
 import {Link,useSearchParams} from 'react-router'
-import {Panel} from '../../components/Page'
-import {PendingButton,usePending} from '../../components/PendingButton'
-import {TextField} from '../../components/TextField'
+import {CalendarDays,DoorOpen} from 'lucide-react'
+import {usePending} from '../../components/PendingButton'
+import {Button,Card,Checkbox,SelectField,StatusPill,TextField,confirmSheet,focusFirstInvalid,toast} from '../../components/stage'
+import {EditorSaveBar,firstInvalid} from './EditorSaveBar'
 import {calendarDay,manilaDay} from '../timeline/dates'
 import {Files} from '../files/Files'
 import type {FilesApi} from '../files/api'
@@ -48,13 +49,16 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
   const [workspace,setWorkspace]=useState<BookingWorkspace|null>(null)
   const [edit,setEdit]=useState<Edit|null>(null)
   const [busy,setBusy]=useState(false),[checking,setChecking]=useState(false)
-  const [problem,setProblem]=useState(''),[notice,setNotice]=useState(''),[readFailed,setReadFailed]=useState(false)
+  const [problem,setProblemText]=useState(''),[fieldError,setFieldError]=useState<{field:string;message:string}|null>(null),[readFailed,setReadFailed]=useState(false)
   const [slotConflict,setSlotConflict]=useState(false)
   const [pending,setPending]=useState<{command:BookingCommand;key:string}|null>(null)
   const currentRead=useRef(0),running=useRef(false),alive=useRef(false)
   const openedIntake=useRef(false)
   const heading=useRef<HTMLHeadingElement>(null),shouldFocus=useRef(false)
-  const receipt=useRef<HTMLParagraphElement>(null)
+  const form=useRef<HTMLFormElement>(null),panel=useRef<HTMLDivElement>(null)
+  /** A problem with one field shows under that field; anything else shows by the send button. */
+  const setProblem=useCallback((message:string,field?:string)=>{setProblemText(field?'':message);setFieldError(field&&message?{field,message}:null)},[])
+  const setNotice=useCallback((message:string)=>{if(message){toast(message);panel.current?.focus({preventScroll:true})}},[])
   const evidenceDisclosure=useRef<HTMLDetailsElement>(null)
   const prefix=useId()+'-room-'
   const availability=usePending()
@@ -66,14 +70,14 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
       const next=await api.workspace(term,request,window)
       if(generation!==currentRead.current)return
       setWorkspace(next)
-      if(!next){setEdit(null);setPending(null);setProblem('');setNotice('');return}
+      if(!next){setEdit(null);setPending(null);setProblem('');return}
       if(next.canRequest&&!next.booking&&!openedIntake.current){
         openedIntake.current=true
         setEdit(current=>current??startEdit(next,'request'))
       }
     }catch{if(generation===currentRead.current)setReadFailed(true)}
     finally{if(generation===currentRead.current)setChecking(false)}
-  },[api,term,request])
+  },[api,term,request,setProblem])
   useEffect(()=>{
     alive.current=true
     const refresh=()=>{if(!running.current&&document.visibilityState!=='hidden')void load()}
@@ -82,7 +86,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
     return()=>{alive.current=false;currentRead.current++;clearInterval(timer);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}
   },[load,refreshToken])
   useEffect(()=>{if(shouldFocus.current){heading.current?.focus();shouldFocus.current=false}},[edit?.mode,edit?.review])
-  useEffect(()=>{if(notice)receipt.current?.focus()},[notice])
+  useEffect(()=>{if(fieldError&&form.current)focusFirstInvalid(form.current)},[fieldError])
 
   function open(mode:Mode){
     if(!workspace)return
@@ -105,20 +109,22 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
         room:alt.room.id,start:localTime(alt.startsAt),end:localTime(alt.endsAt),
       }})
   }
-  function discard(){
-    if(edit?.dirty&&!window.confirm('Discard the changes you entered for this room booking?'))return
-    setEdit(null);setProblem('');setSlotConflict(false)
+  function discardNow(){setEdit(null);setProblem('');setSlotConflict(false)}
+  async function discard(){
+    if(edit?.dirty&&!await confirmSheet({title:'Discard your room booking changes?',body:'What you entered for this room booking isn\'t sent yet. Closing removes it.',
+      confirmLabel:'Discard changes',cancelLabel:'Keep editing',tone:'danger'}))return
+    discardNow()
   }
   async function send(command?:BookingCommand){
     const attempt=pending??(command?{command,key:crypto.randomUUID()}:null)
     if(!attempt||running.current)return
-    running.current=true;setPending(attempt);setBusy(true);setProblem('');setNotice('');setSlotConflict(false)
+    running.current=true;setPending(attempt);setBusy(true);setProblem('');setSlotConflict(false)
     try{
       const result=await api.run(attempt.command,attempt.key)
       if(!alive.current)return
       if(!result.ok){
         if(!result.error.retryable)setPending(null)
-        setProblem(result.error.message)
+        setProblem(result.error.message);toast('Couldn\'t send the room booking. Your entries are kept.',{tone:'error'})
         if(!result.error.retryable)await load(attempt.command.kind==='offer'?attempt.command.slot:undefined)
         return
       }
@@ -128,7 +134,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
       }
       if(result.value.outcome==='saved'){
         setEdit(null)
-        setNotice('Saved · '+bookingStateLabel[result.value.booking.state]+'.')
+        setNotice('Room booking '+bookingStateLabel[result.value.booking.state].toLowerCase()+'.')
         const disclosure=evidenceDisclosure.current
         if(disclosure&&!disclosure.querySelector('[data-pending-command="true"]'))disclosure.open=false
         await load()
@@ -163,136 +169,150 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
     event.preventDefault()
     if(checking&&!busy){setProblem('Checking the latest booking details. Send again in a moment.');return}
     if(!edit||!w||readFailed||pending||stale||!allowed(w,edit.mode))return
+    const invalid=form.current&&firstInvalid(form.current,prefix)
+    if(invalid){setProblem(invalid.message,invalid.field);return}
     const f=edit.fields,base={term,request,version:edit.version,reason:f.reason.trim()}
     const slot=roomEditor&&selectedWindow?{room:f.room,...selectedWindow}:b?{room:b.room.id,startsAt:b.startsAt,endsAt:b.endsAt}:null
     if(roomEditor&&(!selectedWindow||!editingRooms.some(r=>r.id===f.room))){
-      setProblem('Choose a room that fits, and a start and end time no more than 24 hours apart.');return
+      if(!selectedWindow)setProblem('Choose an end time after the start, no more than 24 hours later.','end')
+      else setProblem('Choose a room that fits the people and equipment you need.','room')
+      return
     }
     if(edit.mode==='request'&&slot){
-      if(!f.purpose.trim()||!Number.isInteger(Number(f.attendees))){setProblem('Enter a purpose and the number of people attending.');return}
+      if(!f.purpose.trim()){setProblem('Say what the room is for.','purpose');return}
+      if(!Number.isInteger(Number(f.attendees))){setProblem('Enter how many people are attending.','count');return}
       if(edit.usingOffer&&!w.alternative?.available){
         setProblem('That alternative isn\'t available anymore. Your other entries are kept.')
         setEdit({...edit,usingOffer:false,review:false});return
       }
       if(!edit.review){shouldFocus.current=true;setEdit({...edit,review:true});return}
       void send({...base,kind:'request',slot,reason:f.purpose.trim(),purpose:f.purpose.trim(),attendees:Number(f.attendees),accessible:f.accessible,equipment:f.equipment})
-    }else if(!base.reason){setProblem('Enter a reason.')}
+    }else if(!base.reason){setProblem('Enter a reason.','reason')}
     else if(edit.mode==='hold')void send({...base,kind:'hold',minutes:holdMinutes})
     else if(edit.mode==='cancel')void send({...base,kind:'cancel'})
     else if(edit.mode==='offer'&&slot&&w.policyVersion!==null)
       void send({...base,kind:'offer',slot,policyVersion:w.policyVersion,offerVersion:w.offerVersion})
     else if(slot&&w.policyVersion!==null){
       if(needsEvidence&&(!w.evidence.some(e=>e.id===f.manifest)||f.officialReference.trim().length<3)){
-        setProblem('Choose the school reservation record and enter its reference number.');return
+        if(!w.evidence.some(e=>e.id===f.manifest))setProblem('Choose the school reservation record.','evidence')
+        else setProblem('Enter the school reference number, at least 3 characters.','reference')
+        return
       }
       void send({...base,kind:'confirm',slot,policyVersion:w.policyVersion,
         manifest:needsEvidence?f.manifest:null,officialReference:needsEvidence?f.officialReference.trim():null})
     }
   }
-  return <Panel title="Room booking" className="room-booking" id="room-booking">
-    <p><strong>{w.requestTitle}</strong> · {w.reference.value} · {w.reference.termLabel}</p>
+  const sendLabel=edit?(edit.review?(edit.usingOffer?'Request this alternative':'Send to Logistics'):edit.mode==='cancel'?'Confirm cancellation':controls[edit.mode]):''
+  const fe=(name:string)=>fieldError?.field===name?fieldError.message:undefined
+  return <Card raised as="section" className="room-booking" id="room-booking" aria-labelledby={prefix+'title'}>
+    <div ref={panel} tabIndex={-1} className="room-anchor">
+      <div className="room-head"><span className="room-head__ic" aria-hidden="true"><DoorOpen size={18}/></span>
+        <div><h2 id={prefix+'title'}>Room booking</h2><p className="room-muted">{w.requestTitle} · {w.reference.value} · {w.reference.termLabel}</p></div></div>
+    </div>
     {availability.pending?<p role="status" className="refreshing-hint"><span className="pending-spinner" aria-hidden="true"/>Checking rooms at this time…</p>:null}
-    {readFailed?<p role="alert">Couldn't load the room booking. Your entries are kept. Refresh the page to try again.</p>:null}
-    {notice?<p ref={receipt} tabIndex={-1} role="status">{notice}</p>:null}
-    {problem?<p role="alert">{problem}</p>:null}
+    {readFailed?<div role="alert" className="room-note"><p>Couldn't load the room booking. Your entries are kept.</p>
+      <Button variant="secondary" size="sm" pending={checking} pendingLabel="Trying again…" onClick={()=>load()}>Try again</Button></div>:null}
+    {problem&&!edit?<p role="alert" className="field-error">{problem}</p>:null}
     {!readFailed?<BookingDetails workspace={w}/>:null}
     {!readFailed&&w.alternative&&w.canRequest&&w.alternative.available&&!pending&&!edit?.usingOffer?
-      <button className="button" onClick={useAlternative}>Use the alternative from Logistics</button>:null}
-    {pending?<div data-pending-command="true"><p>We couldn't confirm this was saved. Retry to finish it.</p>
-      <PendingButton className="button" disabled={checking||readFailed} pending={busy} pendingLabel="Retrying…" onClick={()=>send()}>Retry</PendingButton></div>:null}
-    <div className="auth-actions">
-      {!edit&&!pending&&!readFailed?<>
-        {w.canRequest?<button className={b?'button button--secondary':'button'} onClick={()=>open('request')}>{b?'Change room or time':'Request a room'}</button>:null}
-        {w.canDecide&&b?.state!=='confirmed'?<>
-          <button className="button" onClick={()=>open('confirm')}>Confirm reservation</button>
-          <button className="button button--secondary" onClick={()=>open('offer')}>{w.alternative?'Change the alternative':'Offer an alternative'}</button>
-          {b?.state!=='held'?<button className="button button--secondary" onClick={()=>open('hold')}>Hold this slot</button>:null}
-        </>:null}
-        {w.canDecide&&b?.state==='confirmed'?<button className="button" onClick={()=>open('move')}>Change reservation</button>:null}
-        {w.canCancel?<button className="button button--secondary" onClick={()=>open('cancel')}>Cancel booking</button>:null}
+      <Button block variant="secondary" onClick={useAlternative}>Use the alternative from Logistics</Button>:null}
+    {pending?<div data-pending-command="true" className="room-note"><p>We couldn't confirm this was saved. Retry to finish it.</p>
+      <Button variant="secondary" disabled={checking||readFailed} pending={busy} pendingLabel="Retrying…" onClick={()=>send()}>Retry</Button></div>:null}
+    {!edit&&!pending&&!readFailed?<div className="room-actions">
+      {w.canRequest?<Button variant="secondary" onClick={()=>open('request')}>{b?'Change room or time':'Request a room'}</Button>:null}
+      {w.canDecide&&b?.state!=='confirmed'?<>
+        <Button variant="secondary" onClick={()=>open('confirm')}>Confirm reservation</Button>
+        <Button variant="secondary" onClick={()=>open('offer')}>{w.alternative?'Change the alternative':'Offer an alternative'}</Button>
+        {b?.state!=='held'?<Button variant="secondary" onClick={()=>open('hold')}>Hold this slot</Button>:null}
       </>:null}
-    </div>
-    {edit&&editable&&!readFailed?<form onSubmit={submit} data-unsaved-changes={edit.dirty}>
+      {w.canDecide&&b?.state==='confirmed'?<Button variant="secondary" onClick={()=>open('move')}>Change reservation</Button>:null}
+      {w.canCancel?<Button variant="danger" onClick={()=>open('cancel')}>Cancel booking</Button>:null}
+    </div>:null}
+    {edit&&editable&&!readFailed?<form id={prefix+'form'} ref={form} noValidate className="room-form" onSubmit={submit} data-unsaved-changes={edit.dirty}>
       <h3 tabIndex={-1} ref={heading}>{edit.review?'Check your request':controls[edit.mode]}</h3>
-      {stale?<div role="alert"><p>The booking or room rules changed. Check the details above before sending.</p>
-        <button type="button" className="button button--secondary" disabled={checking||!!pending} onClick={()=>{
+      {stale?<div role="alert" className="room-note"><p>The booking or room rules changed. Check the details above before sending.</p>
+        <Button variant="secondary" size="sm" disabled={checking||!!pending} onClick={()=>{
           setEdit({...edit,version:latest,policyVersion:w.policyVersion,offerVersion:w.offerVersion,usingOffer:false,review:false});setProblem('')
-        }}>Keep my entries and continue</button></div>:null}
+        }}>Keep my entries and continue</Button></div>:null}
       {slotConflict&&w.canDecide&&b?.state!=='confirmed'&&(edit.mode==='hold'||edit.mode==='confirm')?
-        <button type="button" className="button button--secondary" disabled={busy||checking||!!pending} onClick={()=>{
+        <Button variant="secondary" disabled={busy||checking||!!pending} onClick={()=>{
           shouldFocus.current=true
           setEdit({...edit,mode:'offer',offerVersion:w.offerVersion,review:false});setProblem('');setSlotConflict(false)
-        }}>Choose an alternative to offer</button>:null}
+        }}>Choose an alternative to offer</Button>:null}
       <fieldset disabled={busy||!!pending||stale}>
         {roomEditor&&!edit.review?<div className="room-fields">
           {requestEditor?<>
-            <TextField id={prefix+'purpose'} label="Meeting purpose" value={edit.fields.purpose} required maxLength={1000} onChange={e=>update({purpose:e.target.value})}/>
-            <TextField id={prefix+'count'} label="People attending" type="number" required min={1} max={10000} value={edit.fields.attendees} onChange={e=>update({attendees:e.target.value})}/>
-            <label className="room-check"><input type="checkbox" checked={edit.fields.accessible} onChange={e=>update({accessible:e.target.checked})}/>Accessible room required</label>
-            <fieldset><legend>Equipment needed</legend>{[...new Set([...edit.fields.equipment,...w.rooms.flatMap(r=>r.equipment)])].sort().map(item=>
-              <label className="room-check" key={item}><input type="checkbox" checked={edit.fields.equipment.includes(item)}
-                onChange={e=>update({equipment:e.target.checked?[...edit.fields.equipment,item]:edit.fields.equipment.filter(v=>v!==item)})}/>{equipmentName(item)}</label>)}
-              {!w.rooms.some(r=>r.equipment.length)&&!edit.fields.equipment.length?<p>No equipment listed for these rooms.</p>:null}
+            <TextField id={prefix+'purpose'} label="Meeting purpose" value={edit.fields.purpose} required maxLength={1000} error={fe('purpose')} onChange={e=>update({purpose:e.target.value})}/>
+            <TextField id={prefix+'count'} label="People attending" type="number" required min={1} max={10000} value={edit.fields.attendees} error={fe('count')} onChange={e=>update({attendees:e.target.value})}/>
+            <Checkbox label="Accessible room required" checked={edit.fields.accessible} onChange={e=>update({accessible:e.target.checked})}/>
+            <fieldset className="room-equipment"><legend>Equipment needed</legend>{[...new Set([...edit.fields.equipment,...w.rooms.flatMap(r=>r.equipment)])].sort().map(item=>
+              <Checkbox key={item} label={equipmentName(item)} checked={edit.fields.equipment.includes(item)}
+                onChange={e=>update({equipment:e.target.checked?[...edit.fields.equipment,item]:edit.fields.equipment.filter(v=>v!==item)})}/>)}
+              {!w.rooms.some(r=>r.equipment.length)&&!edit.fields.equipment.length?<p className="room-muted">No equipment listed for these rooms.</p>:null}
             </fieldset>
           </>:null}
-          <TextField id={prefix+'start'} label="Starts" type="datetime-local" required value={edit.fields.start} onChange={e=>update({start:e.target.value})}/>
-          <TextField id={prefix+'end'} label="Ends" type="datetime-local" required value={edit.fields.end} onChange={e=>update({end:e.target.value})}/>
-          <div className="form-field"><label htmlFor={prefix+'room'}>Room (required)</label>
-            <select id={prefix+'room'} required value={edit.fields.room} onChange={e=>update({room:e.target.value})}>
-              <option value="">Choose a room</option>{editingRooms.map(r=><option value={r.id} key={r.id}>{r.name} · up to {r.capacity}{sameWindow&&r.available===false?' · taken at this time':''}</option>)}
-            </select></div>
-          <PendingButton className="button button--secondary" disabled={!selectedWindow} pending={availability.pending} pendingLabel="Checking…" onClick={()=>availability.run(()=>load(selectedWindow))}>Check room availability</PendingButton>
-          {sameWindow?<div role="status"><p>Logistics checks again before confirming.</p>
+          <div className="room-times">
+            <TextField id={prefix+'start'} label="Starts" type="datetime-local" required value={edit.fields.start} error={fe('start')} onChange={e=>update({start:e.target.value})}/>
+            <TextField id={prefix+'end'} label="Ends" type="datetime-local" required value={edit.fields.end} error={fe('end')} onChange={e=>update({end:e.target.value})}/>
+          </div>
+          <SelectField id={prefix+'room'} label="Room" required value={edit.fields.room} error={fe('room')} onChange={e=>update({room:e.target.value})}
+            hint={requestEditor?'Only rooms that fit your group and equipment are listed.':undefined}>
+            <option value="">Choose a room</option>{editingRooms.map(r=><option value={r.id} key={r.id}>{r.name} · up to {r.capacity}{sameWindow&&r.available===false?' · taken at this time':''}</option>)}
+          </SelectField>
+          <Button variant="secondary" icon={<CalendarDays/>} disabled={!selectedWindow} pending={availability.pending} pendingLabel="Checking…" onClick={()=>availability.run(()=>load(selectedWindow))}>Check room availability</Button>
+          {sameWindow?<div role="status" className="room-available"><p className="room-muted">Logistics checks again before confirming.</p>
             {editingRooms.some(r=>r.available&&r.id!==edit.fields.room)?<ul>{editingRooms.filter(r=>r.available&&r.id!==edit.fields.room).map(r=>
-              <li key={r.id}><button type="button" className="button button--secondary" onClick={()=>update({room:r.id})}>Choose {r.name} at this time</button></li>)}</ul>:null}
+              <li key={r.id}><Button variant="quiet" size="sm" onClick={()=>update({room:r.id})}>Choose {r.name} at this time</Button></li>)}</ul>:null}
             {!editingRooms.some(r=>r.available)?<p>Choose a different start and end to check another time.</p>:null}</div>:null}
-          <p>For repeating meetings, make a separate Logistics request for each session.</p>
+          <p className="room-muted">For repeating meetings, make a separate Logistics request for each session.</p>
         </div>:null}
-        {edit.review&&selectedWindow?<div>
-          <p>{slotName(w.rooms.find(room=>room.id===edit.fields.room)?.name??'Selected room',selectedWindow.startsAt,selectedWindow.endsAt)}</p>
+        {edit.review&&selectedWindow?<div className="room-review">
+          <p><strong>{slotName(w.rooms.find(room=>room.id===edit.fields.room)?.name??'Selected room',selectedWindow.startsAt,selectedWindow.endsAt)}</strong></p>
           <p className="record-text">{edit.fields.purpose} · {edit.fields.attendees} attending{edit.fields.accessible?' · accessible room':''}{edit.fields.equipment.length?' · '+edit.fields.equipment.map(equipmentName).join(', '):''}</p>
-          <p>Logistics will check the room and confirm.</p>
-          {b?.state==='held'?<p>Sending a new time releases the current hold.</p>:null}
-          <button type="button" className="button button--secondary" onClick={()=>{shouldFocus.current=true;setEdit({...edit,review:false})}}>Back to change details</button>
+          <p className="room-muted">Logistics will check the room and confirm.</p>
+          {b?.state==='held'?<p className="room-muted">Sending a new time releases the current hold.</p>:null}
+          <Button variant="quiet" size="sm" onClick={()=>{shouldFocus.current=true;setEdit({...edit,review:false})}}>Change details</Button>
         </div>:null}
         {edit.mode==='hold'?<p>Hold this slot for up to {holdMinutes} minutes. It shows on the calendar once confirmed.</p>:null}
         {edit.mode==='cancel'?<p>{b?.state==='confirmed'?'This releases the reservation and removes it from the calendar.':'This closes the room request.'} The details stay in the request history.</p>:null}
         {needsEvidence?<div className="room-fields">
           <p>Use the school reservation record for this room and time.</p>
-          <div className="form-field"><label htmlFor={prefix+'evidence'}>School reservation record (required)</label>
-            <select id={prefix+'evidence'} value={edit.fields.manifest} required onChange={e=>update({manifest:e.target.value})}><option value="">Choose a record</option>
-              {w.evidence.map(e=><option key={e.id} value={e.id}>{e.names.join(', ')} · {showTime(e.createdAt)}</option>)}</select></div>
-          {!w.evidence.length?<p>No record yet. Attach and finalize the school record below.</p>:null}
-          <TextField id={prefix+'reference'} label="School reference number" required minLength={3} maxLength={500} value={edit.fields.officialReference} onChange={e=>update({officialReference:e.target.value})}/>
+          <SelectField id={prefix+'evidence'} label="School reservation record" value={edit.fields.manifest} required error={fe('evidence')} onChange={e=>update({manifest:e.target.value})}
+            hint={!w.evidence.length?'No record yet. Attach and finalize the school record below.':undefined}><option value="">Choose a record</option>
+            {w.evidence.map(e=><option key={e.id} value={e.id}>{e.names.join(', ')} · {showTime(e.createdAt)}</option>)}</SelectField>
+          <TextField id={prefix+'reference'} label="School reference number" required minLength={3} maxLength={500} value={edit.fields.officialReference} error={fe('reference')} onChange={e=>update({officialReference:e.target.value})}/>
         </div>:null}
-        {(edit.mode==='confirm'||edit.mode==='move')&&w.evidenceMode==='official_not_required'?<p>This room doesn't need a school reservation record. You can confirm it directly.</p>:null}
-        {!requestEditor?<TextField id={prefix+'reason'} label={edit.mode==='cancel'?'Reason for cancelling':'Reason'} required maxLength={2000} value={edit.fields.reason} onChange={e=>update({reason:e.target.value})}/>:null}
-        <div className="auth-actions">
-          <PendingButton className="button" type="submit" pending={busy} pendingLabel="Sending…">{edit.review?(edit.usingOffer?'Request this alternative':'Send to Logistics'):edit.mode==='cancel'?'Confirm cancellation':controls[edit.mode]}</PendingButton>
-          <button className="button button--secondary" type="button" onClick={discard}>Close</button>
+        {(edit.mode==='confirm'||edit.mode==='move')&&w.evidenceMode==='official_not_required'?<p className="room-muted">This room doesn't need a school reservation record. You can confirm it directly.</p>:null}
+        {!requestEditor?<TextField id={prefix+'reason'} label={edit.mode==='cancel'?'Reason for cancelling':'Reason'} required maxLength={2000} value={edit.fields.reason} error={fe('reason')} onChange={e=>update({reason:e.target.value})}/>:null}
+        {problem?<p role="alert" className="field-error">{problem}</p>:null}
+        <div className="room-actions">
+          <Button type="submit" variant={edit.mode==='cancel'?'danger':'primary'} pending={busy} pendingLabel="Sending…">{sendLabel}</Button>
+          <Button variant="quiet" onClick={()=>void discard()}>Close</Button>
         </div>
       </fieldset>
     </form>:null}
+    {edit&&editable&&!readFailed?<EditorSaveBar dirty={edit.dirty&&!busy&&!pending&&!stale} formId={prefix+'form'} saveLabel={sendLabel} saving={busy}
+      message={fieldError?'1 field needs a look':undefined} onDiscard={discardNow}/>:null}
     {w.canDecide&&w.evidenceMode==='required'&&files?<details ref={evidenceDisclosure} className="work-section" hidden={readFailed}><summary>Attach the school record</summary>
       <Files api={files} workId={request} uploadsOnly roomEvidence onFinalized={manifest=>{
         setEdit(current=>current&&(current.mode==='confirm'||current.mode==='move')?
           {...current,fields:{...current.fields,manifest},dirty:true}:current)
         void load(selectedWindow)
       }}/></details>:null}
-    {edit&&!editable&&!checking&&!pending?<p role="status">You can't do this on the booking anymore. <button type="button" className="button button--secondary" onClick={discard}>Close</button></p>:null}
-  </Panel>
+    {edit&&!editable&&!checking&&!pending?<div role="status" className="room-note"><p>You can't do this on the booking anymore.</p><Button variant="secondary" size="sm" onClick={discardNow}>Close</Button></div>:null}
+  </Card>
 }
 
 function BookingDetails({workspace:w}:{workspace:BookingWorkspace}){
   const [search]=useSearchParams()
   const b=w.booking
   const term=search.has('term')?'&term='+w.reference.termId:''
-  const contact=<Link className="button button--secondary" to={w.contact?'/people?contact='+w.contact.id+term:
+  const contact=<Link className="button button--quiet button--sm" to={w.contact?'/people?contact='+w.contact.id+term:
     term?'/people?'+term.slice(1):'/people'}>{w.contact?.name??'Find a contact'}</Link>
-  if(!b)return <><p>Choose a room and time for Logistics to review.</p>{contact}</>
+  if(!b)return <div className="room-details"><p>Choose a room and time for Logistics to review.</p><p className="room-contact"><span className="room-muted">Booking contact</span>{contact}</p></div>
   const room=availabilityMatches(w,b)?w.rooms.find(room=>room.id===b.room.id):undefined
-  return <>
-    <p><strong>{bookingStateLabel[b.state]}</strong></p>
+  return <div className="room-details">
+    <div className="room-state"><StatusPill state={bookingTone[b.state]} label={bookingStateLabel[b.state]}/></div>
     {w.desiredSlot&&(b.state==='confirmed'||b.state==='cancelled')?<p>Requested · {slotName(w.desiredSlot.room.name,w.desiredSlot.startsAt,w.desiredSlot.endsAt)}</p>:null}
     <p>{b.state==='confirmed'?'Reserved':b.state==='cancelled'?'Cancelled':'Requested'} · {slotName(b.room.name,b.startsAt,b.endsAt)}</p>
     <p className="record-text">{b.purpose} · {b.attendees} attending{b.accessible?' · accessible room':''}{b.equipment.length?' · '+b.equipment.map(equipmentName).join(', '):''}</p>
@@ -306,12 +326,13 @@ function BookingDetails({workspace:w}:{workspace:BookingWorkspace}){
     </>:null}
     {b.evidence?<p>{b.evidence.kind==='school_record'?'School reservation record attached':'No school record needed'}{w.officialReference?' · '+w.officialReference:''}</p>:null}
     {w.schoolFiles.length?<p className="record-text">School record · {w.schoolFiles.join(', ')}</p>:null}
-    {w.alternative?<div>
+    {w.alternative?<div className="room-alt">
       <p><strong>Alternative from Logistics</strong> · {slotName(w.alternative.room.name,w.alternative.startsAt,w.alternative.endsAt)}</p>
       <p>{w.alternative.available?'The requester can choose this, then Logistics confirms.':'This alternative isn\'t available anymore. Choose another time or ask Logistics.'}</p>
     </div>:null}
     {b.state==='confirmed'?<Link className="button button--secondary" to={'/calendar?booking='+b.requestId+term}>Open in calendar</Link>:null}
     {b.state==='cancelled'?<p>Not on the calendar.</p>:null}
-    <p>{w.service??'Logistics'} booking contact</p>{contact}
-  </>
+    <p className="room-contact"><span className="room-muted">Booking contact</span>{contact}</p>
+  </div>
 }
+const bookingTone={requested:'pending',held:'scheduled',confirmed:'approved',cancelled:'cancelled'} as const

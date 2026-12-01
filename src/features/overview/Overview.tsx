@@ -49,6 +49,7 @@ function OverviewBody({api,announcements,context,subject,canSearch,tasks,invento
   try{localStorage.setItem(storageKey,JSON.stringify(layout))}catch{message='Couldn\'t save this layout on this device. It stays until you leave this page.'}
   setView({layout,personal:true,repaired:false,message})
  }
+ function resetLayout(){let message='Using the default layout.';try{localStorage.removeItem(storageKey)}catch{message='Couldn\'t clear the layout saved on this device, so it may come back after you reload.'}setView({layout:defaultLayout(audience),personal:false,repaired:false,message})}
  useEffect(()=>{let live=true;void api.read(termId).then(r=>{if(live){setResult(r);setError(false)}}).catch(()=>{if(live){setResult(null);setError(true)}});return()=>{live=false}},[api,termId,reload])
  useEffect(()=>{const refresh=()=>setReload(n=>n+1),visible=()=>{if(document.visibilityState==='visible')refresh()};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);return()=>{window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible)}},[])
  return <><PageHeading title="Overview" description="Your next actions and work waiting on someone else."/><Countdown variant="overview"/>
@@ -70,7 +71,7 @@ function OverviewBody({api,announcements,context,subject,canSearch,tasks,invento
  <AnnouncementHighlights api={announcements} term={termId} refresh={reload}/>
  {!guest&&context.capabilities?.some(c=>['admin.configure','committee.manage'].includes(c))?<p><Link to="/admin/layouts">Set default layouts for roles and committees</Link></p>:null}
  {view.repaired?<p role="alert">{view.message}</p>:null}
- <LayoutControls disabled={viewLocked} layout={view.layout} audience={audience} message={view.repaired?'Choose Reset to default to clear the old saved layout.':view.message} onChange={changeLayout} onReset={()=>changeLayout(defaultLayout(audience))}/>
+ <LayoutControls disabled={viewLocked} layout={view.layout} audience={audience} message={view.repaired?'Choose Reset to default to clear the old saved layout.':view.message} onChange={changeLayout} onReset={resetLayout}/>
  {!guest&&api.layouts?<AccountLayouts refresh={reload} api={api.layouts} term={termId} identity={subject} layout={view.layout} onUse={changeLayout} onDefault={publishedDefault} onPublished={usePublished} onLock={setViewLocked}/>:null}
  {result&&!error?<SecondaryViews layout={view.layout} items={result.items}/>:null}
  <LayoutPreview layout={view.layout}/></>

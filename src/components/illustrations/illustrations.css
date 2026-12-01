@@ -1,5 +1,6 @@
-/* Empty-state spot illustrations: muted line art, one brand-red accent. */
-.illo { display: block; flex: none; color: var(--color-muted); overflow: visible; }
-.illo .illo-soft { opacity: .4; }
-.illo .illo-accent { stroke: var(--color-accent); }
-.illo .illo-dot { fill: var(--color-accent); stroke: none; }
+/* Stage line style for the legacy spot illustrations: ink lines, no red in the drawing itself
+ * (the carpet under it is the one red). Layout and draw-in come from stage/states/states.css. */
+.illo { flex: none; margin-inline: auto; }
+.illo .illo-lines { color: var(--ink-2, var(--color-ink-secondary)); }
+.illo .illo-accent { stroke: var(--ink, var(--color-ink)); }
+.illo .illo-dot { fill: var(--muted, var(--color-muted)); stroke: none; }

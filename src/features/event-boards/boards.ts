@@ -8,6 +8,11 @@ export type BoardConfig = {
   /** Inclusive Manila calendar days. */
   start: string
   end: string
+  /**
+   * Old title convention. The server no longer matches titles: items are on a board when their board
+   * field includes this board's id (set_work_item_boards). Kept only for existing hint copy.
+   * @deprecated
+   */
   keyword: string
   committees: { name: string; role: string }[]
   dates: BoardDate[]

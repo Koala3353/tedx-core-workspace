@@ -1,65 +1,192 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
-import { RefreshCw, SlidersHorizontal, SquarePen } from 'lucide-react'
+import { ArrowRight, Eye, FileCheck2, Megaphone, MoreHorizontal, Package, RefreshCw, SquarePen } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
-import { CountdownChip } from '../../components/Countdown'
 import { ErrorState } from '../../components/FeedbackState'
-import { SkeletonRows } from '../../components/BrandLoader'
 import { Menu, type MenuEntry } from '../../components/Menu'
-import { formatDayLabel } from '../../lib/format'
+import { CountdownChip } from '../../components/Countdown'
+import { Avatar, Button, ProgressBar, Skeleton, StageEmptyState, announce, toast } from '../../components/stage'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { OverviewResult } from '../overview/api'
 import type { Announcement } from '../announcements/api'
 import type { CalendarEvent } from '../calendar/api'
+import type { Deliverable, DeliverablesApi } from '../deliverables/api'
+import type { TasksApi } from '../tasks/api'
 import { TaskEditor } from '../tasks/TaskEditor'
 import { InstallBanner } from '../install/InstallBanner'
 import { replayTour } from '../tutorial/events'
 import { onPageReturn } from '../../lib/pageReturn'
-import { buildSections, comingUpWindow, type TodayItem } from './model'
+import { buildSections, type TodayItem, type TodaySections } from './model'
+import { announcementsRead, comingUpRead, overviewRead, usePageRead, type PageRead } from './reads'
 import { TodaySection } from './TodayList'
+import { CommitteeSetupCard } from './CommitteeSetupCard'
 import './today.css'
-import { AllDone } from '../../components/illustrations'
 
 type Loaded = { overview: OverviewResult | null; overviewError: boolean; announcements: Announcement[]; events: CalendarEvent[] }
+type MemberContext = Extract<WorkspaceContext, { memberId: string }>
 
-/** Today: everything that needs you now, one verb per row. Route "/". */
+/** Today: what needs you now, lit by one "Next up" card. Route "/". */
 export function TodayPage() {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
   return <TodayBody key={context.termId + context.termMembershipId} context={context} />
 }
 
-function TodayBody({ context }: { context: Extract<WorkspaceContext, { memberId: string }> }) {
+/* ── Header ─────────────────────────────────────────────── */
+
+const manilaClock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Manila', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', hourCycle: 'h23' })
+function greeting(name: string, now = new Date()) {
+  const parts = Object.fromEntries(manilaClock.formatToParts(now).map(part => [part.type, part.value]))
+  const hour = Number(parts.hour) % 24
+  const first = name.trim().split(/\s+/)[0] || 'there'
+  return {
+    date: `${parts.weekday}, ${parts.day} ${parts.month}`,
+    hello: `${hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'}, ${first}`,
+  }
+}
+
+/* ── Heads: deliverables to accept, and publicity to check ── */
+
+type OkRow = { key: string; title: string; meta: string; href: string; kind: 'accept' | 'publicity' }
+
+function okDeliverablesRead(api: DeliverablesApi, termId: string): PageRead<OkRow[]> {
+  return {
+    name: 'today.okDeliverables', args: [termId],
+    load: async () => {
+      const units = (await api.myUnits?.(termId) ?? []).filter(unit => unit.head).map(unit => unit.id)
+      if (!units.length) return []
+      const list = await api.list(termId, { phase: '', unit: 'mine', units, owner: '', blocked: false, overdue: false, mine: false, review: true, page: 1 })
+      const rows: OkRow[] = []
+      for (const item of list.items as Deliverable[]) {
+        const committee = item.leadUnit?.name ?? 'Your committee'
+        if (item.workflowState === 'submitted') rows.push({ key: 'accept:' + item.id, kind: 'accept', title: item.title, meta: `${committee} · ready for you to accept`, href: '/deliverables/' + item.id })
+        if (item.gates.publicity === 'pending') rows.push({ key: 'publicity:' + item.id, kind: 'publicity', title: `Check before sending to Publicity: ${item.title}`, meta: 'Goes to Publicity (MCD) after your OK', href: '/deliverables/' + item.id })
+      }
+      return rows
+    },
+  }
+}
+
+/* ── Next up ─────────────────────────────────────────────── */
+
+function pickNext(sections: TodaySections): TodayItem | null {
+  return sections.overdue[0] ?? sections.week[0] ?? sections.incoming[0] ?? sections.later[0] ?? null
+}
+
+function heroTaskRead(api: TasksApi, id: string) {
+  return { name: 'today.heroTask', args: [id], load: () => api.detail!(id) }
+}
+
+const verbFor = (item: TodayItem) => item.kind !== 'task' ? 'Open' : item.state === 'in_progress' ? 'Continue' : item.state === 'todo' ? 'Start' : 'Open'
+const stateWords = (item: TodayItem) => item.kind === 'deliverable' ? 'Deliverable'
+  : item.kind === 'handoff' ? 'Handoff ' + item.who : item.kind === 'request' ? 'Request ' + item.who
+    : item.state === 'in_progress' ? 'You started this' : item.state === 'blocked' ? "You're stuck on this" : item.state === 'todo' ? 'Not started yet' : ''
+
+function NextUp({ item, tasks, spotlight }: { item: TodayItem; tasks?: TasksApi; spotlight: boolean }) {
+  const detail = usePageRead(tasks?.detail && item.kind === 'task' ? heroTaskRead(tasks, item.href.split('/').pop()!) : null)
+  const checklist = detail.value?.checklist ?? []
+  const done = checklist.filter(entry => entry.done).length
+  const chip = item.late ? item.when : item.when.replace(/^Due today/, 'Due today')
+  const sub = [item.committee, stateWords(item)].filter(Boolean).join(' · ')
+  return <section className="today-next" aria-labelledby="today-next-title">
+    <p className="today-next__label">{chip ? <span className={`today-chip${item.late || /today/i.test(chip) ? ' today-chip--warn' : ''}`}>{chip}</span> : null}Next up</p>
+    <h2 className="today-next__title" id="today-next-title">{item.title}</h2>
+    {sub ? <p className="today-next__sub">{sub}</p> : null}
+    <div className="today-next__row">
+      {checklist.length ? <span className="today-next__progress"><ProgressBar value={done} max={checklist.length} label={`${done} of ${checklist.length} steps done`} /><span className="tnum" aria-hidden="true">{done} of {checklist.length}</span></span> : <span className="today-next__progress" />}
+      <Link className={`button ${spotlight ? 'button--primary' : 'button--secondary'} press today-next__go`} to={item.href}>{verbFor(item)}<span className="visually-hidden">: {item.title}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></Link>
+    </div>
+  </section>
+}
+
+/* ── Waiting for your OK ─────────────────────────────────── */
+
+function WaitingForOk({ reviews, extra, spotlight }: { reviews: TodayItem[]; extra: OkRow[]; spotlight: boolean }) {
+  const navigate = useNavigate()
+  const total = reviews.length + extra.length
+  if (!total) return null
+  const first = reviews[0]?.href ?? extra[0]!.href
+  // Five rows keep the card short; the rest open one by one from the review pages.
+  const shownReviews = reviews.slice(0, 5), shownExtra = extra.slice(0, Math.max(0, 5 - shownReviews.length))
+  const more = total - shownReviews.length - shownExtra.length
+  return <section className="today-ok" aria-labelledby="today-ok-title">
+    <div className="today-ok__head"><h2 id="today-ok-title">Waiting for your OK</h2><span className="today-ok__n tnum" aria-label={`${total} items`}>{total}</span></div>
+    <p className="today-ok__lead">Check these and accept them, or send them back with a note.</p>
+    <ul className="today-ok__list">
+      {shownReviews.map(item => <li key={item.key}><Link className="today-ok__row press press--row" to={item.href}>
+        {item.kind === 'review' ? <span className="today-tile" aria-hidden="true"><Eye size={16} strokeWidth={1.75} /></span> : <Avatar name={item.person || item.title} size="sm" />}
+        <span className="today-row__txt"><span className="today-row__title">{item.title}</span>
+          <span className="today-row__meta">{[item.kind === 'review' ? item.chip : item.person, item.committee, item.when].filter(Boolean).join(' · ')}</span></span>
+        {item.late ? <span className="today-due today-due--late">Late</span> : null}
+      </Link></li>)}
+      {shownExtra.map(row => <li key={row.key}><Link className="today-ok__row press press--row" to={row.href}>
+        <span className="today-tile" aria-hidden="true">{row.kind === 'publicity' ? <FileCheck2 size={16} strokeWidth={1.75} /> : <Package size={16} strokeWidth={1.75} />}</span>
+        <span className="today-row__txt"><span className="today-row__title">{row.title}</span><span className="today-row__meta">{row.meta}</span></span>
+      </Link></li>)}
+    </ul>
+    {more > 0 ? <p className="today-ok__more">{more} more after these</p> : null}
+    <Button block variant={spotlight ? 'primary' : 'secondary'} onClick={() => { void navigate(first) }}>Start reviewing</Button>
+  </section>
+}
+
+/* ── To read ─────────────────────────────────────────────── */
+
+function ToRead({ items, onRead }: { items: TodayItem[]; onRead: (item: TodayItem) => Promise<string | null> }) {
+  const [gone, setGone] = useState<Set<string>>(() => new Set())
+  const timers = useRef<number[]>([])
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+  const visible = items.filter(item => !gone.has(item.key))
+  if (!visible.length) return null
+  return <section className="today-read" aria-labelledby="today-read-title">
+    <div className="today-ok__head"><Megaphone size={18} strokeWidth={1.75} aria-hidden="true" /><h2 id="today-read-title">To read</h2><span className="today-ok__n tnum">{visible.length}</span></div>
+    <ul className="today-read__list">
+      {visible.map(item => <li key={item.key} className="today-read__item">
+        <Link className="today-read__link" to={item.href}><span className="today-row__title">{item.title}</span><span className="today-row__meta">{[item.who, item.when].filter(Boolean).join(' · ')}</span></Link>
+        <Button size="sm" variant="secondary" pendingLabel="Saving…" successLabel="Read" aria-label={`I've read this: ${item.title}`}
+          onClick={async () => {
+            const failure = await onRead(item)
+            if (failure) { toast(failure, { tone: 'error' }); throw new Error(failure) }
+            announce('Marked as read')
+            timers.current.push(window.setTimeout(() => setGone(previous => new Set(previous).add(item.key)), 1200))
+          }}>I&rsquo;ve read this</Button>
+      </li>)}
+    </ul>
+  </section>
+}
+
+/* ── Page ────────────────────────────────────────────────── */
+
+function TodayBody({ context }: { context: MemberContext }) {
   const { gateway } = useShellServices()
   const navigate = useNavigate()
   const termId = context.termId
-  const [data, setData] = useState<Loaded | null>(null)
   const [epoch, setEpoch] = useState(0)
   const [adding, setAdding] = useState(false)
   const ackKeys = useRef(new Map<string, string>())
   const overview = gateway?.overview, announcements = gateway?.announcements, calendar = gateway?.calendar
+  const head = context.capabilities.includes('committee.manage')
+  const deliverables = head ? gateway?.deliverables : undefined
 
-  useEffect(() => {
-    let live = true
-    const range = comingUpWindow()
-    // Announcements and dates are optional extras: their failure never hides your work.
-    void Promise.all([
-      overview ? overview.read(termId).then(value => ({ value, error: false }), () => ({ value: null, error: true })) : Promise.resolve({ value: null, error: true }),
-      announcements ? announcements.list(termId, 1).then(page => page.items, () => [] as Announcement[]) : Promise.resolve([] as Announcement[]),
-      calendar ? calendar.read(termId, range.from, range.to, null, 1).then(result => result.items, () => [] as CalendarEvent[]) : Promise.resolve([] as CalendarEvent[]),
-    ]).then(([overviewResult, announcementItems, events]) => {
-      if (live) setData({ overview: overviewResult.value, overviewError: overviewResult.error, announcements: announcementItems, events })
-    })
-    return () => { live = false }
-  }, [overview, announcements, calendar, termId, epoch])
+  // Stale-while-revalidate: a return visit shows the last result at once and refreshes it in
+  // place; link intent on the Today tab may already have started these reads (see reads.ts).
+  const work = usePageRead(overview ? overviewRead(overview, termId) : null, epoch)
+  const news = usePageRead(announcements ? announcementsRead(announcements, termId) : null, epoch)
+  const dates = usePageRead(calendar ? comingUpRead(calendar, termId) : null, epoch)
+  const okExtra = usePageRead(deliverables ? okDeliverablesRead(deliverables, termId) : null, epoch)
+  const done = (read: { value: unknown; error: boolean }, present: unknown) => !present || read.value !== undefined || read.error
+  const ready = done(work, overview) && done(news, announcements) && done(dates, calendar)
+  // Announcements, dates and the heads' extras are optional: their failure never hides your work.
+  const data = useMemo<Loaded | null>(() => ready ? {
+    overview: work.value ?? null, overviewError: !overview || work.value === undefined,
+    announcements: news.value?.items ?? [] as Announcement[], events: dates.value?.items ?? [] as CalendarEvent[],
+  } : null, [ready, overview, work.value, news.value, dates.value])
 
   // Refresh in place when the person comes back to the tab; the current list stays visible.
-  // Focus and visibility both fire on a return; onPageReturn turns them into one refresh.
   useEffect(() => onPageReturn(() => setEpoch(n => n + 1)), [])
 
   const acknowledge = useCallback(async (item: TodayItem): Promise<string | null> => {
     const a = item.announcement
-    if (!a || !announcements) return 'Open the announcement to acknowledge it.'
+    if (!a || !announcements) return 'Open the announcement to confirm you read it.'
     const key = ackKeys.current.get(a.id) ?? crypto.randomUUID()
     ackKeys.current.set(a.id, key)
     const result = await announcements.run({ action: 'ack', term: termId, id: a.id, materialRevisionId: a.materialRevisionId, version: a.version }, key)
@@ -70,62 +197,68 @@ function TodayBody({ context }: { context: Extract<WorkspaceContext, { memberId:
 
   // Derived once per load, not on every render (typing in the add-task form re-renders the page).
   const sections = useMemo(() => data?.overview ? buildSections(data.overview.items, data.announcements, data.events) : null, [data])
+  const next = sections ? pickNext(sections) : null
+  const without = (items: TodayItem[]) => next ? items.filter(item => item.key !== next.key) : items
+  const extra = okExtra.value ?? []
+  const okCount = (sections?.reviews.length ?? 0) + extra.length
+
   const manager = context.capabilities.some(capability => ['admin.configure', 'committee.manage'].includes(capability))
   const customize: MenuEntry[] = [
     ...(gateway?.tasks?.execute ? [{ kind: 'action' as const, label: 'Add a personal task', icon: <SquarePen size={16} strokeWidth={1.75} />, onSelect: () => setAdding(true) }] : []),
     { kind: 'action', label: 'Refresh', icon: <RefreshCw size={16} strokeWidth={1.75} />, onSelect: () => setEpoch(n => n + 1) },
     { kind: 'separator' },
     { kind: 'link', label: 'All announcements', to: '/announcements' },
-    { kind: 'link', label: 'Classic overview', to: '/overview', hint: 'Layouts, shortcuts and phase' },
-    ...(manager ? [{ kind: 'link' as const, label: 'Publish a team layout', to: '/admin/layouts' }] : []),
+    { kind: 'link', label: 'Classic overview', to: '/overview', hint: 'Layouts and shortcuts' },
+    ...(manager ? [{ kind: 'link' as const, label: 'Today layouts for the team', to: '/admin/layouts' }] : []),
     { kind: 'action', label: 'Replay the tour', onSelect: replayTour },
   ]
 
-  const today = formatDayLabel(new Date())
-  const summary = !sections ? today
-    : sections.count === 0 ? `${today} · nothing needs you`
-      : `${today} · ${sections.count} ${sections.count === 1 ? 'thing needs' : 'things need'} you`
+  const { date, hello } = greeting(context.displayName)
+  const needs = sections ? sections.count + extra.length : 0
+  const summary = !sections ? date : needs === 0 ? `${date} · nothing needs you` : `${date} · ${needs} ${needs === 1 ? 'thing needs' : 'things need'} you`
+  const live = sections?.comingUp.filter(item => item.live) ?? []
+  const upcoming = sections?.comingUp.filter(item => !item.live) ?? []
+  const allDone = !!sections && !next && !okCount && !sections.toRead.length && !sections.overdue.length && !sections.week.length && !sections.incoming.length
 
   return <div className="today">
+    {/* Desktop and tablet: the countdown chip is in the app header. Phones hide that chip, so Today shows it under the greeting. */}
     <header className="today-head">
-      <div>
-        <h1>Today</h1>
-        <p className="today-head__summary"><span>{summary}</span><CountdownChip className="today-head__countdown" /></p>
+      <div className="today-head__text">
+        <p className="today-head__date">{summary}</p>
+        <h1 className="today-head__hello">{hello}</h1>
+        <CountdownChip className="today-head__countdown" />
       </div>
-      <Menu label="Customize Today" align="end" triggerClassName="button button--secondary today-customize"
-        trigger={<><SlidersHorizontal className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /><span>Customize</span></>} entries={customize} />
+      <Menu label="More on Today" align="end" triggerClassName="icon-button today-customize"
+        trigger={<MoreHorizontal size={20} strokeWidth={1.75} aria-hidden="true" />} entries={customize} />
     </header>
 
-    <InstallBanner />
-
     {adding && gateway?.tasks?.execute ? <section className="today-add panel-reveal" aria-label="Add a personal task">
-      <div className="today-add__head"><h2>Add a personal task</h2><button className="button button--secondary" type="button" onClick={() => setAdding(false)}>Cancel</button></div>
+      <div className="today-add__head"><h2>Add a personal task</h2><Button variant="quiet" size="sm" onClick={() => setAdding(false)}>Cancel</Button></div>
       <TaskEditor personal termId={termId} api={gateway.tasks} onSaved={id => void navigate('/tasks/' + id)} />
     </section> : null}
 
     <div data-tour="today-list" className="today-body">
-      {!data ? <div role="status" aria-live="polite"><span className="visually-hidden">Loading what needs you</span><SkeletonRows rows={4} /></div>
-        : data.overviewError || !sections ? <ErrorState title="Today could not load" description="Check your connection, then try again." action={<button className="button button--secondary" type="button" onClick={() => setEpoch(n => n + 1)}>Try again</button>} />
+      {!data ? <Skeleton rows={4} label="Loading Today" />
+        : data.overviewError || !sections ? <ErrorState title="Today didn't load" description="Check your connection, then try again." action={<Button variant="secondary" onClick={() => setEpoch(n => n + 1)}>Try again</Button>} />
           : <>
-            <TodaySection title="Overdue" items={sections.overdue} onAcknowledge={acknowledge} tourFirstVerb />
-            <TodaySection title="Needs your OK" items={sections.needsOk} onAcknowledge={acknowledge} tourFirstVerb={!sections.overdue.length} />
-            <TodaySection title="Incoming" items={sections.incoming} tourFirstVerb={!sections.overdue.length && !sections.needsOk.length} />
-            <TodaySection title="Due this week" items={sections.week} tourFirstVerb={!sections.overdue.length && !sections.needsOk.length && !sections.incoming.length} />
-            {sections.count === 0 ? <AllCaughtUp next={sections.nextDeadline} /> : null}
-            <TodaySection title="Coming up" items={sections.comingUp} />
-            <TodaySection title="Later" items={sections.later} collapsible />
-            <TodaySection title="Waiting on others" items={sections.waiting} collapsible />
+            {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight /> : null}
+            <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
+            <CommitteeSetupCard />
+            <ToRead items={sections.toRead} onRead={acknowledge} />
+            {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
+              description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'New work, approvals and announcements will show up here.'}
+              action={<Link className="button button--secondary button--sm" to="/calendar">Look at this week</Link>} /> : null}
+            <TodaySection title="Overdue" items={without(sections.overdue)} tourFirstVerb />
+            <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />
+            <TodaySection title="Sent to you" items={without(sections.incoming)} />
+            <TodaySection title="Happening now" items={live} />
+            <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Calendar</Link>} />
+            <TodaySection title="Waiting on others" items={sections.waiting} />
+            <TodaySection title="Later" items={without(sections.later)} collapsible />
             {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/work">See everything in Work</Link>.</p> : null}
           </>}
     </div>
+    <InstallBanner />
   </div>
 }
 
-function AllCaughtUp({ next }: { next: TodayItem | null }) {
-  return <section className="today-clear" aria-label="All caught up">
-    <AllDone className="today-clear__art" size={88} />
-    <p className="today-clear__title">You’re all caught up.</p>
-    {next ? <p className="today-clear__next">Next deadline: <Link to={next.href}>{next.title}</Link>{next.when ? ` · ${next.when}` : ''}</p>
-      : <p className="today-clear__next">New work, approvals and announcements will show up here. Need something from another committee? <Link to="/requests">Ask a committee</Link>.</p>}
-  </section>
-}

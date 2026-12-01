@@ -1,40 +1,66 @@
-/* Notifications on this device: Settings > Alerts and reminders, Notifications page, setup wizard. */
-.device-push { display: grid; gap: var(--space-3); min-width: 0; }
-.device-push__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--space-3); padding: 12px 14px; border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
-.device-push__row > .button { grid-column: 2; justify-self: start; min-height: var(--control-min-size); }
+/* Alerts UI: Settings > Alerts and reminders (AlertSettings), devices (DevicePush), Telegram connect,
+   the recommended summary and the admin delivery problems list. Stage tokens only. */
+
+/* Settings > Alerts: channel rows with switches, timing radios, Telegram and devices. */
+.alert-settings { display: grid; gap: var(--sp-5); min-width: 0; }
+.alert-settings__group { display: grid; border-radius: var(--r-md); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); padding: 0 var(--sp-4); }
+.alert-row { display: flex; align-items: center; gap: var(--sp-3); min-height: 64px; padding: var(--sp-3) 0; }
+.alert-row + .alert-row { border-top: 1px solid var(--line); }
+.alert-row__txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.alert-row__txt b { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-body); color: var(--ink); }
+.alert-row__txt span { font-size: var(--fs-sm); line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.alert-row > .button { flex: none; }
+.alert-settings__status { margin: 0; min-height: 0; font-size: var(--fs-sm); color: var(--muted); }
+.alert-settings__status:empty { display: none; }
+.alert-settings__note { margin: calc(var(--sp-3) * -1) 0 0; font-size: var(--fs-sm); color: var(--ink-2); }
+.alert-settings__section { display: grid; gap: var(--sp-3); padding-top: var(--sp-5); border-top: 1px solid var(--line); min-width: 0; }
+.alert-settings__section h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-body); letter-spacing: -0.01em; }
+
+/* Notifications on this device (full row form) */
+.device-push { display: grid; gap: var(--sp-3); min-width: 0; }
+.device-push__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
+.device-push__row > .button { grid-column: 2; justify-self: start; }
 @media (min-width: 560px) {
   .device-push__row { grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
   .device-push__row > .button { grid-column: auto; }
 }
-.device-push__icon { color: var(--color-accent); margin-top: 2px; }
+.device-push__icon { color: var(--ink-2); margin-top: 2px; }
 .device-push__text { display: grid; gap: 2px; min-width: 0; }
-.device-push__text > span { color: var(--color-muted); font-size: .875rem; line-height: 1.4; max-width: 60ch; }
-.device-push__text > span[data-state="blocked"] { color: var(--color-ink-secondary); }
-.device-push__note { margin: 0; color: var(--color-ink-secondary); font-size: .875rem; line-height: 1.4; max-width: 60ch; }
-.device-push__error { margin: 0; color: var(--color-danger); font-size: .875rem; }
+.device-push__text > span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; max-width: 60ch; }
+.device-push__text > span[data-state="blocked"] { color: var(--ink-2); }
+.device-push__note { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.4; max-width: 60ch; }
+.device-push__error { margin: 0; color: var(--accent-ink); font-size: var(--fs-sm); }
+.device-push__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .device-push .auth-actions { margin: 0; }
-.device-push__devices h3 { margin: 0 0 var(--space-2); font-size: .875rem; font-weight: 700; color: var(--color-ink-secondary); }
-.device-push__devices ul { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border: 1px solid var(--color-line); border-radius: var(--radius-panel); }
-.device-push__devices li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: 10px 6px 10px 14px; }
-.device-push__devices li + li { border-top: 1px solid var(--color-line); }
-.device-push__devices li > .icon { color: var(--color-muted); }
+.device-push__devices h3 { margin: 0 0 var(--sp-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
+.device-push__devices ul { display: grid; margin: 0; padding: 0; list-style: none; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
+.device-push__devices li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--sp-3); min-height: 60px; padding: 8px 6px 8px 14px; }
+.device-push__devices li + li { border-top: 1px solid var(--line); }
+.device-push__devices li > .icon { color: var(--muted); }
 .device-push__device { display: grid; gap: 2px; min-width: 0; }
-.device-push__device strong { font-weight: 600; overflow-wrap: anywhere; }
-.device-push__device > span { color: var(--color-muted); font-size: .8125rem; }
-.device-push__this { color: var(--color-accent); font-weight: 600; }
-.device-push__remove { min-height: 40px; min-width: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-@media (max-width: 479px) { .device-push__remove-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .device-push__devices li { gap: var(--space-2); } }
+.device-push__device strong { font-family: var(--font-display); font-weight: 600; overflow-wrap: anywhere; }
+.device-push__device > span { color: var(--muted); font-size: var(--fs-xs); }
+.device-push__this { color: var(--ink-2); font-weight: 600; }
+.device-push__remove { min-height: var(--tap); min-width: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+@media (max-width: 479px) { .device-push__remove-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .device-push__devices li { gap: var(--sp-2); } }
 
-/* Settings > Alerts and reminders: recommended setup summary (email + this device). */
-.recommended-alerts { display: grid; gap: var(--space-3); justify-items: start; min-width: 0; padding: 14px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-panel); background: var(--color-surface-subtle); }
-.recommended-alerts__title { display: flex; align-items: flex-start; gap: 8px; margin: 0; font-weight: 600; line-height: 1.4; }
-.recommended-alerts__ok { flex: none; margin-top: 1px; color: var(--color-ok); }
-.recommended-alerts__list { display: grid; gap: 0; width: 100%; margin: 0; padding: 0; list-style: none; }
-.recommended-alerts__list li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); min-height: var(--control-min-size); }
-.recommended-alerts__list li + li { border-top: 1px solid var(--color-line); }
-.recommended-alerts__list .icon { color: var(--color-ink-secondary); }
-.recommended-alerts__list strong { font-size: .875rem; color: var(--color-muted); }
-.recommended-alerts__list strong[data-state="on"] { color: var(--color-ok); }
-.recommended-alerts__list strong[data-state="off"], .recommended-alerts__list strong[data-state="blocked"] { color: var(--color-ink); }
-.recommended-alerts__note { margin: 0; color: var(--color-ink-secondary); font-size: .875rem; line-height: 1.4; max-width: 60ch; }
-.recommended-alerts > .button { min-height: var(--control-min-size); }
+
+/* Telegram connect */
+.telegram-connect { display: grid; gap: var(--sp-3); justify-items: start; min-width: 0; }
+.telegram-connect p { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
+.telegram-connect p strong { color: var(--ink); }
+.telegram-connect__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+
+/* Admin: delivery problems */
+.delivery { display: grid; gap: var(--sp-4); min-width: 0; }
+.delivery__lead { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; max-width: 62ch; }
+.delivery-health { display: grid; gap: var(--sp-3); }
+.delivery-health h4 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); color: var(--ink-2); }
+.delivery-health ul, .delivery__jobs { display: grid; margin: 0; padding: 0; list-style: none; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
+.delivery-health li, .delivery__jobs li { display: grid; gap: 4px; padding: 12px 14px; font-size: var(--fs-sm); line-height: 1.45; color: var(--ink-2); }
+.delivery-health li + li, .delivery__jobs li + li { border-top: 1px solid var(--line); }
+.delivery-health li strong, .delivery__jobs li strong { color: var(--ink); font-family: var(--font-display); }
+.delivery__jobs li { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.delivery-health p { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
+/* Nothing to show (no Telegram bot, no devices yet): drop the empty section. */
+.alert-settings__section:has(> h3:only-child), .alert-settings__section:has(> .device-push:only-child:empty) { display: none; }

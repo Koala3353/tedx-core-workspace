@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router'
 import { CircleCheck } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { ErrorState } from '../../components/FeedbackState'
+import { Button } from '../../components/stage'
 import { formatTime } from '../../lib/format'
 import { validToken, type CheckInReceipt, type EventQrApi } from './api'
 import './event-qr.css'
@@ -39,9 +40,7 @@ export function CrewCheckInPage({ api }: { api: EventQrApi }) {
       <p>{receipt.already ? 'You checked in' : 'Arrived'} at {formatTime(receipt.checkedInAt)}.</p>
       <Link className="button button--secondary" to="/event/run-of-show">Open the run of show</Link>
     </section> : <>
-      <button type="button" className="button eqr-checkin__button" disabled={busy} onClick={() => void checkIn(token)}>
-        {busy ? 'Checking you in…' : 'I’m here'}
-      </button>
+      <Button block className="button eqr-checkin__button" variant="primary" pending={busy} pendingLabel="Checking you in…" onClick={() => void checkIn(token)}>I’m here</Button>
       {error ? <p className="field-error" role="alert">{error}</p> : null}
     </>}
   </div>

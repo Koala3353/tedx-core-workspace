@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 type InstallPrompt = Event & {
   prompt(): Promise<{ outcome: 'accepted' | 'dismissed' }>
@@ -54,8 +54,12 @@ export function useInstallPrompt() {
   return { available: !!prompt, install }
 }
 
-/** Settings page "Install the app" section body. The Today banner (src/features/install) uses the same capture. */
-export function InstallWorkspace() {
+/**
+ * Settings > Install the app (sheet body). The Today banner (src/features/install) uses the same
+ * capture. `Steps` draws the platform's numbered steps (InstallSteps from features/install), passed
+ * in so this module stays free of feature imports.
+ */
+export function InstallWorkspace({ Steps }: { Steps?: (props: { platform: InstallPlatform }) => ReactNode }) {
   const { available, install } = useInstallPrompt()
   const [status, setStatus] = useState('')
 
@@ -63,18 +67,18 @@ export function InstallWorkspace() {
     const outcome = await install()
     setStatus(outcome === 'accepted' ? 'Installing. Look for the TEDx icon on your home screen.'
       : outcome === 'dismissed' ? 'No problem. You can install later from here or your browser menu.'
-        : 'Installation could not start. Check your browser menu for Install or Add to Home Screen.')
+        : 'Installation couldn\'t start. Look for Install or Add to Home Screen in your browser menu.')
   }
 
-  if (isStandalone()) return <p className="muted">You're using the installed app. Nothing to do here.</p>
-  if (!import.meta.env.PROD) return <p className="muted">Installing works on the published workspace, not in local development.</p>
+  if (isStandalone()) return <p className="install-ws__lead">You're using the installed app. Nothing to do here.</p>
   const platform = installPlatform(available)
-  return <>
-    <p>Add the workspace to your home screen. It opens faster and can send reminders. You still need a connection to load work.</p>
-    {platform === 'prompt' ? <button className="button button--secondary" onClick={() => void start()}>Install the app</button>
-      : platform === 'ios' ? <p>In Safari, tap Share, then Add to Home Screen, then Add.</p>
-        : platform === 'in-app' ? <p>Open this page in Safari or Chrome first. In-app browsers cannot install apps.</p>
-          : <p>Look for Install or Add to Home Screen in your browser menu.</p>}
-    <p role="status">{status}</p>
-  </>
+  return <div className="install-ws">
+    <p className="install-ws__lead">{platform === 'ios' ? 'On iPhone, reminders only work from the installed app. Install it first, then turn reminders on from there.'
+      : platform === 'in-app' ? 'Apps like Messenger and Instagram open links in their own browser, which can\'t install apps. Open this page in Safari or Chrome first.'
+        : 'It opens like any other app, loads faster and can send you reminders. You still need a connection to load work.'}</p>
+    {!import.meta.env.PROD ? <p className="install-ws__lead">Installing works on the published workspace, not in local development.</p> : null}
+    {platform === 'prompt' ? <button type="button" className="button button--block" onClick={() => void start()}>Install the app</button>
+      : Steps ? <Steps platform={platform} /> : null}
+    <p className="install-ws__status" role="status">{status}</p>
+  </div>
 }
