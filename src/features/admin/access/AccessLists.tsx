@@ -1,3 +1,4 @@
+import {Button} from '../../../components/stage'
 import { useState } from 'react'
 import { Panel } from '../../../components/Page'
 import { EmptyResults, GroupedList, ListToolbar, useListFilter, type SearchOption } from '../../../components/list'
@@ -68,7 +69,7 @@ export function AccessHistoryPanel({ data }: { data: AccessData }) {
     {history.length > 8 ? <ListToolbar filter={list} label="Search your access changes" placeholder="Search reasons or change type" noun={['change', 'changes']} sticky={false} /> : null}
     {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="changes" onClear={list.clear} /> : <p>No changes yet.</p> : <>
       <ul className="access-list">{list.results.slice(0, limit).map(h => <li key={h.version}>{actionName(h.action as Action)} · {accessDate(h.at)} · {h.reason}</li>)}</ul>
-      {list.results.length > limit ? <button type="button" className="button button--secondary" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, list.results.length - limit)} more</button> : null}
+      {list.results.length > limit ? <Button variant="secondary" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, list.results.length - limit)} more</Button> : null}
     </>}
   </Panel>
 }

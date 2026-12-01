@@ -1,3 +1,4 @@
+import {Button} from '../../../components/stage'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Panel } from '../../../components/Page'
@@ -77,13 +78,13 @@ export function RosterView({ v, open, editing, select }: ViewProps) {
         <p className="organization-row__meta">{[f?.positions.join(', '), f?.committees.map(c => c.code).join(', ')].filter(Boolean).join(' · ') || 'No position yet'}{memberStatus(m) !== 'active' ? <span className="organization-tag">{memberStatus(m)}</span> : null}</p>
         <p className="organization-row__sub">{m.email} · {formatRange(m.joinedAt, m.endsAt)}</p>
       </div>
-      <button className="button button--secondary" disabled={!v.canPublish} onClick={() => select({ action: 'roster_edit', id: m.id })} aria-label={'Edit ' + m.name}>Edit</button>
+      <Button variant="secondary" disabled={!v.canPublish} onClick={() => select({ action: 'roster_edit', id: m.id })} aria-label={'Edit ' + m.name}>Edit</Button>
       {open('roster_edit', m.id)}
     </li>
   }
   return <Panel id="roster" title="Roster">
     <p className="muted">Use their exact student.ateneo.edu address. Adding someone doesn't email them.</p>
-    <button className="button button--secondary" disabled={!v.canPublish} onClick={() => select({ action: 'roster_add', id: null })}>Add person</button>
+    <Button variant="secondary" disabled={!v.canPublish} onClick={() => select({ action: 'roster_add', id: null })}>Add person</Button>
     {open('roster_add', null)}
     <ListToolbar filter={list} label="Search the roster" placeholder="Search name, email, committee or position" noun={['person', 'people']}
       group={{ on: grouped, onChange: setGrouped, label: 'Group by committee' }} />
@@ -130,13 +131,13 @@ export function PlacementsView({ v, open, editing, select, bulk }: ViewProps & {
         <p className="organization-row__meta">{typeLabel(d.type)}{d.state !== 'active' ? <span className="organization-tag">{d.state}</span> : null}</p>
         <p className="organization-row__sub">{formatRange(d.from, d.to)}{managed ? ' · Change this under Roles' : ''}</p>
       </div>
-      {managed ? null : <button className="button button--secondary" disabled={!v.canPublish} aria-label={'Edit placement for ' + name} onClick={() => select({ action: 'deployment_save', id: d.id })}>Edit</button>}
+      {managed ? null : <Button variant="secondary" disabled={!v.canPublish} aria-label={'Edit placement for ' + name} onClick={() => select({ action: 'deployment_save', id: d.id })}>Edit</Button>}
       {open('deployment_save', d.id)}
     </li>
   }
   return <Panel title="Committee placements">
     <p className="muted">Who is in which committee, and as what, between two dates. You can't remove or shorten a placement while the person still owns open work.</p>
-    <button className="button button--secondary" disabled={!v.canPublish} onClick={() => select({ action: 'deployment_save', id: null })}>Add placement</button>
+    <Button variant="secondary" disabled={!v.canPublish} onClick={() => select({ action: 'deployment_save', id: null })}>Add placement</Button>
     {open('deployment_save', null)}
     <ListToolbar filter={list} label="Search placements" placeholder="Search name, email or committee" noun={['placement', 'placements']} />
     {selecting && change && chosen.length ? <BulkEditor key={JSON.stringify(change)} v={v} ctx={bulk!} selected={chosen} change={change} close={() => setChange(null)} done={clear} leaveOut={id => toggle(id, false)} /> : null}
@@ -167,7 +168,7 @@ export function WorkView({ v, open, editing, select }: ViewProps) {
       <h3 className="organization-row__title"><Link to={'/deliverables/' + w.id}>{w.title}</Link></h3>
       <p className="organization-row__meta">{owner(w) ? 'Owner ' + owner(w) : 'Owner not on the roster'}{w.unitId !== w.originUnitId ? ' · Originally ' + unitName(w.originUnitId) : ''}</p>
     </div>
-    <button className="button button--secondary" disabled={!v.canPublish} aria-label={'Move ' + w.title} onClick={() => select({ action: 'work_reassign', id: w.id })}>Move</button>
+    <Button variant="secondary" disabled={!v.canPublish} aria-label={'Move ' + w.title} onClick={() => select({ action: 'work_reassign', id: w.id })}>Move</Button>
     {open('work_reassign', w.id)}
   </li>
   return <Panel title="Move deliverables to another committee">
@@ -197,7 +198,7 @@ export function HistoryView({ v }: { v: OrganizationData }) {
         <time className="organization-row__sub" dateTime={h.at}>{formatDateTime(h.at)}</time>
         <span>{h.reason}</span>
       </li>)}</ul>
-      {list.results.length > limit ? <button type="button" className="button button--secondary" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, list.results.length - limit)} more</button> : null}
+      {list.results.length > limit ? <Button variant="secondary" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, list.results.length - limit)} more</Button> : null}
     </>}
   </Panel>
 }

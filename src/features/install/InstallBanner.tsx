@@ -6,6 +6,7 @@ import { useShellServices } from '../../app/shellServices'
 import { safeStorage } from '../../lib/clientState'
 import { onSetupGate, readSetupGate } from '../setup-wizard/gate'
 import { onTourActive, tourActive } from '../tutorial/events'
+import { IconButton } from '../speaker-portal/event-ui'
 import './install.css'
 
 const visitsKey = 'tedx-workspace-visits'
@@ -103,8 +104,8 @@ export function InstallBanner() {
         <strong>Get the TEDx app on your home screen</strong>
         <span>{status || 'Opens faster and sends reminders'}</span>
       </div>
-      <button className="button button--secondary button--sm install-banner__go" type="button" onClick={() => void start()}>{platform === 'in-app' ? 'How to install' : 'Install'}</button>
-      <button className="icon-button install-banner__close" type="button" aria-label="Not now" title="Not now" onClick={dismiss}><X className="icon" size={18} strokeWidth={1.5} aria-hidden="true" /></button>
+      <Button variant="secondary" size="sm" className="install-banner__go" onClick={() => void start()}>{platform === 'in-app' ? 'How to install' : 'Install'}</Button>
+      <IconButton className="install-banner__close" label="Not now" icon={<X />} onClick={dismiss} />
     </aside>
     {sheet ? <InstallSheet platform={platform} onClose={() => setSheet(false)} /> : null}
   </>

@@ -16,6 +16,6 @@ export function ContributionTerms({api,id}:{api:SynergiesApi;id:string}){
   {item.task.dependencyBlocked?<p>This needs another task finished first. Check "Needs first" on this task.</p>:null}
   <h3>Done when</h3><p className="record-text">{item.criteria}</p>
   <p className="muted">Agreed version {item.revision}. New terms only apply once both heads agree.</p>
-  {item.parentId?<Link to={'/deliverables/'+item.parentId}>Open the deliverable</Link>:<p className="muted">The deliverable isn't shared with you.</p>}
+  {item.parentId?<div className="synergy-links"><Link className="button button--secondary button--sm" to={'/deliverables/'+item.parentId}>Open the deliverable</Link></div>:<p className="muted">The deliverable isn't shared with you.</p>}
  </>:<p>This request is no longer shared with you.</p>}</Panel>
 }

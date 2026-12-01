@@ -16,6 +16,7 @@ import{eventIcs,googleCopyUrl}from './ics'
 import{CalendarSyncEvent,CalendarSyncSettings}from '../integrations/calendar/CalendarSync'
 import type{CalendarApi,CalendarResult,CalendarEvent,CalendarCommand}from './api'
 import{HiddenField}from '../admin/visibility/HiddenField'
+import{Facts,IconButton}from '../speaker-portal/event-ui'
 import './calendar.css'
 
 const today=()=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k)!.value).join('-')}
@@ -60,7 +61,7 @@ function BookingEvent({api,term,booking,browse}:{api:CalendarApi;term:string;boo
   return <div className="mcal">
     <header className="mcal-head"><div><h1>Room booking</h1><p className="mcal-sub">Manila time.</p></div><Link className="button button--secondary" to={browse}>Open calendar</Link></header>
     {!current?<Skeleton label="Loading booking" rows={1} variant="lines"/>:current.failed?
-      <ErrorState title="Couldn't load this booking" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>refresh(v=>v+1)}>Try again</button>}/>:current.event?
+      <ErrorState title="Couldn't load this booking" description="Check your connection and try again." action={<Button variant="secondary" onClick={()=>refresh(v=>v+1)}>Try again</Button>}/>:current.event?
       <section className="mcal-booking"><h2>{current.event.title}</h2><p>{eventDates(current.event)}</p><p className="mcal-where"><MapPin aria-hidden="true"/>{current.event.location}</p></section>:
       <p role="status" className="mcal-muted">No confirmed booking yet.</p>}
   </div>
@@ -121,9 +122,9 @@ function CalendarBrowse({api}:{api:CalendarApi}){
   </header>
   <div className="mcal-bar">
    <div className="mcal-nav">
-    <button type="button" className="icon-button mcal-nav__btn" aria-label="Previous month" onClick={()=>shift(-1)}><ChevronLeft aria-hidden="true"/></button>
+    <IconButton className="mcal-nav__btn" label="Previous month" icon={<ChevronLeft/>} onClick={()=>shift(-1)}/>
     <h2 className="mcal-month" aria-live="polite">{inputError?'Calendar':formatMonth(month)}</h2>
-    <button type="button" className="icon-button mcal-nav__btn" aria-label="Next month" onClick={()=>shift(1)}><ChevronRight aria-hidden="true"/></button>
+    <IconButton className="mcal-nav__btn" label="Next month" icon={<ChevronRight/>} onClick={()=>shift(1)}/>
    </div>
    <div className="mcal-chips">
     {day!==todayKey?<button type="button" className="mcal-chip" onClick={goToday}>Today</button>:null}
@@ -133,7 +134,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
   {notice?<p role="status" className="mcal-muted">{notice}</p>:null}
   {inputError?<p role="alert" className="field-error">{inputError}</p>
    :!current?<Skeleton label="Loading the calendar" rows={4} variant="lines"/>
-   :current.error?<ErrorState title="Couldn't load the calendar" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</button>}/>
+   :current.error?<ErrorState title="Couldn't load the calendar" description="Check your connection and try again." action={<Button variant="secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</Button>}/>
    :v?<>
     <p className="mcal-count">{total?`${total} ${total===1?'event':'events'} in ${formatMonth(month,false)}`:`Nothing on the calendar in ${formatMonth(month,false)} yet`}{unit?` for ${unitName}`:''}</p>
     <div className="mcal-layout">
@@ -258,17 +259,17 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose}:{api:Calenda
  return <Sheet open={!!e} onClose={onClose} title={shown?(shown.state==='cancelled'?'Cancelled: ':'')+shown.title:''}
   footer={shown?<ExportControls api={api} term={term} event={shown}/>:undefined}>
   {shown?<div className="mcal-detail">
-   <dl className="mcal-facts">
-    <div><dt>When</dt><dd>{eventDates(shown)}</dd></div>
-    {shown.location?<div><dt>Where</dt><dd>{shown.location}{shown.source==='booking'?'':<span className="mcal-muted"> (not a room booking)</span>}</dd></div>:hides(shown,'location')&&shown.detail!=='busy'?<div><dt>Where</dt><dd><HiddenField by={shown.hiddenBy} label="Location"/></dd></div>:null}
-    <div><dt>For</dt><dd>{visibilityLabel(shown.visibility)}</dd></div>
-    <div><dt>Type</dt><dd>{sourceLabel(shown)}</dd></div>
-   </dl>
+   <Facts label="Event details" items={[
+    {label:'When',value:eventDates(shown)},
+    shown.location?{label:'Where',value:<>{shown.location}{shown.source==='booking'?'':<span className="mcal-muted"> (not a room booking)</span>}</>}:hides(shown,'location')&&shown.detail!=='busy'?{label:'Where',value:<HiddenField by={shown.hiddenBy} label="Location"/>}:null,
+    {label:'For',value:visibilityLabel(shown.visibility)},
+    {label:'Type',value:sourceLabel(shown)},
+   ]}/>
    {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">Another committee's event. Only the title and time are shared with you.</p>:null}
    {shown.description?<p className="mcal-detail__desc">{shown.description}</p>:hides(shown,'description')&&shown.detail!=='busy'?<div className="mcal-detail__desc"><HiddenField by={shown.hiddenBy} label="Notes"/></div>:null}
    {shown.href||shown.canEdit?<div className="mcal-detail__links">
     {shown.href?<Link className="button button--secondary button--sm" to={shown.href}>Open the work item</Link>:null}
-    {shown.canEdit?<button type="button" className="button button--quiet button--sm" onClick={()=>onEdit(shown.key)}>Edit event</button>:null}
+    {shown.canEdit?<Button variant="quiet" size="sm" onClick={()=>onEdit(shown.key)}>Edit event</Button>:null}
    </div>:null}
    {sync&&shown.source==='local'&&shown.visibility==='core'?<CalendarSyncEvent key={term+identity+shown.key+shown.version} api={sync} term={term} event={shown.key.slice(6)} version={shown.version} confirmed={shown.state==='confirmed'}/>:null}
   </div>:null}
@@ -295,7 +296,7 @@ function ExportControls({api,term,event:e}:{api:CalendarApi;term:string;event:Ca
 
 function FilterSheet({open,onClose,month,unit,units,onMonth,onUnit}:{open:boolean;onClose:()=>void;month:string;unit:string;units:{id:string;name:string}[];onMonth:(m:string)=>void;onUnit:(u:string)=>void}){
  return <Sheet open={open} onClose={onClose} title="Filters" description="Changes apply right away."
-  footer={<SheetActions><button type="button" className="button button--secondary button--block" onClick={onClose}>Done</button>{unit?<button type="button" className="button button--quiet button--block" onClick={()=>onUnit('')}>Show all committees</button>:null}</SheetActions>}>
+  footer={<SheetActions><Button block variant="secondary" onClick={onClose}>Done</Button>{unit?<Button block variant="quiet" onClick={()=>onUnit('')}>Show all committees</Button>:null}</SheetActions>}>
   <div className="mcal-filters">
    <div className="form-field"><label htmlFor="calendar-unit">Committee</label><select id="calendar-unit" value={unit} onChange={e=>onUnit(e.target.value)}><option value="">All committees</option>{units.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
    <TextField id="calendar-month" label="Jump to a month" type="month" value={month} onChange={e=>{if(e.target.value)onMonth(e.target.value)}}/>

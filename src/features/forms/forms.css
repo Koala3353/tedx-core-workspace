@@ -26,3 +26,22 @@
 .form-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .form-actions > * { flex: 1 1 10rem; }
 @media (min-width: 40rem) { .form-actions > * { flex: 0 0 auto; } }
+
+/* Batch C: review step as cards, preview page header */
+.form-review { display: grid; gap: var(--sp-3); }
+.form-review > p { margin: 0; }
+.form-review__section { padding: var(--sp-4) var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); }
+.form-review__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.form-review__head h4 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); }
+.form-review dl { display: grid; margin: 0; }
+.form-review dl > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--sp-3); padding: 10px 0; border-top: 1px solid var(--line); }
+.form-review dl dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; padding: 6px 0; }
+.form-review dt { color: var(--muted); font-size: var(--fs-sm); }
+.form-review dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.form-review ol { margin: 0; padding-left: 1.1rem; }
+@media (max-width: 30rem) { .form-review dl > div { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+.form-preview-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); padding-bottom: var(--sp-7); }
+.form-preview-page .page-heading, .form-preview-page .admin-bar { margin-bottom: 0; }
+.form-preview-head { display: grid; gap: var(--sp-1); }
+.form-preview-head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h2); }
+.form-preview-head p { margin: 0; }

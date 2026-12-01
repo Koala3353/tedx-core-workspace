@@ -1,8 +1,8 @@
 import { appPath } from '../../lib/basePath'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLoaderData, useNavigate, useRouteLoaderData } from 'react-router'
-import { PageHeading, Panel } from '../../components/Page'
-import { Button, confirmSheet, InlineError, Row, RowList, Skeleton, StageEmptyState, StageLight, toast } from '../../components/stage'
+import { PageHeading } from '../../components/Page'
+import { Avatar, Button, Card, confirmSheet, CopyLine, InlineError, Row, RowList, Skeleton, StageEmptyState, StageLight, StatusPill, toast } from '../../components/stage'
 import { FileText, ListChecks } from 'lucide-react'
 import { eventName, licenseLine } from '../../components/TedxLockup'
 import { GoogleG } from '../auth/SignInCountdown'
@@ -13,10 +13,7 @@ import { EmptyResults, ListToolbar, useListFilter } from '../../components/list'
 import { isGuest,type AuthGateway,type AuthResult,type WorkspaceContext } from '../auth/gateway'
 import { formatDateTime } from '../shared/dates'
 import { refreshKey, settled } from '../shared/settled'
-import { Pending, PendingButton } from '../../components/PendingButton'
 import { invitationUrl, readInvitationFragment, type GuestGateway, type GuestInvitation, type GuestWork } from './gateway'
-import { EmptyState } from '../../components/FeedbackState'
-import { EmptyPeople } from '../../components/illustrations'
 
 export function SharedWork({api}:{api?:GuestGateway}) {
   const context=useRouteLoaderData('workspace') as WorkspaceContext|undefined
@@ -103,29 +100,44 @@ export function SponsorPage({api}:{api:GuestGateway}) {
       request.current=null
     },replaces?'renew:'+replaces.id:'create')
   }
-  return <>
+  return <div className="guest-admin">
     <PageHeading title="Guest invitations" description="Invite people outside the org to see specific tasks or deliverables. Only access admins can invite guests." />
-    <Panel title="Invite a guest">
-      <p>A new guest starts with nothing shared. Share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
+    <Card raised className="guest-card" aria-labelledby="guest-invite-h">
+      <h2 id="guest-invite-h">Invite a guest</h2>
+      <p className="guest-card__lede">A new guest starts with nothing shared. Share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
       <form className="guest-form" onSubmit={event=>void create(event)}>
         <TextField id="guest-email" label="Guest Google email" type="email" required value={email} autoComplete="off" onChange={event=>setEmail(event.target.value)} hint="The email they'll sign in with. It doesn't have to be a school account." />
         <TextField id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="Default 14 days. Renewing creates a new link and the old one stops working." />
-        <button className={link?'button button--secondary':'button'} disabled={busy||loading} aria-busy={acting==='create'||undefined}><Pending when={acting==='create'} label="Creating…">Create invitation link</Pending></button>
+        <div className="guest-acts"><Button type="submit" variant={link?'secondary':'primary'} disabled={busy&&acting!=='create'||loading} pending={acting==='create'} pendingLabel="Creating…">Create invitation link</Button></div>
       </form>
-      <p className="muted">No email is sent. Share the copied link yourself. The guest must sign in with this exact Google account.</p>
-    </Panel>
-    {error?<p role="alert">{error}</p>:null}
-    {notice?<p role="status">{notice}</p>:null}
-    {link?<Panel title="Copy this invitation now"><div className="guest-link-copy"><p>This link disappears when you leave the page.</p><button className="button" onClick={()=>void navigator.clipboard.writeText(link).then(()=>setNotice('Invitation link copied.')).catch(()=>setError('Couldn\'t copy automatically. Select the link below and copy it.'))}>Copy invitation link</button><TextField id="invite-link" label="Invitation link" value={link} readOnly onFocus={event=>event.target.select()} /><button className="button button--secondary" onClick={()=>setLink('')}>Hide invitation link</button></div></Panel>:null}
-    <Panel title="Your invitations">
-      <p>See who has accepted and when their access ends.</p>
-      {loading&&!items.length?<p role="status">Loading invitations…</p>:loadFailed?<><p role="alert">Couldn't load your invitations.</p><PendingButton className="button button--secondary" pending={loading} pendingLabel="Trying again…" onClick={()=>{setLoading(true);setAttempt(n=>n+1)}}>Try again</PendingButton></>:items.length===0?<EmptyState level={3} illustration={<EmptyPeople size={96} />} title="No invitations yet" description="Create one above, then share the link with the speaker or partner yourself. Each invitation shows up here with when its access ends."/>:<>{items.length>6?<ListToolbar filter={invitations} label="Search invitations" placeholder="Search by email" noun={['invitation','invitations']}/>:null}{!invitations.results.length?<EmptyResults query={invitations.query} noun="invitations" onClear={invitations.clear}/>:<ul className="guest-list">{invitations.results.map(item=><li key={item.id}>
-        <h3>{item.email}</h3><p>{invitationState(item)} · Ends {formatDateTime(item.expiresAt)}</p>
-        <p className="muted">{item.scopeMode === 'explicit_records' ? (item.sharedRecordCount === undefined ? 'Some work shared' : `${item.sharedRecordCount} ${item.sharedRecordCount === 1 ? 'item' : 'items'} shared`) : 'Nothing shared yet'}</p>
-        {!item.revokedAt?<div className="auth-actions"><button className="button button--secondary" disabled={busy} aria-busy={acting==='renew:'+item.id||undefined} onClick={()=>void create(undefined,item)}><Pending when={acting==='renew:'+item.id} label="Renewing…">Renew invitation for {item.email}</Pending></button><button className="button button--secondary" disabled={busy} onClick={()=>{void(async()=>{if(await confirmSheet({title:`Revoke access for ${item.email}?`,body:'They are signed out of this invitation right away. You can invite them again later.',confirmLabel:'Revoke access',cancelLabel:'Cancel',tone:'danger'}))await mutate(async()=>{await api.revoke(item,crypto.randomUUID());toast('Access revoked. The guest is signed out of this invitation.')},'revoke:'+item.id)})()}} aria-busy={acting==='revoke:'+item.id||undefined}><Pending when={acting==='revoke:'+item.id} label="Revoking…">Revoke access for {item.email}</Pending></button></div>:null}
-      </li>)}</ul>}</>}
-    </Panel>
-  </>
+      <p className="guest-card__note">No email is sent. Share the copied link yourself. The guest must sign in with this exact Google account.</p>
+    </Card>
+    {error?<p className="guest-alert" role="alert">{error}</p>:null}
+    {notice?<p className="guest-notice" role="status">{notice}</p>:null}
+    {link?<Card className="guest-card" aria-labelledby="guest-link-h">
+      <h2 id="guest-link-h">Copy this invitation now</h2>
+      <p className="guest-card__lede">This link disappears when you leave the page.</p>
+      <CopyLine value={link} ariaLabel="Copy invitation link" />
+      <div className="guest-acts"><Button variant="quiet" onClick={()=>setLink('')}>Hide invitation link</Button></div>
+    </Card>:null}
+    <section className="guest-list-section" aria-labelledby="guest-list-h">
+      <div className="guest-list-head"><h2 id="guest-list-h">Your invitations</h2>{items.length?<span className="guest-list-n">{items.length}</span>:null}</div>
+      <p className="guest-list-lede">See who has accepted and when their access ends.</p>
+      {loading&&!items.length?<Skeleton rows={2} label="Loading invitations"/>
+      :loadFailed?<InlineError title="Couldn't load your invitations" description="Check your connection and try again." onRetry={()=>{setLoading(true);setAttempt(n=>n+1)}}/>
+      :items.length===0?<StageEmptyState level={3} compact framed art="noOneMatches" title="No invitations yet" description="Create one above, then share the link with the speaker or partner yourself. Each invitation shows up here with when its access ends."/>
+      :<>{items.length>6?<ListToolbar filter={invitations} label="Search invitations" placeholder="Search by email" noun={['invitation','invitations']}/>:null}
+        {!invitations.results.length?<EmptyResults query={invitations.query} noun="invitations" onClear={invitations.clear}/>
+        :<ul className="guest-list">{invitations.results.map(item=>{const state=invitationState(item);return <li key={item.id}><Card className="guest-inv">
+          <div className="guest-inv__top"><Avatar name={item.email} size="sm"/><h3>{item.email}</h3><StatusPill state={state==='Accepted'?'accepted':state==='Not accepted yet'?'proposed':'cancelled'} label={state} tone={state==='Accepted'?'ok':state==='Not accepted yet'?'info':'neutral'}/></div>
+          <p className="guest-inv__meta">Ends {formatDateTime(item.expiresAt)} · {item.scopeMode === 'explicit_records' ? (item.sharedRecordCount === undefined ? 'Some work shared' : `${item.sharedRecordCount} ${item.sharedRecordCount === 1 ? 'item' : 'items'} shared`) : 'Nothing shared yet'}</p>
+          {!item.revokedAt?<div className="guest-acts">
+            <Button variant="secondary" size="sm" disabled={busy&&acting!=='renew:'+item.id} pending={acting==='renew:'+item.id} pendingLabel="Renewing…" aria-label={'Renew invitation for '+item.email} onClick={()=>void create(undefined,item)}>Renew</Button>
+            <Button variant="danger" size="sm" disabled={busy&&acting!=='revoke:'+item.id} pending={acting==='revoke:'+item.id} pendingLabel="Revoking…" aria-label={'Revoke access for '+item.email} onClick={()=>{void(async()=>{if(await confirmSheet({title:`Revoke access for ${item.email}?`,body:'They are signed out of this invitation right away. You can invite them again later.',confirmLabel:'Revoke access',cancelLabel:'Cancel',tone:'danger'}))await mutate(async()=>{await api.revoke(item,crypto.randomUUID());toast('Access revoked. The guest is signed out of this invitation.')},'revoke:'+item.id)})()}}>Revoke access</Button>
+          </div>:null}
+        </Card></li>})}</ul>}</>}
+    </section>
+  </div>
 }
 
 export function RedeemPage({gateway}:{gateway:AuthGateway}) {

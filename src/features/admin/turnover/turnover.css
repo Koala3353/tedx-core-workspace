@@ -1,11 +1,76 @@
-.turnover { display: grid; gap: 1rem; min-width: 0; }
-.turnover-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 1rem; }
-.turnover-list > li { border: 1px solid var(--color-line); border-radius: .5rem; padding: 1rem; overflow-wrap: anywhere; }
-.turnover-list h2 { font-size: 1.25rem; margin: 0; }
-.turnover-list h2 a { display: flex; align-items: center; min-height: 44px; }
-.turnover .record-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.turnover fieldset { min-width: 0; }
-.turnover summary { min-height: 44px; padding-block: .65rem; cursor: pointer; }
-.turnover-check { display: flex; gap: .75rem; align-items: center; min-height: 44px; padding-block: .4rem; }
-.turnover-check input { flex: none; width: 1.25rem; height: 1.25rem; }
-.turnover section > section { border-top: 1px solid var(--color-line); padding-block: 1rem; }
+/* Term handover (/handover) and work archive (/archive): Stage look. */
+.turnover { display: grid; gap: var(--sp-5); width: 100%; max-width: 48rem; margin-inline: auto; min-width: 0; overflow-wrap: anywhere; }
+.turnover > .turnover { max-width: none; }
+.turnover[hidden] { display: none; }
+
+.turnover-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin: 0 0 calc(-1 * var(--sp-3)) -6px; padding: 0 10px 0 4px; border-radius: var(--r-pill); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
+.turnover-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) { .turnover-back:hover { color: var(--ink); background: var(--fill-1); } }
+
+.turnover-head { display: grid; gap: var(--sp-2); justify-items: start; }
+.turnover-head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 700; letter-spacing: var(--track-head); line-height: 1.1; }
+.turnover-head p { margin: 0; max-width: 60ch; color: var(--muted); line-height: 1.45; }
+.turnover-head .button { margin-top: var(--sp-1); }
+
+.turnover-h2, .turnover-editor h2, .turnover-record h2, .turnover-start h2, .turnover-done h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.01em; line-height: 1.25; }
+.turnover-section { display: grid; gap: var(--sp-4); min-width: 0; }
+.turnover-section .st-group { margin: 0; }
+.turnover .st-group + .turnover-section, .turnover .turnover-section + .st-group { margin-top: 0; }
+
+.turnover-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.turnover-actions:empty { display: none; }
+.turnover-pages { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.turnover-pages p { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+
+.turnover-note, .turnover-facts { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
+.turnover-row-sub { display: block; margin-top: 2px; color: var(--ink-2); }
+.turnover .record-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.55; max-width: 70ch; }
+.turnover-record, .turnover-start, .turnover-done { display: grid; gap: var(--sp-3); }
+.turnover-done h2 { display: flex; align-items: center; gap: var(--sp-2); color: var(--ok-ink); }
+.turnover-done p { margin: 0; }
+
+.turnover-focus { display: grid; gap: var(--sp-4); outline: none; }
+.turnover-focus:empty { display: none; }
+.turnover-notice { display: flex; gap: var(--sp-2); align-items: flex-start; margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--ok-soft); color: var(--ok-ink); font-weight: 600; font-size: var(--fs-sm); line-height: 1.45; }
+.turnover-notice svg { flex: none; margin-top: 1px; }
+.turnover-alert { display: grid; gap: var(--sp-3); justify-items: start; margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-sm); line-height: 1.45; }
+.turnover-alert p { margin: 0; }
+
+/* The open step: one raised card with the form. */
+.turnover-editor { display: grid; gap: var(--sp-4); min-width: 0; }
+.turnover-editor form, .turnover-editor fieldset { display: grid; gap: var(--sp-4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.turnover-editor fieldset fieldset { gap: var(--sp-1); }
+.turnover-editor legend { margin-bottom: var(--sp-2); padding: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); }
+.turnover-editor p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+.turnover-editor .turnover-subject { color: var(--ink); font-family: var(--font-display); font-weight: 600; }
+.turnover-editor .form-field { margin: 0; }
+.turnover-editor textarea { min-height: 6rem; }
+
+/* Step 4: each person who accepts. */
+.turnover-party { display: grid; gap: var(--sp-2); padding-top: var(--sp-4); border-top: 1px solid var(--line); min-width: 0; }
+.turnover-party:first-of-type { padding-top: 0; border-top: 0; }
+.turnover-party__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.turnover-party h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; }
+.turnover-records { display: grid; gap: var(--sp-1); }
+.turnover-records .record-text { margin-top: var(--sp-2); }
+.turnover-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.turnover-chips li { padding: 4px 10px; border-radius: var(--r-pill); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.turnover-party .turnover-actions { margin-top: var(--sp-2); }
+
+.turnover-facts-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.turnover-facts-list li { display: grid; gap: 2px; font-size: var(--fs-sm); }
+.turnover-facts-list span { color: var(--muted); }
+
+/* Narrow or large text: actions stack to full width. */
+@media (max-width: 30rem) {
+  .turnover-actions > .button { flex: 1 1 100%; }
+}
+.turnover-section .how-this-works { margin: 0; }
+
+/* Narrow or large text: the status pill moves under the title so titles keep their width. */
+.turnover { container-type: inline-size; }
+@container (max-width: 30rem) {
+  .turnover .st-row { flex-wrap: wrap; row-gap: 6px; }
+  .turnover .st-row__txt { flex: 1 1 0; }
+  .turnover .st-row__val { order: 3; flex: 1 0 100%; max-width: none; padding-left: 46px; text-align: left; }
+}

@@ -1,3 +1,4 @@
+import {Button} from '../../../components/stage'
 import {useState} from 'react'
 import type {FormDefinition} from '../../requests/catalog/api'
 import {freshQuestionKey,newQuestion} from './question-factory'
@@ -23,6 +24,6 @@ export function FormTemplates({value,fieldCount,change}:{value:FormDefinition;fi
   <label>Question template<select aria-label="Question template" value={selected} onChange={e=>setSelected(e.target.value as keyof typeof templates)}>{Object.entries(templates).map(([key,t])=><option key={key} value={key}>{t.label}</option>)}</select></label>
   <p>{template.description}</p><p>This adds 1 section and {template.size} questions, counting row questions. They use normal request access, and the template doesn't give anyone access or approval rights. Before saving, you can edit or remove draft questions nothing else uses.</p>
   {blocked?<p>This template won't fit. A form can have up to 10 sections and 50 questions, counting row questions. Remove unused draft questions or empty sections first. Existing questions are kept.</p>:null}
-  <button type="button" className="button button--secondary" disabled={blocked} onClick={add}>Add template questions</button>
+  <Button variant="secondary" disabled={blocked} onClick={add}>Add template questions</Button>
  </details>
 }

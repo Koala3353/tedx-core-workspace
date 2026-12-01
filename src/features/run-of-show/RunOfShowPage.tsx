@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { useRouteLoaderData } from 'react-router'
 import { ArrowDown, ArrowUp, CloudOff, MonitorPlay, Pencil, Trash2 } from 'lucide-react'
-import { PageHeading } from '../../components/Page'
-import { Button, Sheet, confirmSheet, toast } from '../../components/stage'
+import { EventHead, IconButton, SectionCard, StatTiles } from '../speaker-portal/event-ui'
+import { Button, Card, Sheet, StatusPill, confirmSheet, toast } from '../../components/stage'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
-import { Status } from '../../components/Status'
 import { formatTime } from '../../lib/format'
 import type { WorkspaceContext } from '../auth/gateway'
 import type { LiveAction, PlanEdit, RunOfShowApi, Segment, SegmentInput } from './api'
@@ -89,15 +88,15 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
     return () => { document.body.style.overflow = previous }
   }, [live])
 
-  if (status === 'unavailable') return <>
-    <PageHeading title="Run of show" />
+  if (status === 'unavailable') return <div className="ros ev-page">
+    <EventHead title="Run of show" />
     <EmptyState illustration={<NotSwitchedOn />} title="Run of show isn't set up yet" description="The run of show needs a workspace update. Ask the WebDev head to finish setup." />
-  </>
-  if (!show) return <>
-    <PageHeading title="Run of show" />
+  </div>
+  if (!show) return <div className="ros ev-page">
+    <EventHead title="Run of show" />
     {status === 'loading' ? <LoadingState title="Opening the run of show" /> : <ErrorState title="Couldn't load the run of show"
       description="Check your connection and try again." action={<Button variant="secondary" onClick={source.reload}>Try again</Button>} />}
-  </>
+  </div>
 
   const offlineSince = status === 'offline' && source.savedAt ? formatTime(new Date(source.savedAt)) : null
   const { segments, state, canEdit } = show
@@ -105,29 +104,27 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
   const totalS = segments.filter(s => s.status !== 'skipped').reduce((sum, s) => sum + s.durationS, 0)
   const showStart = start ?? state.showStart ?? ''
 
-  return <div className="ros">
-    <PageHeading title="Run of show" description={canEdit ? 'Build the plan from the event schedule, then run it live on event day.'
-      : 'The plan for event day. StageMan runs it live.'} />
+  return <div className="ros ev-page">
+    <EventHead title="Run of show" description={canEdit ? 'Build the plan from the event schedule, then run it live on event day.'
+      : 'The plan for event day. StageMan runs it live.'}
+      actions={segments.length ? <Button ref={openButton} icon={<MonitorPlay />} onClick={() => setLive(true)}>{canEdit ? 'Open live controls' : 'Open live view'}</Button> : undefined} />
 
     {offlineSince ? <p className="ros-offline" role="status"><CloudOff size={16} aria-hidden="true" />Offline. Last updated {offlineSince}</p> : null}
 
-    <div className="ros-summary">
-      <dl>
-        <div><dt>Starts</dt><dd>{state.showStart ? clockLabel(state.showStart) : 'Not set'}</dd></div>
-        <div><dt>Ends around</dt><dd>{end ? clockLabel(end) : 'Not set'}</dd></div>
-        <div><dt>Length</dt><dd>{segments.length ? durationLabel(totalS) : 'No segments yet'}</dd></div>
-        {state.phase !== 'idle' ? <div><dt>Live</dt><dd className={state.delayS >= 60 ? 'ros-late' : undefined}>{delayLabel(state.delayS)}</dd></div> : null}
-      </dl>
-      {segments.length ? <Button ref={openButton} icon={<MonitorPlay />} onClick={() => setLive(true)}>{canEdit ? 'Open live controls' : 'Open live view'}</Button> : null}
-    </div>
+    <StatTiles items={[
+      { label: 'Starts', value: state.showStart ? clockLabel(state.showStart) : 'Not set' },
+      { label: 'Ends around', value: end ? clockLabel(end) : 'Not set' },
+      { label: 'Length', value: segments.length ? durationLabel(totalS) : 'No segments yet' },
+      state.phase !== 'idle' && { label: 'Live', value: delayLabel(state.delayS), tone: state.delayS >= 60 ? 'accent' : undefined },
+    ]} />
 
-    {canEdit ? <form className="ros-start" onSubmit={e => { e.preventDefault(); void run({ action: 'set_start', showStart: showStart || null }, () => setStart(null)) }}>
+    {canEdit ? <Card as="form" className="ros-start" aria-label="Show start time" onSubmit={e => { e.preventDefault(); void run({ action: 'set_start', showStart: showStart || null }, () => setStart(null)) }}>
       <div className="form-field">
         <label htmlFor={startId}>Show start time</label>
         <input id={startId} type="time" value={showStart} onChange={e => setStart(e.target.value)} />
       </div>
       <Button type="submit" variant="secondary" pending={busy && start !== null} pendingLabel="Saving…" disabled={busy || showStart === (state.showStart ?? '')}>Save start time</Button>
-    </form> : null}
+    </Card> : null}
 
     {error && !editing ? <p className="ros-error" role="alert">{error}</p> : null}
 
@@ -148,20 +145,18 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
                 </p>
                 {s.cueNotes ? <p className="ros-row__notes">{s.cueNotes}</p> : null}
               </div>
-              <div className="ros-row__status"><Status state={statusStates[s.status]} label={statusLabels[s.status]} /></div>
-              {canEdit ? <div className="ros-row__actions">
-                <button type="button" className="ros-icon" disabled={busy || index === 0} aria-label={`Move ${s.title} up`}
-                  onClick={() => void run({ action: 'move', id: s.id, direction: 'up' })}><ArrowUp size={18} aria-hidden="true" /></button>
-                <button type="button" className="ros-icon" disabled={busy || index === segments.length - 1} aria-label={`Move ${s.title} down`}
-                  onClick={() => void run({ action: 'move', id: s.id, direction: 'down' })}><ArrowDown size={18} aria-hidden="true" /></button>
-                <button type="button" className="ros-icon" disabled={busy} aria-label={`Edit ${s.title}`}
-                  onClick={() => { setError(''); setEditing(s) }}><Pencil size={18} aria-hidden="true" /></button>
-                <button type="button" className="ros-icon" disabled={busy || (s.status === 'live' && state.phase !== 'finished')} aria-label={`Remove ${s.title}`}
+              <div className="ros-row__status"><StatusPill state={statusStates[s.status]} label={statusLabels[s.status]} /></div>
+              {canEdit ? <div className="ros-row__actions ev-icons">
+                <IconButton label={`Move ${s.title} up`} icon={<ArrowUp />} disabled={busy || index === 0}
+                  onClick={() => void run({ action: 'move', id: s.id, direction: 'up' }, () => notify(`Moved ${s.title} up`))} />
+                <IconButton label={`Move ${s.title} down`} icon={<ArrowDown />} disabled={busy || index === segments.length - 1}
+                  onClick={() => void run({ action: 'move', id: s.id, direction: 'down' }, () => notify(`Moved ${s.title} down`))} />
+                <IconButton label={`Edit ${s.title}`} icon={<Pencil />} disabled={busy} onClick={() => { setError(''); setEditing(s) }} />
+                <IconButton label={`Remove ${s.title}`} icon={<Trash2 />} tone="danger" disabled={busy || (s.status === 'live' && state.phase !== 'finished')}
                   onClick={() => void (async () => {
                     if (!await confirmSheet({ title: `Remove ${s.title}?`, body: 'It comes off the run of show. Times after it move up.', confirmLabel: 'Remove segment', cancelLabel: 'Keep it', tone: 'danger' })) return
                     await run({ action: 'remove', id: s.id, version: s.version }, () => notify(`Removed ${s.title}`))
-                  })()}>
-                  <Trash2 size={18} aria-hidden="true" /></button>
+                  })()} />
               </div> : null}
             </li>)}
         </ol>}
@@ -174,14 +169,13 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
         onCancel={() => { setEditing(null); setError('') }} /> : null}
     </Sheet>
 
-    {canEdit && segments.length ? <section className="ros-reset" aria-labelledby="ros-reset">
-      <h2 id="ros-reset">After the dry run</h2>
+    {canEdit && segments.length ? <SectionCard title="After the dry run" className="ros-reset">
       <p>Set every segment back to planned and clear the live clock and delay. The plan itself stays.</p>
       <Button variant="secondary" disabled={busy} onClick={() => void (async () => {
         if (!await confirmSheet({ title: 'Clear the live run?', body: 'Every segment goes back to planned and the live clock and delay reset. The plan itself stays.', confirmLabel: 'Clear the live run', cancelLabel: 'Keep it', tone: 'danger' })) return
         await run({ action: 'reset' }, () => notify('Live run cleared. Ready for the show.'))
       })()}>Clear the live run</Button>
-    </section> : null}
+    </SectionCard> : null}
 
     {live ? <LiveStage show={show} skew={source.skew} offlineSince={offlineSince} pending={livePending} error={liveError}
       onControl={action => void control(action)} onExit={exitLive} /> : null}

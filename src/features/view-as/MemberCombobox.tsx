@@ -7,6 +7,8 @@ export const sampleOptionId = 'sample'
 export type PreviewOption = { id: string; label: string; meta: string; member?: DirectoryMember }
 
 export const sampleOption: PreviewOption = { id: sampleOptionId, label: 'Sample member', meta: 'Example data, not a real person' }
+export const sampleHeadOptionId = 'sample-head'
+export const sampleHeadOption: PreviewOption = { id: sampleHeadOptionId, label: 'Sample committee head', meta: 'A head’s tabs, with example data' }
 
 export function memberOption(member: DirectoryMember): PreviewOption {
   const meta = [member.committee ?? 'No committee yet', member.position, member.signedIn ? null : 'Not signed in yet'].filter(Boolean).join(' · ')

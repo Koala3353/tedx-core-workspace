@@ -159,7 +159,7 @@ function RequestBody({r,api,options,files,room,refresh,selectRevision,historyPag
   </Sheet>
   <Disclosure title="History" icon={<History size={18} strokeWidth={1.75}/>} meta={r.history.total||undefined}>
    <ol className="request-history">{r.history.items.map((h,i)=><li key={h.at+h.action+i}><p>{stateLabel(h.action)}</p><p className="muted">{h.actor} · {requestDate(h.at)} · version {h.revision}</p>{h.reason?<p className="record-text">{h.reason}</p>:null}</li>)}</ol>
-   {r.history.total>25||r.history.page>1?<nav className="pager" aria-label="History pages"><button type="button" className="button button--secondary button--sm" disabled={r.history.page===1} onClick={()=>historyPage(r.history.page-1)}>Previous</button><span className="muted">Page {r.history.page}</span><button type="button" className="button button--secondary button--sm" disabled={r.history.page*25>=r.history.total} onClick={()=>historyPage(r.history.page+1)}>Next</button></nav>:null}
+   {r.history.total>25||r.history.page>1?<nav className="request-pager" aria-label="History pages"><Button variant="secondary" size="sm" disabled={r.history.page===1} onClick={()=>historyPage(r.history.page-1)}>Previous</Button><span className="muted">Page {r.history.page}</span><Button variant="secondary" size="sm" disabled={r.history.page*25>=r.history.total} onClick={()=>historyPage(r.history.page+1)}>Next</Button></nav>:null}
   </Disclosure>
  </div>
 }

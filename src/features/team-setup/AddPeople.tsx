@@ -202,23 +202,13 @@ export function PasteListDialog({ api, termId, committees, openPositions, roster
         <textarea id="ts-paste" data-autofocus className="ts-textarea" value={text} rows={7} spellCheck={false} onChange={e => setText(e.target.value)}
           placeholder={'Juan dela Cruz\tjuan.delacruz@student.ateneo.edu\tLogistics\t\tWave 1'} />
       </div>
-      <label className="button button--secondary button--sm ts-file">
+      <label className="button button--secondary button--sm ts-file press">
         <FileUp className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Choose a .csv file
         <input type="file" accept=".csv,.tsv,.txt,text/csv,text/plain" className="visually-hidden" onChange={readFile} />
       </label>
       {preview.rows.length ? <section aria-labelledby="ts-preview-title">
         <h3 id="ts-preview-title" className="ts-subhead">Preview</h3>
         <p className="ts-muted" role="status">{ready.length} ready{blocked ? `, ${blocked} with problems (left out)` : ''}.{preview.header ? ' First row read as headers.' : ' No header row found, so columns are read in order: name, email, committee, position, wave.'}</p>
-        <div className="ts-scroll ts-preview-table" tabIndex={0} role="region" aria-label="Preview rows">
-          <table className="ts-table ts-table--preview">
-            <thead><tr><th scope="col">#</th><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Committee</th><th scope="col">Position</th><th scope="col">Wave</th><th scope="col">Check</th></tr></thead>
-            <tbody>{preview.rows.map(r => <tr key={r.line} className={r.errors.length ? 'is-error' : undefined}>
-              <td className="tnum">{r.line}</td><td>{r.name || 'Blank'}</td><td className="ts-mono">{r.email || 'Blank'}</td>
-              <td>{r.person?.committeeCode ?? (r.committeeText || 'Blank')}</td><td>{r.positionText || 'Blank'}</td><td>{waveText(r)}</td>
-              <td><RowCheck row={r} /></td>
-            </tr>)}</tbody>
-          </table>
-        </div>
         <ol className="ts-preview-cards" aria-label="Preview rows">{preview.rows.map(r => <li key={r.line} className={`ts-pcard${r.errors.length ? ' is-error' : ''}`}>
           <div className="ts-pcard__top"><span className="ts-pcard__n tnum">Row {r.line}</span><RowCheck row={r} pillOnly /></div>
           <p className="ts-pcard__name">{r.name || 'No name'}</p>

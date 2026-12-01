@@ -39,9 +39,9 @@
 .tour-bubble__extras { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .tour-bubble__controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .tour-bubble__nav { display: flex; gap: 8px; margin-left: auto; }
-.tour-bubble .button { min-height: var(--tap, 44px); padding: 6px 16px; font-size: var(--fs-sm, .875rem); }
-.tour-bubble__skip { min-height: var(--tap, 44px); padding: 0 10px; margin-left: -10px; border: 0; border-radius: var(--r-pill, 999px); background: none; color: var(--ink-2, var(--color-ink-secondary)); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm, .875rem); cursor: pointer; transition: background-color var(--d-fast, 160ms) ease, color var(--d-fast, 160ms) ease; }
-@media (hover: hover) and (pointer: fine) { .tour-bubble__skip:hover { color: var(--ink, var(--color-ink)); background: var(--fill-2, rgba(255, 255, 255, .07)); } }
+.tour-bubble .button--sm { min-height: var(--tap, 44px); padding: 6px 16px; }
+.tour-bubble .button--sm::after { inset: 0; }
+.tour-bubble__skip.button { margin-left: -12px; padding-inline: 12px; }
 
 /* Phones: the bubble docks just above the bottom bar, the page stays readable above it. */
 @media (max-width: 39.9375rem) {

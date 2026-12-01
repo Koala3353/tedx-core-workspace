@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { ArrowDown, ArrowRight, ArrowUp, ExternalLink, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
-import { PendingButton } from '../../components/PendingButton'
-import { toast } from '../../components/Toast'
+import { Button, Card, confirmSheet, toast } from '../../components/stage'
+import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { celebrate, submitterOf } from '../../components/celebrate'
 import { ListToolbar, EmptyResults, useListFilter } from '../../components/list'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -11,8 +11,6 @@ import type { CommandError } from '../../lib/commands'
 import type { CommitteeLink, CommitteeLinks, CommitteeLinksApi, LinkValues, LinksRead, MyCommitteeLinks } from './api'
 import { NOTE_MAX, TITLE_MAX, checkUrl, domainOf, moved, ordered, suggestTitle } from './model'
 import './committee-links.css'
-import { EmptyState } from '../../components/FeedbackState'
-import { EmptyLinks } from '../../components/illustrations'
 
 type Loaded = { key: string; read: LinksRead | null; failed: boolean }
 
@@ -72,11 +70,11 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
     target?.focus()
   })
 
-  if (!api || !current) return api && !compact ? <section className="quick-links" aria-busy="true" aria-label="Quick links"><div className="quick-links__skeleton" /></section> : null
+  if (!api || !current) return api && !compact ? <section className="quick-links" aria-busy="true" aria-label="Quick links"><Skeleton rows={2} label="Loading quick links" /></section> : null
   if (current.read?.kind === 'denied' || current.read?.kind === 'unavailable') return null
   if (current.failed || !data) return <section className="quick-links" aria-labelledby={'ql-' + unitId}>
     <h2 id={'ql-' + unitId} className="quick-links__title">Quick links</h2>
-    <p className="muted" role="alert">The links didn't load. <button className="quick-links__inline-button" type="button" onClick={() => setEpoch(n => n + 1)}>Try again</button></p>
+    <InlineError title="The links didn't load" description="The rest of the page still works." onRetry={() => setEpoch(n => n + 1)} noDeveloper />
   </section>
 
   const replace = (next: CommitteeLinks) => setState(s => s ? { ...s, read: { kind: 'ok', value: next } } : s)
@@ -110,13 +108,13 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
   return <section className={'quick-links' + (compact ? ' quick-links--compact' : '')} aria-labelledby={headingId} id={compact ? undefined : 'quick-links'}>
     <div className="quick-links__head">
       <h2 id={headingId} className="quick-links__title">Quick links{compact ? <span className="muted"> · {unitName}</span> : null}</h2>
-      {data.canManage && editing !== 'new' ? <button className="button button--secondary quick-links__add" type="button" disabled={full}
-        onClick={() => setEditing('new')}><Plus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Add link</button> : null}
+      {data.canManage && editing !== 'new' ? <Button variant="secondary" size="sm" className="quick-links__add" disabled={full}
+        icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setEditing('new')}>Add link</Button> : null}
     </div>
-    {full && data.canManage ? <p className="muted">This committee has {data.limit} links, the most it can keep. Remove one to add another.</p> : null}
-    {editing === 'new' ? <LinkForm api={api} termId={termId} unitId={unitId} onDone={(value) => { setEditing(null); if (value) update(null, false, value) }} /> : null}
+    {full && data.canManage ? <p className="quick-links__full">This committee has {data.limit} links, the most it can keep. Remove one to add another.</p> : null}
+    {editing === 'new' ? <Card raised className="quick-links__newform"><LinkForm api={api} termId={termId} unitId={unitId} onDone={(value) => { setEditing(null); if (value) update(null, false, value) }} /></Card> : null}
 
-    {!links.length && editing !== 'new' ? <EmptyState level={3} illustration={<EmptyLinks size={compact ? 80 : 96} />} title="No links yet"
+    {!links.length && editing !== 'new' ? <StageEmptyState level={3} compact framed title="No links yet"
       description={data.canManage
         ? 'Use Add link to save the drive folders, trackers and group chats your committee uses. Everyone in the committee sees them here.'
         : `${unitName} heads add drive folders, trackers and group chats here. Ask them if you need one.`}
@@ -143,10 +141,10 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
         </a>
         {data.canManage ? <div className="quick-links__tools">
           {links.length > 8 && filter.active ? null : <>
-            <button className="icon-button" type="button" data-link-move={link.id + ':-1'} aria-label={`Move ${link.title} up`} disabled={!moved(links, link.id, -1)} onClick={() => void move(link, -1)}><ArrowUp className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button>
-            <button className="icon-button" type="button" data-link-move={link.id + ':1'} aria-label={`Move ${link.title} down`} disabled={!moved(links, link.id, 1)} onClick={() => void move(link, 1)}><ArrowDown className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+            <button className="ql-tool" type="button" data-link-move={link.id + ':-1'} aria-label={`Move ${link.title} up`} disabled={!moved(links, link.id, -1)} onClick={() => void move(link, -1)}><ArrowUp className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+            <button className="ql-tool" type="button" data-link-move={link.id + ':1'} aria-label={`Move ${link.title} down`} disabled={!moved(links, link.id, 1)} onClick={() => void move(link, 1)}><ArrowDown className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button>
           </>}
-          <button className="icon-button" type="button" aria-label={`Edit ${link.title}`} disabled={busy} onClick={() => setEditing(link.id)}><Pencil className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button>
+          <button className="ql-tool" type="button" aria-label={`Edit ${link.title}`} disabled={busy} onClick={() => setEditing(link.id)}><Pencil className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button>
           <span className="visually-hidden">Position {at + 1} of {links.length}</span>
         </div> : null}
       </li>
@@ -163,20 +161,19 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
   const [urlError, setUrlError] = useState('')
   const [titleError, setTitleError] = useState('')
   const [error, setError] = useState('')
-  const [confirming, setConfirming] = useState(false)
   const [busy, setBusy] = useState(false)
   const titleTouched = useRef(!!link)
   const first = useRef<HTMLInputElement>(null)
-  const keep = useRef<HTMLButtonElement>(null)
-  const removeButton = useRef<HTMLButtonElement>(null)
-  const reopened = useRef(false)
   const request = useRequest()
   useEffect(() => { first.current?.focus() }, [])
-  // Move focus into the confirmation, and back to "Remove" when it is dismissed.
-  useEffect(() => {
-    if (confirming) { reopened.current = true; keep.current?.focus() }
-    else if (reopened.current) removeButton.current?.focus()
-  }, [confirming])
+
+  function remove() {
+    if (!link) return
+    void (async () => {
+      if (!await confirmSheet({ title: `Remove "${link.title}"?`, body: 'It disappears for everyone in the committee. You can add it again later.', confirmLabel: 'Remove link', cancelLabel: 'Keep it', tone: 'danger' })) return
+      await run({ title: link.title, url: link.url, note: link.note, pinned: link.pinned, archived: true }, null, true)
+    })()
+  }
 
   function prefill(value: string) {
     if (titleTouched.current && title.trim()) return
@@ -230,17 +227,11 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
     </div>
     <label className="quick-links__check"><input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} /> Pin to the top</label>
     {error ? <p className="field-error" role="alert">{error}</p> : null}
-    {confirming && link ? <div className="quick-links__confirm" role="group" aria-label="Confirm removal">
-      <p>Remove "{link.title}" for everyone in the committee?</p>
-      <div className="quick-links__actions">
-        <PendingButton className="button" pending={busy} pendingLabel="Removing…" onClick={() => run({ title: link.title, url: link.url, note: link.note, pinned: link.pinned, archived: true }, null, true)}>Remove link</PendingButton>
-        <button ref={keep} className="button button--secondary" type="button" disabled={busy} onClick={() => setConfirming(false)}>Keep it</button>
-      </div>
-    </div> : <div className="quick-links__actions">
-      <PendingButton className="button" type="submit" pending={busy} pendingLabel={link ? 'Saving…' : 'Adding…'}>{link ? 'Save link' : 'Add link'}</PendingButton>
-      <button className="button button--secondary" type="button" disabled={busy} onClick={() => onDone(null, false)}>Cancel</button>
-      {link ? <button ref={removeButton} className="button button--secondary quick-links__remove" type="button" disabled={busy} onClick={() => setConfirming(true)}><Trash2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Remove</button> : null}
-    </div>}
+    <div className="quick-links__actions">
+      <Button type="submit" pending={busy} pendingLabel={link ? 'Saving…' : 'Adding…'}>{link ? 'Save link' : 'Add link'}</Button>
+      <Button variant="quiet" disabled={busy} onClick={() => onDone(null, false)}>Cancel</Button>
+      {link ? <Button variant="danger" className="quick-links__remove" disabled={busy} icon={<Trash2 size={18} strokeWidth={1.75} aria-hidden="true" />} onClick={remove}>Remove</Button> : null}
+    </div>
   </form>
 }
 
@@ -264,9 +255,9 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
   if (!units.length) return null
   return <section className="my-links" aria-labelledby="my-links-title">
     <h2 id="my-links-title" className="quick-links__title">Your committee's links</h2>
-    <div className="my-links__grid">{units.map(u => <div key={u.unitId} className="my-links__unit">
+    <div className="my-links__grid">{units.map(u => <Card key={u.unitId} className="my-links__unit">
       <h3>{u.name}</h3>
-      {!u.links.length ? <p className="muted">{u.canManage ? 'No links yet. Add the drive folders, trackers and group chats your committee uses.' : 'No links yet. Your committee heads add drive folders and trackers here.'}</p>
+      {!u.links.length ? <p className="my-links__none">{u.canManage ? 'No links yet. Add the drive folders, trackers and group chats your committee uses.' : 'No links yet. Your committee heads add drive folders and trackers here.'}</p>
         : <ul className="my-links__list">{u.links.map(l => <li key={l.id}>
           <a href={l.url} target="_blank" rel="noopener noreferrer">
             <span>{l.title}<span className="visually-hidden"> (opens in a new tab)</span></span>
@@ -274,9 +265,9 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
           </a>
           <span className="quick-links__domain">{domainOf(l.url)}</span>
         </li>)}</ul>}
-      <Link className="my-links__all" to={'/team/committees/' + encodeURIComponent(u.code) + '#quick-links'}>
-        {u.total > u.links.length ? `All ${u.total} links` : u.canManage ? 'Manage links' : 'Committee page'}<ArrowRight className="icon" size={16} aria-hidden="true" />
+      <Link className="button button--secondary button--sm my-links__all" to={'/team/committees/' + encodeURIComponent(u.code) + '#quick-links'}>
+        {u.total > u.links.length ? `All ${u.total} links` : u.canManage ? 'Manage links' : 'Committee page'}<ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
       </Link>
-    </div>)}</div>
+    </Card>)}</div>
   </section>
 }

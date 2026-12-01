@@ -34,3 +34,10 @@
 .vis-security { max-width: 48rem; }
 @media (prefers-reduced-motion: reduce) { .vis-ev { transition: none; } }
 .vis-note--warn { color: var(--ink-2); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--warn-soft); }
+/* Batch C polish */
+.vis-page { padding-bottom: var(--sp-7); }
+.vis-scope-note { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); justify-self: start; }
+.vis-security { gap: var(--sp-5); }
+.vis-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); }
+.vis-foot .vis-note { flex: 1 1 18rem; }
+.vis-setting .vis-note:not(.vis-note--warn) { padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); }

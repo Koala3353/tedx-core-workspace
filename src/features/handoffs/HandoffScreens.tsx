@@ -2,7 +2,7 @@ import {stateLabel} from '../../components/Status'
 import './handoffs.css'
 import {Button,Card,Disclosure,RowList,Row,SegmentedTabs,StatusPill,focusFirstInvalid,toast} from '../../components/stage'
 import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
-import {History,PackageCheck} from 'lucide-react'
+import {ArrowRightLeft,History,PackageCheck} from 'lucide-react'
 import {refreshKey,settled} from '../shared/settled'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
 import {Link,useNavigate,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
@@ -119,5 +119,5 @@ function HandoffRows({api,termId,view,workId}:{api:HandoffsApi;termId:string;vie
 export function HandoffsPage({api}:{api:HandoffsApi}){const context=useRouteLoaderData('workspace')as WorkspaceContext,[params,setParams]=useSearchParams(),view=params.get('view')==='outgoing'?'outgoing':'incoming';return <div className="handoff-page"><PageHeading title="Handover requests" description="Finished work one committee passes to another. It's theirs once they accept it."/>
  <SegmentedTabs label="Show" idPrefix="handoff" value={view} onChange={v=>setParams({view:v})} options={[{value:'incoming',label:'Passed to you'},{value:'outgoing',label:'You sent'}]}/>
  <div className="handoff-list" role="tabpanel" id={'handoff-panel-'+view} aria-labelledby={'handoff-tab-'+view}><HandoffRows key={context.termId+('memberId'in context?context.memberId:context.guestAccessId)+view} api={api} termId={context.termId} view={view} workId={null}/></div>
- <p className="muted"><Link to="/working-together">Requests between committees</Link></p></div>}
+ <RowList title="Also here"><Row to="/working-together" icon={<ArrowRightLeft size={18} strokeWidth={1.75}/>} title="Requests between committees" meta="Ask another committee to do part of a deliverable"/></RowList></div>}
 export function TaskHandoffs({api,termId,id,canStart,onPendingChange}:{api:HandoffsApi;termId:string;id:string;canStart:boolean;onPendingChange?:(p:boolean)=>void}){return <Panel title="Pass this work on"><p className="muted">Passing work on doesn't change who owns this task.</p><HandoffRows api={api} termId={termId} view="work" workId={id}/>{canStart?<HandoffSubmission api={api} sourceId={id} onPendingChange={onPendingChange}/>:null}</Panel>}

@@ -139,7 +139,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   if (load.state === 'failed') {
     if (load.reason === 'not_deployed') return <>{heading}<NotSwitchedOn /></>
     if (load.reason === 'denied') return <>{heading}<EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Your current role can't manage the roster." /></>
-    return <>{heading}<ErrorState title="Couldn't load the roster" description="Check your connection and try again." action={<button type="button" className="button button--secondary" onClick={refresh}>Try again</button>} /></>
+    return <>{heading}<ErrorState title="Couldn't load the roster" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>} /></>
   }
   const { totals, openPositions } = load.data
   const unfilled = openPositions.filter(p => !p.holders && !(p.committeeCode === 'FIN' && p.tier === 'core'))
@@ -216,7 +216,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
     </dl>
     {totals.neverOpened ? <p className="ts-never">
       <span><b className="tnum">{totals.neverOpened}</b> never opened the app.</span>
-      <button type="button" className="ts-link" onClick={() => { chooseView('team'); setStatus('never_opened') }}>Show {totals.neverOpened === 1 ? 'them' : 'who'}</button>
+      <Button variant="secondary" size="sm" onClick={() => { chooseView('team'); setStatus('never_opened') }}>Show {totals.neverOpened === 1 ? 'them' : 'who'}</Button>
     </p> : null}
 
     <div className="ts-actions">

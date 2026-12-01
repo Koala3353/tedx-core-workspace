@@ -1,6 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {RefreshButton} from '../../shared/RefreshButton'
+import { Cloud } from 'lucide-react'
+import { Button, StatusPill } from '../../../components/stage'
+import '../integrations.css'
 import { type DriveApi, type DriveState, DriveUiError, takeDriveConsentTerm } from './api'
 
 const messages: Record<string,string> = {
@@ -50,15 +53,22 @@ export function DriveSource({api,term,work,version,onSaved}: {
     }
   }
 
-  return <div>
-    <button type="button" className="button button--secondary" disabled={busy||!!retry} onClick={()=>void run()}>Choose a file from Drive</button>
-    {busy?<p role="status">Checking the file…</p>:null}
-    {notice?<p role="status">{notice}</p>:null}
-    {error?<p role="alert">{error}</p>:null}
-    {retry&&!busy?<div className="auth-actions"><button className="button" type="button" onClick={()=>void run(retry)}>Try again</button>
-      <button className="button button--quiet" type="button" onClick={()=>{setRetry(null);setError('')}}>Clear selection</button></div>:null}
-    {manage?<Link to={'/account?term='+encodeURIComponent(term)+'#drive-connection'}>Manage your Drive connection</Link>:null}
+  return <div className="int-block">
+    <div className="int-actions"><Button variant="secondary" icon={<Cloud/>} disabled={!busy&&!!retry} pending={busy} pendingLabel="Checking the file…" onClick={()=>{void run()}}>Choose a file from Drive</Button></div>
+    {busy?<p className="int-line" role="status">Checking the file…</p>:null}
+    {notice?<p className="int-note int-note--ok" role="status">{notice}</p>:null}
+    {error?<p className="int-note int-note--warn" role="alert">{error}</p>:null}
+    {retry&&!busy?<div className="int-actions"><Button onClick={()=>run(retry)} pendingLabel="Trying again…">Try again</Button>
+      <Button variant="quiet" onClick={()=>{setRetry(null);setError('')}}>Clear selection</Button></div>:null}
+    {manage?<div className="int-actions"><Link className="button button--secondary" to={'/account?term='+encodeURIComponent(term)+'#drive-connection'}>Manage your Drive connection</Link></div>:null}
   </div>
+}
+
+const pill: Record<DriveState,{state:string;label:string}> = {
+  disconnected:{state:'not_started',label:'Not connected'},
+  awaiting_consent:{state:'pending',label:'Waiting for Google'},
+  consent_saved:{state:'done',label:'Connected'},
+  revocation_pending:{state:'paused',label:'Paused'},
 }
 
 const states: Record<DriveState,string> = {
@@ -96,18 +106,19 @@ export function DriveConnection({api,term}: {api: DriveApi; term: string}) {
     finally{setBusy(false)}
   }
 
-  return <details className="work-section" id="drive-connection" open={window.location.hash==='#drive-connection'||undefined}
-    onToggle={event=>{if(event.currentTarget.open&&!busy&&!state) void refresh()}}>
-    <summary>Google Drive connection (optional)</summary>
-    <p>Connect Drive to pick files directly. You choose each file, and Google still controls who can open it.</p>
-    {state?<p role="status">{states[state]}</p>:null}
-    {error?<p role="alert">{error}</p>:null}
-    <div className="auth-actions">
-      {state!=='consent_saved'&&state!=='revocation_pending'?<button type="button" className="button" disabled={busy} onClick={()=>void start()}>Connect Drive in a new tab</button>:null}
-      {state==='consent_saved'||state==='revocation_pending'?<button type="button" className="button button--quiet" disabled={busy} onClick={()=>void disconnect()}>Disconnect Drive</button>:null}
+  // Lives in the Settings "Connections" sheet: load the status when it opens.
+  useEffect(()=>{void refresh()},[term])
+  return <div className="int-block" aria-busy={busy||undefined}>
+    <p>Optional. Connect Drive to pick files directly. You choose each file, and Google still controls who can open it.</p>
+    <div className="int-status"><span className="int-status__name">Google Drive</span>{state?<span role="status"><StatusPill state={pill[state].state} label={pill[state].label}/></span>:busy?<span className="int-line" role="status">Checking…</span>:null}</div>
+    {state?<p className="int-line">{states[state]}</p>:null}
+    {error?<p className="int-note int-note--warn" role="alert">{error}</p>:null}
+    <div className="int-actions">
+      {state!=='consent_saved'&&state!=='revocation_pending'?<Button disabled={busy} onClick={()=>start()} pendingLabel="Opening Google…">Connect Drive in a new tab</Button>:null}
+      {state==='consent_saved'||state==='revocation_pending'?<Button variant="danger" disabled={busy} onClick={()=>disconnect()} pendingLabel="Disconnecting…">Disconnect Drive</Button>:null}
       <RefreshButton onRefresh={()=>void refresh()} disabled={busy}/>
     </div>
-  </details>
+  </div>
 }
 
 export function DriveCallback({api}: {api: DriveApi}) {
@@ -131,9 +142,9 @@ export function DriveCallback({api}: {api: DriveApi}) {
     )
     return ()=>{live=false}
   },[api])
-  return <main className="standalone-page">
+  return <main className="int-callback"><div className="int-callback__card">
     <h1>Connect Google Drive</h1>
     <p role="status">{result||'Connecting Drive…'}</p>
-    {result?<button className="button button--secondary" onClick={()=>window.close()}>Close this tab</button>:null}
-  </main>
+    {result?<Button variant="secondary" onClick={()=>window.close()}>Close this tab</Button>:null}
+  </div></main>
 }

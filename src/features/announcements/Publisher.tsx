@@ -3,7 +3,7 @@ import {Link,useRouteLoaderData} from 'react-router'
 import {ChevronLeft} from 'lucide-react'
 import {TextField,TextAreaField,SelectField} from '../../components/TextField'
 import {Button,Disclosure,SegmentedTabs,confirmSheet,toast} from '../../components/stage'
-import {ErrorState} from '../../components/FeedbackState'
+import {InlineError,NoAccessState,Skeleton,StageEmptyState} from '../../components/stage/states'
 import {isGuest,type WorkspaceContext} from '../auth/gateway'
 import {forgetRecordDrafts} from '../auth/draftScope'
 import {useFinDecision} from '../finance/DecisionMemory'
@@ -25,7 +25,7 @@ function Summary({value,title,options}:{value:Bulletin|null;title:string;options
  </>:<p className="ann-meta">Nothing published yet.</p>}</section>
 }
 
-export function AnnouncementPublisher({api}:{api:AnnouncementsApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return isGuest(c)?<p>Guests can't publish announcements.</p>:<PublisherHub key={c.termId+c.termMembershipId} api={api} term={c.termId} identity={c.termMembershipId} access={c}/>}
+export function AnnouncementPublisher({api}:{api:AnnouncementsApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return isGuest(c)?<section className="ann ann--publish"><NoAccessState title="Guests can't publish announcements" description="Only core team members with publishing access can post here."/></section>:<PublisherHub key={c.termId+c.termMembershipId} api={api} term={c.termId} identity={c.termMembershipId} access={c}/>}
 
 type Pane='write'|'access'
 
@@ -51,14 +51,14 @@ function PublisherHub({api,term,identity,access}:{api:AnnouncementsApi;term:stri
   {manageAccess?<div className="ann-panes"><SegmentedTabs size="sm" label="Publishing" idPrefix="ann" value={pane} onChange={setPane} options={[{value:'write',label:'Write'},{value:'access',label:'Who can post'}]}/></div>:null}
 
   <div id="ann-panel-write" role={manageAccess?'tabpanel':undefined} aria-labelledby={manageAccess?'ann-tab-write':undefined} hidden={pane!=='write'}>
-   {state==='error'?<ErrorState title="Couldn't load publishing" description="Your inputs are kept. Check your connection, then try again." action={<button type="button" className="button button--secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</button>}/>:null}
-   {state==='denied'?<p className="field-error" role="alert">Your publishing access changed, so your unsaved draft was cleared.</p>:null}
-   {!options&&state==='loading'?<p className="ann-meta" role="status">Loading…</p>:null}
+   {state==='error'?<InlineError title="Couldn't load publishing" description="Your inputs are kept. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
+   {state==='denied'?<p className="ann-notice" role="alert">Your publishing access changed, so your unsaved draft was cleared.</p>:null}
+   {!options&&state==='loading'?<Skeleton rows={3} variant="lines" label="Loading publishing"/>:null}
    {options&&state!=='denied'?options.targets.length?<div className="ann-audience">
     <SelectField id="bulletin-audience" label="Who is this for?" value={selected} disabled={locked||state!=='ready'&&!data} onChange={e=>chooseAudience(e.target.value)}>
      <option value="">Choose an audience</option>{options.targets.map(t=><option key={t.kind+t.id} value={t.kind+':'+t.id}>{t.name}</option>)}
     </SelectField>
-   </div>:<p className="ann-meta">You can't post announcements yet. Ask a PM to allow you.</p>:null}
+   {!selected?<StageEmptyState compact title="Choose an audience to start" description="The draft, check and publish steps open once you pick who it's for."/>:null}</div>:<StageEmptyState art="noAccess" title="You can't post announcements yet" description="Ask a PM to give you publishing access."/>:null}
    {target&&data&&options&&state!=='denied'?<PublisherDraft key={selected+':'+revision} api={api} term={term} identity={identity} record={record} target={target} data={data} options={options} disabled={state==='error'} onLock={setLocked} onDirty={value=>{dirtyRef.current=value}} refresh={()=>setEpoch(n=>n+1)} denied={()=>{forgetRecordDrafts(record);setData(null);setState('denied');setLocked(false)}} saved={published=>{toast(published?'Announcement published':'Draft saved. Readers still see the published version.');remount.current=true;setEpoch(n=>n+1)}}/>:null}
   </div>
 
@@ -96,12 +96,12 @@ function PublisherDraft({api,term,identity,record,target,data,options,disabled,o
    <TextField id="bulletin-expiry" label="Show until" hint="End of that day, Manila time." type="date" value={value.expiresAt.slice(0,10)} onChange={e=>change({expiresAt:e.target.value+'T15:59:59Z'})}/>
    <Disclosure title="Files and guests" meta={String((value.attachments?.length??0)+(value.guests?.length??0))}>
     <p className="ann-meta">Attaching a file doesn't change who can open it. You can only add guests you've invited.</p>
-    <fieldset className="ann-checks"><legend>Files</legend>{options.attachments.length?options.attachments.map(a=><label key={a.id}><input type="checkbox" checked={value.attachments?.includes(a.id)??false} onChange={e=>change({version:2,guests:value.guests??[],attachments:e.target.checked?[...(value.attachments??[]),a.id]:(value.attachments??[]).filter(id=>id!==a.id)})}/><span>{a.name} <span className="ann-meta-inline">({a.workTitle})</span></span></label>):<p className="ann-meta">No files available to attach.</p>}{(value.attachments??[]).filter(id=>!options.attachments.some(a=>a.id===id)).map(id=><button type="button" key={id} className="button button--quiet button--sm" onClick={()=>change({version:2,guests:value.guests??[],attachments:value.attachments?.filter(x=>x!==id)})}>Remove a file you can no longer open</button>)}</fieldset>
-    <fieldset className="ann-checks"><legend>Your guests</legend>{options.guests.length?options.guests.map(g=><label key={g.id}><input type="checkbox" checked={value.guests?.includes(g.id)??false} onChange={e=>change({version:2,attachments:value.attachments??[],guests:e.target.checked?[...(value.guests??[]),g.id]:(value.guests??[]).filter(id=>id!==g.id)})}/><span>{g.name} <span className="ann-meta-inline">(invite ends {formatDay(g.expiresAt)})</span></span></label>):<p className="ann-meta">You haven't invited any guests.</p>}{(value.guests??[]).filter(id=>!options.guests.some(g=>g.id===id)).map(id=><button type="button" key={id} className="button button--quiet button--sm" onClick={()=>change({version:2,attachments:value.attachments??[],guests:value.guests?.filter(x=>x!==id)})}>Remove a guest who is no longer available</button>)}</fieldset>
+    <fieldset className="ann-checks"><legend>Files</legend>{options.attachments.length?options.attachments.map(a=><label key={a.id}><input type="checkbox" checked={value.attachments?.includes(a.id)??false} onChange={e=>change({version:2,guests:value.guests??[],attachments:e.target.checked?[...(value.attachments??[]),a.id]:(value.attachments??[]).filter(id=>id!==a.id)})}/><span>{a.name} <span className="ann-meta-inline">({a.workTitle})</span></span></label>):<p className="ann-meta">No files available to attach.</p>}{(value.attachments??[]).filter(id=>!options.attachments.some(a=>a.id===id)).map(id=><Button key={id} variant="quiet" size="sm" onClick={()=>change({version:2,guests:value.guests??[],attachments:value.attachments?.filter(x=>x!==id)})}>Remove a file you can no longer open</Button>)}</fieldset>
+    <fieldset className="ann-checks"><legend>Your guests</legend>{options.guests.length?options.guests.map(g=><label key={g.id}><input type="checkbox" checked={value.guests?.includes(g.id)??false} onChange={e=>change({version:2,attachments:value.attachments??[],guests:e.target.checked?[...(value.guests??[]),g.id]:(value.guests??[]).filter(id=>id!==g.id)})}/><span>{g.name} <span className="ann-meta-inline">(invite ends {formatDay(g.expiresAt)})</span></span></label>):<p className="ann-meta">You haven't invited any guests.</p>}{(value.guests??[]).filter(id=>!options.guests.some(g=>g.id===id)).map(id=><Button key={id} variant="quiet" size="sm" onClick={()=>change({version:2,attachments:value.attachments??[],guests:value.guests?.filter(x=>x!==id)})}>Remove a guest who is no longer available</Button>)}</fieldset>
    </Disclosure>
   </fieldset>
   {!valid?<p className="ann-meta ann-hint">Add a title, plain text (no formatting codes) and a date. You can attach up to 10 files and 20 guests.</p>:null}
-  {stale?<section className="ann-stale card" role="alert"><h3>Someone changed this announcement while you were editing</h3><p className="ann-meta">Compare the versions before you continue.</p><Summary title="Published now" value={data.definition} options={options}/><Summary title="Saved draft" value={draft?.definition??null} options={options}/><Summary title="Your version" value={value} options={options}/><button type="button" className="button button--secondary" disabled={locked} onClick={()=>{m.change({...m.fields,base:String(data.version),version:String(draft?.version??0),rollback:''});setReview(null);setConfirm(false)}}>Keep my version</button></section>:null}
+  {stale?<section className="ann-stale card" role="alert"><h3>Someone changed this announcement while you were editing</h3><p className="ann-meta">Compare the versions before you continue.</p><Summary title="Published now" value={data.definition} options={options}/><Summary title="Saved draft" value={draft?.definition??null} options={options}/><Summary title="Your version" value={value} options={options}/><Button variant="secondary" disabled={locked} onClick={()=>{m.change({...m.fields,base:String(data.version),version:String(draft?.version??0),rollback:''});setReview(null);setConfirm(false)}}>Keep my version</Button></section>:null}
   <div className="ann-actions">
    <Button variant="secondary" disabled={locked||stale||!valid} onClick={save} pendingLabel="Saving…" successLabel="Saved">Save draft</Button>
    <Button variant="secondary" disabled={locked||stale||dirty||!privateDraft||!valid} onClick={inspect} pendingLabel="Loading…">Check before publishing</Button>
@@ -116,11 +116,11 @@ function PublisherDraft({api,term,identity,record,target,data,options,disabled,o
    <Button disabled={locked||stale||dirty||current.stale||!confirm||!m.fields.reason.trim()} pendingLabel="Publishing…" successLabel="Published" onClick={()=>privateDraft?run({action:'publish',draftId:privateDraft.draftId,version:privateDraft.version,reviewHash:current.reviewHash,reason:m.fields.reason}):undefined}>Publish announcement</Button>
   </section>:null}
   {m.pending?<Button variant="secondary" disabled={m.busy||disabled} onClick={()=>run()} pendingLabel="Trying…" successLabel="Done">Try again</Button>:null}
-  {m.error||error?<p className="field-error" role="alert">{m.error||error} Your inputs are kept.</p>:null}
+  {m.error||error?<p className="ann-notice" role="alert">{m.error||error} Your inputs are kept.</p>:null}
   <Disclosure title="Past versions" meta={String(history.length)}>
    <p className="ann-meta">Restoring copies an old version into your draft. Save, check and publish it to make it live.</p>
-   {history.map(h=><section className="ann-version" key={h.id}><h4>Version {h.version}</h4><p className="ann-meta">{h.reason}</p>{h.supported?<Summary title="This version" value={h.definition} options={options}/>:<p className="ann-meta">This version is too old to restore.</p>}<button type="button" className="button button--quiet button--sm" disabled={locked||!h.supported} onClick={()=>{replace(h.definition,h.id);toast('Version '+h.version+' copied into your draft')}}>Restore version {h.version}</button></section>)}
-   {before?<button type="button" className="button button--secondary button--sm" disabled={locked} onClick={()=>{setBusy(true);void api.read(term,target,before).then(v=>{if(alive.current){setHistory([...history,...v.history]);setBefore(v.nextBefore)}}).catch(()=>setError('Couldn\'t load older versions. Try again.')).finally(()=>{if(alive.current)setBusy(false)})}}>Show older versions</button>:null}
+   {history.map(h=><section className="ann-version" key={h.id}><h4>Version {h.version}</h4><p className="ann-meta">{h.reason}</p>{h.supported?<Summary title="This version" value={h.definition} options={options}/>:<p className="ann-meta">This version is too old to restore.</p>}<Button variant="secondary" disabled={locked||!h.supported} onClick={()=>{replace(h.definition,h.id);toast('Version '+h.version+' copied into your draft')}}>Restore version {h.version}</Button></section>)}
+   {before?<Button variant="quiet" disabled={locked} pendingLabel="Loading…" onClick={()=>{setBusy(true);return api.read(term,target,before).then(v=>{if(alive.current){setHistory([...history,...v.history]);setBefore(v.nextBefore)}return true}).catch(()=>{setError('Couldn\'t load older versions. Try again.');return false}).finally(()=>{if(alive.current)setBusy(false)})}}>Show older versions</Button>:null}
   </Disclosure>
  </div>
 }

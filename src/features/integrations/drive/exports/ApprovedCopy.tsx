@@ -1,6 +1,8 @@
 import {useId,useRef,useState} from 'react'
 import {DriveUiError} from '../api'
 import type {ApprovedCopyApi} from './api'
+import {Button} from '../../../../components/stage'
+import '../../integrations.css'
 
 export function ApprovedDriveCopy({api,term,work,asset,name,revision,disabled}: {
   api:ApprovedCopyApi;term:string;work:string;asset:string;name:string;revision:number;disabled:boolean
@@ -34,22 +36,22 @@ export function ApprovedDriveCopy({api,term,work,asset,name,revision,disabled}: 
     }finally{active.current=false;setBusy(false)}
   }
 
-  return <div>
-    <button type="button" className="button button--secondary" disabled={disabled||busy}
-      onClick={()=>void perform('review')}>{destinations?'Reload folders':'Choose a Drive folder'}</button>
-    {destinations?.length===0?<p role="status">No Drive folder has been approved for this file yet.</p>:null}
+  return <div className="int-block">
+    <div className="int-actions"><Button variant="secondary" disabled={disabled||busy} pendingLabel="Loading folders…"
+      onClick={()=>perform('review')}>{destinations?'Reload folders':'Choose a Drive folder'}</Button></div>
+    {destinations?.length===0?<p className="int-note" role="status">No Drive folder has been approved for this file yet.</p>:null}
     {destinations?.length?<>
-      <p>{name} · approved revision {revision}</p>
-      <label htmlFor={id}>Drive folder</label>
+      <p><strong>{name}</strong> · approved revision {revision}</p>
+      <div className="int-field"><label htmlFor={id}>Drive folder</label>
       <select id={id} value={selected} disabled={disabled||busy} onChange={event=>{setSelected(event.target.value);setError('');setResult('')}}>
         {destinations.length>1?<option value="">Choose a folder</option>:null}
         {destinations.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}
-      </select>
+      </select></div>
       <p>The final file remains available in the app after the copy.</p>
-      <button type="button" className="button" disabled={disabled||busy||!selected} onClick={()=>void perform('copy')}>Copy to Drive</button>
+      <div className="int-actions"><Button disabled={disabled||busy||!selected} pendingLabel="Copying…" onClick={()=>perform('copy')}>Copy to Drive</Button></div>
     </>:null}
-    {busy?<p role="status">Working…</p>:null}
-    {error?<p role="alert">{error}</p>:null}
-    {result?<p role="status">{result}</p>:null}
+    {busy?<p className="int-line" role="status">Working…</p>:null}
+    {error?<p className="int-note int-note--warn" role="alert">{error}</p>:null}
+    {result?<p className="int-note int-note--ok" role="status">{result}</p>:null}
   </div>
 }

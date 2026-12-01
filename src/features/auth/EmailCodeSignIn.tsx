@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { CircleAlert, Clock3, MailX } from 'lucide-react'
+import { Button } from '../../components/stage'
 import './EmailCodeSignIn.css'
 
 // Email one-time-code sign-in for students whose school Google account is blocked from the Google consent screen.
@@ -194,9 +195,9 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
             onBlur={() => { if (email.trim()) setEmailError(emailProblem(email)) }} />
           {emailError ? <p className="field-error" id={`${id}-email-error`}>{emailError}</p> : null}
         </div>
-        <button className="button button--inverse button--block" type="submit" disabled={busy || waitSeconds > 0}>
-          {busy ? 'Sending code…' : waitSeconds > 0 ? `Try again in ${clock(waitSeconds)}` : 'Email me a code'}
-        </button>
+        <Button variant="inverse" block type="submit" pending={busy} pendingLabel="Sending code…" disabled={!busy && waitSeconds > 0}>
+          {waitSeconds > 0 ? `Try again in ${clock(waitSeconds)}` : 'Email me a code'}
+        </Button>
       </form> : <form className="email-code__form" onSubmit={submitCode} noValidate>
         <p role="status">We sent a code to <strong>{sentTo}</strong>. It can take a minute to arrive. Check spam if you don't see it.</p>
         <div className="form-field">
@@ -207,12 +208,12 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
             onChange={(event) => changeCode(event.target.value)} />
           {codeInvalid ? <p className="field-error" id={errorId} role="alert">{notice.title}{notice.body ? ' ' + notice.body : ''}</p> : null}
         </div>
-        <button className="button button--inverse button--block" type="submit" disabled={busy}>{busy ? 'Checking…' : 'Sign in'}</button>
+        <Button variant="inverse" block type="submit" pending={busy} pendingLabel="Checking…">Sign in</Button>
         <div className="email-code__actions">
-          <button className="button button--quiet" type="button" disabled={busy || waitSeconds > 0} onClick={() => void send(sentTo)}>
+          <Button variant="quiet" disabled={busy || waitSeconds > 0} onClick={() => { void send(sentTo) }}>
             {waitSeconds > 0 ? `Send a new code in ${clock(waitSeconds)}` : 'Send a new code'}
-          </button>
-          <button className="button button--quiet" type="button" disabled={busy} onClick={changeEmail}>Use a different email</button>
+          </Button>
+          <Button variant="quiet" disabled={busy} onClick={changeEmail}>Use a different email</Button>
         </div>
       </form>}
       {notice && !codeInvalid ? <div className={`email-code__notice email-code__notice--${notice.tone}`}>

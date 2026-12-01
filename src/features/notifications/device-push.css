@@ -64,3 +64,5 @@
 .delivery-health p { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
 /* Nothing to show (no Telegram bot, no devices yet): drop the empty section. */
 .alert-settings__section:has(> h3:only-child), .alert-settings__section:has(> .device-push:only-child:empty) { display: none; }
+.telegram-connect p.telegram-connect__note { padding: 10px 12px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--ink); }
+.telegram-connect p.telegram-connect__note--ok { background: var(--ok-soft); color: var(--ok-ink); font-weight: 600; }

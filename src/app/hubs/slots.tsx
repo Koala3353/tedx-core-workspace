@@ -45,6 +45,7 @@ export const hubSlots: Partial<Record<HubSlotName, HubSlot | readonly HubSlot[]>
   'team.committeePages': committeePagesSlot,
   'desk.tools': [
     { label: 'Team setup', description: 'Add people, check who has signed in and send reminders', href: '/team/setup', anyCapability: rosterManagers, icon: 'team.setup' },
+    { label: 'Preview the member view', description: 'See Today and the tabs the way a regular member does, read-only', href: '/member-preview', anyCapability: ['admin.configure', 'committee.manage'], icon: 'visibility' },
   ],
 }
 

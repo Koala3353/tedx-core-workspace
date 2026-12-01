@@ -91,14 +91,14 @@ export function PersonSheet({ person: p, open, api, termId, positions, caps, onC
       </div>
     </div>
 
-    <dl className="ts-setup" aria-label="Setup">
-      <div><dt>Signed in</dt><dd>{p.signedIn ? <StatusPill state="done" label={p.lastSignInAt ? `Yes, ${timeAgo(p.lastSignInAt)}` : 'Yes'} /> : <StatusPill state="not_started" tone="warn" label={p.invitedAt ? `Not yet, invited ${timeAgo(p.invitedAt)}` : 'Not yet'} />}</dd></div>
-      <div><dt>App installed</dt><dd>{p.installed ? <StatusPill state="done" label="Yes" /> : <StatusPill state="not_started" label="No" />}</dd></div>
-      <div><dt>Tour</dt><dd><StatusPill state={p.tutorialDone ? 'done' : p.tutorialStep > 0 ? 'in_progress' : 'not_started'} label={tutorialLabel(p)} /></dd></div>
-      <div><dt>Reminders</dt><dd>{p.remindersOn ? <StatusPill state="done" label="On" /> : <StatusPill state="not_started" label="Off" />}</dd></div>
-      <div><dt>Telegram</dt><dd>{p.telegramLinked ? <StatusPill state="done" label="Linked" /> : <StatusPill state="not_started" label="Not linked" />}</dd></div>
-      <div><dt>Last active</dt><dd>{p.lastActiveAt ? <time dateTime={p.lastActiveAt}>{timeAgo(p.lastActiveAt)}</time> : 'Never opened'}</dd></div>
-    </dl>
+    <RowList plain label="Setup">
+      <Row title="Signed in" chevron={false} value={p.signedIn ? <StatusPill state="done" label={p.lastSignInAt ? `Yes, ${timeAgo(p.lastSignInAt)}` : 'Yes'} /> : <StatusPill state="not_started" tone="warn" label={p.invitedAt ? `Not yet, invited ${timeAgo(p.invitedAt)}` : 'Not yet'} />} />
+      <Row title="App installed" chevron={false} value={p.installed ? <StatusPill state="done" label="Yes" /> : <StatusPill state="not_started" label="No" />} />
+      <Row title="Tour" chevron={false} value={<><StatusPill state={p.tutorialDone ? 'done' : p.tutorialStep > 0 ? 'in_progress' : 'not_started'} label={tutorialLabel(p)} /></>} />
+      <Row title="Reminders" chevron={false} value={p.remindersOn ? <StatusPill state="done" label="On" /> : <StatusPill state="not_started" label="Off" />} />
+      <Row title="Telegram" chevron={false} value={p.telegramLinked ? <StatusPill state="done" label="Linked" /> : <StatusPill state="not_started" label="Not linked" />} />
+      <Row title="Last active" chevron={false} value={p.lastActiveAt ? <time dateTime={p.lastActiveAt}>{timeAgo(p.lastActiveAt)}</time> : 'Never opened'} />
+    </RowList>
 
     {nudges.length ? <section className="ts-psec" aria-labelledby="ts-ps-nudge">
       <h3 id="ts-ps-nudge" className="ts-psec__title">Nudge</h3>

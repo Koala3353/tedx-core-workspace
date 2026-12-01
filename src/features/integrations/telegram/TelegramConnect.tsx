@@ -122,7 +122,7 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false}:{api:Telegr
       </>:<Button variant="secondary" size="sm" pendingLabel="Starting…" onClick={()=>connect()}>{status.state==='relink'?'Connect Telegram again':'Connect Telegram'}</Button>}
     </div>
     {url&&!watchUntil?<p className="muted">Still not connected? The link lasts 8 minutes. Get a new link and try again.</p>:null}
-    {notice?<p role="status">{notice}</p>:null}
-    {error?<p role="alert">{error}</p>:null}
+    {notice?<p className="telegram-connect__note telegram-connect__note--ok" role="status">{notice}</p>:null}
+    {error?<p className="telegram-connect__note" role="alert">{error}</p>:null}
   </div>
 }

@@ -1,6 +1,6 @@
+import {Button} from '../../../components/stage'
 import { useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import { PendingButton } from '../../../components/PendingButton'
 import { TextField } from '../../../components/TextField'
 import { toast } from '../../../components/Toast'
 import { celebrate } from '../../../components/celebrate'
@@ -128,12 +128,12 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
       <fieldset className="organization-editor" disabled={locked}>
         <TextField id="organization-bulk-reason" label="Change reason" required maxLength={1000} value={reason}
           hint="Saved with every change in this batch." onChange={e => { setReason(e.target.value); setConfirmed(false) }} />
-        <PendingButton className="button button--secondary" pending={previewing} pendingLabel="Checking impact…" disabled={!rows.length} onClick={() => void check()}>Preview impact</PendingButton>
+        <Button variant="secondary" pending={previewing} pendingLabel="Checking impact…" disabled={!rows.length} onClick={() => void check()}>Preview impact</Button>
       </fieldset>
     </> : <p>Nothing to change. Pick different people or a different change.</p>}
     {error ? <p role="alert">{error}</p> : null}
     {failed.length ? <div role="alert" className="organization-bulk-errors"><p>{failed.length === 1 ? '1 row can\'t be published' : failed.length + ' rows can\'t be published'}:</p>
-      <ul>{failed.map(e => <li key={e.index}><strong>{rows[e.index]?.label ?? 'Row ' + (e.index + 1)}</strong>. {rowReason(e)}{rows[e.index] ? <> <button type="button" className="button button--quiet organization-bulk-leave" disabled={publishing} onClick={() => leaveOut(rows[e.index].source)}>Leave out</button></> : null}</li>)}</ul></div> : null}
+      <ul>{failed.map(e => <li key={e.index}><strong>{rows[e.index]?.label ?? 'Row ' + (e.index + 1)}</strong>. {rowReason(e)}{rows[e.index] ? <> <Button variant="quiet" className="organization-bulk-leave" disabled={publishing} onClick={() => leaveOut(rows[e.index].source)}>Leave out</Button></> : null}</li>)}</ul></div> : null}
     {preview && !preview.value.blocked ? <section aria-label="Impact preview" className="reveal-enter">
       <h3>Impact preview</h3>
       <p>All {rows.length === 1 ? 'changes' : rows.length + ' changes'} checked. Nothing moves over automatically: roles, assignments and record access stay where they are.</p>
@@ -143,10 +143,10 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
     </section> : null}
     {!preview ? <p className="muted">Preview the impact first. Publishing unlocks once you've checked it.</p> : null}
     <div className="auth-actions">
-      <PendingButton className="button" pending={publishing} pendingLabel="Publishing…"
+      <Button variant="primary" pending={publishing} pendingLabel="Publishing…"
         disabled={!preview || preview.value.blocked || !confirmed || previewing || !reason.trim() || preview.reason !== reason}
-        onClick={e => void publish(e.currentTarget)}>{retrying ? 'Retry identical batch' : rows.length > 1 ? 'Publish ' + rows.length + ' changes' : 'Publish change'}</PendingButton>
-      <button type="button" className="button button--secondary" disabled={publishing} onClick={close}>Cancel</button>
+        onClick={e => void publish(e.currentTarget)}>{retrying ? 'Retry identical batch' : rows.length > 1 ? 'Publish ' + rows.length + ' changes' : 'Publish change'}</Button>
+      <Button variant="secondary" disabled={publishing} onClick={close}>Cancel</Button>
     </div>
   </section>
 }
@@ -163,16 +163,16 @@ export function BulkBar({ v, count, people, onApply, onClear, onSelectAll, allSe
       <div className="organization-bulk-bar__group">
         <label htmlFor="organization-bulk-unit" className="visually-hidden">Committee to move to</label>
         <select id="organization-bulk-unit" value={unitId} onChange={e => setUnitId(e.target.value)}>{units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select>
-        <button type="button" className="button button--secondary" disabled={!unitId} onClick={() => onApply({ kind: 'move', unitId })}>Move</button>
+        <Button variant="secondary" disabled={!unitId} onClick={() => onApply({ kind: 'move', unitId })}>Move</Button>
       </div>
       <div className="organization-bulk-bar__group">
         <label htmlFor="organization-bulk-type" className="visually-hidden">New level</label>
         <select id="organization-bulk-type" value={type} onChange={e => setType(e.target.value)}>{placementTypes.map(t => <option key={t} value={t}>{typeName(t)}</option>)}</select>
-        <button type="button" className="button button--secondary" onClick={() => onApply({ kind: 'level', type })}>Change level</button>
+        <Button variant="secondary" onClick={() => onApply({ kind: 'level', type })}>Change level</Button>
       </div>
-      <button type="button" className="button button--secondary" onClick={() => onApply({ kind: 'end' })}>End placement</button>
-      {!allSelected ? <button type="button" className="button button--quiet" onClick={onSelectAll}>Select all shown</button> : null}
-      <button type="button" className="button button--quiet" onClick={onClear}>Clear</button>
+      <Button variant="secondary" onClick={() => onApply({ kind: 'end' })}>End placement</Button>
+      {!allSelected ? <Button variant="quiet" onClick={onSelectAll}>Select all shown</Button> : null}
+      <Button variant="quiet" onClick={onClear}>Clear</Button>
     </div>
   </div>
 }

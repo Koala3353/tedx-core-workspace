@@ -56,7 +56,7 @@ function MyPartContent({ api, termId }: { api: SpeakerPortalApi; termId: string 
   if (load.state === 'loading') return <div className="speaker-page"><LoadingState title="Opening your page" /></div>
   if (load.state === 'missing') return <div className="speaker-page"><Unavailable /></div>
   if (load.state === 'error') return <div className="speaker-page"><ErrorState title="Couldn't open your page" description="Check your connection and try again. If it keeps happening, email the person who invited you."
-    action={<button className="button button--secondary" type="button" onClick={() => { setLoad({ state: 'loading' }); setRevision(v => v + 1) }}>Try again</button>} /></div>
+    action={<Button variant="secondary" onClick={() => { setLoad({ state: 'loading' }); setRevision(v => v + 1) }}>Try again</Button>} /></div>
 
   const { part } = load
   const firstName = part.speaker?.name.split(/\s+/).find(word => !/\.$/.test(word)) ?? null

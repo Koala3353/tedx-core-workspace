@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Button, SegmentedTabs, Sheet, toast } from '../../components/stage'
+import { Button, Card, SegmentedTabs, Sheet, toast } from '../../components/stage'
 import { Link, useRouteLoaderData } from 'react-router'
 import { CircleCheck, CircleDashed, Clock, Copy, ExternalLink, Flag, MonitorPlay, OctagonAlert, RefreshCw, X, type LucideIcon } from 'lucide-react'
-import { PageHeading } from '../../components/Page'
+import { EventHead, StatTiles } from '../speaker-portal/event-ui'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { Status } from '../../components/Status'
 import { appPath } from '../../lib/basePath'
@@ -41,8 +41,8 @@ function cellText(row: Row, cell: Cell): string {
 
 export function WarRoomPage({ api }: { api?: WarRoomApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const heading = <PageHeading title="War room" description="Every committee's deliverables, week by week, until April 17." />
-  if (!context || isGuest(context)) return <>{heading}<EmptyState illustration={<NoAccess />} title="Not available for guests" description="The war room is for core members." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></>
+  const heading = <EventHead title="War room" description="Every committee's deliverables, week by week, until April 17." />
+  if (!context || isGuest(context)) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NoAccess />} title="Not available for guests" description="The war room is for core members." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
   return <WarRoomBody key={context.termId} api={api} termId={context.termId} heading={heading} />
 }
 
@@ -58,14 +58,14 @@ function WarRoomBody({ api, termId, heading }: { api?: WarRoomApi; termId: strin
     return () => { live = false }
   }, [api, termId])
 
-  if (state.unavailable && !state.board) return <>{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed. Ask the web team." /></>
-  if (!state.board) return <>{heading}{state.error
+  if (state.unavailable && !state.board) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed. Ask the web team." /></div>
+  if (!state.board) return <div className="war-room ev-page">{heading}{state.error
     ? <ErrorState title="The war room didn't load" description={state.error} action={<Button variant="secondary" onClick={state.reload}>Try again</Button>} />
-    : <LoadingState title="Loading the war room" rows={5} />}</>
+    : <LoadingState title="Loading the war room" rows={5} />}</div>
 
   const room = buildWarRoom(state.board)
   const phaseName = phase ?? primerPhase(state.board.today)
-  return <div className="war-room">
+  return <div className="war-room ev-page">
     {heading}
     <TopStrip room={room} phase={phaseName} />
     <div className="war-room__toolbar">
@@ -87,14 +87,15 @@ function WarRoomBody({ api, termId, heading }: { api?: WarRoomApi; termId: strin
 
 function TopStrip({ room, phase, large = false }: { room: WarRoom; phase: string; large?: boolean }) {
   const s = room.summary
-  const days = s.days > 0 ? <><strong className="numeric">{s.days}</strong> {s.days === 1 ? 'day' : 'days'} to April 17</> : s.days === 0 ? <strong>Event day</strong> : <>After the event</>
-  return <dl className={`war-room__strip${large ? ' war-room__strip--large' : ''}`}>
-    <div><dt className="visually-hidden">Countdown</dt><dd>{days}</dd></div>
-    <div><dt>On track</dt><dd><strong className="numeric">{s.onTrack}</strong> of {s.total}</dd></div>
-    <div><dt>At risk</dt><dd><strong className="numeric">{s.atRisk}</strong></dd></div>
-    <div><dt>Waiting on another committee</dt><dd><strong className="numeric">{s.waiting}</strong></dd></div>
-    <div><dt>Phase</dt><dd>{phase}</dd></div>
-  </dl>
+  const countdown = s.days > 0 ? { label: 'To April 17', value: `${s.days} ${s.days === 1 ? 'day' : 'days'}` }
+    : s.days === 0 ? { label: 'Countdown', value: 'Event day' } : { label: 'Countdown', value: 'After the event' }
+  return <StatTiles large={large} items={[
+    countdown,
+    { label: 'On track', value: s.onTrack, sub: `of ${s.total}` },
+    { label: 'At risk', value: s.atRisk, tone: s.atRisk ? 'warn' : undefined },
+    { label: 'Waiting on another committee', value: s.waiting },
+    { label: 'Phase', value: <span className="war-room__phase">{phase}</span> },
+  ]} />
 }
 
 function Legend() {
@@ -139,20 +140,19 @@ function ListView({ room, units }: { room: WarRoom; units: BoardUnit[] }) {
     ...room.rows.flatMap(row => row.cells.flatMap(cell => cell.items.map(i => ({ ...i, committee: row.name })))),
     ...room.undated.map(u => ({ d: u.d, health: u.health, committee: u.unit?.name ?? 'No committee' })),
   ]
-  return <div className="war-room__list-wrap">
-    <table className="war-room__list">
-      <caption className="visually-hidden">Every deliverable with its committee, owner, due date, checklist and status</caption>
-      <thead><tr><th scope="col">Deliverable</th><th scope="col">Committee</th><th scope="col">Owner</th><th scope="col">Due</th><th scope="col">Checklist</th><th scope="col">Status</th></tr></thead>
-      <tbody>{rows.map(({ d, health, committee }) => <tr key={d.id}>
-        <th scope="row" data-label="Deliverable"><Link to={'/deliverables/' + d.id}>{d.title}</Link>{d.waiting ? <span className="muted"> · waiting on another committee</span> : null}</th>
-        <td data-label="Committee">{committee}</td>
-        <td data-label="Owner">{d.ownerName}</td>
-        <td data-label="Due">{due(d)}</td>
-        <td data-label="Checklist"><ProgressBar d={d} /></td>
-        <td data-label="Status"><Status state={health} label={healthLabel[health]} tone={healthTone[health]} />{units.find(u => u.id === d.unitId)?.canNudge && health !== 'done' ? <NudgeButton d={d} compact /> : null}</td>
-      </tr>)}</tbody>
-    </table>
-  </div>
+  return <Card flush className="war-room__list">
+    <ul aria-label="Every deliverable with its committee, owner, due date, checklist and status">{rows.map(({ d, health, committee }) => <li key={d.id} className="war-room__item">
+      <div className="war-room__item-main">
+        <Link className="war-room__item-title" to={'/deliverables/' + d.id}>{d.title}</Link>
+        <p className="war-room__item-meta">{committee} · {d.ownerName} · {due(d)}{d.waiting ? ' · waiting on another committee' : ''}</p>
+        <ProgressBar d={d} />
+      </div>
+      <div className="war-room__item-side">
+        <Status state={health} label={healthLabel[health]} tone={healthTone[health]} />
+        {units.find(u => u.id === d.unitId)?.canNudge && health !== 'done' ? <NudgeButton d={d} compact /> : null}
+      </div>
+    </li>)}</ul>
+  </Card>
 }
 
 export function ProgressBar({ d }: { d: BoardDeliverable }) {

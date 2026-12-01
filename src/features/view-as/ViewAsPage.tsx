@@ -1,27 +1,36 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useRouteLoaderData } from 'react-router'
-import { Eye } from 'lucide-react'
+import { Eye, LogOut } from 'lucide-react'
 import { AppShell } from '../../app/AppShell'
-import { SamplePreviewContent, canViewRealMember, memberNavigation, memberPreviewPath } from '../../app/MemberPreview'
+import { SamplePreviewContent, canPreviewAsHead, canViewRealMember, headNavigation, memberNavigation, memberPreviewPath } from '../../app/MemberPreview'
 import { PageHeading } from '../../components/Page'
-import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
-import { Status } from '../../components/Status'
+import { Button, InlineError, Skeleton, StageEmptyState, StatusPill } from '../../components/stage'
 import { dueState, formatDayLabel, relativeDue, timeAgo } from '../../lib/format'
 import type { WorkspaceContext } from '../auth/gateway'
 import type { OwnedTask } from '../tasks/api'
 import { buildSections, fromOverview, type TodayItem } from '../today/model'
 import { TodaySection } from '../today/TodayList'
 import type { DirectoryMember, MemberPreviewResult, PreviewView, ViewAsApi, ViewAsOutcome } from './api'
-import { MemberCombobox, memberOption, sampleOption, sampleOptionId, type PreviewOption } from './MemberCombobox'
+import { MemberCombobox, memberOption, sampleHeadOption, sampleHeadOptionId, sampleOption, sampleOptionId, type PreviewOption } from './MemberCombobox'
 import '../today/today.css'
 import './view-as.css'
-import { EmptyNotifications, NoAccess } from '../../components/illustrations'
 
 type Ready<V extends PreviewView> = Extract<MemberPreviewResult<V>, { state: 'ok' }>
 
 const lockedHint = 'Read-only preview'
 /** Query parameter that names the previewed member, so a preview link is shareable and survives reload. */
 const memberParam = 'member'
+/** ?as=head previews the committee head's tabs with sample data (admins only). */
+const roleParam = 'as'
+const fromKey = 'tedx-member-preview-from'
+/** Where Exit preview goes: the page the person opened the preview from, else Today. */
+function exitTarget(state: unknown) {
+  const from = (state as { from?: unknown } | null)?.from
+  try {
+    if (typeof from === 'string' && from.startsWith('/') && !from.startsWith(memberPreviewPath)) sessionStorage.setItem(fromKey, from)
+    return sessionStorage.getItem(fromKey) ?? '/'
+  } catch { return typeof from === 'string' ? from : '/' }
+}
 
 /**
  * Member preview, route "/member-preview/*". Starts as the sample member. Full admins can switch
@@ -35,17 +44,24 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   const path = location.pathname.toLowerCase().slice(memberPreviewPath.length).replace(/\/$/, '') || '/'
   const live = !!api && !!context && canViewRealMember(context)
   const termId = context?.termId
-  const urlMember = new URLSearchParams(location.search).get(memberParam)
+  const query = new URLSearchParams(location.search)
+  const urlMember = query.get(memberParam)
+  const urlRole = query.get(roleParam) === 'head' ? 'head' : null
+  const [exitTo] = useState(() => exitTarget(location.state))
 
-  // The shell's nav links drop the query string. When the sub-page changes and the member
-  // disappears from the URL, carry the last member over (and put it back in the URL below).
+  // The shell's nav links drop the query string. When the sub-page changes and the member (or the
+  // sample head) disappears from the URL, carry it over (and put it back in the URL below).
   // Removing it on the same page (picking the sample member) is an explicit choice and sticks.
-  const [remembered, setRemembered] = useState<{ path: string; memberId: string | null }>({ path, memberId: urlMember })
-  const carried = !urlMember && remembered.memberId && remembered.path !== path ? remembered.memberId : null
-  if (!carried && (remembered.path !== path || remembered.memberId !== urlMember)) setRemembered({ path, memberId: urlMember })
+  const current = urlMember ? `?${memberParam}=${encodeURIComponent(urlMember)}` : urlRole ? `?${roleParam}=head` : null
+  const [remembered, setRemembered] = useState<{ path: string; search: string | null }>({ path, search: current })
+  const carriedSearch = !current && remembered.search && remembered.path !== path ? remembered.search : null
+  if (!carriedSearch && (remembered.path !== path || remembered.search !== current)) setRemembered({ path, search: current })
   useEffect(() => {
-    if (carried) void navigate({ pathname: location.pathname, search: `?${memberParam}=${encodeURIComponent(carried)}`, hash: location.hash }, { replace: true })
-  }, [carried, navigate, location.pathname, location.hash])
+    if (carriedSearch) void navigate({ pathname: location.pathname, search: carriedSearch, hash: location.hash }, { replace: true })
+  }, [carriedSearch, navigate, location.pathname, location.hash])
+  const carriedQuery = new URLSearchParams(carriedSearch ?? '')
+  const carried = carriedQuery.get(memberParam)
+  const asHead = !urlMember && !carried && (urlRole === 'head' || carriedQuery.get(roleParam) === 'head') && !!context && canPreviewAsHead(context)
 
   const [directory, setDirectory] = useState<{ key: string; outcome: ViewAsOutcome<DirectoryMember[]> } | null>(null)
   const [epoch, setEpoch] = useState(0)
@@ -58,7 +74,8 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   }, [live, api, termId, directoryKey])
   const roster = live && directory?.key === directoryKey ? directory.outcome : null
 
-  const options = useMemo(() => [sampleOption, ...(roster?.ok ? roster.value.map(memberOption) : [])], [roster])
+  const headAllowed = !!context && canPreviewAsHead(context)
+  const options = useMemo(() => [sampleOption, ...(headAllowed ? [sampleHeadOption] : []), ...(roster?.ok ? roster.value.map(memberOption) : [])], [roster, headAllowed])
   const requestedId = urlMember ?? carried
   const wanted = live ? requestedId : null
   const member = wanted && roster?.ok ? roster.value.find(person => person.membershipId === wanted) : undefined
@@ -66,48 +83,50 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   const notFound = !!wanted && !!roster?.ok && !member
 
   function select(option: PreviewOption) {
-    const search = option.id === sampleOptionId ? '' : `?${memberParam}=${encodeURIComponent(option.id)}`
+    const search = option.id === sampleOptionId ? '' : option.id === sampleHeadOptionId ? `?${roleParam}=head` : `?${memberParam}=${encodeURIComponent(option.id)}`
     void navigate({ pathname: location.pathname, search })
   }
   const toSample = () => select(sampleOption)
 
-  const name = member ? member.name : loadingMember ? 'Loading member' : sampleOption.label
-  const unit = member ? [member.committee, member.position].filter(Boolean).join(' · ') : loadingMember ? '' : 'Stage Management Core'
+  const name = member ? member.name : loadingMember ? 'Loading member' : asHead ? sampleHeadOption.label : sampleOption.label
+  const unit = member ? [member.committee, member.position].filter(Boolean).join(' · ') : loadingMember ? '' : asHead ? 'Head, Stage Management' : 'Stage Management Core'
+  const exit = () => { try { sessionStorage.removeItem(fromKey) } catch { /* private mode */ } void navigate(exitTo, { replace: true }) }
 
   let hint: ReactNode
   if (!context) hint = null
-  else if (!canViewRealMember(context)) hint = <>Only admins who can also manage roles can preview a real member, so the sample member is the only choice here.{requestedId ? ' The member in this link is not shown.' : null}</>
-  else if (!api) hint = 'Real members are not available in this build. Showing the sample member.'
+  else if (asHead) hint = 'Sample data. This is what a committee head’s tabs look like. Nothing here is real.'
+  else if (!canViewRealMember(context)) hint = <>Sample data. Only admins who can also manage roles can preview a real member.{requestedId ? ' The member in this link is not shown.' : null}</>
+  else if (!api) hint = 'Sample data. Real members are not available in this build.'
   else if (!roster) hint = 'Loading the member list.'
-  else if (!roster.ok) hint = roster.reason === 'not_deployed' ? 'Previewing a real member is not set up yet, so only the sample member is available.'
-    : roster.reason === 'denied' ? 'Only admins who can also manage roles can preview a real member, so only the sample member is available.'
-      : 'The member list could not load. Check your connection, then try again.'
-  else if (notFound) hint = 'That link does not match anyone on this term’s roster. Showing the sample member.'
-  else if (member) hint = 'Read-only. Nothing you do here changes their work. Navigation shows what a member sees; Today, Work and Notifications show their real data.'
-  else hint = 'Sample data. Pick a member to see their real Today, Work and notifications.'
+  else if (!roster.ok) hint = roster.reason === 'not_deployed' ? 'Sample data. Previewing a real member is not set up yet.'
+    : roster.reason === 'denied' ? 'Sample data. Only admins who can also manage roles can preview a real member.'
+      : 'The member list did not load. Showing sample data.'
+  else if (notFound) hint = 'That link does not match anyone on this term’s roster. Showing sample data.'
+  else if (member) hint = `Read-only. Nothing you do here changes ${member.name}’s work. Today and Tasks show their real data; other tabs show samples.`
+  else hint = 'Sample data. Pick a person to see their real Today and Tasks, read-only.'
   const retry = live && roster && !roster.ok && roster.reason === 'unavailable'
 
   let content: ReactNode
-  if (!context) content = <LoadingState />
+  if (!context) content = <Skeleton rows={3} label="Loading the preview" />
   else content = <>
     <section className="view-as-banner" aria-label="Member preview">
       <div className="view-as-banner__row">
-        <Eye className="icon view-as-banner__eye" size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span className="view-as-banner__eye" aria-hidden="true"><Eye size={18} strokeWidth={1.9} /></span>
         <div className="view-as-banner__body">
-          <MemberCombobox label="Previewing as" options={options} selectedId={member?.membershipId ?? sampleOptionId} onSelect={select} />
+          <MemberCombobox label="Previewing as" options={options} selectedId={member?.membershipId ?? (asHead ? sampleHeadOptionId : sampleOptionId)} onSelect={select} />
         </div>
-        <Link className="button button--secondary button--sm view-as-banner__exit" replace to="/admin">Exit preview</Link>
+        <Button variant="secondary" size="sm" className="view-as-banner__exit" icon={<LogOut size={16} aria-hidden="true" />} onClick={exit}>Exit preview</Button>
       </div>
-      {hint ? <p className="view-as-banner__hint">{hint}{retry ? <> <button className="view-as-banner__retry" type="button" onClick={() => setEpoch(n => n + 1)}>Try again</button></> : null}</p> : null}
+      {hint ? <p className="view-as-banner__hint">{hint}{retry ? <> <Button variant="quiet" size="sm" onClick={() => setEpoch(n => n + 1)}>Try again</Button></> : null}</p> : null}
       <p className="visually-hidden" role="status">{loadingMember ? '' : `Viewing as ${name}, ${member ? 'read-only' : 'sample data'}`}</p>
     </section>
-    {loadingMember ? <LoadingState title="Loading the member list" />
+    {loadingMember ? <Skeleton rows={3} label="Loading the member list" />
       : member && api ? <MemberContent key={member.membershipId} api={api} termId={context.termId} member={member} path={path} onSample={toSample} />
-        : <SamplePreviewContent path={path} />}
+        : <SamplePreviewContent path={path} role={asHead ? 'head' : 'member'} />}
   </>
 
   return <AppShell
-    context={memberNavigation}
+    context={asHead ? headNavigation : memberNavigation}
     identity={{ displayName: name, unitName: unit || undefined }}
     preview={false}
     memberPreviewPath={memberPreviewPath}
@@ -136,29 +155,28 @@ type Shared = { api: ViewAsApi; termId: string; member: DirectoryMember; onSampl
 
 function MemberContent({ path, ...shared }: Shared & { path: string }) {
   if (path === '/') return <PreviewToday {...shared} />
-  if (path === '/work') return <PreviewWork {...shared} />
+  if (path === '/work' || path === '/tasks') return <PreviewWork {...shared} title={path === '/tasks' ? 'Tasks' : 'Work'} />
   if (path === '/notifications') return <PreviewNotifications {...shared} />
-  return <EmptyState illustration={<NoAccess />} title="Not part of this preview" description={`Only Today, Work and Notifications show ${shared.member.name}’s real data.`}
-    action={<Link className="button button--secondary" to={memberPreviewPath}>Go to their Today</Link>} />
+  // The preview API covers Today, Tasks and notifications. Other tabs show labelled samples.
+  return <SamplePreviewContent path={path} note={`${shared.member.name}’s real data is not part of this tab’s preview yet, so it shows sample data.`} />
 }
 
 /** Loading, refusal and empty states shared by every preview page. Renders children only with data. */
 function Gate<V extends PreviewView>({ outcome, member, onRetry, onSample, children }: {
   outcome: ViewAsOutcome<MemberPreviewResult<V>> | null; member: DirectoryMember; onRetry: () => void; onSample: () => void; children: (ready: Ready<V>) => ReactNode
 }) {
-  if (!outcome) return <LoadingState title={`Loading ${member.name}’s view`} />
+  if (!outcome) return <Skeleton rows={3} label={`Loading ${member.name}’s view`} />
   if (!outcome.ok) {
-    if (outcome.reason === 'not_deployed') return <ErrorState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet. Ask the workspace maintainer, and use the sample member for now."
-      action={<button className="button button--secondary" type="button" onClick={onSample}>Use a sample member</button>} />
-    if (outcome.reason === 'denied') return <ErrorState title="Only full admins can view a real member" description="Ask an admin who can manage roles to open this page." />
-    return <ErrorState title="This view could not load" description="Check your connection, then try again."
-      action={<button className="button button--secondary" type="button" onClick={onRetry}>Try again</button>} />
+    if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet. Use the sample member for now."
+      action={<Button variant="secondary" onClick={onSample}>Use the sample member</Button>} />
+    if (outcome.reason === 'denied') return <StageEmptyState art="noAccess" title="Only full admins can view a real member" description="Ask an admin who can manage roles to open this page." />
+    return <InlineError title="This view did not load" description="Check your connection, then try again." onRetry={onRetry} />
   }
   const result = outcome.value
-  if (result.state === 'not_signed_in_yet') return <EmptyState illustration={<NoAccess />} title={`${member.name} has not signed in yet`}
+  if (result.state === 'not_signed_in_yet') return <StageEmptyState art="noAccess" title={`${member.name} has not signed in yet`}
     description="Their pages fill in after their first sign-in. Pick someone else, or send a sign-in reminder from Team setup."
     action={<Link className="button button--secondary" to="/team/setup">Open Team setup</Link>} />
-  if (result.state === 'unavailable') return <EmptyState illustration={<NoAccess />} title={`${member.name} can’t open this page`} description="Their account does not have access to it right now." />
+  if (result.state === 'unavailable') return <StageEmptyState art="noAccess" title={`${member.name} can’t open this page`} description="Their account does not have access to it right now." />
   return <>{children(result as Ready<V>)}</>
 }
 
@@ -207,13 +225,13 @@ function ownedItem(task: OwnedTask, now: Date): TodayItem {
   }
 }
 
-function PreviewWork({ api, termId, member, onSample }: Shared) {
+function PreviewWork({ api, termId, member, onSample, title }: Shared & { title: string }) {
   const [epoch, setEpoch] = useState(0)
   const today = usePreview(api, termId, member.membershipId, 'today', epoch)
   const work = usePreview(api, termId, member.membershipId, 'work', epoch)
   const retry = () => setEpoch(n => n + 1)
   return <div className="hub view-as">
-    <PageHeading title="Work" description={`Tasks, deliverables and asks for ${member.name}.`} />
+    <PageHeading title={title} description={`What is on ${member.name}, read-only.`} />
     <p className="view-as-actions">Read-only. They can also <Locked>ask a committee</Locked> and <Locked>add a task</Locked> here.</p>
     <div title={lockedHint}>
       <Gate outcome={today} member={member} onRetry={retry} onSample={onSample}>{ready => {
@@ -250,13 +268,13 @@ function PreviewNotifications({ api, termId, member, onSample }: Shared) {
           <span className="view-as-list__text">
             <span className="view-as-list__title">{item.label}</span>
             <span className="view-as-list__meta">
-              <Status state={item.read ? 'done' : 'pending'} label={item.read ? 'Read' : 'Unread'} />
+              <StatusPill state={item.read ? 'done' : 'pending'} label={item.read ? 'Read' : 'Unread'} />
               <span>{timeAgo(item.at)}</span>
             </span>
           </span>
         </li>)}
       </ul>
-      : <EmptyState illustration={<EmptyNotifications />} title="No notifications" description={`${member.name} has nothing here yet.`} />}
+      : <StageEmptyState art="noAnnouncements" title="No notifications" description={`${member.name} has nothing here yet.`} />}
     </Gate>
   </div>
 }

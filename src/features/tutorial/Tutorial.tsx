@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
 import { Link, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { RotateCcw } from 'lucide-react'
+import { Button } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
 import { tabSetFor, type NavigationCapability, type TabSet } from '../../app/navigation'
 import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
@@ -281,14 +282,14 @@ function CoachMark({ stop, position, total, setupNext, onBack, onNext, onClose }
       <h2 className="tour-bubble__title" id={titleId}>{stop.title}</h2>
       <p className="tour-bubble__body" id={bodyId}>{last && setupNext ? setupBody : stop.body}</p>
       {last && !setupNext ? <div className="tour-bubble__extras">
-        <Link className="button button--secondary" to="/notifications" onClick={onClose}>Turn on reminders</Link>
-        {!isStandalone() ? <button className="button button--secondary" type="button" onClick={() => void startInstall()}>Install the app</button> : null}
+        <Link className="button button--secondary button--sm" to="/notifications" onClick={onClose}>Turn on reminders</Link>
+        {!isStandalone() ? <Button variant="secondary" size="sm" onClick={() => void startInstall()}>Install the app</Button> : null}
       </div> : null}
       <div className="tour-bubble__controls">
-        <button className="tour-bubble__skip" type="button" onClick={onClose}>{last ? 'Skip' : 'Skip tour'}</button>
+        <Button variant="quiet" size="sm" className="tour-bubble__skip" onClick={onClose}>{last ? 'Skip' : 'Skip tour'}</Button>
         <span className="tour-bubble__nav">
-          {position > 0 ? <button className="button button--secondary" type="button" onClick={onBack}>Back</button> : null}
-          <button className="button" type="button" data-tour-primary onClick={last ? onClose : onNext}>{last ? setupNext ? 'Set up notifications' : 'Finish' : 'Next'}</button>
+          {position > 0 ? <Button variant="secondary" size="sm" onClick={onBack}>Back</Button> : null}
+          <Button size="sm" data-tour-primary onClick={last ? onClose : onNext}>{last ? setupNext ? 'Set up notifications' : 'Finish' : 'Next'}</Button>
         </span>
       </div>
     </div>
@@ -297,8 +298,6 @@ function CoachMark({ stop, position, total, setupNext, onBack, onNext, onClose }
 }
 
 /** "Replay tour" for Account or any menu. Starts the tour again from Today. */
-export function ReplayTourButton({ className = 'button button--secondary' }: { className?: string }) {
-  return <button className={className} type="button" onClick={replayTour}>
-    <RotateCcw className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Replay the tour
-  </button>
+export function ReplayTourButton({ className }: { className?: string }) {
+  return <Button variant="secondary" className={className} icon={<RotateCcw />} onClick={replayTour}>Replay the tour</Button>
 }

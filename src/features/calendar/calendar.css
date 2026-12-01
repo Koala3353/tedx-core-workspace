@@ -114,10 +114,6 @@
 .mcal-booking p { margin: 0 0 4px; }
 
 /* Event sheet */
-.mcal-facts { display: grid; gap: 12px; margin: 0; }
-.mcal-facts > div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); gap: 12px; }
-.mcal-facts dt { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-.mcal-facts dd { margin: 0; overflow-wrap: anywhere; }
 .mcal-detail__desc { margin: var(--sp-4) 0 0; color: var(--ink-2); white-space: pre-line; overflow-wrap: anywhere; }
 .mcal-detail__links { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin-top: var(--sp-4); }
 .mcal-detail .calendar-sync-event { margin-top: var(--sp-4); }

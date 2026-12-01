@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
-import { CalendarDays, Clock, History, LogOut, MapPin, Megaphone, MessageCircle, UserRound } from 'lucide-react'
+import { CalendarDays, Clock, History, LogOut, MapPin, Megaphone, MessageCircle, UserRound, KeyRound, ShieldCheck } from 'lucide-react'
 import { PageHeading } from '../../../components/Page'
 import { Card, ChoiceCards, InlineError, NoAccessState, RadioGroup, Row, RowList, SaveBar, SelectField, Skeleton, SwitchRow, confirmSheet, toast, type ChoiceOption } from '../../../components/stage'
 import type { WorkspaceContext } from '../../auth/gateway'
@@ -207,7 +207,7 @@ export function VisibilityPage({ api }: { api: VisibilityApi }) {
     </div>
 
     <section className="vis-section vis-security" aria-labelledby={scopeId + '-sec'}>
-      <h2 id={scopeId + '-sec'}>Security</h2>
+      <h2 id={scopeId + '-sec'}><ShieldCheck aria-hidden="true" /> Security</h2>
       <RowList title="Your account" headingLevel={3}>
         <Row icon={<LogOut />} title="Sign out my other devices" meta="Use this if you signed in on a shared or lost phone" onClick={signOutOthers} disabled={!api.signOutOthers} />
         {d.canManageOrg ? <Row icon={<Megaphone />} title="Who can post announcements" meta="Set on the Announcements page" to="/admin/announcements" /> : null}
@@ -218,7 +218,7 @@ export function VisibilityPage({ api }: { api: VisibilityApi }) {
           meta={`${h.by}, ${unitName(h.unitId)}, ${dateTime.format(new Date(h.at))}`} />)
           : <Row icon={<Clock />} chevron={false} title="No changes yet" meta="Everything is on the default settings" />}
       </RowList>
-      {d.canManageOrg ? <p className="vis-note">Admins see every change. Heads see changes to the whole team and to their own committees. <Link to="/admin/access">Roles and access</Link></p> : null}
+      {d.canManageOrg ? <div className="vis-foot"><p className="vis-note">Admins see every change. Heads see changes to the whole team and to their own committees.</p><Link className="button button--secondary button--sm" to="/admin/access"><KeyRound size={16} aria-hidden="true" />Roles and access</Link></div> : null}
     </section>
 
     <SaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={reset}

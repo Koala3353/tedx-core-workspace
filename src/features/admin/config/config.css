@@ -37,3 +37,47 @@
 .service-card__actions .button{justify-self:auto}
 .service-switch{padding-top:var(--sp-3);border-top:1px solid var(--line)}
 .service-switch .button{justify-self:start}
+
+/* ---- Batch C Stage pass: service editor and Phases page ---- */
+.admin-stage .cfg-scope { margin: 0; }
+.cfg-scope__tab { border: 0; background: none; font: inherit; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; }
+.cfg-scope__tab[aria-pressed="true"] { background: var(--s3); color: var(--ink); box-shadow: var(--e1); }
+.cfg-scope__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cfg-scope__tab:disabled { opacity: .55; cursor: not-allowed; }
+.cfg-scope--toggle { justify-self: start; }
+.cfg-scope--toggle .cfg-scope__tab { min-height: var(--tap); }
+.admin-stage .cfg-kind-help { margin: calc(-1 * var(--sp-3)) 0 0; }
+.cfg-receiver { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); padding: var(--sp-4) var(--card-pad); }
+.cfg-receiver p { margin: 0; }
+.cfg-receiver .muted { margin-right: 6px; }
+.cfg-stale { display: grid; gap: var(--sp-2); justify-items: start; }
+.cfg-stale p { margin: 0; }
+.service-switch__hint { margin: 0; font-size: var(--fs-sm); }
+.service-card__actions .button svg { margin-right: 2px; }
+
+/* Editors (form structure, review steps): soft grouped blocks, not square bordered boxes. */
+.admin-stage .configuration-controls { gap: var(--sp-5); }
+.admin-stage .configuration-stage, .admin-stage .form-structure-section, .admin-stage .form-structure-question { padding: var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--fill-1); }
+.admin-stage .form-structure-question { background: var(--s1); box-shadow: var(--e1); }
+.admin-stage .form-structure fieldset, .admin-stage .configuration-stage > fieldset { margin: var(--sp-3) 0; padding: var(--sp-3) var(--sp-4); border: 0; border-radius: var(--r-sm); background: var(--fill-1); }
+.admin-stage .form-structure legend, .admin-stage .configuration-stage legend { padding: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); }
+.admin-stage .repeatable-questions > fieldset { border: 0; border-top: 1px solid var(--line); }
+.admin-stage .configuration-stages .auth-actions, .admin-stage .form-structure .auth-actions, .admin-stage .repeatable-questions .auth-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: var(--sp-3) 0 0; }
+.admin-stage .configuration-stages .button, .admin-stage .form-structure .button, .admin-stage .repeatable-questions .button, .admin-stage .configuration-controls > .button { justify-self: start; width: auto; }
+.admin-stage .configuration-controls > .auth-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.admin-stage .configuration-stages > .work-section, .admin-stage .configuration-controls details.work-section { padding: 0 var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--fill-1); }
+.admin-stage .configuration-stages > .work-section > summary { display: flex; align-items: center; min-height: var(--tap); font-weight: 600; }
+.admin-stage .panel section[aria-label] { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); }
+.admin-stage .panel section[aria-label] > h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); }
+.admin-stage .panel section[aria-label] ol, .admin-stage .panel section[aria-label] ul { margin: 0; padding-left: 1.1rem; color: var(--ink-2); }
+.admin-stage .configuration-check { display: flex !important; gap: var(--sp-3); min-height: var(--tap); }
+.admin-stage .configuration-check input { width: 22px; height: 22px; margin: 0; flex: none; }
+
+/* Phases page */
+.process-now { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin: 0 0 var(--sp-4); }
+.process-now strong { font-family: var(--font-display); font-size: var(--fs-h3); }
+.process-page .admin-rows > li { display: block; }
+.admin-stage .form-structure fieldset > legend, .admin-stage .configuration-stage fieldset > legend { float: left; width: 100%; margin: 0 0 var(--sp-2); }
+.admin-stage .form-structure fieldset > legend + *, .admin-stage .configuration-stage fieldset > legend + * { clear: both; }
+.admin-stage .configuration-stages > .work-section { margin: 0; }
+.admin-stage .configuration-stages > .work-section[open] { padding-bottom: var(--sp-3); }

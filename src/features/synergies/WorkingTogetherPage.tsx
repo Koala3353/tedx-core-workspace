@@ -3,7 +3,7 @@ import {refreshKey,settled} from '../shared/settled'
 import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
 import {ArrowRightLeft,CalendarRange,Handshake,PackageCheck} from 'lucide-react'
 import {PageHeading} from '../../components/Page'
-import {RowList,Row,SegmentedTabs,StatusPill} from '../../components/stage'
+import {Button,RowList,Row,SegmentedTabs,StatusPill} from '../../components/stage'
 import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
 import type {WorkspaceContext} from '../auth/gateway'
 import {formatDay} from '../shared/dates'
@@ -38,7 +38,7 @@ export function CommitteeWork({api,termId,view,parentId,headingLevel=2}:{api:Syn
    return <Row key={a.id} to={'/working-together/'+a.id} icon={<ArrowRightLeft size={18} strokeWidth={1.75}/>} title={a.terms.output} meta={meta} value={<StatusPill state={a.state} label={a.state==='proposed'?'Waiting':a.state==='countered'?'Changes':agreementStateLabel(a.state)} tone={agreementTone(a.state)}/>}/>})}</RowList>:null}
   {contributions.length?<RowList title="Work I agreed to do" count={contributions.length} headingLevel={headingLevel}>{contributions.map(c=><Row key={c.id} to={'/tasks/'+c.id} icon={<Handshake size={18} strokeWidth={1.75}/>} title={c.output}
    meta={['Due '+formatDay(c.dueOn),c.ownerName,c.task.dependencyBlocked?'Needs another task first':null].filter(Boolean).join(' · ')} value={<StatusPill state={c.task.state}/>}/>)}</RowList>:null}
-  {page>1||current.result.hasMore?<nav className="pager" aria-label="Request pages"><button type="button" className="button button--secondary" disabled={page===1} onClick={()=>setParams(p=>{p.set('page',String(page-1));return p})}>Previous</button><span className="muted">Page {page}</span><button type="button" className="button button--secondary" disabled={!current.result.hasMore} onClick={()=>setParams(p=>{p.set('page',String(page+1));return p})}>Next</button></nav>:null}
+  {page>1||current.result.hasMore?<nav className="synergy-pager" aria-label="Request pages"><Button variant="secondary" size="sm" disabled={page===1} onClick={()=>setParams(p=>{p.set('page',String(page-1));return p})}>Previous</Button><span className="muted">Page {page}</span><Button variant="secondary" size="sm" disabled={!current.result.hasMore} onClick={()=>setParams(p=>{p.set('page',String(page+1));return p})}>Next</Button></nav>:null}
  </>
 }
 type View='outgoing'|'incoming'|'contributions'

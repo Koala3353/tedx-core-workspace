@@ -1,18 +1,23 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {useAutoRefresh} from '../../shared/useAutoRefresh'
 import {Link,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
-import {PageHeading,Panel} from '../../../components/Page'
-import {EmptyState,ErrorState,LoadingState} from '../../../components/FeedbackState'
+import {ArrowLeft,ArrowRight,ChevronLeft,FileText} from 'lucide-react'
+import {Card,RowList,Row,Skeleton,InlineError,StageEmptyState} from '../../../components/stage'
 import type {WorkspaceContext} from '../../auth/gateway'
 import type {ArchivedWork,ArchivePage as ArchiveResult,TurnoverApi} from './api'
 import {formatDateTime,formatDay} from '../../shared/dates'
 import './turnover.css'
-import { EmptyFiles, NoAccess } from '../../../components/illustrations'
 
 export const archivePath=(term:string,id?:string)=>'/archive'+(id?'/'+id:'')+'?term='+encodeURIComponent(term)
+
+/** The back link at the top of handover and archive pages. */
+export function TurnoverBack({to,children}:{to:string;children:string}){
+  return <Link className="turnover-back" to={to}><ChevronLeft size={18} strokeWidth={2} aria-hidden="true"/>{children}</Link>
+}
+
 export function ArchivePage({api}:{api:TurnoverApi}){
   const context=useRouteLoaderData('workspace')as WorkspaceContext,{archivedWorkId}=useParams()
-  if(!('memberId'in context))return <EmptyState illustration={<NoAccess />} title="Archive isn't available" description="Only core team members can open the archive."/>
+  if(!('memberId'in context))return <div className="turnover"><StageEmptyState framed art="noAccess" title="Archive isn't available" description="Only core team members can open the archive."/></div>
   return <ArchiveBody key={context.memberId+context.termId+archivedWorkId} api={api} term={context.termId} id={archivedWorkId}/>
 }
 function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
@@ -33,24 +38,33 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
   },[load])
   useAutoRefresh(()=>void load(),{intervalMs:30_000})
   return <div className="turnover">
-    <PageHeading title={id?'Archived work':'Work archive'} description="Work handed over to you from a past term."/>
-    <div className="auth-actions"><Link className="button button--secondary" to={'/?term='+term}>Overview</Link>
-      {id?<Link className="button button--secondary" to={archivePath(term)}>Work archive</Link>:null}</div>
-    {checking?<LoadingState title="Loading archive"/>:null}
-    {failed?<ErrorState title="Couldn't load the archive" description="Check your connection and try again." action={<button className="button button--secondary" type="button" onClick={()=>void load()}>Try again</button>}/>:null}
-    {!checking&&!failed&&id?(record?<Panel title={record.title}>
-      <ArchiveFacts record={record}/><p className="record-text">{record.body}</p>
-      <p>Saved from {record.sourceTerm}. To correct it, contact the handover person in charge.</p>
-    </Panel>:<EmptyState illustration={<NoAccess />} title="Can't open this record" description="It may not have been handed over to you. Ask the handover person in charge." action={<Link className="button button--secondary" to={archivePath(term)}>Work archive</Link>}/>):null}
+    {id?<TurnoverBack to={archivePath(term)}>Work archive</TurnoverBack>:<TurnoverBack to={'/?term='+term}>Overview</TurnoverBack>}
+    <header className="turnover-head">
+      <h1>{id?'Archived work':'Work archive'}</h1>
+      <p>Work handed over to you from a past term.</p>
+    </header>
+    {checking?<Skeleton rows={id?2:3} label="Loading archive"/>:null}
+    {failed?<InlineError title="Couldn't load the archive" description="Check your connection and try again." onRetry={load}/>:null}
+    {!checking&&!failed&&id?(record?<Card className="turnover-record" aria-labelledby="archived-title">
+      <h2 id="archived-title">{record.title}</h2>
+      <ArchiveFacts record={record}/>
+      <p className="record-text">{record.body}</p>
+      <p className="turnover-note">Saved from {record.sourceTerm}. To correct it, contact the handover person in charge.</p>
+    </Card>:<StageEmptyState framed art="noAccess" title="Can't open this record" description="It may not have been handed over to you. Ask the handover person in charge."
+      action={<Link className="button button--secondary" to={archivePath(term)}>Back to the archive</Link>}/>):null}
     {!checking&&!failed&&!id&&result?<>
-      {!result.items.length?<EmptyState illustration={<EmptyFiles />} title="No archived work" description="Work handed over to you from past terms appears here. Missing something? Ask the handover person in charge."/>:
-        <ul className="turnover-list">{result.items.map(w=><li key={w.id}><h2><Link to={archivePath(term,w.id)}>{w.title}</Link></h2><ArchiveFacts record={w}/><p>{w.summary}</p></li>)}</ul>}
-      <nav className="auth-actions" aria-label="Archive pages">{page>1?<Link className="button button--secondary" to={archivePath(term)+'&page='+(page-1)}>Previous</Link>:null}
-        {page>1||result.hasMore?<p>Page {page}</p>:null}{result.hasMore?<Link className="button button--secondary" to={archivePath(term)+'&page='+(page+1)}>Next</Link>:null}</nav>
+      {!result.items.length?<StageEmptyState framed art="nothingAssigned" title="No archived work" description="Work handed over to you from past terms appears here. Missing something? Ask the handover person in charge."/>:
+        <RowList label="Archived work">{result.items.map(w=><Row key={w.id} icon={<FileText/>} to={archivePath(term,w.id)} title={w.title}
+          meta={<>{facts(w)}<span className="turnover-row-sub">{w.summary}</span></>} label={'Open '+w.title}/>)}</RowList>}
+      {page>1||result.hasMore?<nav className="turnover-pages" aria-label="Archive pages">
+        {page>1?<Link className="button button--secondary" to={archivePath(term)+'&page='+(page-1)}><ArrowLeft size={18} aria-hidden="true"/>Previous</Link>:<span/>}
+        <p>Page {page}</p>
+        {result.hasMore?<Link className="button button--secondary" to={archivePath(term)+'&page='+(page+1)}>Next<ArrowRight size={18} aria-hidden="true"/></Link>:<span/>}
+      </nav>:null}
     </>:null}
   </div>
 }
+const facts=(w:ArchivedWork)=>[w.reference,w.sourceTerm,w.owner,w.dueAt?'Due '+formatDateTime(w.dueAt):w.dueOn?'Due '+formatDay(w.dueOn):null].filter(Boolean).join(' · ')
 export function ArchiveFacts({record:w}:{record:ArchivedWork}){
-  return <p>{w.reference?<><strong>{w.reference}</strong> · </>:null}{w.sourceTerm}{w.owner?' · '+w.owner:''}
-    {w.dueAt?' · Due '+formatDateTime(w.dueAt):w.dueOn?' · Due '+formatDay(w.dueOn):''}</p>
+  return <p className="turnover-facts">{facts(w)}</p>
 }

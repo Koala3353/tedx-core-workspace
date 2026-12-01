@@ -1,7 +1,7 @@
+import {Button} from '../../../components/stage'
 import {ViewTabs} from '../../shared/ViewTabs'
 import {PersonPicker,SearchSelect} from '../../../components/list'
 import {AccessHistoryPanel,AssignmentsPanel,assignmentOptions,recordOptions,targetOptions} from './AccessLists'
-import {PendingButton} from '../../../components/PendingButton'
 import {AccessImpact} from './AccessImpact'
 import {accessDate,actionName,explainImpact,permissionName,scopeName} from './presentation'
 import {useState} from 'react'
@@ -38,9 +38,9 @@ export function AccessEditor({api,data,term,identity,published}:{api:AccessApi;d
  {action==='assignment_grant'||action==='assignment_expiry'?<TextField id="access-to" label="Ends (Manila time)" type="datetime-local" value={f.to} onChange={e=>change('to',e.target.value)}/>:null}
  {action==='custodian_accept'?<label>Ownership offer<select aria-label="Ownership offer" value={f.nomination} onChange={e=>change('nomination',e.target.value)}>{data.nominations?.filter(n=>!n.accepted).map(n=><option key={n.id} value={n.id}>{named(n.candidateId)} · offer expires {accessDate(n.expiresAt)}</option>)}</select></label>:null}
  {action.startsWith('custodian_')?<TextField id="access-reference" label="Reference (e.g. meeting minutes link)" value={f.reference} onChange={e=>change('reference',e.target.value)}/>:null}
- <TextField id="access-reason" label="Why are you making this change?" value={f.reason} onChange={e=>change('reason',e.target.value)}/><PendingButton className="button button--secondary" onClick={()=>inspect()}>Preview change</PendingButton></fieldset>
+ <TextField id="access-reason" label="Why are you making this change?" value={f.reason} onChange={e=>change('reason',e.target.value)}/><Button variant="secondary" onClick={()=>inspect()}>Preview change</Button></fieldset>
  {review&&review.fields===signature?<><AccessImpact data={data} action={action} values={review.values} review={review.value}/><label className="access-confirm check-row"><input type="checkbox" checked={confirmed} disabled={mem.locked||!explainImpact(data,action,review.values)} onChange={e=>setConfirmed(e.target.checked)}/><span>This summary is right. Publish it.</span></label></>:null}
  {error||mem.error?<p role="alert">{error||mem.error}</p>:null}
- <PendingButton className="button" disabled={busy||mem.busy||(!mem.pending&&(!confirmed||!f.reason.trim()||review?.fields!==signature))} onClick={()=>publish()}>{mem.pending?'Try again':'Publish change'}</PendingButton>
+ <Button variant="primary" disabled={busy||mem.busy||(!mem.pending&&(!confirmed||!f.reason.trim()||review?.fields!==signature))} onClick={()=>publish()}>{mem.pending?'Try again':'Publish change'}</Button>
  </Panel><AssignmentsPanel data={data} named={named}/><AccessHistoryPanel data={data}/></div>
 }

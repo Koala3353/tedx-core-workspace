@@ -1,11 +1,19 @@
 /* My committee (Stage): pulse, who owes what, then the committee's sections */
-.committee-lead { margin: 0 0 var(--sp-4); color: var(--ink-2); }
-.committee-page { display: grid; gap: var(--sp-5); min-width: 0; }
+.committee-shell { display: grid; gap: 0; min-width: 0; max-width: 60rem; }
+.committee-shell > .page-heading { margin-bottom: var(--sp-5); }
+.committee-lead { margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); color: var(--ink-2); }
+.committee-page { display: grid; gap: var(--sp-6); min-width: 0; }
 .committee-pulse { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; }
 .committee-pulse > div { min-width: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
 .committee-pulse dt { color: var(--muted); font-size: var(--fs-sm); }
 .committee-pulse dd { margin: 2px 0 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 700; line-height: 1.15; }
-.committee-note { margin: calc(-1 * var(--sp-3)) 2px 0; font-size: var(--fs-xs); }
-.committee-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sm); }
-.committee-page .st-group .st-row__ic { background: none; }
+.committee-note { margin: var(--sp-2) 2px 0; color: var(--muted); font-size: var(--fs-xs); }
+.committee-note--tight { margin-top: calc(-1 * var(--sp-4)); }
+.committee-section { display: grid; gap: 0; min-width: 0; }
+.committee-section__head { display: flex; align-items: baseline; gap: var(--sp-2); margin: 0 2px 10px; }
+.committee-section__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; letter-spacing: -0.01em; }
+.committee-section__n { color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.committee-section__act { margin-left: auto; }
+.committee-page .st-group .st-row__ic:has(.st-av) { background: none; }
 @media (min-width: 768px) { .committee-pulse { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.committee-shell :is(.st-group__act, .committee-section__act) a { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: 4px; margin-block: -12px; }

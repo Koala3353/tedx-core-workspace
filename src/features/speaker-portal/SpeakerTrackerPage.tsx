@@ -1,34 +1,31 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
-import { Copy, Link2, Plus, UserPlus } from 'lucide-react'
-import { Status } from '../../components/Status'
-import { confirmSheet } from '../../components/stage'
+import { Copy, Link2, Pencil, Plus, UserPlus } from 'lucide-react'
+import { Avatar, Button, Card, SelectField, Sheet, StatusPill, TextField, confirmSheet, prefersReducedMotion, toast } from '../../components/stage'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { manilaToday, relativeDue } from '../../lib/format'
 import type { CommandResult } from '../../lib/commands'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { Requirement, RequirementKind, RequirementStatus, SpeakerPortalApi, SpeakerTracker, TrackedSpeaker } from './api'
 import { invitationLabels, requirementKinds, requirementStatusLabel } from './labels'
+import { EventHead, IconButton, SectionCard, StatTiles } from './event-ui'
 import './speaker-portal.css'
 import { EmptyStage, NotSwitchedOn } from '../../components/illustrations'
 
 type Load = { state: 'loading' } | { state: 'ready'; data: SpeakerTracker } | { state: 'missing' } | { state: 'error' }
 
+const description = 'Who\'s speaking, what they\'ve sent, and what\'s still missing.'
+
 /** TalRec view of every speaker and what they still owe. Route "/event/speakers". */
 export function SpeakerTrackerPage({ api }: { api?: SpeakerPortalApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
-  if (!api) return <div className="speaker-page speaker-page--wide"><TrackerHeading />
+  if (!api) return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} />
     <EmptyState illustration={<NotSwitchedOn />} title="Speaker tracking isn't switched on yet" description="Ask WebDev to finish setting it up. Until then, keep the speaker list where TalRec already tracks it." /></div>
   return <TrackerContent key={context.termId} api={api} termId={context.termId} />
 }
 
-function TrackerHeading({ canManage }: { canManage?: boolean }) {
-  return <header className="speaker-tracker-head">
-    <div><h1>Speakers</h1><p>Who's speaking, what they've sent, and what's still missing.</p></div>
-    {canManage ? <Link className="button button--secondary" to="/guests"><UserPlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Invite a speaker</Link> : null}
-  </header>
-}
+const isLateItem = (r: Requirement, today: string) => r.status !== 'done' && r.status !== 'submitted' && r.dueOn !== null && r.dueOn < today
 
 function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
@@ -43,60 +40,81 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
   }, [api, termId, revision])
   const refresh = () => setRevision(v => v + 1)
 
-  if (load.state === 'loading') return <div className="speaker-page speaker-page--wide"><TrackerHeading /><LoadingState title="Loading speakers" /></div>
-  if (load.state === 'missing') return <div className="speaker-page speaker-page--wide"><TrackerHeading />
+  if (load.state === 'loading') return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} /><LoadingState title="Loading speakers" /></div>
+  if (load.state === 'missing') return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} />
     <EmptyState illustration={<NotSwitchedOn />} title="Speaker tracking isn't switched on yet" description="Ask WebDev to apply the speaker update. Until then, keep the speaker list where TalRec already tracks it." /></div>
-  if (load.state === 'error') return <div className="speaker-page speaker-page--wide"><TrackerHeading />
+  if (load.state === 'error') return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} />
     <ErrorState title="Couldn't load speakers" description="Only TalRec and admins can see this list. If you're one of them, try again."
-      action={<button className="button button--secondary" type="button" onClick={refresh}>Try again</button>} /></div>
+      action={<Button variant="secondary" onClick={refresh}>Try again</Button>} /></div>
 
   const { data } = load
   const today = manilaToday()
   const all = data.speakers.flatMap(s => s.requirements)
   const toCheck = all.filter(r => r.status === 'submitted').length
-  const late = all.filter(r => r.status !== 'done' && r.status !== 'submitted' && r.dueOn !== null && r.dueOn < today).length
-  return <div className="speaker-page speaker-page--wide">
-    <TrackerHeading canManage={data.canManage} />
-    {data.speakers.length ? <p className="speaker-summary">
-      <span>{data.speakers.length} {data.speakers.length === 1 ? 'speaker' : 'speakers'}</span>
-      <span>{toCheck} sent and waiting for your check</span>
-      <span className={late ? 'speaker-row__late' : undefined}>{late} late</span>
-    </p> : null}
-    {data.canManage ? adding
-      ? <SpeakerForm api={api} termId={termId} data={data} onDone={saved => { setAdding(false); if (saved) refresh() }} />
-      : <div className="speaker-row__actions speaker-add"><button className="button" type="button" onClick={() => setAdding(true)}><Plus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Add speaker</button></div>
-      : null}
+  const late = all.filter(r => isLateItem(r, today)).length
+  return <div className="speaker-page speaker-page--wide ev-page">
+    <EventHead title="Speakers" description={description}
+      actions={data.canManage ? <>
+        <Link className="button button--secondary" to="/guests"><UserPlus className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Invite a speaker</Link>
+        <Button icon={<Plus />} onClick={() => setAdding(true)}>Add speaker</Button>
+      </> : undefined} />
+    {data.speakers.length ? <StatTiles items={[
+      { label: 'Speakers', value: data.speakers.length },
+      { label: 'Sent, waiting for your check', value: toCheck, tone: toCheck ? 'warn' : undefined },
+      { label: 'Late', value: late, tone: late ? 'accent' : undefined },
+    ]} /> : null}
     {!data.speakers.length ? <EmptyState illustration={<EmptyStage />} title="No speakers yet"
       description={data.canManage ? 'Add a speaker with the email they\'ll sign in with. They get a checklist (bio, headshot, outline, script, slides, rehearsal RSVP) with dates before the event. Then invite them on the guest page so they can open My part.'
-        : 'TalRec heads add speakers here. Each speaker gets a checklist with due dates.'} />
+        : 'TalRec heads add speakers here. Each speaker gets a checklist with due dates.'}
+      action={data.canManage ? <Button variant="secondary" icon={<Plus />} onClick={() => setAdding(true)}>Add speaker</Button> : undefined} />
       : <>
-        <Matrix speakers={data.speakers} today={today} />
+        <Glance speakers={data.speakers} today={today} />
         {data.speakers.map(speaker => <SpeakerBlock key={speaker.id} api={api} termId={termId} speaker={speaker} data={data} today={today} onChanged={refresh} />)}
       </>}
     <p className="speaker-muted speaker-footnote">Speakers sign in with the invite link from the guest page and land on My part. Invite links can only be copied right after you create them there.</p>
+    <Sheet open={adding} onClose={() => setAdding(false)} title="Add a speaker" description="They start with the usual checklist: bio, headshot, outline, script draft, slides and rehearsal RSVP. You can change any item after.">
+      {adding ? <SpeakerForm api={api} termId={termId} data={data} onDone={saved => { setAdding(false); if (saved) { refresh(); toast('Speaker added') } }} /> : null}
+    </Sheet>
   </div>
 }
 
 const columns: RequirementKind[] = ['bio', 'headshot', 'outline', 'script', 'slides', 'rehearsal_rsvp']
+const kindLabel = (kind: RequirementKind) => requirementKinds.find(k => k.kind === kind)!.label
 
-/** Speakers by checklist item, for a quick scan. Scrolls inside itself on small screens. */
-function Matrix({ speakers, today }: { speakers: TrackedSpeaker[]; today: string }) {
-  return <div className="speaker-matrix" role="region" aria-label="Checklist by speaker" tabIndex={0}>
-    <table>
-      <thead><tr><th scope="col">Speaker</th>{columns.map(kind => <th scope="col" key={kind}>{requirementKinds.find(k => k.kind === kind)!.label}</th>)}</tr></thead>
-      <tbody>{speakers.map(speaker => <tr key={speaker.id}>
-        <th scope="row"><a href={'#speaker-' + speaker.id}>{speaker.name}</a></th>
-        {columns.map(kind => {
-          const items = speaker.requirements.filter(r => r.kind === kind)
-          const label = requirementKinds.find(k => k.kind === kind)!.label
-          if (!items.length) return <td key={kind} data-label={label}><span className="speaker-muted">Not asked</span></td>
-          const worst = items.find(r => r.status !== 'done') ?? items[0]
-          const isLate = worst.status !== 'done' && worst.status !== 'submitted' && worst.dueOn !== null && worst.dueOn < today
-          return <td key={kind} data-label={label}><Status state={isLate ? 'overdue' : worst.status} label={isLate ? 'Late' : requirementStatusLabel(worst.status, 'team')} /></td>
-        })}
-      </tr>)}</tbody>
-    </table>
-  </div>
+function jumpTo(id: string) {
+  const block = document.getElementById('speaker-' + id)
+  if (!block) return
+  block.scrollIntoView({ block: 'start', behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+  document.getElementById('speaker-name-' + id)?.focus({ preventScroll: true })
+}
+
+/** Speakers by checklist item, for a quick scan. One lit row per speaker; the cells wrap on phones. */
+function Glance({ speakers, today }: { speakers: TrackedSpeaker[]; today: string }) {
+  return <SectionCard title="At a glance" count={speakers.length} className="speaker-glance-card">
+    <ul className="speaker-glance">
+      {speakers.map(speaker => {
+        const done = speaker.requirements.filter(r => r.status === 'done').length
+        return <li key={speaker.id} className="speaker-glance__row">
+          <button type="button" className="speaker-glance__who press" onClick={() => jumpTo(speaker.id)} aria-label={`Go to ${speaker.name}, ${done} of ${speaker.requirements.length} done`}>
+            <Avatar name={speaker.name} size="sm" />
+            <span className="speaker-glance__name">{speaker.name}<span className="speaker-glance__sub tnum">{done} of {speaker.requirements.length} done</span></span>
+          </button>
+          <ul className="speaker-glance__cells" aria-label={`${speaker.name}'s checklist`}>
+            {columns.map(kind => {
+              const items = speaker.requirements.filter(r => r.kind === kind)
+              const worst = items.find(r => r.status !== 'done') ?? items[0]
+              const late = worst ? isLateItem(worst, today) : false
+              return <li key={kind}>
+                <span className="speaker-glance__k">{kindLabel(kind)}</span>
+                {!worst ? <span className="speaker-glance__none">Not asked</span>
+                  : <StatusPill state={late ? 'overdue' : worst.status} label={late ? 'Late' : requirementStatusLabel(worst.status, 'team')} />}
+              </li>
+            })}
+          </ul>
+        </li>
+      })}
+    </ul>
+  </SectionCard>
 }
 
 function useRequest() {
@@ -124,9 +142,13 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
   const [contact, setContact] = useState(speaker?.contact?.membershipId ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [missing, setMissing] = useState<{ name?: boolean; email?: boolean }>({})
   const request = useRequest()
   async function save(event: FormEvent) {
     event.preventDefault()
+    const gaps = { name: !name.trim(), email: !/^\S+@\S+\.\S+$/.test(email.trim()) }
+    setMissing(gaps)
+    if (gaps.name || gaps.email) { document.getElementById(id + (gaps.name ? '-name' : '-email'))?.focus(); return }
     const values = { email: email.trim(), name: name.trim(), talkTitle: talk.trim() || null, contactMembershipId: contact || null }
     const r = request(JSON.stringify([speaker?.id, speaker?.version, values]))
     setBusy(true); setError('')
@@ -134,23 +156,19 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
     setBusy(false)
     if (result.ok) { r.clear(); onDone(true) } else setError(failure(result))
   }
-  return <form className="speaker-form speaker-form--card" onSubmit={event => void save(event)}>
-    <h2>{speaker ? `Edit ${speaker.name}` : 'Add a speaker'}</h2>
-    <div className="speaker-form__grid">
-      <div className="form-field"><label htmlFor={id + '-name'}>Name (required)</label><input id={id + '-name'} required maxLength={200} value={name} onChange={e => setName(e.target.value)} /></div>
-      <div className="form-field"><label htmlFor={id + '-email'}>Email they'll sign in with (required)</label><input id={id + '-email'} type="email" required maxLength={254} autoComplete="off" value={email} onChange={e => setEmail(e.target.value)} /></div>
-      <div className="form-field"><label htmlFor={id + '-talk'}>Talk title</label><input id={id + '-talk'} maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} /></div>
-      <div className="form-field"><label htmlFor={id + '-contact'}>Their contact from TalRec</label>
-        <select id={id + '-contact'} value={contact} onChange={e => setContact(e.target.value)}>
-          <option value="">Whoever sent the invite</option>
-          {data.contacts.map(c => <option key={c.membershipId} value={c.membershipId}>{c.name}</option>)}
-        </select></div>
-    </div>
-    {!speaker ? <p className="speaker-muted">They'll start with the usual checklist: bio, headshot, outline, script draft, slides and rehearsal RSVP. You can change any item after.</p> : null}
+  return <form className="speaker-form speaker-form--sheet" onSubmit={event => void save(event)} noValidate>
+    <TextField id={id + '-name'} label="Name" required maxLength={200} value={name} error={missing.name ? 'Enter the speaker\'s name.' : undefined} onChange={e => setName(e.target.value)} />
+    <TextField id={id + '-email'} label="Email they'll sign in with" type="email" required maxLength={254} autoComplete="off" value={email}
+      error={missing.email ? 'Enter an email like name@example.com.' : undefined} onChange={e => setEmail(e.target.value)} />
+    <TextField id={id + '-talk'} label="Talk title" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
+    <SelectField id={id + '-contact'} label="Their contact from TalRec" value={contact} onChange={e => setContact(e.target.value)}>
+      <option value="">Whoever sent the invite</option>
+      {data.contacts.map(c => <option key={c.membershipId} value={c.membershipId}>{c.name}</option>)}
+    </SelectField>
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     <div className="speaker-form__actions">
-      <button className="button" disabled={busy}>{speaker ? 'Save speaker' : 'Add speaker'}</button>
-      <button className="button button--secondary" type="button" disabled={busy} onClick={() => onDone(false)}>Cancel</button>
+      <Button type="submit" block pending={busy} pendingLabel="Saving…">{speaker ? 'Save speaker' : 'Add speaker'}</Button>
+      <Button type="button" block variant="quiet" disabled={busy} onClick={() => onDone(false)}>Cancel</Button>
     </div>
   </form>
 }
@@ -158,6 +176,7 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
 function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: SpeakerPortalApi; termId: string; speaker: TrackedSpeaker; data: SpeakerTracker; today: string; onChanged: () => void }) {
   const [editing, setEditing] = useState(false)
   const [adding, setAdding] = useState(false)
+  const [item, setItem] = useState<Requirement | null>(null)
   const [notice, setNotice] = useState('')
   const request = useRequest()
   const done = speaker.requirements.filter(r => r.status === 'done').length
@@ -167,41 +186,66 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
     const values = { email: speaker.email, name: speaker.name, talkTitle: speaker.talkTitle, contactMembershipId: speaker.contact?.membershipId ?? null, archived: true }
     const r = request(JSON.stringify(['archive', speaker.id, speaker.version]))
     const result = await api.saveSpeaker(termId, speaker, values, r.id)
-    if (result.ok) { r.clear(); onChanged() } else setNotice(failure(result))
+    if (result.ok) { r.clear(); onChanged(); toast(`Removed ${speaker.name}`) } else { setNotice(failure(result)); toast(failure(result), { tone: 'error' }) }
   }
-  if (editing) return <SpeakerForm api={api} termId={termId} data={data} speaker={speaker} onDone={saved => { setEditing(false); if (saved) onChanged() }} />
-  return <section className="speaker-block" id={'speaker-' + speaker.id} aria-labelledby={'speaker-name-' + speaker.id}>
+  async function copyEmail() {
+    try { await navigator.clipboard.writeText(speaker.email); toast('Email copied. Paste it on the guest page to create their invite link.'); setNotice('') }
+    catch { setNotice('Select the email and copy it.') }
+  }
+  return <Card as="section" className="speaker-block" id={'speaker-' + speaker.id} aria-labelledby={'speaker-name-' + speaker.id}>
     <header className="speaker-block__head">
-      <div>
-        <h2 id={'speaker-name-' + speaker.id}>{speaker.name}</h2>
-        <p className="speaker-muted">{speaker.talkTitle ?? 'Talk title not set'} · {done} of {speaker.requirements.length} done</p>
+      <Avatar name={speaker.name} size="lg" />
+      <div className="speaker-block__who">
+        <h2 id={'speaker-name-' + speaker.id} tabIndex={-1}>{speaker.name}</h2>
+        <p className="speaker-muted">{speaker.talkTitle ?? 'Talk title not set'} · <span className="tnum">{done} of {speaker.requirements.length} done</span></p>
         <p className="speaker-block__facts">
-          <Status state={invite.state} label={invite.label} />
+          <StatusPill state={invite.state} label={invite.label} />
           <span className="speaker-selectable">{speaker.email}</span>
           {speaker.contact ? <span className="speaker-muted">Contact: {speaker.contact.name}</span> : null}
         </p>
       </div>
-      <div className="speaker-block__actions">
-        <button className="button button--secondary" type="button" onClick={() => void navigator.clipboard.writeText(speaker.email)
-          .then(() => setNotice('Email copied. Paste it on the guest page to create their invite link.')).catch(() => setNotice('Select the email and copy it.'))}>
-          <Copy className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Copy email
-        </button>
-        {data.canManage ? <Link className="button button--secondary" to="/guests"><Link2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Get invite link</Link> : null}
-        {data.canManage ? <button className="button button--secondary" type="button" onClick={() => setEditing(true)}>Edit</button> : null}
-      </div>
+      {data.canManage ? <IconButton className="speaker-block__edit" label={`Edit ${speaker.name}`} icon={<Pencil />} onClick={() => setEditing(true)} /> : null}
     </header>
+    <div className="speaker-block__actions">
+      <Button variant="secondary" size="sm" icon={<Copy />} onClick={() => void copyEmail()}>Copy email</Button>
+      {data.canManage ? <Link className="button button--secondary button--sm" to="/guests"><Link2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Get invite link</Link> : null}
+    </div>
     {notice ? <p className="speaker-muted" role="status">{notice}</p> : null}
-    <ul className="speaker-list">{speaker.requirements.map(item => <RequirementRow key={item.id + ':' + item.version} api={api} termId={termId} item={item} canManage={data.canManage} today={today} onChanged={onChanged} />)}</ul>
-    {data.canManage ? adding
-      ? <RequirementForm api={api} termId={termId} speakerId={speaker.id} onDone={saved => { setAdding(false); if (saved) onChanged() }} />
-      : <div className="speaker-row__actions">
-        <button className="button button--secondary" type="button" onClick={() => setAdding(true)}><Plus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Add item</button>
-        <button className="button button--secondary" type="button" onClick={() => void remove()}>Remove speaker</button>
-      </div> : null}
-  </section>
+    <ul className="speaker-list">{speaker.requirements.map(r => <RequirementRow key={r.id + ':' + r.version} item={r} canManage={data.canManage} today={today} onEdit={() => setItem(r)} />)}</ul>
+    {data.canManage ? <div className="speaker-block__foot">
+      <Button variant="secondary" size="sm" icon={<Plus />} onClick={() => setAdding(true)}>Add item</Button>
+      <Button variant="danger" size="sm" onClick={() => void remove()}>Remove speaker</Button>
+    </div> : null}
+    <Sheet open={editing} onClose={() => setEditing(false)} title={`Edit ${speaker.name}`}>
+      {editing ? <SpeakerForm api={api} termId={termId} data={data} speaker={speaker} onDone={saved => { setEditing(false); if (saved) { onChanged(); toast('Speaker saved') } }} /> : null}
+    </Sheet>
+    <Sheet open={adding} onClose={() => setAdding(false)} title={`Add an item for ${speaker.name}`} description="The speaker sees it on My part with its due date.">
+      {adding ? <RequirementForm api={api} termId={termId} speakerId={speaker.id} onDone={saved => { setAdding(false); if (saved) { onChanged(); toast('Item added') } }} /> : null}
+    </Sheet>
+    <Sheet open={!!item} onClose={() => setItem(null)} title={item ? item.label : ''} description={`${speaker.name}'s checklist`}>
+      {item ? <RequirementEditor key={item.id + ':' + item.version} api={api} termId={termId} item={item} onDone={message => { setItem(null); if (message) { onChanged(); toast(message) } }} /> : null}
+    </Sheet>
+  </Card>
 }
 
-function RequirementRow({ api, termId, item, canManage, today, onChanged }: { api: SpeakerPortalApi; termId: string; item: Requirement; canManage: boolean; today: string; onChanged: () => void }) {
+function RequirementRow({ item, canManage, today, onEdit }: { item: Requirement; canManage: boolean; today: string; onEdit: () => void }) {
+  const late = isLateItem(item, today)
+  return <li className="speaker-row" data-done={item.status === 'done' || undefined}>
+    <div className="speaker-row__line">
+      <div className="speaker-row__text">
+        <span className="speaker-row__title">{item.label}</span>
+        <span className={`speaker-row__meta${late ? ' speaker-row__late' : ''}`}>{item.status === 'done' ? 'Done' : relativeDue({ dueOn: item.dueOn })}</span>
+      </div>
+      <StatusPill state={late ? 'overdue' : item.status} label={late ? 'Late' : requirementStatusLabel(item.status, 'team')} />
+      {canManage ? <IconButton label={`Edit ${item.label}`} icon={<Pencil />} onClick={onEdit} /> : null}
+    </div>
+    {item.linkUrl ? <a className="speaker-row__link press" href={item.linkUrl} target="_blank" rel="noreferrer noopener"><Link2 aria-hidden="true" />Open what they sent</a> : null}
+    {item.guestNote ? <p className="speaker-row__note">From the speaker: {item.guestNote}</p> : null}
+    {item.note ? <p className="speaker-row__note">Note to the speaker: {item.note}</p> : null}
+  </li>
+}
+
+function RequirementEditor({ api, termId, item, onDone }: { api: SpeakerPortalApi; termId: string; item: Requirement; onDone: (message?: string) => void }) {
   const id = useId()
   const [status, setStatus] = useState<RequirementStatus>(item.status)
   const [due, setDue] = useState(item.dueOn ?? '')
@@ -209,40 +253,35 @@ function RequirementRow({ api, termId, item, canManage, today, onChanged }: { ap
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const request = useRequest()
-  const isLate = item.status !== 'done' && item.status !== 'submitted' && item.dueOn !== null && item.dueOn < today
   const dirty = status !== item.status || due !== (item.dueOn ?? '') || note !== (item.note ?? '')
-  async function save(archived = false) {
+  async function save(archived = false): Promise<boolean> {
     const values = { kind: item.kind, label: item.label, dueOn: due || null, status, linkUrl: item.linkUrl, note: note.trim() || null, ...(archived ? { archived: true } : {}) }
     const r = request(JSON.stringify([item.id, item.version, values]))
     setBusy(true); setError('')
     const result = await api.saveRequirement(termId, item, values, r.id)
     setBusy(false)
-    if (result.ok) { r.clear(); onChanged() } else setError(failure(result))
+    if (result.ok) { r.clear(); onDone(archived ? `Removed ${item.label}` : 'Item saved'); return true }
+    setError(failure(result)); return false
   }
-  return <li className="speaker-row speaker-row--stack">
-    <div className="speaker-row__line">
-      <div className="speaker-row__text">
-        <span className="speaker-row__title">{item.label}</span>
-        <span className={`speaker-row__meta${isLate ? ' speaker-row__late' : ''}`}>{item.status === 'done' ? 'Done' : relativeDue({ dueOn: item.dueOn })}</span>
-      </div>
-      <Status state={isLate ? 'overdue' : item.status} label={isLate ? 'Late' : requirementStatusLabel(item.status, 'team')} />
-    </div>
-    {item.linkUrl ? <p className="speaker-row__note"><Link2 className="icon" size={14} strokeWidth={1.75} aria-hidden="true" /> <a href={item.linkUrl} target="_blank" rel="noreferrer noopener">Open what they sent</a></p> : null}
+  return <form className="speaker-form speaker-form--sheet" onSubmit={e => { e.preventDefault(); if (dirty) void save() }} noValidate>
+    {item.linkUrl ? <a className="speaker-row__link press" href={item.linkUrl} target="_blank" rel="noreferrer noopener"><Link2 aria-hidden="true" />Open what they sent</a> : null}
     {item.guestNote ? <p className="speaker-row__note">From the speaker: {item.guestNote}</p> : null}
-    {canManage ? <div className="speaker-row__edit">
-      <div className="form-field"><label htmlFor={id + '-status'}>Status</label>
-        <select id={id + '-status'} value={status} onChange={e => setStatus(e.target.value as RequirementStatus)}>
-          {(['not_started', 'submitted', 'changes_requested', 'done'] as const).map(s => <option key={s} value={s}>{requirementStatusLabel(s, 'team')}</option>)}
-        </select></div>
-      <div className="form-field"><label htmlFor={id + '-due'}>Due</label><input id={id + '-due'} type="date" value={due} onChange={e => setDue(e.target.value)} /></div>
-      <div className="form-field speaker-row__edit-note"><label htmlFor={id + '-note'}>Note to the speaker</label><input id={id + '-note'} maxLength={500} value={note} onChange={e => setNote(e.target.value)} /></div>
-      <div className="speaker-row__edit-actions">
-        {dirty ? <button className="button button--secondary" type="button" disabled={busy} onClick={() => void save()}>Save</button> : null}
-        <button className="button button--secondary" type="button" disabled={busy} onClick={() => { void (async () => { if (await confirmSheet({ title: `Remove "${item.label}"?`, body: 'It comes off this speaker\'s checklist.', confirmLabel: 'Remove', cancelLabel: 'Cancel', tone: 'danger' })) await save(true) })() }}>Remove</button>
-      </div>
-    </div> : item.note ? <p className="speaker-row__note">Note to the speaker: {item.note}</p> : null}
+    <div className="speaker-form__pair">
+      <SelectField id={id + '-status'} label="Status" value={status} onChange={e => setStatus(e.target.value as RequirementStatus)}>
+        {(['not_started', 'submitted', 'changes_requested', 'done'] as const).map(s => <option key={s} value={s}>{requirementStatusLabel(s, 'team')}</option>)}
+      </SelectField>
+      <TextField id={id + '-due'} label="Due" type="date" value={due} onChange={e => setDue(e.target.value)} />
+    </div>
+    <TextField id={id + '-note'} label="Note to the speaker" maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
     {error ? <p className="field-error" role="alert">{error}</p> : null}
-  </li>
+    <div className="speaker-form__actions">
+      <Button type="submit" block pending={busy} pendingLabel="Saving…" disabled={!dirty && !busy}>Save</Button>
+      <Button type="button" block variant="danger" disabled={busy} onClick={() => void (async () => {
+        if (await confirmSheet({ title: `Remove "${item.label}"?`, body: 'It comes off this speaker\'s checklist.', confirmLabel: 'Remove', cancelLabel: 'Cancel', tone: 'danger' })) await save(true)
+      })()}>Remove item</Button>
+      <Button type="button" block variant="quiet" disabled={busy} onClick={() => onDone()}>Cancel</Button>
+    </div>
+  </form>
 }
 
 function RequirementForm({ api, termId, speakerId, onDone }: { api: SpeakerPortalApi; termId: string; speakerId: string; onDone: (saved: boolean) => void }) {
@@ -252,9 +291,12 @@ function RequirementForm({ api, termId, speakerId, onDone }: { api: SpeakerPorta
   const [due, setDue] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [missing, setMissing] = useState(false)
   const request = useRequest()
   async function save(event: FormEvent) {
     event.preventDefault()
+    if (!label.trim()) { setMissing(true); document.getElementById(id + '-label')?.focus(); return }
+    setMissing(false)
     const values = { speakerId, kind, label: label.trim(), dueOn: due || null }
     const r = request(JSON.stringify(values))
     setBusy(true); setError('')
@@ -262,19 +304,16 @@ function RequirementForm({ api, termId, speakerId, onDone }: { api: SpeakerPorta
     setBusy(false)
     if (result.ok) { r.clear(); onDone(true) } else setError(failure(result))
   }
-  return <form className="speaker-form" onSubmit={event => void save(event)}>
-    <div className="speaker-form__grid">
-      <div className="form-field"><label htmlFor={id + '-kind'}>Type</label>
-        <select id={id + '-kind'} value={kind} onChange={e => { const next = e.target.value as RequirementKind; setKind(next); setLabel(requirementKinds.find(k => k.kind === next)!.label) }}>
-          {requirementKinds.map(k => <option key={k.kind} value={k.kind}>{k.label}</option>)}
-        </select></div>
-      <div className="form-field"><label htmlFor={id + '-label'}>What the speaker sees (required)</label><input id={id + '-label'} required maxLength={120} value={label} onChange={e => setLabel(e.target.value)} /></div>
-      <div className="form-field"><label htmlFor={id + '-due'}>Due</label><input id={id + '-due'} type="date" value={due} onChange={e => setDue(e.target.value)} /></div>
-    </div>
+  return <form className="speaker-form speaker-form--sheet" onSubmit={event => void save(event)} noValidate>
+    <SelectField id={id + '-kind'} label="Type" value={kind} onChange={e => { const next = e.target.value as RequirementKind; setKind(next); setLabel(kindLabel(next)) }}>
+      {requirementKinds.map(k => <option key={k.kind} value={k.kind}>{k.label}</option>)}
+    </SelectField>
+    <TextField id={id + '-label'} label="What the speaker sees" required maxLength={120} value={label} error={missing ? 'Give the item a name.' : undefined} onChange={e => setLabel(e.target.value)} />
+    <TextField id={id + '-due'} label="Due" type="date" value={due} onChange={e => setDue(e.target.value)} />
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     <div className="speaker-form__actions">
-      <button className="button button--secondary" disabled={busy}>Add item</button>
-      <button className="button button--secondary" type="button" disabled={busy} onClick={() => onDone(false)}>Cancel</button>
+      <Button type="submit" block pending={busy} pendingLabel="Adding…">Add item</Button>
+      <Button type="button" block variant="quiet" disabled={busy} onClick={() => onDone(false)}>Cancel</Button>
     </div>
   </form>
 }

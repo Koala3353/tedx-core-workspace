@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useRouteLoaderData } from 'react-router'
-import { Bell, Clapperboard, EyeOff, Cloud, Compass, Download, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
+import { Bell, Clapperboard, Eye, EyeOff, Cloud, Compass, Download, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
 import { Avatar, Button, ChoiceCards, RowList, Row, Sheet, SheetActions, confirmSheet, toast } from '../../components/stage'
 import { appPath } from '../../lib/basePath'
 import { setThemeChoice, useShellServices, useTheme, type ThemeChoice } from '../../app/shellServices'
 import { InstallWorkspace, isStandalone } from '../../app/InstallWorkspace'
+import { canPreviewAsMember, memberPreviewPath } from '../../app/MemberPreview'
 import { InstallSteps } from '../install/InstallBanner'
 import { isGuest, type AuthGateway, type WorkspaceContext } from '../auth/gateway'
 import { AlertSettings, alertSummary } from '../notifications/AlertSettings'
@@ -104,6 +105,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
       {context && !guest && gateway.files?.drive ? <Row icon={<Cloud />} title="Connections" meta="Google Drive, to attach files" onClick={show('drive')} /> : null}
       <Row icon={<Shield />} title="Privacy and your data" meta="Read the notice or ask for a copy" to="/privacy" />
       {canSetVisibility ? <Row icon={<EyeOff />} title="Visibility and security" meta="What members can see, and your devices" to="/admin/visibility" /> : null}
+      {context && canPreviewAsMember(context) ? <Row icon={<Eye />} title="Preview the member view" meta="See Today and the tabs the way a regular member does" to={memberPreviewPath} /> : null}
       {canMessage || !guest ? <Row icon={<HelpCircle />} title="Help" meta="Something broken or confusing?" onClick={show('help')} /> : null}
     </RowList>
 

@@ -39,7 +39,7 @@ export function PublisherAccess({api,term,self,initial,changed}:{api:Announcemen
   {access.publishers.length?<ul className="st-list publisher-access__list">{access.publishers.map(p=><li key={p.membershipId+p.targetKind+p.targetId}><div className="st-row">
    <span className="st-row__ic"><Avatar name={p.name} size="sm"/></span>
    <span className="st-row__txt"><span className="st-row__title">{p.name} posts to {p.audience}</span><span className="st-row__meta">Allowed by {p.allowedBy}{p.allowedAt?', '+formatDateTime(p.allowedAt):''}</span></span>
-   <button type="button" className="button button--quiet button--sm" disabled={busy} onClick={()=>stop(p)}>Stop</button>
+   <Button variant="danger" size="sm" disabled={busy} onClick={()=>stop(p)} aria-label={`Stop ${p.name} posting to ${p.audience}`}>Stop</Button>
   </div></li>)}</ul>:<p className="publisher-access__none">Only PMs can post right now.</p>}
   <div className="publisher-access__form card">
    <h3>Allow someone to post</h3>
@@ -52,7 +52,7 @@ export function PublisherAccess({api,term,self,initial,changed}:{api:Announcemen
     onClick={()=>chosenPerson&&chosenAudience?run({term,membershipId:chosenPerson.membershipId,targetKind:chosenAudience.kind,targetId:chosenAudience.id,allow:true},chosenPerson.name+' can now post to '+chosenAudience.name+'.').then(ok=>{if(ok){setPerson('');setAudience('')}return ok}):undefined}>
     {chosenPerson&&chosenAudience?'Allow '+chosenPerson.name.split(' ')[0]+' to post':'Allow posting'}
    </Button>
-   {error?<p className="field-error" role="alert">{error} Your choices are kept.</p>:null}
+   {error?<p className="ann-notice" role="alert">{error} Your choices are kept.</p>:null}
   </div>
  </section>
 }

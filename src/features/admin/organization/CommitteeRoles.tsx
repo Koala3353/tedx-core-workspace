@@ -1,8 +1,8 @@
+import {Button} from '../../../components/stage'
 import { formatDateTime } from '../../shared/dates'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { Panel } from '../../../components/Page'
-import { PendingButton } from '../../../components/PendingButton'
 import { toast } from '../../../components/Toast'
 import { useRevealOnMount } from '../../../components/useReveal'
 import { TextField } from '../../../components/TextField'
@@ -63,8 +63,8 @@ export function CommitteeRoles({ api, data, term, identity, refresh }: {
         <p className="organization-row__sub">{manilaDisplay.format(new Date(seat.from))} to {manilaDisplay.format(new Date(seat.to))}</p>
       </div>
       {seat.managed ? <div className="organization-row__actions">
-        <button className="button button--secondary" disabled={!canEdit} aria-label={'Edit role for ' + member.name} onClick={() => setSelection({ seat, remove: false })}>Edit</button>
-        <button className="button button--quiet" disabled={!canEdit} aria-label={'Remove role from ' + member.name} onClick={() => setSelection({ seat, remove: true })}>Remove</button>
+        <Button variant="secondary" disabled={!canEdit} aria-label={'Edit role for ' + member.name} onClick={() => setSelection({ seat, remove: false })}>Edit</Button>
+        <Button variant="quiet" disabled={!canEdit} aria-label={'Remove role from ' + member.name} onClick={() => setSelection({ seat, remove: true })}>Remove</Button>
       </div> : <p className="organization-row__sub">Another admin has to change this admin's role.</p>}
       {editorFor(seat.id)}
     </li>
@@ -73,7 +73,7 @@ export function CommitteeRoles({ api, data, term, identity, refresh }: {
   return <Panel title="Committee and leadership positions">
     <p>Each person's position this term, from the approved roster. Heads manage their own committee. VP HRTD, PMs and WebDev Heads also get workspace administration. Extra access on top of a position is in <Link to="/admin/access">Roles &amp; access</Link>.</p>
     <div className="auth-actions">
-      <button className="button" disabled={!canEdit || !hasMembers} onClick={() => setSelection({ seat: null, remove: false })}>Give someone a position</button>
+      <Button variant="primary" disabled={!canEdit || !hasMembers} onClick={() => setSelection({ seat: null, remove: false })}>Give someone a position</Button>
     </div>
     {!hasMembers && <p>Add the person to the roster below first, then give them a position.</p>}
     {editorFor(null)}
@@ -150,10 +150,10 @@ function RoleEditor({ save, data, positions, selection, term, identity, initialR
     </fieldset>
     {command.error && <p role="alert">{command.error}</p>}
     <div className="auth-actions">
-      <PendingButton className="button" type="submit" pending={command.busy} pendingLabel={remove ? 'Removing…' : 'Saving…'} disabled={!command.pending && (!reviewed || !canSave || !f.reason.trim())}>
+      <Button variant="primary" type="submit" pending={command.busy} pendingLabel={remove ? 'Removing…' : 'Saving…'} disabled={!command.pending && (!reviewed || !canSave || !f.reason.trim())}>
         {command.pending ? 'Try again' : remove ? 'Remove assignment' : 'Save assignment'}
-      </PendingButton>
-      <button className="button button--secondary" type="button" disabled={command.locked} onClick={close}>Cancel</button>
+      </Button>
+      <Button variant="secondary" type="button" disabled={command.locked} onClick={close}>Cancel</Button>
     </div>
   </form>
 }

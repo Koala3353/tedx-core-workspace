@@ -1,5 +1,30 @@
-.saved-rule-settings { margin-block: var(--space-5); }
-.saved-rule-settings fieldset { min-width: 0; }
-.saved-rule-settings input:not([type='checkbox']),.saved-rule-settings select { width: 100%; max-width: 100%; min-height: var(--control-min-size); }
-.saved-rule-settings input[type='checkbox'] { width: var(--control-min-size); height: var(--control-min-size); }
-.saved-rule-settings summary { min-height: var(--control-min-size); padding-block: var(--space-3); cursor: pointer; }
+/* Reminder settings (admins, on /notifications): Stage card, kit buttons, rows. */
+.saved-rule-settings { min-width: 0; margin-bottom: var(--sp-5); scroll-margin-top: var(--sp-8); }
+.rule-card { display: grid; gap: var(--sp-4); min-width: 0; overflow-wrap: anywhere; }
+.rule-card__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
+.rule-card__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.01em; }
+.rule-card__head .button { flex: none; overflow-wrap: normal; white-space: nowrap; }
+.rule-card__head p { margin: 4px 0 0; color: var(--muted); font-size: var(--fs-sm); }
+.rule-editor, .rule-proposal__body, .rule-review, .rule-recipients, .rule-stale, .rule-timing { display: grid; gap: var(--sp-3); min-width: 0; }
+.rule-muted { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.5; max-width: 66ch; }
+.rule-note { margin: 0; padding: 12px 14px; border-radius: var(--r-md); font-size: var(--fs-sm); line-height: 1.45; }
+.rule-note--ok { background: var(--ok-soft); color: var(--ok-ink); font-weight: 600; }
+.rule-note--warn { background: var(--warn-soft); color: var(--ink); }
+.rule-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.rule-proposal { border-radius: var(--r-lg); background: var(--fill-1); padding: 0 var(--sp-4); }
+.rule-proposal > summary { display: flex; align-items: center; min-height: var(--tap); padding-block: var(--sp-2); font-family: var(--font-display); font-weight: 700; cursor: pointer; }
+.rule-proposal[open] { padding-bottom: var(--sp-4); }
+.rule-fields { display: grid; gap: var(--sp-3); margin: 0; padding: 0; border: 0; min-width: 0; }
+.rule-fields legend { padding: 0; margin-bottom: var(--sp-2); font-weight: 700; font-family: var(--font-display); }
+.rule-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: var(--sp-3) var(--sp-4); }
+.rule-field { display: grid; gap: 6px; margin: 0; min-width: 0; font-weight: 600; font-size: var(--fs-sm); }
+.rule-field select, .rule-field input { width: 100%; max-width: 100%; min-height: var(--tap); font-weight: 400; }
+.rule-review { padding: var(--sp-4); border-radius: var(--r-lg); background: var(--s2); box-shadow: var(--e2); }
+.rule-review h3, .rule-recipients h3, .rule-timing h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; }
+.rule-compare { display: grid; gap: var(--sp-3); grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); }
+.rule-summary { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-1); font-size: var(--fs-sm); }
+.rule-summary h4, .rule-version h4 { margin: 0; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; }
+.rule-summary p { margin: 0; line-height: 1.45; }
+.rule-version { display: grid; gap: 8px; padding-block: 12px; border-top: 1px solid var(--line); }
+.rule-version > .button, .rule-review > .button { justify-self: start; }
+.rule-timing ol { padding: 0; }

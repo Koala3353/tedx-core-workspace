@@ -1,19 +1,16 @@
-.overview-help, .overview-move { display: flex; flex-wrap: wrap; gap: 8px; margin-block: 16px; }
-.overview-arrangement { margin-block: 24px; }
-.overview-arrangement fieldset { min-width: 0; border: 1px solid var(--color-line); padding: 12px; }
-.overview-widget-control { border-bottom: 1px solid var(--color-line); padding-block: 12px; }
-.overview-widget-control label { display: grid; gap: 8px; margin-top: 8px; }
-.overview-widget-control select { min-height: 44px; min-width: 0; width: 100%; padding: 8px; font: inherit; }
-.overview-secondary { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.overview-widget { min-width: 0; }
-.overview-widget .panel { margin-bottom: 0; height: 100%; }
-.overview-widget a { overflow-wrap: anywhere; }
-.overview-work-link { display: block; min-height: 44px; padding-block: 8px; }
-.overview-example { display: block; min-height: 44px; max-width: 100%; width: 100%; padding: 8px; font: inherit; margin-block: 12px; }
-.overview-account fieldset { min-width: 0; border: 1px solid var(--color-line); padding: 12px; }
-.overview-account label { display: grid; gap: 8px; margin-block: 12px; }
-.overview-account select, .overview-account input { font: inherit; min-height: 44px; width: 100%; min-width: 0; padding: 8px; }
-@media (min-width: 900px) {
- .overview-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
- .overview-widget--wide { grid-column: 1 / -1; }
-}
+/* Classic overview (Stage). */
+.ov { display: grid; gap: var(--sp-6); min-width: 0; padding-bottom: var(--sp-8); }
+.ov > .page-heading { margin-bottom: 0; }
+.ov-updated { margin: 0 0 calc(var(--sp-3) * -1); color: var(--muted); font-size: var(--fs-xs); }
+.ov .st-hero__actions .button { gap: 6px; }
+.ov-sections { display: grid; gap: var(--sp-3); min-width: 0; }
+.ov-sections__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+.ov-sections__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); letter-spacing: var(--track-head); }
+.ov-sections .st-group { margin: 0; }
+.ov-tools { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.ov-tools > * { margin: 0; }
+.ov-tools .auth-actions { display: contents; }
+.ov-add { overflow: hidden; }
+@media (min-width: 64rem) { .ov { max-width: 52rem; } }
+.ov-tools .button { width: auto; flex: 0 1 auto; }
+.ov-tools__title { flex-basis: 100%; margin: 0 0 var(--sp-1); font-family: var(--font-display); font-size: var(--fs-body); }

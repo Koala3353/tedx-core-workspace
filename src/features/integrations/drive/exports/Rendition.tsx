@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {Link} from 'react-router'
-import {Panel} from '../../../../components/Page'
+import {Button,Card} from '../../../../components/stage'
+import '../../integrations.css'
 import {DriveUiError} from '../api'
 import type {RenditionApi, RenditionOffer, SavedRendition} from './api'
 
@@ -46,19 +47,20 @@ export function DriveRendition({api,term,work,disabled,onSaved,onBusy}: {
     }
   }
 
-  return <Panel title="Save a PDF from Drive">
+  return <Card className="int-card" aria-labelledby="drive-rendition-title">
+    <h3 id="drive-rendition-title">Save a PDF from Drive</h3>
     <p>Choose the final Google Doc, Sheet or Slides file. Check the saved PDF before you submit.</p>
     {offer?<p>Selected PDF: <strong>{offer.name}</strong></p>:null}
-    <div className="auth-actions">
-      <button type="button" className="button button--secondary" disabled={disabled||!!busy} onClick={()=>void run('pick')}>
+    <div className="int-actions">
+      <Button variant={offer?'secondary':'primary'} disabled={disabled||!!busy&&busy!=='pick'} pending={busy==='pick'} pendingLabel="Checking the file…" onClick={()=>{void run('pick')}}>
         {offer?'Choose a different file':'Choose the final file from Drive'}
-      </button>
-      {offer?<button type="button" className="button" disabled={disabled||!!busy} onClick={()=>void run('save')}>
+      </Button>
+      {offer?<Button disabled={disabled||!!busy&&busy!=='save'} pending={busy==='save'} pendingLabel="Saving your PDF…" onClick={()=>{void run('save')}}>
         {retry?'Try again':'Save PDF'}
-      </button>:null}
+      </Button>:null}
     </div>
-    {busy?<p role="status">{busy==='save'?'Saving your selected PDF…':'Checking the file…'}</p>:null}
-    {message?<p role="alert">{message}</p>:null}
-    {manage?<Link to={'/account?term='+encodeURIComponent(term)+'#drive-connection'}>Manage your Drive connection</Link>:null}
-  </Panel>
+    {busy?<p className="int-line" role="status">{busy==='save'?'Saving your selected PDF…':'Checking the file…'}</p>:null}
+    {message?<p className="int-note int-note--warn" role="alert">{message}</p>:null}
+    {manage?<div className="int-actions"><Link className="button button--secondary" to={'/account?term='+encodeURIComponent(term)+'#drive-connection'}>Manage your Drive connection</Link></div>:null}
+  </Card>
 }

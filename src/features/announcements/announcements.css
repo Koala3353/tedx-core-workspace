@@ -58,7 +58,8 @@
 /* Publisher */
 .ann-panes { margin-top: -4px; }
 .ann-panes [role='tablist'] { max-width: 22rem; }
-.ann-audience { max-width: 24rem; }
+.ann-audience { display: grid; gap: var(--sp-4); max-width: 32rem; }
+.ann-notice { margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-sm); line-height: 1.45; }
 .ann-draft { display: grid; gap: var(--sp-4); min-width: 0; }
 .ann-fields { display: grid; gap: var(--sp-4); margin: 0; border: 0; }
 .ann-fields:disabled { opacity: .7; }

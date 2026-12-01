@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { BellRing, Smartphone, X } from 'lucide-react'
-import { PendingButton } from '../../components/PendingButton'
+import { Button } from '../../components/stage'
 import { toast } from '../../components/Toast'
 import { celebrate } from '../../components/celebrate/celebrate'
 import { formatDateTime, formatDay } from '../shared/dates'
@@ -129,13 +129,13 @@ export function DevicePush({ api, term, canManage, mode, installHint, listOnly =
         <strong id={labelId}>Notifications on this device</strong>
         <span role="status" data-state={state}>{statusText[state]}</span>
       </span>
-      {state === 'on' ? <PendingButton className="button button--secondary" pendingLabel="Turning off…" aria-describedby={labelId} onClick={() => turnOff()}>Turn off</PendingButton>
-        : state === 'off' ? <PendingButton className="button" pendingLabel="Turning on…" aria-describedby={labelId} onClick={() => turnOn()}>Turn on</PendingButton> : null}
+      {state === 'on' ? <Button variant="secondary" pendingLabel="Turning off…" aria-describedby={labelId} onClick={() => turnOff()}>Turn off</Button>
+        : state === 'off' ? <Button pendingLabel="Turning on…" aria-describedby={labelId} onClick={() => turnOn()}>Turn on</Button> : null}
     </div> : null}
-    {state === 'ios-install' && !listOnly ? <p className="device-push__note">{installHint ?? <Link to="/account#install">How to add it to your Home Screen</Link>}</p> : null}
+    {state === 'ios-install' && !listOnly ? <p className="device-push__note">{installHint ?? <Link className="button button--secondary" to="/account#install">How to add it to your Home Screen</Link>}</p> : null}
     {state === 'on' && mode && mode !== 'immediate' ? <p className="device-push__note">Your alerts are set to {mode === 'digest' ? 'Daily digest' : 'Off'}, so devices only get alerts when that is set to Right away.</p> : null}
     {state === 'on' ? <div className="device-push__actions">
-      <PendingButton className="button button--secondary button--sm" pendingLabel="Sending…" successLabel="Sent" onClick={event => sendTest(event.currentTarget)}>Send a test notification</PendingButton>
+      <Button variant="secondary" pendingLabel="Sending…" successLabel="Sent" onClick={event => sendTest(event.currentTarget)}>Send a test notification</Button>
     </div> : null}
     {error ? <p className="device-push__error" role="alert">{error}</p> : null}
     {others.length ? <div className="device-push__devices">
@@ -148,10 +148,9 @@ export function DevicePush({ api, term, canManage, mode, installHint, listOnly =
             <span>{device.failing ? 'Not reached lately. Turn it on again from that device.'
               : device.lastSuccessAt ? `Last alert ${formatDateTime(device.lastSuccessAt)}` : `Added ${formatDay(device.createdAt)}`}</span>
           </span>
-          <button type="button" className="button button--quiet device-push__remove" disabled={!!removing} aria-busy={removing === device.id || undefined}
-            aria-label={`Remove ${device.label ?? 'device'}`} onClick={() => void remove(device)}>
-            <X className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /><span className="device-push__remove-label">Remove</span>
-          </button>
+          <Button variant="quiet" size="sm" className="device-push__remove" disabled={!!removing && removing !== device.id} pendingLabel="Removing…"
+            icon={<X className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />}
+            aria-label={`Remove ${device.label ?? 'device'}`} onClick={() => remove(device)}><span className="device-push__remove-label">Remove</span></Button>
         </li>)}
       </ul>
     </div> : null}

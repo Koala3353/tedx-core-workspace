@@ -71,3 +71,10 @@
 .request-section .configured-form + .configured-form { margin-top: var(--sp-4); }
 .request-new { display: grid; gap: var(--sp-3); }
 .request-new .request-service__title, .request-new p { margin: 0; }
+.request-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-top: var(--sp-3); }
+.request-more { margin-top: var(--sp-6); }
+.request-page > .st-xp { margin-top: var(--sp-4); }
+.request-page > .request-facts { padding: var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); }
+@media (max-width: 47.99rem) { .request-nav .button { flex: 1 1 auto; } }
+.request-service__title a { display: inline-flex; align-items: center; min-height: var(--tap); }
+.request-service__top { min-height: var(--tap); }

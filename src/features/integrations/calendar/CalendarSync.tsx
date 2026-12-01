@@ -1,6 +1,8 @@
 import { useEffect,useRef,useState } from 'react'
 import { Link } from 'react-router'
-import { Panel } from '../../../components/Page'
+import { CalendarCheck } from 'lucide-react'
+import { Button, Card, Disclosure } from '../../../components/stage'
+import '../integrations.css'
 import {formatDateTime} from '../../shared/dates'
 import {RefreshButton} from '../../shared/RefreshButton'
 import { CalendarSyncError,takeCalendarTerm,type CalendarSyncApi,type SyncStatus } from './api'
@@ -47,10 +49,9 @@ export function CalendarSyncEvent({api,term,event,version,confirmed}:{
 }) {
   const [open,setOpen]=useState(false)
   return <div className="calendar-sync-event">
-    <button className="button button--secondary" aria-expanded={open} onClick={()=>setOpen(!open)}>
-      {open?'Hide Google Calendar sync status':'Google Calendar sync status'}
-    </button>
-    {open?<CalendarSyncDetails api={api} term={term} event={event} version={version} confirmed={confirmed}/>:null}
+    <Disclosure title="Google Calendar sync" icon={<CalendarCheck size={18} aria-hidden="true"/>} open={open} onOpenChange={setOpen}>
+      {open?<CalendarSyncDetails api={api} term={term} event={event} version={version} confirmed={confirmed}/>:null}
+    </Disclosure>
   </div>
 }
 
@@ -69,22 +70,22 @@ function CalendarSyncDetails({api,term,event,version,confirmed}:{
     } catch(error){setNotice(failed(error))}
     finally{refresh();setBusy(false)}
   }
-  if(pending)return <p role="status">Checking Google Calendar…</p>
-  if(error)return <p role="status">Couldn't check Google Calendar. The app calendar has the latest schedule.</p>
-  if(!status)return <p role="status">This event isn't on the shared Google Calendar.</p>
+  if(pending)return <p className="int-line" role="status">Checking Google Calendar…</p>
+  if(error)return <p className="int-note int-note--warn" role="status">Couldn't check Google Calendar. The app calendar has the latest schedule.</p>
+  if(!status)return <p className="int-line" role="status">This event isn't on the shared Google Calendar.</p>
   const previous=status.lastVerifiedAt
-  return <div>
-    <div role="status">
+  return <div className="int-block">
+    <div role="status" className="int-block">
       <p><strong>{status.calendar}</strong> · {busy?'Checking the latest result with Google…':label(status)}</p>
       {previous?<p>Last verified with Google <time dateTime={previous}>{formatDateTime(previous)}</time></p>:null}
-      {notice?<p>{notice}</p>:null}
+      {notice?<p className="int-note">{notice}</p>:null}
     </div>
-    {status.canManage&&status.connection==='connected'&&(confirmed||status.state!==null)?<div className="auth-actions">
+    {status.canManage&&status.connection==='connected'&&(confirmed||status.state!==null)?<div className="int-actions">
       {status.state==='queued'||status.state==='retry'
-        ?<button className="button button--secondary" disabled={busy} onClick={()=>void run(false)}>Send pending change to Google</button>
-        :<button className="button button--secondary" disabled={busy} onClick={()=>void run(true)}>
+        ?<Button variant="secondary" disabled={busy} pendingLabel="Sending…" onClick={()=>run(false)}>Send pending change to Google</Button>
+        :<Button variant="secondary" disabled={busy} pendingLabel="Checking…" onClick={()=>run(true)}>
           {status.state===null?`Publish to ${status.calendar}`:'Verify with Google again'}
-        </button>}
+        </Button>}
     </div>:null}
   </div>
 }
@@ -114,22 +115,23 @@ export function CalendarSyncSettings({api,term}:{api:CalendarSyncApi;term:string
     finally {if(action!=='connect')refresh();setBusy(false)}
   }
   if(!status?.canManage)return null
-  return <Panel title="Shared Google Calendar">
+  return <Card className="int-card" aria-labelledby="calendar-sync-title">
+    <h2 id="calendar-sync-title">Shared Google Calendar</h2>
     <p><strong>{status.calendar}</strong> · {status.connection==='connected'?'Connection ready.':label(status)}</p>
     <p>Optional. Publish events one at a time from each event's sync status. The app calendar is the official schedule.</p>
-    {notice?<p role="status">{notice}</p>:null}
-    <div className="auth-actions">
-      {status.connection==='disconnected'||status.connection==='reconnect'?<button className="button button--secondary" disabled={busy} onClick={()=>void run('connect')}>
+    {notice?<p className="int-note" role="status">{notice}</p>:null}
+    <div className="int-actions">
+      {status.connection==='disconnected'||status.connection==='reconnect'?<Button variant="secondary" disabled={busy} onClick={()=>run('connect')}>
         {status.connection==='reconnect'?'Reconnect Google Calendar':'Connect Google Calendar'}
-      </button>:null}
-      {status.connection!=='disconnected'?<button className="button button--secondary" disabled={busy} onClick={()=>void run('disconnect')}>
+      </Button>:null}
+      {status.connection!=='disconnected'?<Button variant="danger" disabled={busy} onClick={()=>run('disconnect')}>
         {status.connection==='revoking'?'Finish disconnecting Google Calendar':'Disconnect Google Calendar'}
-      </button>:null}
-      {status.connection==='connected'?<button className="button button--secondary" disabled={busy} onClick={()=>void run('process')}>Send next pending change</button>:null}
-      {status.connection==='connected'&&status.pausedRemoval?<button className="button button--secondary" disabled={busy} onClick={()=>void run('repair')}>Retry paused removal</button>:null}
+      </Button>:null}
+      {status.connection==='connected'?<Button variant="secondary" disabled={busy} onClick={()=>run('process')}>Send next pending change</Button>:null}
+      {status.connection==='connected'&&status.pausedRemoval?<Button variant="secondary" disabled={busy} onClick={()=>run('repair')}>Retry paused removal</Button>:null}
       <RefreshButton onRefresh={refresh} disabled={busy}/>
     </div>
-  </Panel>
+  </Card>
 }
 
 export function CalendarSyncCallback({api}:{api:CalendarSyncApi}) {
@@ -150,5 +152,5 @@ export function CalendarSyncCallback({api}:{api:CalendarSyncApi}) {
     )
     return()=>{live=false}
   },[api])
-  return <main className="standalone-page"><h1>Google Calendar connection</h1><p role="status">{message}</p><Link to="/calendar">Open workspace calendar</Link></main>
+  return <main className="int-callback"><div className="int-callback__card"><h1>Google Calendar connection</h1><p role="status">{message}</p><Link className="button button--secondary" to="/calendar">Open workspace calendar</Link></div></main>
 }

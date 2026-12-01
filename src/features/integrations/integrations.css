@@ -1,0 +1,21 @@
+/* Integrations (Drive, Google Calendar): Stage cards, kit buttons, soft notes. Callback pages too. */
+.int-block { display: grid; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
+.int-block > p, .int-block p.int-line { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 62ch; }
+.int-block p strong { color: var(--ink); }
+.int-card { display: grid; gap: var(--sp-3); min-width: 0; overflow-wrap: anywhere; }
+.int-card h2, .int-card h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.01em; }
+.int-card > p { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.5; max-width: 62ch; }
+.int-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.int-note { margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
+.int-note--ok { background: var(--ok-soft); color: var(--ok-ink); font-weight: 600; }
+.int-note--warn { background: var(--warn-soft); color: var(--ink); }
+.int-status { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.int-status__name { font-family: var(--font-display); font-weight: 700; color: var(--ink); }
+.int-field { display: grid; gap: 6px; font-weight: 600; font-size: var(--fs-sm); }
+.int-field select { width: 100%; min-height: var(--tap); font-weight: 400; }
+
+/* OAuth callback tabs: a small centred stage card. */
+.int-callback { display: grid; place-items: center; min-height: 100dvh; padding: var(--sp-6) var(--gutter, 16px); background: var(--app-bg); color: var(--ink); }
+.int-callback__card { width: 100%; max-width: 28rem; display: grid; gap: var(--sp-4); justify-items: start; padding: var(--sp-6); border-radius: var(--r-xl); background: var(--s2); box-shadow: var(--e2); }
+.int-callback__card h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 700; letter-spacing: var(--track-head); }
+.int-callback__card p { margin: 0; color: var(--ink-2); line-height: 1.5; }

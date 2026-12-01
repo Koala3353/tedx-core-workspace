@@ -31,3 +31,4 @@
 .handoff-history { list-style: none; margin: 0 0 var(--sp-3); padding: 0; display: grid; gap: var(--sp-3); }
 .handoff-history p { margin: 0; }
 .handoff-history .muted { font-size: var(--fs-sm); }
+.handoff-page > .st-group { margin-top: var(--sp-2); }

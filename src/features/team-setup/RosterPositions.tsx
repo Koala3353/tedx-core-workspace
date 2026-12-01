@@ -34,6 +34,6 @@ export function RosterPositionsPanel({ api: apiProp }: { api?: TeamSetupApi }) {
         positions={openPositions} onChanged={message => { setNotice(message); refresh() }} /> : null}
     </div>
     {notice ? <p className="ts-notice" role="status">{notice}</p> : null}
-    <p className="ts-muted">To add someone new, use <Link to="/team/setup">Team setup</Link>.</p>
+    <div className="ts-panel-foot"><p className="ts-muted">Someone new? Add them in Team setup first.</p><Link className="button button--secondary button--sm" to="/team/setup">Open Team setup</Link></div>
   </Panel>
 }

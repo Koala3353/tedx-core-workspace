@@ -31,3 +31,4 @@
 .synergy-form__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
 .synergy-alert { margin: 0; color: var(--accent-ink); }
 .synergy-form[data-tried] :is(input, select, textarea):invalid { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+.synergy-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }

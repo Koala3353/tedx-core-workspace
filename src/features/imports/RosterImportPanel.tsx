@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {ReviewRows} from './ReviewRows'
-import {Panel} from '../../components/Page'
+import {Button,Disclosure,RowList,Row,StatusPill} from '../../components/stage'
+import {Step,Problems,Note} from './Step'
 import {RefreshButton} from '../shared/RefreshButton'
 import {formatDay} from '../shared/dates'
 import type {ImportInput,ImportRef} from './task-import-api'
@@ -35,34 +36,33 @@ export function RosterImportPanel({api,term,input,enabled,onLoad,onDenied,onLock
   }finally{if(seq===epoch.current)setBusy(false)}
  }
  function save(){const data=structuredClone(input),id=draft?.draftId??null,version=draft?.version??0,key=crypto.randomUUID(),savedStamp=stamp
-  void execute({run:async()=>{const d=await api.save(term,list,instant(joined),instant(ends),data,id,version,key);return()=>{setDraft({...d,stamp:savedStamp});setReview(null);setReceipt(null);setConfirmed(false);setMessage('Draft saved. Preview the changes before importing.')}}})
+  return execute({run:async()=>{const d=await api.save(term,list,instant(joined),instant(ends),data,id,version,key);return()=>{setDraft({...d,stamp:savedStamp});setReview(null);setReceipt(null);setConfirmed(false);setMessage('Draft saved. Preview the changes before importing.')}}})
  }
  async function preview(){if(!draft)return;const seq=++epoch.current;setBusy(true);callbacks.current.onLockChange(true);setReview(null);setConfirmed(false);setError('');const savedStamp=stamp
   try{const v=await api.preview(term,draft.draftId,draft.version);if(seq===epoch.current)setReview({value:v,stamp:savedStamp})}catch(e){if(seq===epoch.current)setError(problem(e))}finally{if(seq===epoch.current){setBusy(false);callbacks.current.onLockChange(false)}}
  }
- function commit(){if(!draft||!currentReview?.valid||!confirmed||!reason.trim())return;const id=draft.draftId,version=draft.version,hash=currentReview.reviewHash,key=crypto.randomUUID(),why=reason
-  void execute({run:async()=>{const result=await api.commit(term,id,version,hash,why,key);return()=>{setReceipt(result);setDraft({...result,stamp});setReview(null);setConfirmed(false);setMessage('People added to the roster. Assign their committees and roles in Administration.')}}})
+ function commit(){if(!draft||!currentReview?.valid||!confirmed||!reason.trim())return Promise.resolve();const id=draft.draftId,version=draft.version,hash=currentReview.reviewHash,key=crypto.randomUUID(),why=reason
+  return execute({run:async()=>{const result=await api.commit(term,id,version,hash,why,key);return()=>{setReceipt(result);setDraft({...result,stamp});setReview(null);setConfirmed(false);setMessage('People added to the roster. Assign their committees and roles in Administration.')}}})
  }
- return <Panel title="3. Save and add people">
-  <p>Add up to 50 people at a time. Either everyone is added or no one is. This doesn't assign committees or roles, or send invitations.</p>
-  <details><summary>Import rules</summary><p>Use the same list name and source keys (case matters) when you import again. People already on the roster stay as they are, including their names and dates. Fix name differences, returning members, guests or suspended accounts in Administration.</p></details>
-  <label>List name (use the same one when you retry)<input maxLength={80} disabled={locked||!!draft} value={list} onChange={e=>{setList(e.target.value);setConfirmed(false)}}/></label>
-  <label>Membership starts<input type="date" disabled={locked} value={joined} onChange={e=>{setJoined(e.target.value);setConfirmed(false)}}/></label>
-  <label>Membership ends (first day they're no longer a member)<input type="date" disabled={locked} value={ends} onChange={e=>{setEnds(e.target.value);setConfirmed(false)}}/></label>
-  <p>These dates apply only to people being added.</p>
-  <div className="auth-actions"><button className={currentReview?'button button--secondary':'button'} disabled={locked||!enabled||!list.trim()||!joined||!ends||joined>=ends||draft?.state==='committed'} onClick={save}>Save draft</button><button className="button button--secondary" disabled={locked||!draft||draft.state!=='draft'||draft.stamp!==stamp} onClick={()=>void preview()}>Preview changes</button></div>
-  {message?<p role="status">{message}</p>:null}{error?<p role="alert">{error}</p>:null}
-  {pending?<button className="button" disabled={busy} onClick={()=>void execute(pending)}>Try again</button>:null}
-  {currentReview&&!receipt?<section aria-label="Roster changes"><h3>Roster changes · {currentReview.termLabel} · {currentReview.listName}</h3>
+ return <Step n={3} title="Save and add people" lead="Add up to 50 people at a time. Either everyone is added or no one is. This doesn't assign committees or roles, or send invitations.">
+  <Disclosure title="Import rules"><p className="imp-muted">Use the same list name and source keys (case matters) when you import again. People already on the roster stay as they are, including their names and dates. Fix name differences, returning members, guests or suspended accounts in Administration.</p></Disclosure>
+  <label className="imp-field">List name (use the same one when you retry)<input maxLength={80} disabled={locked||!!draft} value={list} onChange={e=>{setList(e.target.value);setConfirmed(false)}}/></label>
+  <label className="imp-field">Membership starts<input type="date" disabled={locked} value={joined} onChange={e=>{setJoined(e.target.value);setConfirmed(false)}}/></label>
+  <label className="imp-field">Membership ends (first day they're no longer a member)<input type="date" disabled={locked} value={ends} onChange={e=>{setEnds(e.target.value);setConfirmed(false)}}/></label>
+  <p className="imp-muted">These dates apply only to people being added.</p>
+  <div className="imp-actions"><Button variant={currentReview?'secondary':'primary'} disabled={locked||!enabled||!list.trim()||!joined||!ends||joined>=ends||draft?.state==='committed'} onClick={save} pendingLabel="Saving…">Save draft</Button><Button variant="secondary" disabled={locked||!draft||draft.state!=='draft'||draft.stamp!==stamp} onClick={()=>preview()} pendingLabel="Checking…">Preview changes</Button></div>
+  {message?<Note role="status" tone="ok">{message}</Note>:null}{error?<Problems items={[error]}/>:null}
+  {pending?<div className="imp-actions"><Button disabled={busy} onClick={()=>execute(pending)} pendingLabel="Trying again…">Try again</Button></div>:null}
+  {currentReview&&!receipt?<section className="imp-review" aria-label="Roster changes"><h3>Roster changes · {currentReview.termLabel} · {currentReview.listName}</h3>
    <p>New people are added as active members with the dates below. People already on the roster don't change.</p>
-   <ReviewRows rows={currentReview.rows} text={r=>[r.sourceKey,r.after.name,r.after.email,r.before?.name,r.before?.email]} operationLabel={op=>op==='create'?'Add to roster':'Already on the roster'} render={r=><li key={r.record}><h4>Row {r.record}: {r.operation==='create'?'Add to roster':'Already on the roster'}</h4><p>Source key {r.sourceKey}</p><dl><dt>Before</dt><dd>{r.before?`${r.before.name} · ${r.before.email} · active · ${formatDay(r.before.joinedAt)} – ${formatDay(r.before.endsAt)}`:'Not on the roster yet'}</dd><dt>After</dt><dd>{r.after.name} · {r.after.email} · active · {formatDay(r.after.joinedAt)} – {formatDay(r.after.endsAt)}</dd></dl>{r.errors.length?<ul role="alert">{r.errors.map((e,i)=><li key={i}>{e}</li>)}</ul>:null}</li>}/>
-   {!currentReview.valid?<p>Fix every row error and save again. Partial imports aren't possible.</p>:null}
+   <ReviewRows rows={currentReview.rows} text={r=>[r.sourceKey,r.after.name,r.after.email,r.before?.name,r.before?.email]} operationLabel={op=>op==='create'?'Add to roster':'Already on the roster'} render={r=><li className="imp-row" key={r.record}><h4>Row {r.record}: {r.operation==='create'?'Add to roster':'Already on the roster'}</h4><p className="imp-muted">Source key {r.sourceKey}</p><dl className="imp-diff"><dt>Before</dt><dd>{r.before?`${r.before.name} · ${r.before.email} · active · ${formatDay(r.before.joinedAt)} – ${formatDay(r.before.endsAt)}`:'Not on the roster yet'}</dd><dt>After</dt><dd>{r.after.name} · {r.after.email} · active · {formatDay(r.after.joinedAt)} – {formatDay(r.after.endsAt)}</dd></dl><Problems items={r.errors}/></li>}/>
+   {!currentReview.valid?<p className="imp-muted">Fix every row error and save again. Partial imports aren't possible.</p>:null}
    <label className="csv-confirm"><input type="checkbox" checked={confirmed} disabled={locked||!currentReview.valid} onChange={e=>setConfirmed(e.target.checked)}/>I've checked these people and their dates.</label>
   </section>:null}
-  {currentReview||pending?<label>Reason for adding these people<input maxLength={1000} value={reason} disabled={locked} onChange={e=>setReason(e.target.value)}/></label>:null}
-  {currentReview?<button className="button" disabled={locked||!currentReview.valid||!confirmed||!reason.trim()} onClick={commit}>Add to roster</button>:null}
-  {receipt?<section aria-label="Import result"><h3>Added</h3><p>{receipt.created} added · {receipt.unchanged} already on the roster.</p><ul>{receipt.items.map(r=><li key={r.sourceKey}>{r.name} · {r.action==='create'?'Added':'Already on the roster'}</li>)}</ul></section>:null}
-  <details><summary>Open a saved draft</summary><RefreshButton onRefresh={()=>void read()} disabled={locked}/><label>Saved draft<select aria-label="Saved draft" disabled={locked} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a saved draft</option>{drafts.map(d=><option key={d.draftId} value={d.draftId}>{d.listName} · {d.state} · version {d.version}</option>)}</select></label><button className="button button--secondary" disabled={locked||!selected} onClick={()=>void read(selected,true)}>Open this draft</button>{draft?<button className="button button--quiet" disabled={locked} onClick={()=>void read(draft.draftId)}>Check for changes (keeps your edits)</button>:null}</details>
-  {draft?<button className="button button--secondary" disabled={locked} onClick={()=>{setDraft(null);setReview(null);setReceipt(null);setConfirmed(false);setReason('');setMessage('Starting a new draft. Use the same list name and source keys to avoid duplicates.')}}>Start another file</button>:null}
- </Panel>
+  {currentReview||pending?<label className="imp-field">Reason for adding these people<input maxLength={1000} value={reason} disabled={locked} onChange={e=>setReason(e.target.value)}/></label>:null}
+  {currentReview?<div className="imp-actions"><Button disabled={locked||!currentReview.valid||!confirmed||!reason.trim()} onClick={commit} pendingLabel="Adding…">Add to roster</Button></div>:null}
+  {receipt?<section className="imp-receipt" aria-label="Import result"><Note tone="ok">{receipt.created} added · {receipt.unchanged} already on the roster.</Note>{receipt.items.length?<RowList title="Added" count={receipt.items.length} headingLevel={3}>{receipt.items.map(r=><Row key={r.sourceKey} title={r.name} value={<StatusPill state={r.action==='create'?'done':'todo'} label={r.action==='create'?'Added':'Already on the roster'}/>}/>)}</RowList>:null}</section>:null}
+  <Disclosure title="Open a saved draft" meta={drafts.length||undefined}><div className="imp-drafts"><div className="imp-drafts__pick"><label className="imp-field">Saved draft<select aria-label="Saved draft" disabled={locked} value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Choose a saved draft</option>{drafts.map(d=><option key={d.draftId} value={d.draftId}>{d.listName} · {d.state} · version {d.version}</option>)}</select></label><RefreshButton onRefresh={()=>void read()} disabled={locked}/></div><div className="imp-actions"><Button variant="secondary" disabled={locked||!selected} onClick={()=>read(selected,true)} pendingLabel="Opening…">Open this draft</Button>{draft?<Button variant="quiet" disabled={locked} onClick={()=>read(draft.draftId)} pendingLabel="Checking…">Check for changes (keeps your edits)</Button>:null}</div></div></Disclosure>
+  {draft?<div className="imp-actions"><Button variant="quiet" disabled={locked} onClick={()=>{setDraft(null);setReview(null);setReceipt(null);setConfirmed(false);setReason('');setMessage('Starting a new draft. Use the same list name and source keys to avoid duplicates.')}}>Start another file</Button></div>:null}
+ </Step>
 }

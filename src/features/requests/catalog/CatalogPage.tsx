@@ -2,9 +2,9 @@ import {CurrentPhase} from '../../admin/process/ProcessPage'
 import type {ProcessApi} from '../../admin/process/api'
 import {useEffect,useId,useState} from 'react'
 import {Link,useParams,useRouteLoaderData} from 'react-router'
-import {Clock,FileText,MessageCircle,Search,Send,Users} from 'lucide-react'
+import {Clock,FileText,HelpCircle,MessageCircle,Search,Send,Users} from 'lucide-react'
 import {PageHeading} from '../../../components/Page'
-import {Card} from '../../../components/stage'
+import {Button,Card,Disclosure,Row,RowList,StatusPill} from '../../../components/stage'
 import {InlineError,Skeleton,StageEmptyState} from '../../../components/stage/states'
 import {useAutoRefresh} from '../../shared/useAutoRefresh'
 import {refreshKey,settled} from '../../shared/settled'
@@ -34,16 +34,17 @@ export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
  const anyClosed=!!current?.rows?.some(r=>!ready(r)),heads=useHeads(anyClosed&&!('audience'in context)?context.termId:null);
  return <div className="request-page">
   <PageHeading title={typeId?entry?.label??'Service':'Request from another committee'} description={typeId?entry?.need:'Pick what you need. Each one shows who handles it and how long it usually takes.'}/>
-  <nav className="request-nav" aria-label="Requests">{typeId?<Link className="button button--quiet button--sm" to="/requests">All services</Link>:null}<Link className="button button--secondary button--sm" to="/requests/mine"><FileText size={16} strokeWidth={1.75} aria-hidden="true"/>My requests</Link>{!typeId?<Link className="button button--quiet button--sm" to="/team/ask">Not sure who to ask?</Link>:null}</nav>
+  <nav className="request-nav" aria-label="Requests">{typeId?<Link className="button button--quiet button--sm" to="/requests">All services</Link>:null}<Link className="button button--secondary button--sm" to="/requests/mine"><FileText size={16} strokeWidth={1.75} aria-hidden="true"/>My requests</Link></nav>
   {!typeId&&current?.rows?.length?<div className="request-search"><label className="visually-hidden" htmlFor={searchId}>What do you need help with?</label><Search className="request-search__ic" size={18} strokeWidth={1.75} aria-hidden="true"/><input id={searchId} type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search: room, mics, budget" autoComplete="off"/></div>:null}
   {!current?<Skeleton rows={3} label="Loading services"/>
   :current.error?<InlineError title="Couldn't load services" description="Check your connection and try again." onRetry={()=>setRetry(n=>n+1)}/>
   :current.rows===null?<StageEmptyState framed art="noAccess" title="Requests aren't open to you" description="Only organizers on this term's roster can send requests. Ask your committee head." action={<Link className="button button--secondary" to="/team/ask">Who do I ask?</Link>}/>
   :!rows?.length?(search
-   ?<StageEmptyState framed art="noMatches" title="No services match" description={`Nothing mentions "${search.trim()}". Try another word, or find who handles it.`} action={<><button className="button button--secondary" type="button" onClick={()=>{setSearch('');document.getElementById(searchId)?.focus()}}>Clear search</button><Link className="button button--quiet" to={'/team/ask?q='+encodeURIComponent(search.trim())}>Who do I ask?</Link></>}/>
+   ?<StageEmptyState framed art="noMatches" title="No services match" description={`Nothing mentions "${search.trim()}". Try another word, or find who handles it.`} action={<><Button variant="secondary" onClick={()=>{setSearch('');document.getElementById(searchId)?.focus()}}>Clear search</Button><Link className="button button--quiet" to={'/team/ask?q='+encodeURIComponent(search.trim())}>Who do I ask?</Link></>}/>
    :<StageEmptyState framed art="noRequests" title="No committee is taking requests yet" description="You can still reach the right person. Pick what you need and we'll show you the head to message." action={<Link className="button button--secondary" to="/team/ask">Who do I ask?</Link>}/>)
   :typeId&&entry?<ServiceDetail r={entry} admin={admin} head={headFor(heads,entry)}/>
   :<ul className={('request-services '+enter).trim()}>{rows.map(r=><li key={r.id}><ServiceCard r={r} head={headFor(heads,r)}/></li>)}</ul>}
+  {!typeId&&current&&!current.error&&current.rows!==null?<div className="request-more"><RowList title="Not sure who to ask?"><Row to="/team/ask" icon={<HelpCircle size={18} strokeWidth={1.75}/>} title="Who do I ask?" meta="Pick what you need and we'll show you the committee and the person"/></RowList></div>:null}
   {admin&&!typeId?<div className="request-admin-note"><CurrentPhase api={process}/></div>:null}
  </div>
 }
@@ -77,9 +78,9 @@ function closedLine(r:CatalogEntry,head:BoardPerson|null){
 function ServiceCard({r,head}:{r:CatalogEntry;head:BoardPerson|null}){
  const open=ready(r),time=leadTime(r)
  return <Card className="request-service" aria-label={r.label}>
-  <div className="request-service__top"><h2 className="request-service__title"><Link to={'/requests/services/'+r.id}>{r.label}</Link></h2>{open?null:<span className="status status--neutral">Not open yet</span>}</div>
+  <div className="request-service__top"><h2 className="request-service__title"><Link to={'/requests/services/'+r.id}>{r.label}</Link></h2>{open?null:<StatusPill state="paused" label="Not open yet" tone="neutral"/>}</div>
   <p className="request-service__need">{r.need}</p>
-  <p className="request-service__meta"><span>{r.receivingUnit??'Committee not set'}</span>{time?<span><Clock size={14} strokeWidth={1.75} aria-hidden="true"/>{time}</span>:null}{open&&r.primaryContact?<span>Contact: <Who r={r}/></span>:null}</p>
+  <p className="request-service__meta"><span>{r.receivingUnit??'Committee not set'}</span>{time?<span><Clock size={14} strokeWidth={1.75} aria-hidden="true"/>{time}</span>:null}{open&&r.primaryContact?<span>Contact: {r.primaryContact}</span>:null}</p>
   {open?<div className="request-service__acts"><Link className="button button--secondary button--sm" to={'/requests/services/'+r.id+'/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Start request</Link></div>
   :<><p className="request-service__closed">{closedLine(r,head)}</p><div className="request-service__acts"><ClosedNext r={r} head={head}/></div></>}
  </Card>
@@ -93,6 +94,6 @@ function ServiceDetail({r,admin,head}:{r:CatalogEntry;admin:boolean;head:BoardPe
   </Card>
   <dl className="request-facts"><div><dt>Handled by</dt><dd>{r.receivingUnit??'Not set yet'}</dd></div><div><dt>Contact</dt><dd>{r.primaryContact?<Who r={r}/>:'Not named yet'}{r.backupContact?<> · Backup: {r.backupContactId?<Link to={'/people?contact='+r.backupContactId}>{r.backupContact}</Link>:r.backupContact}</>:null}</dd></div><div><dt>How long it takes</dt><dd>{time??'Ask the committee'}{r.leadTimeText?<> · {r.leadTimeText}</>:null}</dd></div></dl>
   {r.form?<Card className="request-asked" aria-labelledby="request-asked-h"><h2 id="request-asked-h">What you'll be asked</h2>{r.form.sections.map(s=><section key={s.key} aria-label={s.label}>{r.form!.sections.length>1?<h3>{s.label}</h3>:null}<ul>{r.form?.fields.filter(f=>f.section===s.key).map(f=><li key={f.key}><strong>{f.label}</strong>{f.required?'':f.requiredWhen?' (sometimes needed)':' (optional)'}{f.help?<p className="muted">{f.help}</p>:null}{f.options?<p className="muted">Choices: {f.options.map(o=>o.label).join(', ')}</p>:null}</li>)}</ul></section>)}</Card>:null}
-  <details className="how-this-works"><summary>More about this service</summary><div className="how-this-works__body">{r.processNote?<p className="record-text">{r.processNote}</p>:null}{r.officialUrl?<p><a href={r.officialUrl} target="_blank" rel="noopener noreferrer">Official process page</a></p>:null}<p>{r.guestEligible?'Guests can request this too.':'Only core members can request this.'}</p><p className="muted">Form version {r.formVersion}.</p></div></details>
+  <Disclosure title="More about this service">{r.processNote?<p className="record-text">{r.processNote}</p>:null}{r.officialUrl?<p><a className="button button--secondary button--sm" href={r.officialUrl} target="_blank" rel="noopener noreferrer">Official process page</a></p>:null}<p>{r.guestEligible?'Guests can request this too.':'Only core members can request this.'}</p><p className="muted">Form version {r.formVersion}.</p></Disclosure>
  </>
 }

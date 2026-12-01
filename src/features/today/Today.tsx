@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowRight, Eye, FileCheck2, Megaphone, MoreHorizontal, Package, RefreshCw, SquarePen } from 'lucide-react'
+import { ArrowRight, Eye, FileCheck2, Megaphone, MoreHorizontal, Package, RefreshCw, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { ErrorState } from '../../components/FeedbackState'
 import { Menu, type MenuEntry } from '../../components/Menu'
@@ -20,6 +20,9 @@ import { buildSections, type TodayItem, type TodaySections } from './model'
 import { announcementsRead, comingUpRead, overviewRead, usePageRead, type PageRead } from './reads'
 import { TodaySection } from './TodayList'
 import { CommitteeSetupCard } from './CommitteeSetupCard'
+import { LayoutSections } from '../overview/widgets'
+import { CustomizeSheet } from '../overview/CustomizeSheet'
+import { useMyLayout } from '../overview/useMyLayout'
 import './today.css'
 
 type Loaded = { overview: OverviewResult | null; overviewError: boolean; announcements: Announcement[]; events: CalendarEvent[] }
@@ -162,10 +165,13 @@ function TodayBody({ context }: { context: MemberContext }) {
   const termId = context.termId
   const [epoch, setEpoch] = useState(0)
   const [adding, setAdding] = useState(false)
+  const [customizing, setCustomizing] = useState(false)
   const ackKeys = useRef(new Map<string, string>())
   const overview = gateway?.overview, announcements = gateway?.announcements, calendar = gateway?.calendar
   const head = context.capabilities.includes('committee.manage')
   const deliverables = head ? gateway?.deliverables : undefined
+  // The sections under the tasks follow the person's layout (this device, else the team default).
+  const mine = useMyLayout({ org: context.organizationId, term: termId, subject: 'member:' + context.termMembershipId, audience: 'member', api: overview?.layouts })
 
   // Stale-while-revalidate: a return visit shows the last result at once and refreshes it in
   // place; link intent on the Today tab may already have started these reads (see reads.ts).
@@ -208,7 +214,8 @@ function TodayBody({ context }: { context: MemberContext }) {
     { kind: 'action', label: 'Refresh', icon: <RefreshCw size={16} strokeWidth={1.75} />, onSelect: () => setEpoch(n => n + 1) },
     { kind: 'separator' },
     { kind: 'link', label: 'All announcements', to: '/announcements' },
-    { kind: 'link', label: 'Classic overview', to: '/overview', hint: 'Layouts and shortcuts' },
+    { kind: 'action', label: 'Customize Today', icon: <SlidersHorizontal size={16} strokeWidth={1.75} />, onSelect: () => setCustomizing(true) },
+    { kind: 'link', label: 'Classic overview', to: '/overview', hint: 'Every item with owners and next steps' },
     ...(manager ? [{ kind: 'link' as const, label: 'Today layouts for the team', to: '/admin/layouts' }] : []),
     { kind: 'action', label: 'Replay the tour', onSelect: replayTour },
   ]
@@ -252,13 +259,16 @@ function TodayBody({ context }: { context: MemberContext }) {
             <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />
             <TodaySection title="Sent to you" items={without(sections.incoming)} />
             <TodaySection title="Happening now" items={live} />
-            <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Calendar</Link>} />
-            <TodaySection title="Waiting on others" items={sections.waiting} />
+            <LayoutSections layout={mine.layout} items={data.overview?.items ?? []} label="Your sections"
+              waiting={sections.waiting.length ? <TodaySection title="Waiting on others" items={sections.waiting} /> : null}
+              calendar={upcoming.length ? <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Calendar</Link>} /> : null} />
             <TodaySection title="Later" items={without(sections.later)} collapsible />
             {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/work">See everything in Work</Link>.</p> : null}
           </>}
     </div>
     <InstallBanner />
+    <CustomizeSheet open={customizing} onClose={() => setCustomizing(false)} mine={mine} audience="member" accountApi={overview?.layouts}
+      term={termId} identity={'member:' + context.termMembershipId} canSetDefaults={manager} />
   </div>
 }
 

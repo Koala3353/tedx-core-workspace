@@ -1,17 +1,13 @@
 /* Run of show: plan list (themed by tokens) and the live stage display (always black). */
 .ros { --ros-ease-out: var(--ease-out); min-width: 0; display: grid; gap: var(--sp-5); }
-.ros .page-heading { margin-bottom: 0; }
 
 .ros-offline { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: var(--fs-sm); }
 .ros-error { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: var(--fs-sm); }
 .ros-late { color: var(--accent-ink); font-weight: 700; }
 
-.ros-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-4); padding: var(--card-pad); border-radius: var(--r-xl); background: var(--s2); box-shadow: var(--e2); }
-.ros-summary dl { display: flex; flex-wrap: wrap; gap: 12px 28px; margin: 0; }
-.ros-summary dt { color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs); }
-.ros-summary dd { margin: 2px 0 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h3); letter-spacing: -0.015em; font-variant-numeric: tabular-nums; }
 
 .ros-start { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
+.ros-start .button { flex: none; }
 .ros-start .form-field { min-width: 0; flex: 0 1 200px; margin: 0; }
 .ros-start input[type='time'], .ros-editor input[type='time'], .ros-select, .ros-textarea { width: 100%; min-width: 0; }
 .ros-textarea { min-height: 88px; resize: vertical; }
@@ -34,17 +30,7 @@
 .ros-row__meta { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); }
 .ros-row__notes { margin: 6px 0 0; color: var(--ink-2); font-size: var(--fs-sm); white-space: pre-line; overflow-wrap: anywhere; }
 .ros-row__status { grid-area: status; }
-.ros-row__actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 4px; }
-.ros-icon {
-  display: inline-grid; place-items: center; min-width: var(--tap); min-height: var(--tap);
-  border: 0; border-radius: var(--r-sm); background: var(--fill-1); color: var(--ink);
-  cursor: pointer; transition: transform var(--d-press) var(--ros-ease-out), background-color var(--d-fast) ease;
-}
-.ros-icon:active:not(:disabled) { transform: scale(0.96); }
-.ros-icon:disabled { opacity: .35; cursor: not-allowed; }
-.ros-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .ros-icon:hover:not(:disabled) { background: var(--fill-2); } }
-
+.ros-row__actions { grid-area: actions; display: flex; flex-wrap: wrap; gap: 6px; }
 .ros-editor { display: grid; gap: var(--sp-4); }
 .ros-editor__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-4); }
 .ros-editor__grid .form-field { margin: 0; }
@@ -54,14 +40,14 @@
 .ros-editor__length label { font-weight: 400; color: var(--muted); }
 .ros-editor__actions { display: grid; gap: var(--sp-2); }
 
-.ros-reset { padding: var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); }
-.ros-reset h2 { margin: 0 0 6px; font-size: var(--fs-body); }
-.ros-reset p { margin: 0 0 var(--sp-3); color: var(--ink-2); font-size: var(--fs-sm); max-width: 60ch; }
+.ros-reset p { max-width: 60ch; font-size: var(--fs-sm); }
+.ros-reset > .button { justify-self: start; }
 
 @media (max-width: 640px) {
   .ros-row { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'time status' 'main main' 'actions actions'; }
   .ros-editor__grid { grid-template-columns: minmax(0, 1fr); }
-  .ros-summary > .button, .ros-summary > button { width: 100%; }
+  .ros-start .form-field { flex: 1 1 100%; }
+  .ros-start .button, .ros-reset > .button { width: 100%; }
 }
 
 /* Live stage display. Black in both themes so it reads the same backstage. */
@@ -123,6 +109,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ros-live { animation: ros-fade 120ms ease both; }
   .ros-live__swap { animation: ros-fade 150ms ease both; }
-  .ros-icon, .ros-live__control { transition: none; }
-  .ros-icon:active:not(:disabled), .ros-live__control:active:not(:disabled) { transform: none; }
+  .ros-live__control { transition: none; }
+  .ros-live__control:active:not(:disabled) { transform: none; }
 }

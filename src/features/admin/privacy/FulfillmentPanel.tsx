@@ -5,6 +5,9 @@ import { useFinDecision } from '../../finance/DecisionMemory'
 import { spreadsheetCsv } from '../../imports/csv'
 import { formatDateTime } from '../../shared/dates'
 import type { RequestDetail } from './api'
+import { Download, FileText } from 'lucide-react'
+import { Button, Card, SelectField, Skeleton, TextAreaField } from '../../../components/stage'
+import { PvAlert } from './privacy-ui'
 import { profileFields, type Fulfillment, type FulfillmentApi, type FulfillmentCommand, type ProfileField, type ProfileResponse } from './fulfillment'
 
 const options: Record<'member' | 'guest', ProfileField[]> = {
@@ -21,12 +24,12 @@ const messages = {
 }
 
 function ProfileValues({ values, sharing }: Pick<ProfileResponse, 'values' | 'sharing'>) {
-  return <dl>{(Object.keys(profileFields) as ProfileField[]).filter(field => Object.hasOwn(values, field)).map(field =>
-    <div key={field}>
-      <dt>{profileFields[field]}</dt>
-      <dd className="privacy-text">{values[field] ?? 'Blank'}{Object.hasOwn(sharing, field) &&
-        <small className="muted"> · {sharing[field] ? 'Sharing enabled' : 'Private'}</small>}</dd>
-    </div>)}</dl>
+  return <ul className="pv-kv">{(Object.keys(profileFields) as ProfileField[]).filter(field => Object.hasOwn(values, field)).map(field =>
+    <li key={field}>
+      <span className="pv-kv__k">{profileFields[field]}</span>
+      <span className="pv-kv__v privacy-text">{values[field] ?? 'Blank'}</span>
+      {Object.hasOwn(sharing, field) && <span className="pv-muted pv-small">{sharing[field] ? 'Sharing on' : 'Private'}</span>}
+    </li>)}</ul>
 }
 
 export function FulfillmentPanel({ api, term, request, refresh }: {
@@ -97,7 +100,9 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
   }, [expires])
 
   async function run(command?: FulfillmentCommand) {
-    if (await decision.run(command)) refresh()
+    const result = await decision.run(command)
+    if (result) refresh()
+    return !!result
   }
   async function open() {
     if (opening) return
@@ -128,59 +133,60 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
     }
   }
 
-  if (denied) return <p role="alert">You no longer have access to this response, so it was hidden.</p>
+  if (denied) return <PvAlert>You no longer have access to this response, so it was hidden.</PvAlert>
 
-  return <section data-unsaved-changes={!!decision.fields.value} data-pending-command={decision.locked}>
-    <h2>Profile response</h2>
-    <p>This covers your profile in this workspace. For other records, contact the privacy office.</p>
-    {loading && <p role="status">Loading…</p>}
-    {view && view.status in messages && <p role="status">{messages[view.status as keyof typeof messages]}</p>}
-    {view?.status === 'released' && <button type="button" className="button" disabled={opening} onClick={() => void open()}>
+  return <Card className="pv-card" data-unsaved-changes={!!decision.fields.value} data-pending-command={decision.locked}>
+    <h2 className="pv-h2">Profile response</h2>
+    <p className="pv-muted">This covers your profile in this workspace. For other records, contact the privacy office.</p>
+    {loading && <Skeleton rows={2} variant="lines" label="Loading the profile response" />}
+    {view && view.status in messages && <p className={view.status === 'finished' ? 'pv-ok' : 'pv-muted'} role="status">{messages[view.status as keyof typeof messages]}</p>}
+    {view?.status === 'released' && <div className="pv-actions"><Button icon={isExport ? <Download size={18} aria-hidden="true" /> : <FileText size={18} aria-hidden="true" />}
+      pendingLabel={isExport ? 'Preparing…' : 'Opening…'} disabled={opening} onClick={() => open().then(() => false)}>
       {isExport ? 'Download my profile CSV' : 'Open my profile response'}
-    </button>}
-    {response && <section aria-label="Profile response">
+    </Button></div>}
+    {response && <section className="pv-compare" aria-label="Profile response"><div>
       <ProfileValues values={response.values} sharing={response.sharing} />
-      <button type="button" className="button button--secondary" onClick={() => setResponse(null)}>Close</button>
-    </section>}
-    {(view?.status === 'ready' || view?.status === 'prepared') && <section aria-label="Person in charge review">
-      <p>Identity check {view.verificationReference} · Valid until {formatDateTime(view.validUntil)}</p>
-      {Object.keys(view.values).length > 0 && <ProfileValues values={view.values} sharing={view.sharing} />}
+      <div className="pv-actions"><Button variant="secondary" size="sm" onClick={() => setResponse(null)}>Close</Button></div>
+    </div></section>}
+    {(view?.status === 'ready' || view?.status === 'prepared') && <section className="pv-form" aria-label="Person in charge review">
+      <p className="pv-muted">Identity check {view.verificationReference} · Valid until {formatDateTime(view.validUntil)}</p>
+      {Object.keys(view.values).length > 0 && <div className="pv-compare"><div><ProfileValues values={view.values} sharing={view.sharing} /></div></div>}
       {view.status === 'ready' && <>
         {isCorrection && <>
-          <label htmlFor={fieldId}>Profile field to correct</label>
-          <select id={fieldId} value={decision.fields.field} disabled={decision.locked}
+          <SelectField id={fieldId} label="Profile field to correct" value={decision.fields.field} disabled={decision.locked}
             onChange={e => decision.change({ ...decision.fields, field: e.target.value })}>
             <option value="">Choose a field</option>
             {options[view.audience].map(field => <option key={field} value={field}>{profileFields[field]}</option>)}
-          </select>
-          <label htmlFor={fieldId + '-value'}>Corrected value</label>
-          <textarea id={fieldId + '-value'} value={decision.fields.value} rows={3} maxLength={1000}
+          </SelectField>
+          <TextAreaField id={fieldId + '-value'} label="Corrected value" hint="Leave it blank to clear the field. A second person in charge checks the change before it's applied."
+            value={decision.fields.value} rows={3} maxLength={1000}
             disabled={decision.locked} onChange={e => decision.change({ ...decision.fields, value: e.target.value })} />
-          <p>Leave it blank to clear the field. A second person in charge checks the change before it's applied.</p>
         </>}
-        {stale && <button type="button" className="button button--secondary" disabled={decision.locked}
-          onClick={() => decision.change({ ...decision.fields, base: String(version) })}>Keep my changes</button>}
-        <button type="button" className="button" disabled={decision.locked || stale || isCorrection && !decision.fields.field}
-          onClick={() => void run({ action: 'prepare', term, id, version,
-            field: isCorrection ? decision.fields.field : null, value: isCorrection ? decision.fields.value : null })}>
-          Send for second review
-        </button>
+        <div className="pv-actions">
+          {stale && <Button variant="secondary" disabled={decision.locked}
+            onClick={() => decision.change({ ...decision.fields, base: String(version) })}>Keep my changes</Button>}
+          <Button variant="secondary" pendingLabel="Sending…" successLabel="Sent for review" disabled={decision.locked || stale || isCorrection && !decision.fields.field}
+            onClick={() => run({ action: 'prepare', term, id, version,
+              field: isCorrection ? decision.fields.field : null, value: isCorrection ? decision.fields.value : null })}>
+            Send for second review
+          </Button>
+        </div>
       </>}
       {view.status === 'prepared' && <>
-        {view.correctionField && <p className="privacy-text">Proposed {profileFields[view.correctionField]} value · {view.correctionValue ?? 'Clear this field'}</p>}
+        {view.correctionField && <p className="privacy-text">Proposed {profileFields[view.correctionField]}: {view.correctionValue ?? 'Clear this field'}</p>}
         {view.canApprove && view.reviewHash
-          ? <button type="button" className="button" disabled={decision.locked}
-              onClick={() => void run({ action: 'approve', term, id, version, reviewHash: view.reviewHash! })}>
+          ? <div className="pv-actions"><Button variant="secondary" pendingLabel="Releasing…" successLabel="Released" disabled={decision.locked}
+              onClick={() => run({ action: 'approve', term, id, version, reviewHash: view.reviewHash! })}>
               {isCorrection ? 'Approve correction and release' : 'Approve and release'}
-            </button>
-          : <p>Another privacy person in charge has to review and release this.</p>}
+            </Button></div>
+          : <p className="pv-muted">Another privacy person in charge has to review and release this.</p>}
       </>}
     </section>}
-    {decision.pending && view && view.status !== 'step_up' && <button type="button" className="button button--secondary" disabled={decision.busy}
-      onClick={() => void run()}>Try again</button>}
-    {decision.error && <p role="alert">{decision.error}</p>}
-    {message && <p role="status">{message}</p>}
-  </section>
+    {decision.pending && view && view.status !== 'step_up' && <div className="pv-actions"><Button variant="secondary" disabled={decision.busy} pendingLabel="Trying again…"
+      onClick={() => run()}>Try again</Button></div>}
+    {decision.error && <PvAlert>{decision.error}</PvAlert>}
+    {message && <p className="pv-muted" role="status">{message}</p>}
+  </Card>
 }
 
 function isDenied(error: unknown) {

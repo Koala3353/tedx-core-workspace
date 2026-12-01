@@ -1,3 +1,5 @@
+import { Button, Skeleton } from '../../../components/stage'
+import { AdminBar } from '../organization/AdminBack'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {refreshKey,settled} from '../../shared/settled'
 import { useRouteLoaderData, useSearchParams } from 'react-router'
@@ -104,15 +106,16 @@ export function DataPage({ api }: { api: AdminDataApi }) {
   const busy = !current
 
   return <div className="data-page">
+    <AdminBar />
     <PageHeading title="Data" description="A read-only look at the workspace records. To change something, use its own page." />
     <nav className="data-sets" aria-label="Sheets">{datasets.map(d => <button key={d.id} type="button" className={'data-set' + (d.id === sheet ? ' is-active' : '')} aria-current={d.id === sheet ? 'page' : undefined} onClick={() => { setRecord(null); openSheet(d.id) }}>{d.label}</button>)}</nav>
     <div className="data-toolbar">
       <label className="data-search"><Search className="icon" size={16} aria-hidden="true" /><span className="visually-hidden">Search this sheet</span>
         <input type="search" value={query} placeholder="Search this sheet" onChange={e => setParam('q', e.target.value)} /></label>
-      <span className="data-badge"><Lock size={14} aria-hidden="true" />View only</span>
+      <span className="data-badge st-chip"><Lock size={14} aria-hidden="true" />View only</span>
       <span className="data-toolbar__spacer" />
-      <button type="button" className="button button--secondary data-tool" onClick={() => setReload(n => n + 1)} disabled={busy}><RefreshCw size={16} aria-hidden="true" className={busy ? 'data-spin' : undefined} />Refresh</button>
-      <button type="button" className="button button--secondary data-tool" onClick={download} disabled={!data || !rows.length}><Download size={16} aria-hidden="true" />Download CSV</button>
+      <Button variant="secondary" size="sm" className="data-tool" icon={<RefreshCw size={16} className={busy ? 'data-spin' : undefined} />} onClick={() => setReload(n => n + 1)} disabled={busy}>Refresh</Button>
+      <Button variant="secondary" size="sm" className="data-tool" icon={<Download size={16} />} onClick={download} disabled={!data || !rows.length}>Download CSV</Button>
     </div>
 
     <div className="data-formula" aria-live="polite">
@@ -123,7 +126,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
 
     {current?.error ? current.error.code === 'denied'
       ? <EmptyState illustration={<NoAccess />} title="Only full admins can open Data" description="You need both Admin and Roles & access. Ask a project manager." />
-      : <ErrorState title="Couldn't load this sheet" description="Check your connection and try again." action={<button type="button" className="button button--secondary" onClick={() => setReload(n => n + 1)}>Try again</button>} />
+      : <ErrorState title="Couldn't load this sheet" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <div ref={gridRef} className="data-grid" tabIndex={0} role="region" aria-label={`${datasets.find(d => d.id === sheet)?.label} sheet`} aria-busy={busy} onKeyDown={move}>
         {data ? <table>
           <thead>
@@ -142,7 +145,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
               </td>
             })}
           </tr>)}</tbody>
-        </table> : <div className="data-grid__loading" role="status">Loading sheet</div>}
+        </table> : <div className="data-grid__loading"><Skeleton rows={6} variant="rows" label="Loading sheet" /></div>}
         {data && rows.length ? <ul className="data-cards" aria-label={`${datasets.find(d => d.id === sheet)?.label} records`}>{rows.slice(0, 200).map((row, r) => {
           const [first, ...rest] = data.columns
           return <li key={r}><button type="button" className="data-card press" onClick={() => setRecord(r)}>

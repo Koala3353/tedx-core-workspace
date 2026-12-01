@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useRouteLoaderData } from 'react-router'
 import { Printer } from 'lucide-react'
-import { PageHeading, Panel } from '../../components/Page'
+import { EventHead, SectionCard as Panel } from '../speaker-portal/event-ui'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
-import { Status } from '../../components/Status'
-import { Button, confirmSheet, toast } from '../../components/stage'
+import { Button, Checkbox, Row, RowList, SegmentedTabs, StatusPill, confirmSheet, toast } from '../../components/stage'
 import { formatDateTime, formatTime } from '../../lib/format'
 import type { WorkspaceContext } from '../auth/gateway'
 import type { InventoryApi, StockItem } from '../inventory/api'
@@ -27,24 +26,20 @@ export function EventQrPage({ api, inventory }: { api?: EventQrApi; inventory?: 
 
 function EventQrBody({ term, api, inventory, crewManager }: { term: string; api?: EventQrApi; inventory?: InventoryApi; crewManager: boolean }) {
   const [view, setView] = useState<View>(inventory ? 'labels' : 'door')
-  const name = useId()
   const views: { id: View; label: string }[] = [
     ...(inventory ? [{ id: 'labels' as const, label: 'Item labels' }] : []),
     ...(crewManager ? [{ id: 'door' as const, label: 'Crew check-in' }] : []),
   ]
-  if (views.length === 0) return <>
-    <PageHeading title="Event QR codes" />
+  if (views.length === 0) return <div className="eqr ev-page">
+    <EventHead title="Event QR codes" />
     <EmptyState illustration={<EmptyInbox />} title="Nothing to print here yet" description="Inventory labels need inventory to be set up. Crew check-in is for PMs and admins." />
-  </>
-  return <div className="eqr">
-    <PageHeading title="Event QR codes" description="Print item labels for borrowing and returns, and the crew door code for check-in." />
+  </div>
+  return <div className="eqr ev-page">
+    <EventHead title="Event QR codes" description="Print item labels for borrowing and returns, and the crew door code for check-in." />
     <p className="eqr-print-note eqr-noprint"><Printer size={16} aria-hidden="true" />Use your browser’s Print to print what’s shown below. Only the codes print.</p>
-    {views.length > 1 ? <fieldset className="eqr-switch eqr-noprint">
-      <legend className="visually-hidden">What to show</legend>
-      {views.map(v => <label key={v.id} className={'eqr-switch__option' + (view === v.id ? ' eqr-switch__option--on' : '')}>
-        <input type="radio" name={name} value={v.id} checked={view === v.id} onChange={() => setView(v.id)} />{v.label}
-      </label>)}
-    </fieldset> : null}
+    {views.length > 1 ? <div className="eqr-switch eqr-noprint">
+      <SegmentedTabs as="radio" label="What to show" value={view} onChange={setView} options={views.map(v => ({ value: v.id, label: v.label }))} />
+    </div> : null}
     {view === 'labels' && inventory ? <ItemLabels term={term} inventory={inventory} /> : null}
     {view === 'door' && api && crewManager ? <CrewDoor term={term} api={api} /> : null}
   </div>
@@ -93,10 +88,8 @@ function ItemLabels({ term, inventory }: { term: string; inventory: InventoryApi
         <input id={filterId} type="search" value={filter} onChange={e => setFilter(e.target.value)} placeholder="Name or storage place" />
       </div>
       <ul className="eqr-picks">
-        {shown.map(i => <li key={i.id}><label className="eqr-pick">
-          <input type="checkbox" checked={!skipped.has(i.id)} onChange={() => toggle(i.id)} />
-          <span>{i.name}<span className="eqr-muted"> · {i.location}</span></span>
-        </label></li>)}
+        {shown.map(i => <li key={i.id}><Checkbox checked={!skipped.has(i.id)} onChange={() => toggle(i.id)}
+          label={<span>{i.name}<span className="eqr-muted"> · {i.location}</span></span>} /></li>)}
       </ul>
       <p className="eqr-muted">{printing.length} of {items.length} labels will print.</p>
     </Panel>
@@ -185,16 +178,13 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     <Panel title="Who's here" className="eqr-noprint">
       {!link.token ? <p>Arrivals show here once the door code is made.</p> : <>
         <p className="eqr-count"><strong>{here}</strong> of {people.length} checked in{arrivals.rotatedAt ? ` since ${formatTime(arrivals.rotatedAt)}` : ''}.</p>
-        <label className="eqr-pick"><input type="checkbox" checked={showArrived} onChange={e => setShowArrived(e.target.checked)} />Show people who already checked in</label>
-        {groups.size === 0 ? <p>Everyone is here.</p> : [...groups].map(([committee, list]) => <section key={committee} className="eqr-group" aria-label={committee}>
-          <h3>{committee} <span className="eqr-muted">· {list.filter(p => !p.checkedInAt).length} not here yet</span></h3>
-          <ul>
-            {list.map(p => <li key={p.membershipId}>
-              <span>{p.name}</span>
-              {p.checkedInAt ? <Status state="done" label={`Here since ${formatTime(p.checkedInAt)}`} /> : <Status state="pending" label="Not here yet" />}
-            </li>)}
-          </ul>
-        </section>)}
+        <Checkbox checked={showArrived} onChange={e => setShowArrived(e.target.checked)} label="Show people who already checked in" />
+        {groups.size === 0 ? <p>Everyone is here.</p> : [...groups].map(([committee, list]) => <div key={committee} className="eqr-group">
+          <RowList title={committee} count={list.filter(p => !p.checkedInAt).length} headingLevel={3}>
+            {list.map(p => <Row key={p.membershipId} title={p.name}
+              value={p.checkedInAt ? <StatusPill state="done" label={`Here since ${formatTime(p.checkedInAt)}`} /> : <StatusPill state="pending" label="Not here yet" />} />)}
+          </RowList>
+        </div>)}
       </>}
     </Panel>
   </>

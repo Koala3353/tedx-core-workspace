@@ -1,5 +1,37 @@
-.access-list{list-style:none;padding:0}.access-list>li{border-top:1px solid var(--color-line);padding-block:12px;overflow-wrap:anywhere}.access-editor{display:grid;gap:12px;border:0;padding:0;min-width:0}.access-editor label{display:flex;flex-wrap:wrap;gap:12px;align-items:center;min-height:44px}.access-editor input[type=checkbox]{width:24px;height:24px;flex-shrink:0}.access-editor select{min-height:44px;width:100%;max-width:100%;font:inherit;padding:10px;border:1px solid var(--color-line-strong);border-radius:6px}
+/* Roles & access (Stage). The page frame and card look come from .admin-stage in organization.css. */
+.access-list { margin: 0; padding: 0; list-style: none; }
+.access-list > li { min-height: var(--tap); padding: 10px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.access-list > li:first-child { border-top: 0; }
+.access-list strong { font-family: var(--font-display); font-weight: 600; }
 
-.access-impact{display:grid;gap:12px;margin-block:16px}.access-impact>div{min-width:0;overflow-wrap:anywhere}.access-impact dt{font-weight:600}.access-impact dd{margin:4px 0 0}
+.access-editor { display: grid; gap: var(--sp-4); min-width: 0; margin: 0; padding: 0; border: 0; }
+.access-editor label { display: grid; gap: 6px; min-width: 0; }
+.access-editor select { width: 100%; max-width: 100%; }
+.access-editor > .button { justify-self: start; }
+.access-editor label.check-row, .access-confirm.check-row { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--sp-3); align-items: center; min-height: var(--tap); padding: 4px 0; font-family: var(--font-body); font-weight: 400; font-size: var(--fs-body); }
+.access-editor input[type=checkbox], .access-editor input[type=radio], .access-confirm input { width: 22px; height: 22px; margin: 0; }
+.access-subtasks { display: grid; gap: 0; padding: 4px var(--sp-3); border-radius: var(--r-md); background: var(--fill-1); }
+.access-divider { width: 100%; height: 1px; margin: var(--sp-2) 0; border: 0; background: var(--line); }
 
-.access-editor label.check-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;flex-wrap:nowrap}.access-editor label.check-row input{margin-top:2px}.access-confirm.check-row{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;min-height:44px}.access-confirm input{width:24px;height:24px}.access-subtasks{display:grid;gap:4px}.access-summary{font-size:1.0625rem}
+/* "What will change": a raised summary inside the editor card. */
+.access-review { display: grid; gap: var(--sp-2); margin: var(--sp-4) 0; padding: var(--card-pad); border-radius: var(--r-md); background: var(--s2); box-shadow: var(--e2); }
+.access-review h3 { margin: var(--sp-2) 0 0; font-family: var(--font-display); font-size: var(--fs-body); }
+.access-review h3:first-child { margin-top: 0; }
+.access-review p, .access-review ul { margin: 0; }
+.access-review ul { padding-left: 1.1rem; color: var(--ink-2); }
+.access-summary { font-size: var(--fs-h3); line-height: 1.35; }
+.access-impact { display: grid; gap: 0; margin: var(--sp-2) 0; }
+.access-impact > div { min-width: 0; overflow-wrap: anywhere; }
+.access-confirm { margin: var(--sp-2) 0; }
+
+/* Panel footer: the one publish action. */
+.access-page [data-edit-form] .panel > .button:last-child { margin-top: var(--sp-3); }
+
+/* What each role can do */
+.access-role { display: grid; gap: var(--sp-2); }
+.access-role__head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.access-role__head h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); }
+.access-role__perms { margin: 0; padding-left: 1.1rem; color: var(--ink-2); font-size: var(--fs-sm); }
+.access-result { display: grid; gap: 6px; margin-top: var(--sp-3) !important; }
+.access-result p, .access-result ul { margin: 0; }
+.access-result ul { padding-left: 1.1rem; }

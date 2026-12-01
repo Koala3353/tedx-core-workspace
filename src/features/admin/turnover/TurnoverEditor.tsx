@@ -1,7 +1,7 @@
 import {useId,useRef,type FormEvent} from 'react'
 import {PersonPicker,SearchSelect,personOptions} from '../../../components/list'
 import {labelPeople,usePeopleOptions} from '../../people/peopleOptions'
-import {Panel} from '../../../components/Page'
+import {Button,Card,Checkbox,Disclosure} from '../../../components/stage'
 import {useFinDecision} from '../../finance/DecisionMemory'
 import {formatDay} from '../../shared/dates'
 import type {ArchivedCustody,TurnoverApi,TurnoverCommand,TurnoverSetup,TurnoverWorkspace} from './api'
@@ -48,15 +48,16 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
     }
   }
   const choice=(key:string,label:string,options:{id:string;name:string}[])=> <div className="form-field"><label htmlFor={input+key}>{label}</label>{options.length>12?<SearchSelect id={input+key} required value={f[key]} onChange={value=>change(key,value)} placeholder={'Type to find '+label.toLowerCase()} options={options.map(o=>({value:o.id,label:o.name}))}/>:<select id={input+key} required value={f[key]} onChange={e=>change(key,e.target.value)}><option value="">Choose {label.toLowerCase()}</option>{options.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select>}</div>
-  const checks=(prefix:string,items:{id:string;name:string}[])=>items.map(r=><label className="turnover-check" key={r.id}><input type="checkbox" checked={f[prefix+r.id]==='1'} onChange={e=>change(prefix+r.id,e.target.checked?'1':'')}/><span>{r.name}</span></label>)
+  const checks=(prefix:string,items:{id:string;name:string}[])=>items.length?items.map(r=><Checkbox key={r.id} label={r.name} checked={f[prefix+r.id]==='1'} onChange={e=>change(prefix+r.id,e.target.checked?'1':'')}/>):<p className="turnover-note">Nothing to pick here.</p>
   const requiresNote=!['prepare','freeze','archive','verify'].includes(edit.kind)
-  return <Panel title={labels[edit.kind]}>
-    {m.error?<p role="alert">{m.error}</p>:null}
-    {m.pending?<><p role="status">We couldn't confirm this was saved. Try again before changing anything; it won't save twice.</p><button className="button" disabled={checking||m.busy} onClick={()=>void send()}>Try again</button></>:null}
-    {stale&&!m.pending?<div role="alert"><p>Someone changed the handover. Your entries are kept. Check the latest checklist before sending.</p><button className="button button--secondary" onClick={()=>m.change({...f,__base:String(base)})}>Keep my entries</button></div>:null}
+  return <Card raised className="turnover-editor" aria-labelledby={input+'title'}>
+    <h2 id={input+'title'}>{labels[edit.kind]}</h2>
+    {m.error?<p className="turnover-alert" role="alert">{m.error}</p>:null}
+    {m.pending?<div className="turnover-alert" role="status"><p>We couldn't confirm this was saved. Try again before changing anything. It won't save twice.</p><Button variant="secondary" disabled={checking} pending={m.busy} pendingLabel="Trying again…" onClick={()=>send()}>Try again</Button></div>:null}
+    {stale&&!m.pending?<div className="turnover-alert" role="alert"><p>Someone changed the handover. Your entries are kept. Check the latest checklist before sending.</p><Button variant="secondary" onClick={()=>m.change({...f,__base:String(base)})}>Keep my entries</Button></div>:null}
     <form onSubmit={submit} data-unsaved-changes={f.__dirty==='1'} data-pending-command={m.locked}><fieldset disabled={checking||m.locked||stale}>
       {edit.kind==='prepare'?choice('approval','Approval',w.approvals.map(a=>({id:a.id,name:a.reference+' · '+(a.scope==='synthetic'?'Practice run':'Real handover')}))):null}
-      {edit.kind==='unit'||edit.kind==='obligation'?<><p>{unit?.name??work?.reference??work?.title}</p><div className="form-field"><label htmlFor={input+'owner'}>Responsible person</label><PersonPicker id={input+'owner'} required value={f.owner} onChange={value=>change('owner',value)} options={personOptions(labelPeople(w.people,people,'membershipId'))}/></div></>:null}
+      {edit.kind==='unit'||edit.kind==='obligation'?<><p className="turnover-subject">{unit?.name??work?.reference??work?.title}</p><div className="form-field"><label htmlFor={input+'owner'}>Responsible person</label><PersonPicker id={input+'owner'} required value={f.owner} onChange={value=>change('owner',value)} options={personOptions(labelPeople(w.people,people,'membershipId'))}/></div></>:null}
       {edit.kind==='obligation'?<>
         {choice('outcome','Outcome',work?.state==='completed'?[{id:'resolved',name:'Done'}]:work?.state==='cancelled'?[{id:'cancelled',name:'Cancelled'}]:[{id:'carry',name:'Carry over to next term (next person in charge must accept)'}])}
         {f.outcome==='carry'?choice('successor','Next person in charge',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term}))):null}
@@ -65,7 +66,7 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
         <p>The next person in charge will be able to read the records you pick. The access you pick below is removed once they accept. Private records need their own person in charge.</p>
         {choice('successor','Next person in charge',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term})))}
         <fieldset><legend>Records</legend>{checks('work_',w.work.filter(x=>x.transferable).map(x=>({id:x.id,name:(x.reference?x.reference+' · ':'')+x.title})))}</fieldset>
-        <details><summary>Access to remove from outgoing members</summary><fieldset><legend>Roles</legend>{checks('role_',w.roles)}</fieldset><fieldset><legend>Record access</legend>{checks('grant_',w.grants)}</fieldset></details>
+        <Disclosure title="Access to remove from outgoing members"><fieldset><legend>Roles</legend>{checks('role_',w.roles)}</fieldset><fieldset><legend>Record access</legend>{checks('grant_',w.grants)}</fieldset></Disclosure>
       </>:null}
       {edit.kind==='nominate'?<>
         <p>The person in charge can place holds and add corrections, but can't open Budget, evaluation or file contents. They need the right role in next term first.</p>
@@ -86,8 +87,8 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
         <p>The original record doesn't change. Add the approval reference for this {edit.action==='release_hold'?'hold release':edit.action==='hold'?'hold':'correction'}.</p>
       </>:null}
       {requiresNote?<div className="form-field"><label htmlFor={input+'note'}>Note or approval reference</label><textarea id={input+'note'} minLength={3} maxLength={500} required value={f.reference} onChange={e=>change('reference',e.target.value)}/></div>:null}
-      {['freeze','complete','acceptRecords','acceptCustody'].includes(edit.kind)?<label className="turnover-check"><input type="checkbox" required checked={f.confirmed==='1'} onChange={e=>change('confirmed',e.target.checked?'1':'')}/><span>I've checked this and understand what happens next.</span></label>:null}
-      <div className="auth-actions"><button className="button" type="submit" disabled={edit.kind==='nominate'&&(!authority||!selected('work_').length)||edit.kind==='transfer'&&!selected('work_').length||edit.kind==='custodyAction'&&edit.action==='release_hold'&&!custody?.holds.length}>{labels[edit.kind]}</button><button className="button button--secondary" type="button" onClick={close}>Cancel</button></div>
+      {['freeze','complete','acceptRecords','acceptCustody'].includes(edit.kind)?<Checkbox required label="I've checked this and understand what happens next." checked={f.confirmed==='1'} onChange={e=>change('confirmed',e.target.checked?'1':'')}/>:null}
+      <div className="turnover-actions"><Button type="submit" pending={m.busy} pendingLabel="Saving…" disabled={edit.kind==='nominate'&&(!authority||!selected('work_').length)||edit.kind==='transfer'&&!selected('work_').length||edit.kind==='custodyAction'&&edit.action==='release_hold'&&!custody?.holds.length}>{labels[edit.kind]}</Button><Button variant="quiet" data-discard-edits={f.__dirty==='1'||undefined} onClick={close}>Cancel</Button></div>
     </fieldset></form>
-  </Panel>
+  </Card>
 }

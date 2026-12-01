@@ -3,7 +3,6 @@
 .ts-muted { color: var(--muted); }
 .ts-hint { margin: var(--sp-2) 0 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
 .ts-mono { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
-.ts-link { min-height: var(--tap); padding: 0 var(--sp-1); border: 0; background: none; color: var(--accent-ink); font: inherit; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Stats: 2x2 on phones, one row from 768 */
 .ts-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: 0 0 var(--sp-3); }
@@ -11,7 +10,7 @@
 .ts-stat dt { color: var(--muted); font-size: var(--fs-sm); }
 .ts-stat dd { margin: 2px 0 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 700; letter-spacing: var(--track-head); line-height: 1.15; }
 .ts-stat__total { color: var(--muted); font-size: .6em; font-weight: 600; letter-spacing: 0; }
-.ts-never { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); margin: 0 0 var(--sp-5); color: var(--ink-2); }
+.ts-never { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-5); padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4); border-radius: var(--r-md); background: var(--warn-soft); color: var(--ink); }
 .ts-never b { font-family: var(--font-display); }
 
 .ts-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-6); }
@@ -44,11 +43,6 @@
 .ts-person__id { min-width: 0; }
 .ts-person__line { margin: 0; color: var(--ink); font-weight: 600; }
 .ts-person__mail { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.ts-setup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: 0 0 var(--sp-5); }
-.ts-setup > div { min-width: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); }
-.ts-setup dt { margin-bottom: 4px; color: var(--muted); font-size: var(--fs-xs); }
-.ts-setup dd { margin: 0; font-size: var(--fs-sm); }
-.ts-setup .status { white-space: normal; }
 .ts-psec { margin: 0 0 var(--sp-5); }
 .ts-psec__title { margin: 0 2px var(--sp-2); font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; }
 .ts-psec--end { padding-top: var(--sp-3); border-top: 1px solid var(--line); }
@@ -100,13 +94,9 @@
 .ts-result__list { margin: 0; padding-left: 18px; }
 .ts-result__list li { margin-bottom: 4px; }
 .ts-scroll { overflow-x: auto; max-width: 100%; }
-.ts-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.ts-table th, .ts-table td { padding: 10px 12px 10px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-.ts-table thead th { color: var(--muted); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; border-bottom-color: var(--line-strong); }
-.ts-table--preview tr.is-error td { background: var(--accent-soft); }
 .ts-issues { margin: 6px 0 0; padding-left: 18px; color: var(--accent-ink); font-size: var(--fs-xs); }
 .ts-issues--warn { color: var(--ink-2); }
-.ts-preview-cards { display: none; margin: 0; padding: 0; list-style: none; gap: var(--sp-2); }
+.ts-preview-cards { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--sp-2); }
 .ts-pcard { min-width: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
 .ts-pcard.is-error { box-shadow: var(--e1), inset 0 0 0 1px var(--accent-ink); }
 .ts-pcard__top { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-1); }
@@ -118,8 +108,6 @@
 .ts-importbar__status { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 .ts-importbar .st-sheet__foot--row { display: flex; justify-content: flex-end; gap: var(--sp-2); padding: 0; }
 @media (max-width: 599px) {
-  .ts-preview-table { display: none; }
-  .ts-preview-cards { display: grid; }
   .ts-importbar .st-sheet__foot--row > .button { flex: 1 1 auto; white-space: nowrap; }
   .ts-importbar .st-sheet__foot--row > .button:last-child { flex-grow: 2; }
 }
@@ -140,3 +128,11 @@
   .ts-actions > .button { flex: 0 0 auto; }
   .ts-chips { margin: 0 0 var(--sp-3); padding: 0; }
 }
+
+/* Batch C polish: person sheet setup rows, Positions panel footer, file picker */
+.ts-person .st-group { margin: 0 0 var(--sp-5); }
+.ts-panel-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.ts-panel-foot .ts-muted { margin: 0; }
+.ts-file { justify-self: start; cursor: pointer; }
+.ts-file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (min-width: 600px) { .ts-preview-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
