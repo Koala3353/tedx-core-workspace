@@ -122,3 +122,5 @@
   .hs-dialog, .hs-step, .hs-step[data-direction='back'], .hs-eyebrow__icon, .hs-point, .hs-list > li, .hs-mark--done { animation-name: hs-fade; animation-duration: 120ms; animation-delay: 0ms; animation-timing-function: ease; }
   .hs-skip, .hs-back, .hs-row, .hs-row__chev { transition: none; }
 }
+
+.hs-preview__label { margin: 0 0 6px; color: var(--ink-3, var(--color-muted)); font-size: .75rem; font-weight: 600; letter-spacing: .02em; }

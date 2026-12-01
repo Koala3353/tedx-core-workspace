@@ -153,9 +153,10 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, onClos
             title={`${firstName(name)}, you lead ${committee}.`}
             lead="Heads do three things here. This takes under a minute.">
             <Point n={1} title="Give out the work" text="Create tasks in Work, pick who does each one and when it's due. It lands on their Today." />
+            <p className="hs-preview__label">Example</p>
             <Preview>
-              <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Confirm the sound quote</b><small>Pia Tuazon · due Fri</small></span></span>
-              <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Book the loading dock</b><small>Rico Salvador · due Mon</small></span></span>
+              <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Confirm the sound quote</b><small>A member · due Fri</small></span></span>
+              <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Book the loading dock</b><small>Another member · due Mon</small></span></span>
             </Preview>
           </Intro>
             : step === 'review' ? <Intro headingId={headingId} eyebrow="Review" icon={<CheckCheck size={22} strokeWidth={1.75} />}

@@ -8,7 +8,8 @@
 .today-head__hello { margin: 4px 0 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h1); letter-spacing: var(--track-head); line-height: 1.05; text-wrap: balance; overflow-wrap: anywhere; }
 .today-head__countdown { margin-top: 10px; }
 /* Same breakpoint as the header chip in shell.css: only one countdown shows at a time. */
-@media (min-width: 48rem) { .today-head__countdown { display: none; } }
+/* The header chip shows the countdown from 48rem up; Today only shows it on phones. */
+@media (min-width: 48rem) { .today-head .today-head__countdown, .today-head__countdown.today-head__countdown { display: none; } }
 .today-head .today-customize { flex: none; width: var(--tap); height: var(--tap); border: 0; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink); }
 
 .today-body { display: grid; gap: var(--sp-6); }
