@@ -83,7 +83,11 @@ export type GuestContext = {
 }
 export type WorkspaceContext = MemberContext | GuestContext
 export const isGuest = (value: WorkspaceContext): value is GuestContext => 'audience' in value && value.audience === 'guest'
-export type AuthResult = WorkspaceContext | { state: 'unavailable' | 'signed_out' | 'denied' | 'error' }
+/** How the person signed in, for the access-denied page and the developer message. */
+export type SignInMethod = 'google' | 'email'
+/** Signed in to Supabase, but resolve_auth_context() opened no workspace. Email and method come from the session. */
+export type DeniedResult = { state: 'denied'; email?: string; method?: SignInMethod }
+export type AuthResult = WorkspaceContext | DeniedResult | { state: 'unavailable' | 'signed_out' | 'error' }
 export interface AuthGateway {
   clientState?: ClientStateApi
   teamSetup?: TeamSetupApi
@@ -298,19 +302,21 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       if (identityError && transientAuthError(identityError)) return { state: 'error' }
       if (identityError || !identity.user) return { state: 'signed_out' }
       signal?.throwIfAborted()
+      const provider = identity.user.app_metadata?.provider
+      const deny = (): DeniedResult => ({ state: 'denied', email: identity.user?.email || undefined, method: provider === 'google' ? 'google' : provider === 'email' ? 'email' : undefined })
       const first = await pending
       let { data, error } = first
       // An access token that expired between the checks above and this call: refresh and retry once.
       if (error && (first.status === 401 || error.code === 'PGRST301' || error.code === 'PGRST303') && await refreshOnce()) ({ data, error } = await resolve())
       if (error) return { state: 'error' }
       if(termId){
-        const initial=parseContext(data);if(!initial)return{state:'denied'}
-        if(isGuest(initial))return initial.termId===termId?{state:'authorized',context:initial,userId:identity.user.id}:{state:'denied'}
+        const initial=parseContext(data);if(!initial)return deny()
+        if(isGuest(initial))return initial.termId===termId?{state:'authorized',context:initial,userId:identity.user.id}:deny()
         const scoped=client.rpc('read_search_term_context',{p_term_id:termId})
-        ;({data,error}=await(signal?scoped.abortSignal(signal):scoped));if(error)return{state:error.code==='42501'?'denied':'error'}
+        ;({data,error}=await(signal?scoped.abortSignal(signal):scoped));if(error)return error.code==='42501'?deny():{state:'error'}
       }
       const context=parseContext(data)
-      return context&&(!termId||context.termId===termId)?{state:'authorized',context,userId:identity.user.id}:{state:'denied'}
+      return context&&(!termId||context.termId===termId)?{state:'authorized',context,userId:identity.user.id}:deny()
     } catch { return { state: 'error' } }
   }
   return {

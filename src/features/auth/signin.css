@@ -104,3 +104,23 @@
 .workspace-offline #main-content > :not(.offline-notice) { display: none; }
 #main-content > .st-offline { padding-block: var(--sp-4, 16px) var(--sp-6, 32px); }
 .standalone-page > .st-offline { padding-top: 0; }
+
+/* Signed in, but no workspace opened (AccessDenied.tsx). */
+.si-denied { display: grid; gap: 16px; text-align: left; }
+.si-denied h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.375rem; letter-spacing: -0.02em; line-height: 1.2; text-wrap: balance; color: #fff; }
+.si-denied__who { display: grid; gap: 2px; padding: 12px 14px; border-radius: var(--r-sm); background: rgba(235, 0, 40, .1); box-shadow: inset 0 0 0 1px rgba(255, 69, 98, .45); }
+.si-denied__label, .si-denied__method { font-size: .8125rem; color: #b5b4ae; }
+.si-denied__email { font-size: 1rem; font-weight: 600; color: #fff; overflow-wrap: anywhere; }
+.si-denied__block { display: grid; gap: 6px; }
+.si-denied__block h2 { margin: 0; font-family: var(--font-display); font-weight: 650; font-size: .9375rem; color: #f5f5f2; }
+.si-denied__block ul, .si-denied__block ol { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; font-size: .875rem; line-height: 1.45; color: #d6d5cf; }
+.si-denied__block strong { color: #fff; font-weight: 600; }
+.si-denied__actions { display: grid; gap: 10px; margin-top: 4px; }
+.si-denied__out { justify-self: center; }
+.si-denied .si-btn[aria-disabled='true'], .si-denied__out[aria-disabled='true'] { opacity: .6; cursor: progress; }
+@media (prefers-reduced-motion: reduce) { .si-denied .si-btn { transition: none; } }
+/* On phones the explanation comes first: the countdown would push it below the fold. */
+@container (max-width: 859px) {
+  .si--denied .si-count { display: none; }
+  .si--denied .si-card { margin-top: 28px; }
+}
