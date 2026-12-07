@@ -95,14 +95,19 @@
 .ask-card p { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
 .ask-card .ask-card__note { color: var(--muted); font-size: var(--fs-xs); text-align: center; text-wrap: balance; }
 
-/* Optional desktop launcher: wide screens only, clear of the bottom-right toasts. */
-.ask-launcher { display: none; }
-@media (min-width: 64rem) and (hover: hover) {
-  .ask-launcher { position: fixed; left: calc(24px + var(--safe-l)); bottom: calc(24px + var(--safe-b)); z-index: 40; display: inline-flex; align-items: center; gap: 8px; min-height: var(--tap);
-    padding: 0 16px; border: 0; border-radius: var(--r-pill); background: var(--s3); box-shadow: var(--e3), inset 0 0 0 1px var(--line); color: var(--ink); font-family: var(--font-display);
-    font-weight: 600; font-size: var(--fs-sm); cursor: pointer; transition: transform var(--d-snappy) var(--spring-snappy), box-shadow var(--d-fast) ease; }
-  .ask-launcher svg { color: var(--accent-ink); }
-  .ask-launcher:hover { box-shadow: var(--e4), inset 0 0 0 1px var(--line-strong); }
+/* Floating "Ask TEDx" button, bottom right on every screen. Phones: a round icon above the tab bar;
+   wide screens: icon plus label. Hidden while the keyboard is open. */
+.ask-launcher { position: fixed; right: calc(16px + var(--safe-r, 0px)); bottom: calc(var(--tabbar-h, 70px) + var(--safe-b, 0px) + 14px); z-index: 40;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 14px 0 12px; border: 0; border-radius: 999px;
+  font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm);
+  background: var(--accent); color: #fff; box-shadow: var(--e3), 0 6px 20px rgba(230, 43, 30, .35); cursor: pointer;
+  transition: transform var(--d-snappy, .2s) var(--spring-snappy, ease), box-shadow var(--d-fast, .15s) ease; }
+.ask-launcher svg { color: #fff; }
+.ask-launcher:active { transform: scale(.94); }
+:root[data-keyboard] .ask-launcher { display: none; }
+@media (min-width: 48rem) {
+  .ask-launcher { bottom: calc(24px + var(--safe-b, 0px)); right: calc(24px + var(--safe-r, 0px)); height: 48px; padding: 0 18px 0 16px; }
+  .ask-launcher:hover { box-shadow: var(--e4), 0 8px 26px rgba(230, 43, 30, .45); }
 }
 
 @keyframes askIn { from { opacity: 0; transform: translateY(6px); } }
@@ -114,3 +119,6 @@
   .ask-chip:active, .ask-send:active { transform: none; }
 }
 @keyframes askFade { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+
+/* Leave room at the end of every page so the floating button never hides the last item. */
+.workspace-main { padding-bottom: calc(72px + var(--safe-b, 0px)); }

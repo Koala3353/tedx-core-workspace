@@ -209,7 +209,7 @@ export function AskTedxCard() {
   </section>
 }
 
-/** Optional floating button on wide screens (hidden on phones and while the sheet is open). */
+/** Floating "Ask TEDx" button, bottom right on every screen (hidden while the sheet is open). */
 export function AskTedxLauncher() {
   const { open } = useAskTedx()
   if (open) return null

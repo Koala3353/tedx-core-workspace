@@ -23,7 +23,7 @@ import { Tutorial } from '../features/tutorial/Tutorial'
 import { FirstRunWelcome, useWelcomeSettled } from '../features/welcome/FirstRun'
 import { SetupWizard } from '../features/setup-wizard/SetupWizard'
 import { HeadSetupOnboarding } from '../features/onboarding/head-setup'
-import { AskTedxHost } from '../features/tedx-assist/AskTedx'
+import { AskTedxHost, AskTedxLauncher } from '../features/tedx-assist/AskTedx'
 import { countVisit, useInstalledReport } from '../features/install/InstallBanner'
 
 type AppShellProps = {
@@ -343,6 +343,7 @@ export function AppShell({ context = setupNavigation, identity, content, preview
       {live ? <SetupWizard /> : preview && import.meta.env.DEV ? <SetupWizard preview /> : null}
       {live && !guest ? <HeadSetupOnboarding /> : null}
       {!guest ? <AskTedxHost api={gateway?.tedxAssist} /> : null}
+      {!guest ? <AskTedxLauncher /> : null}
       <Toaster />
     </div>
   )
