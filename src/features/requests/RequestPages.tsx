@@ -7,7 +7,7 @@ import {ArrowLeft,FileText,History,Send} from 'lucide-react'
 import {PageHeading} from '../../components/Page'
 import {TextField,TextAreaField} from '../../components/TextField'
 import {celebrate} from '../../components/celebrate'
-import {Button,Card,Disclosure,RowList,Row,Sheet,SheetActions,StatusPill,focusFirstInvalid,toast} from '../../components/stage'
+import {Button,Card,CopyButton,Disclosure,RowList,Row,Sheet,SheetActions,StatusPill,focusFirstInvalid,toast} from '../../components/stage'
 import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
 import type {WorkspaceContext} from '../auth/gateway'
 import type {CatalogApi,CatalogEntry} from './catalog/api'
@@ -43,25 +43,40 @@ function RequestNav({children}:{children?:ReactNode}){
  return <nav className="request-nav" aria-label="Request links">{children}</nav>
 }
 
+// Another page can start a request with details filled in (inventory "Borrow" sends item, quantity and dates):
+// ?title=…&neededBy=YYYY-MM-DD&details=… Plain text only; the person still reviews and submits it.
+type Prefill={title:string;neededBy:string;details:string}
+// Control characters except line feed (built from a string, as elsewhere, so the linter accepts it).
+const prefillControl=new RegExp('[\\x00-\\x09\\x0b-\\x1f\\x7f'+']','g')
+function readPrefill(params:URLSearchParams):Prefill{
+ const clean=(v:string|null,max:number)=>(v??'').replace(prefillControl,'').slice(0,max)
+ const neededBy=params.get('neededBy')??''
+ return {title:clean(params.get('title'),240).replace(/\n/g,' ').trim(),neededBy:/^\d{4}-\d{2}-\d{2}$/.test(neededBy)&&validDate(neededBy)?neededBy:'',details:clean(params.get('details'),1000).trim()}
+}
+const prefillQuery=(p:Prefill)=>{const q=new URLSearchParams();if(p.neededBy)q.set('neededBy',p.neededBy);if(p.details)q.set('details',p.details);const t=q.toString();return t?'?'+t:''}
+function PrefillNote({details}:{details:string}){
+ return details?<div className="request-prefill" role="note"><p><b>Details to include</b></p><pre>{details}</pre><CopyButton value={details} ariaLabel="Copy these details"/></div>:null
+}
+
 export function NewRequestPage({api,catalog}:{api:RequestsApi;catalog:CatalogApi}){
- const c=useRouteLoaderData('workspace')as WorkspaceContext,{typeId=''}=useParams(),[reload,setReload]=useState(0),key=refreshKey(c.termId+subject(c)+typeId,reload);
+ const c=useRouteLoaderData('workspace')as WorkspaceContext,{typeId=''}=useParams(),[params]=useSearchParams(),[prefill]=useState(()=>readPrefill(params)),[reload,setReload]=useState(0),key=refreshKey(c.termId+subject(c)+typeId,reload);
  const[state,setState]=useState<{key:string;entry:CatalogEntry|null;error:boolean}|null>(null);useAutoRefresh(()=>setReload(n=>n+1));
  useEffect(()=>{let live=true;void catalog.read(c.termId,typeId).then(rows=>{if(live)setState({key,entry:rows?.[0]??null,error:false})}).catch(()=>{if(live)setState({key,entry:null,error:true})});return()=>{live=false}},[catalog,c.termId,typeId,key]);
  const current=settled(state,key);
  return <div className="request-page"><PageHeading title="Start a request" description="Give it a title to save a private draft. Nothing is sent until you submit."/>
   <nav className="request-nav" aria-label="Requests"><Link className="button button--quiet button--sm" to="/requests"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true"/>All services</Link><Link className="button button--quiet button--sm" to="/requests/mine">My requests</Link></nav>
-  {!current?<Skeleton rows={2} variant="lines" label="Loading the service"/>:<NewDraft key={c.termId+subject(c)+typeId} api={api} termId={c.termId} typeId={typeId} entry={current.entry} unavailable={current.error} retry={()=>setReload(n=>n+1)}/>}</div>
+  {!current?<Skeleton rows={2} variant="lines" label="Loading the service"/>:<NewDraft key={c.termId+subject(c)+typeId} api={api} termId={c.termId} typeId={typeId} entry={current.entry} unavailable={current.error} retry={()=>setReload(n=>n+1)} prefill={prefill}/>}</div>
 }
-function NewDraft({api,termId,typeId,entry,unavailable,retry}:{api:RequestsApi;termId:string;typeId:string;entry:CatalogEntry|null;unavailable:boolean;retry:()=>void}){
- const navigate=useNavigate(),m=useRequestMemory(api,'new:'+termId+':'+typeId,{title:''}),[titleError,setTitleError]=useState(false),box=useRef<HTMLDivElement>(null);
+function NewDraft({api,termId,typeId,entry,unavailable,retry,prefill}:{api:RequestsApi;termId:string;typeId:string;entry:CatalogEntry|null;unavailable:boolean;retry:()=>void;prefill:Prefill}){
+ const navigate=useNavigate(),m=useRequestMemory(api,'new:'+termId+':'+typeId,{title:prefill.title}),[titleError,setTitleError]=useState(false),box=useRef<HTMLDivElement>(null);
  async function create(from?:HTMLElement){
   if(!m.pending&&entry&&!m.fields.title.trim()){setTitleError(true);requestAnimationFrame(()=>{if(box.current)focusFirstInvalid(box.current)});return false}
   const r=await m.run(entry?{kind:'create',termId,typeId,formVersionId:entry.formVersionId,workflowVersionId:entry.workflowVersionId,title:m.fields.title}:undefined);
-  if(r){box.current?.dispatchEvent(new Event('workspace-edit-saved',{bubbles:true}));void celebrate(from,'save');void navigate('/requests/'+r.termId+'/'+r.requestId);return true}return false
+  if(r){box.current?.dispatchEvent(new Event('workspace-edit-saved',{bubbles:true}));void celebrate(from,'save');void navigate('/requests/'+r.termId+'/'+r.requestId+prefillQuery(prefill));return true}return false
  }
  return <Card raised className="request-hero" aria-label="New request"><div ref={box} className="request-new" data-edit-form>
   {entry?<><h2 className="request-service__title">{entry.label}</h2><p className="request-service__need">{entry.need}</p><p className="muted">Next you'll fill in the details and can attach files. Drafts stay private until you submit.</p>
-   <TextField id="request-title" label="Give it a title" hint="A few words, like &quot;Room 204 for orientation&quot;." required maxLength={240} value={m.fields.title} disabled={m.locked} error={titleError?'Add a title so you can find this later.':undefined} onChange={e=>{setTitleError(false);m.change({title:e.target.value})}}/></>
+   <TextField id="request-title" label="Give it a title" hint="A few words, like &quot;Room 204 for orientation&quot;." required maxLength={240} value={m.fields.title} disabled={m.locked} error={titleError?'Add a title so you can find this later.':undefined} onChange={e=>{setTitleError(false);m.change({title:e.target.value})}}/><PrefillNote details={prefill.details}/></>
   :unavailable?<InlineError title="Couldn't load this service" description="Check your connection and try again. If you already started a draft, you can still finish creating it." onRetry={retry} noDeveloper/>
   :<p className="request-hero__line">This service isn't taking requests yet. If you already started a draft, you can still finish creating it. Otherwise <Link to="/team/ask">find who to ask</Link>.</p>}
   {m.error?<p role="alert" className="request-alert">{m.error}</p>:null}{m.pending?<p role="status" className="muted">We couldn't confirm the draft was saved. Try again to finish. You won't get a duplicate.</p>:null}
@@ -86,7 +101,7 @@ export function MyRequestsPage({api}:{api:RequestsApi}){
 }
 
 export function RequestDetailPage({api,forms,files,roomBookings}:{api:RequestsApi;forms:FormsApi;files?:FilesApi;roomBookings?:RoomBookingApi}){
- const c=useRouteLoaderData('workspace')as WorkspaceContext,{requestTermId='',requestId=''}=useParams(),[params,setParams]=useSearchParams(),page=number(params.get('history')),revision=params.has('revision')?number(params.get('revision')):undefined,[reload,setReload]=useState(0),key=refreshKey(subject(c)+c.termId+requestTermId+requestId+':'+page+':'+revision,reload);
+ const c=useRouteLoaderData('workspace')as WorkspaceContext,{requestTermId='',requestId=''}=useParams(),[params,setParams]=useSearchParams(),[prefill]=useState(()=>readPrefill(params)),page=number(params.get('history')),revision=params.has('revision')?number(params.get('revision')):undefined,[reload,setReload]=useState(0),key=refreshKey(subject(c)+c.termId+requestTermId+requestId+':'+page+':'+revision,reload);
  const {observe,epoch:scopeEpoch}=useRecordAuthority(requestId);useAutoRefresh(()=>setReload(n=>n+1));
  const[state,setState]=useState<{key:string;record:RequestView|null;options:FormOptions|null;error:boolean}|null>(null);
  useEffect(()=>{let live=true;void(async()=>{const record=await api.read(requestTermId,requestId,revision,page),options=record?.canEdit?await forms.options(requestTermId,record.typeId,record.id):null;if(live){observe(record?recordAuthority(record.state,['request'],[record.canEdit,record.canSubmit,record.canRevise,record.canCancel]):null);setState({key,record,options,error:false})}})().catch(()=>{if(live)setState({key,record:null,options:null,error:true})});return()=>{live=false}},[api,forms,requestTermId,requestId,revision,page,key,observe]);const current=settled(state,key);
@@ -98,11 +113,11 @@ export function RequestDetailPage({api,forms,files,roomBookings}:{api:RequestsAp
   {!current?<><h1 className="visually-hidden">Request</h1><Skeleton rows={4} variant="lines" label="Loading this request"/>{room}</>
   :current.error?<><PageHeading title="Request"/><InlineError title="Couldn't load this request" description="Check your connection and try again. Anything you typed is kept." onRetry={()=>setReload(n=>n+1)}/>{room}</>
   :!current.record?<><PageHeading title="Request"/><StageEmptyState framed art="noMatches" title="Request not found" description="It may have been deleted, or it isn't shared with you." action={<Link className="button button--secondary" to="/requests/mine">My requests</Link>}/></>
-  :<RequestBody key={subject(c)+c.termId+current.record.id+current.record.version+page+revision+scopeEpoch} r={current.record} api={api} options={current.options} files={files} room={room} refresh={()=>setReload(n=>n+1)} selectRevision={n=>setParams(p=>{p.set('revision',String(n));return p})} historyPage={n=>setParams(p=>{p.set('history',String(n));return p})}/>}
+  :<RequestBody key={subject(c)+c.termId+current.record.id+current.record.version+page+revision+scopeEpoch} r={current.record} api={api} options={current.options} files={files} room={room} prefill={prefill} refresh={()=>setReload(n=>n+1)} selectRevision={n=>setParams(p=>{p.set('revision',String(n));return p})} historyPage={n=>setParams(p=>{p.set('history',String(n));return p})}/>}
  </div>
 }
-function RequestBody({r,api,options,files,room,refresh,selectRevision,historyPage}:{r:RequestView;api:RequestsApi;options:FormOptions|null;files?:FilesApi;room:ReactNode;refresh:()=>void;selectRevision:(n:number)=>void;historyPage:(n:number)=>void}){
- const m=useRequestMemory(api,r.id,{title:r.title,requestedOn:r.draft?.requestedOn??'',reason:'',confirmCancel:''}),formDrafts=useFormDrafts(),draftKey='request:'+r.id+':'+r.formVersionId,[metadataError,setMetadataError]=useState<'title'|'date'|''>(''),[downloadError,setDownloadError]=useState(''),[downloadBusy,setDownloadBusy]=useState(false),draftForm=useRef<HTMLDivElement>(null);
+function RequestBody({r,api,options,files,room,prefill,refresh,selectRevision,historyPage}:{r:RequestView;api:RequestsApi;options:FormOptions|null;files?:FilesApi;room:ReactNode;prefill?:Prefill;refresh:()=>void;selectRevision:(n:number)=>void;historyPage:(n:number)=>void}){
+ const m=useRequestMemory(api,r.id,{title:r.title,requestedOn:r.draft?.requestedOn||(r.state==='draft'?prefill?.neededBy:'')||'',reason:'',confirmCancel:''}),formDrafts=useFormDrafts(),draftKey='request:'+r.id+':'+r.formVersionId,[metadataError,setMetadataError]=useState<'title'|'date'|''>(''),[downloadError,setDownloadError]=useState(''),[downloadBusy,setDownloadBusy]=useState(false),draftForm=useRef<HTMLDivElement>(null);
  const[cancelOpen,setCancelOpen]=useState(false),[reasonError,setReasonError]=useState(false),[actionFailed,setActionFailed]=useState(false);
  function confirmed(receipt:RequestReceipt){if(receipt.formChanged)forgetRecordDrafts(r.id);else if(receipt.state!=='draft'&&receipt.state!=='revision_draft')formDrafts?.delete(draftKey);refresh()}
  async function retry(){const receipt=await m.run();if(receipt){toast('Done. Your last change went through.');confirmed(receipt);return true}return false}
@@ -121,6 +136,7 @@ function RequestBody({r,api,options,files,room,refresh,selectRevision,historyPag
   {m.pending?<Card className="request-section" aria-label="Finish your last change"><h2>Finish your last change</h2><p>We couldn't confirm it went through. Try again. It won't be applied twice.</p>{m.error?<p role="alert" className="request-alert">{m.error}</p>:null}<Button variant="primary" pending={m.busy} pendingLabel="Trying again…" onClick={()=>retry()}>Try again</Button></Card>:null}
   {editing&&r.draft?<div data-edit-form ref={draftForm}><Card className="request-section" aria-labelledby="request-draft-h"><h2 id="request-draft-h">{r.state==='revision_draft'?'Your changes':'Your draft'}</h2>
    <p className="muted">Save any time. Fill in what's needed, then submit.</p>
+   {r.state==='draft'&&prefill?.details?<PrefillNote details={prefill.details}/>:null}
    <div className="configured-form">
    <TextField id="saved-request-title" label="Request title" required error={metadataError==='title'?'Add a title.':undefined} value={m.fields.title} maxLength={240} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,title:e.target.value})}}/>
    <TextField id="request-requested-on" type="date" min="0001-01-01" max="9999-12-31" error={metadataError==='date'?'Pick a real date, or leave it empty.':undefined} label="Needed by" hint="The committee confirms the date after they look at it." value={m.fields.requestedOn} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,requestedOn:e.target.value})}}/>

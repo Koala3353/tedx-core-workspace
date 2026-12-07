@@ -1,6 +1,7 @@
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {validDate} from '../forms/validation'
+import {SheetError,type SheetApi} from './sheetApi'
 
 export type ItemKind='returnable'|'consumable'
 export type Condition='usable'|'worn'
@@ -72,13 +73,18 @@ const inventoryProblems:Record<string,string>={
   command_inventory_finance_exists:'A FIN request was already started for this incident. Check the booking history.',
 }
 
-export function createInventoryApi(ready:ReturnType<typeof createSupabaseClient>){
+// `sheet` is set when the inventory-sheet edge function is switched on (VITE_INVENTORY_SHEET_ENABLED=true).
+// Then the page shows the Logistics inventory sheet's live catalog, and the Supabase inventory below is only a fallback.
+export function createInventoryApi(ready:ReturnType<typeof createSupabaseClient>,sheet:SheetApi|null=null){
+  const viaSheet=()=>{if(!sheet)throw new SheetError('not_configured');return sheet}
   async function client(){
     const c=await ready
     if(!c)throw Error('Inventory connection unavailable')
     return c
   }
   return {
+    async sheetEnabled(){return !!sheet},
+    async sheetList(){return viaSheet().list()},
     async entry(term:string):Promise<InventoryEntry>{
       const {data,error}=await(await client()).rpc('read_inventory_entry',{p_term_id:term})
       const v=data as InventoryEntry|null

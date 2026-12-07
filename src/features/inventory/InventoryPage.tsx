@@ -8,6 +8,9 @@ import type {WorkspaceContext} from '../auth/gateway'
 import {forgetRecordDrafts} from '../auth/draftScope'
 import {manilaDay} from '../timeline/dates'
 import {InventoryEditor,type InventoryAction} from './InventoryEditor'
+import {SheetInventory} from './SheetInventory'
+import type {RequestsApi} from '../requests/api'
+import type {CatalogApi} from '../requests/catalog/api'
 import type {InventoryApi,InventoryEntry,InventoryReceipt,InventoryWorkspace,Loan,StockItem} from './api'
 import {formatDay,formatDateTime} from '../shared/dates'
 import './inventory.css'
@@ -52,7 +55,10 @@ export function InventoryOverviewActions({api,term}: {api:InventoryApi;term:stri
     const timer=setInterval(()=>{if(document.visibilityState!=='hidden')check()},30000)
     return()=>{live=false;clearInterval(timer);window.removeEventListener('focus',check)}
   },[api,term])
+  const [sheet,setSheet]=useState(false)
+  useEffect(()=>{let live=true;void api.sheetEnabled().then(on=>{if(live)setSheet(on)}).catch(()=>undefined);return()=>{live=false}},[api])
   const current=entry?.term===term?entry.value:null
+  if(sheet)return <Link className="button button--secondary" to={'/inventory'+(search.has('term')?'?term='+term:'')}>Borrow inventory</Link>
   if(!current?.enabled)return null
   const query=search.has('term')?'?term='+term:''
   return <>
@@ -64,9 +70,14 @@ export function InventoryOverviewActions({api,term}: {api:InventoryApi;term:stri
   </>
 }
 
-export function InventoryPage({api}:{api:InventoryApi}){
+export function InventoryPage({api,requests,catalog}:{api:InventoryApi;requests?:RequestsApi;catalog?:CatalogApi}){
   const c=useRouteLoaderData('workspace')as WorkspaceContext,{inventoryLoanId}=useParams(),[search]=useSearchParams()
+  // null while checking which inventory is switched on: the Logistics sheet, or the built-in one as a fallback.
+  const [sheet,setSheet]=useState<boolean|null>(null)
+  useEffect(()=>{let live=true;void api.sheetEnabled().then(on=>{if(live)setSheet(on)}).catch(()=>{if(live)setSheet(false)});return()=>{live=false}},[api])
   if(!('memberId'in c))return <EmptyState illustration={<NoAccess />} title="Inventory isn't available" description="Only organizers on this term's roster can borrow inventory."/>
+  if(sheet===null)return <LoadingState title="Loading inventory"/>
+  if(sheet)return <SheetInventory key={c.termId+':'+c.memberId} api={api} term={c.termId} requests={requests} catalog={catalog}/>
   return <InventoryBody key={c.termId+':'+c.memberId+':'+inventoryLoanId} api={api} term={c.termId}
     loanId={inventoryLoanId??null} termQuery={search.has('term')?'?term='+c.termId:''}
     focusItem={/^[0-9a-f-]{36}$/i.test(search.get('item')??'')?search.get('item'):null}/>

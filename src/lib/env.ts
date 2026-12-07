@@ -1,6 +1,6 @@
 export type ClientEnvironment =
   | { state: 'not_configured'; issues: string[] }
-  | { state: 'configured'; supabaseUrl: string; supabasePublishableKey: string; appOrigin?: string; drivePicker?: true; driveEvidence?: true; calendarSync?: true; telegramBot?: string; emailDigest?: true; vapidPublicKey?: string }
+  | { state: 'configured'; supabaseUrl: string; supabasePublishableKey: string; appOrigin?: string; drivePicker?: true; driveEvidence?: true; calendarSync?: true; telegramBot?: string; emailDigest?: true; vapidPublicKey?: string; inventorySheet?: true }
 
 type ClientEnvironmentInput = {
   VITE_SUPABASE_URL?: string
@@ -12,6 +12,7 @@ type ClientEnvironmentInput = {
   VITE_TELEGRAM_BOT_USERNAME?: string
   VITE_EMAIL_DIGEST_ENABLED?: string
   VITE_VAPID_PUBLIC_KEY?: string
+  VITE_INVENTORY_SHEET_ENABLED?: string
 }
 
 function isExactHttpsOrigin(value: string): boolean {
@@ -34,6 +35,7 @@ export function readClientEnvironment(input: ClientEnvironmentInput): ClientEnvi
   const telegramBot = input.VITE_TELEGRAM_BOT_USERNAME?.trim()
   const emailDigest = input.VITE_EMAIL_DIGEST_ENABLED?.trim()
   const vapidPublicKey = input.VITE_VAPID_PUBLIC_KEY?.trim()
+  const inventorySheet = input.VITE_INVENTORY_SHEET_ENABLED?.trim()
   const issues: string[] = []
 
   if (!supabaseUrl) {
@@ -69,6 +71,11 @@ export function readClientEnvironment(input: ClientEnvironmentInput): ClientEnvi
     issues.push('Email digest requires an explicit true setting and the exact HTTPS frontend origin.')
   }
 
+  // Inventory from the Logistics sheet (inventory-sheet edge function). It checks the browser origin, so it needs one.
+  if (inventorySheet && inventorySheet!=='false' && (inventorySheet!=='true'||!appOrigin)) {
+    issues.push('Inventory sheet requires an explicit true setting and the exact HTTPS frontend origin.')
+  }
+
   // Device notifications: the public half of the VAPID pair (an uncompressed P-256 point, base64url).
   if (vapidPublicKey && !/^B[A-Za-z0-9_-]{86}$/.test(vapidPublicKey)) {
     issues.push('VITE_VAPID_PUBLIC_KEY must be the base64url VAPID public key from scripts/setup-push.sh.')
@@ -86,5 +93,5 @@ export function readClientEnvironment(input: ClientEnvironmentInput): ClientEnvi
       ...(appOrigin ? {appOrigin} : {}), ...(drivePicker==='true' ? {drivePicker:true} : {}),
       ...(driveEvidence==='true' ? {driveEvidence:true} : {}), ...(calendarSync==='true' ? {calendarSync:true} : {}),
       ...(telegramBot ? {telegramBot} : {}), ...(emailDigest==='true' ? {emailDigest:true} : {}),
-      ...(vapidPublicKey ? {vapidPublicKey} : {}) }
+      ...(vapidPublicKey ? {vapidPublicKey} : {}), ...(inventorySheet==='true' ? {inventorySheet:true} : {}) }
 }

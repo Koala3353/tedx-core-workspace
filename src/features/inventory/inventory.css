@@ -56,3 +56,20 @@
   .inventory .inventory-item__head { grid-template-columns: auto minmax(0, 1fr); }
   .inventory .inventory-item__count { grid-column: 2; display: flex; align-items: baseline; gap: 6px; justify-items: start; }
 }
+/* Inventory from the Logistics sheet. */
+.inventory .inventory-sync { display: grid; gap: var(--sp-1); }
+.inventory .inventory-sync p { margin: 0; }
+.inventory .inventory-sync .inventory-actions { margin-top: var(--sp-2); }
+.inventory .inventory-sync .button svg { flex: none; }
+.inventory .inventory-filters { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); align-items: end; }
+.inventory .inventory-filters > :first-child { grid-column: 1 / -1; }
+.inventory .inventory-filters .form-field { margin: 0; min-width: 0; }
+.inventory .inventory-tags { display: flex; flex-wrap: wrap; gap: var(--sp-1); margin-top: var(--sp-1) !important; }
+.inventory .inventory-note, .inventory-editor .inventory-note { padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--warn-soft); margin: 0; }
+.inventory .inventory-tag-link { display: inline-flex; border-radius: var(--r-pill); }
+.inventory .inventory-tag-link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.inventory .inventory-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); align-items: start; }
+@media (min-width: 64rem) { .inventory .inventory-filters--wide { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); } .inventory .inventory-filters--wide > :first-child { grid-column: auto; } }
+.inventory-editor .inventory-dates { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2); }
+.inventory-editor .inventory-dates .form-field { margin: 0; min-width: 0; }
+.inventory-editor .inventory-preview { margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--fill-1); font: inherit; font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }

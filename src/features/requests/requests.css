@@ -108,3 +108,7 @@
 @media (max-width:30rem){.rq-review__actions>.button,.rq-review__actions>button{flex:1 1 100%}}
 .rq-review>.page-heading,.rq-review .how-this-works,.rq-review>details{margin:0}
 .rq-review__fieldset>button,.rq-review__more>section>button,.rq-review__decision>button{justify-self:start}
+/* Details another page sent along (inventory borrow): shown above the form, easy to copy into it. */
+.request-prefill { display: grid; gap: var(--sp-2); justify-items: start; margin: var(--sp-3) 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--fill-1); }
+.request-prefill p { margin: 0; }
+.request-prefill pre { margin: 0; font: inherit; font-size: var(--fs-sm); white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -467,7 +467,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'event', element: <EventHub
         runOfShow={gateway.runOfShow?()=><RunOfShowPage api={gateway.runOfShow!}/>:undefined}
         warRoom={scope=><WarRoomPage api={gateway.warRoom} scope={scope}/>}
-        inventory={gateway.inventory?()=><InventoryPage api={gateway.inventory!}/>:undefined}
+        inventory={gateway.inventory?()=><InventoryPage api={gateway.inventory!} requests={gateway.requests} catalog={gateway.catalog}/>:undefined}
         qr={()=><EventQrPage api={gateway.eventQr} inventory={gateway.inventory}/>}/> },
       { path: 'team', element: <TeamHub
         people={gateway.people?()=><DirectoryPage api={gateway.people!}/>:undefined}
@@ -503,7 +503,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'committee',element:<MovedToView/>},
       {path:'mentoring',element:gateway.growth?<GrowthPage api={gateway.growth}/>:<Unavailable title="Mentoring" description="Mentoring isn't turned on yet."/>},
       {path:'inventory',element:<MovedToView/>},
-      ...(gateway.inventory?[{path:'inventory/:inventoryLoanId',element:<InventoryPage api={gateway.inventory}/>}]:[]),
+      ...(gateway.inventory?[{path:'inventory/:inventoryLoanId',element:<InventoryPage api={gateway.inventory} requests={gateway.requests} catalog={gateway.catalog}/>}]:[]),
       {path:'announcements',element:gateway.announcements?<Announcements api={gateway.announcements}/>:<Unavailable title="Announcements"/>},
       {path:'privacy',element:gateway.privacy?<PrivacyPage api={gateway.privacy}/>:<Unavailable title="Privacy information"/>},
       {path:'privacy/requests/:privacyRequestId',element:gateway.privacy?<PrivacyRequestPage api={gateway.privacy}/>:<Unavailable title="Privacy request"/>},
@@ -570,6 +570,7 @@ export function createAppRouter() {
     VITE_TELEGRAM_BOT_USERNAME: import.meta.env.VITE_TELEGRAM_BOT_USERNAME,
     VITE_EMAIL_DIGEST_ENABLED: import.meta.env.VITE_EMAIL_DIGEST_ENABLED,
     VITE_VAPID_PUBLIC_KEY: import.meta.env.VITE_VAPID_PUBLIC_KEY,
+    VITE_INVENTORY_SHEET_ENABLED: import.meta.env.VITE_INVENTORY_SHEET_ENABLED,
   })
   const router = createBrowserRouter(createAppRoutes(environment), { basename: basePath || '/' })
   // From Today the likely next stops are the Work hub (all four hubs share a chunk) and Calendar.

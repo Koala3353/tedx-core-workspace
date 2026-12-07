@@ -353,7 +353,9 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     calendar: createCalendarApi(clientReady,environment.state==='configured'&&environment.calendarSync&&environment.appOrigin===origin
       ?createCalendarSyncApi(clientReady,environment.appOrigin):undefined),
     roomBookings: lazyApi(() => import('../rooms/api').then(m => m.createRoomBookingApi(clientReady))),
-    inventory: lazyApi(() => import('../inventory/api').then(m => m.createInventoryApi(clientReady))),
+    inventory: lazyApi(() => Promise.all([import('../inventory/api'),import('../inventory/sheetApi')]).then(([m,sheet]) => m.createInventoryApi(clientReady,
+      environment.state==='configured'&&environment.inventorySheet&&environment.appOrigin===origin
+        ?sheet.createSheetApi(clientReady,environment.supabaseUrl,environment.supabasePublishableKey):null))),
     growth: lazyApi(() => import('../growth/api').then(m => m.createGrowthApi(clientReady))),
     evaluations: lazyApi(() => import('../evaluations/api').then(m => m.createEvaluationsApi(clientReady))),
     notifications: createNotificationsApi(clientReady,
