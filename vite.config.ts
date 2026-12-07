@@ -22,6 +22,7 @@ export default defineConfig(({ command, mode }) => {
     VITE_TELEGRAM_BOT_USERNAME: values.VITE_TELEGRAM_BOT_USERNAME,
     VITE_EMAIL_DIGEST_ENABLED: values.VITE_EMAIL_DIGEST_ENABLED,
     VITE_VAPID_PUBLIC_KEY: values.VITE_VAPID_PUBLIC_KEY,
+    VITE_INVENTORY_SHEET_ENABLED: values.VITE_INVENTORY_SHEET_ENABLED,
   }
   const hasSettings = !!(input.VITE_SUPABASE_URL?.trim() || input.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
     || input.VITE_APP_ORIGIN?.trim() || input.VITE_TELEGRAM_BOT_USERNAME?.trim() || input.VITE_VAPID_PUBLIC_KEY?.trim()
