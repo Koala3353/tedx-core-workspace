@@ -16,7 +16,10 @@ const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const address=/^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/
 
 function configuredHandler() {
-  if(!url||!anon||!origin||!scriptUrl||!hmacSecret||!to||!approvedRecipient.test(to))return null
+  // Storing the ticket needs only the project; the email also needs the relay and the developer's address.
+  if(!url||!anon||!origin)return null
+  const mail=scriptUrl&&hmacSecret&&to&&approvedRecipient.test(to)
+    ?appsScriptMail({url:scriptUrl,secret:hmacSecret,sender:'workspace@student.ateneo.edu',domainId:'00000000-0000-0000-0000-000000000000'}):null
   const link=workspaceLink(origin,basePath)
   const source=url.replace(/\/$/,'')
   async function call(path:string,jwt:string,body?:unknown) {
@@ -38,8 +41,14 @@ function configuredHandler() {
       const name=context.displayName.replace(/\s+/g,' ').trim().slice(0,120)||user.email
       return {id:user.id,email:user.email.toLowerCase(),name,role}
     },
-  },appsScriptMail({url:scriptUrl,secret:hmacSecret,sender:'workspace@student.ateneo.edu',domainId:'00000000-0000-0000-0000-000000000000'}),
-  {origin:link.origin,basePath:link.basePath,to})
+    async record(jwt,request) {
+      // As the sender: the database picks their current term and refuses guests (stored:false).
+      const device=[request.context?.userAgent,request.context?.viewport].filter(Boolean).join(', ')||null
+      const result=await call('/rest/v1/rpc/record_developer_message',jwt,{p_key:request.requestId,p_topic:request.topic,
+        p_subject:request.subject,p_message:request.message,p_page:request.context?.path??null,p_device:device}).catch(()=>null)
+      return !!result&&typeof result==='object'&&(result as {stored?:unknown}).stored===true
+    },
+  },mail,{origin:link.origin,basePath:link.basePath,to:to??''})
 }
 
 // Fail closed until every secret is set.

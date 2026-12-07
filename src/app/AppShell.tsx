@@ -2,7 +2,7 @@ import '../styles/motion.css'
 import '../styles/shell.css'
 import { Toaster } from '../components/Toast'
 import { NotificationBadge } from '../features/notifications/Notifications'
-import { Bug, ChevronLeft, CircleUser, Eye, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
+import { Bug, ChevronLeft, CircleUser, Code2, Eye, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
 import { DeveloperMessageHost } from '../features/developer-message/DeveloperMessageDialog'
 import { openDeveloperMessage } from '../features/developer-message/request'
 import { DeveloperMessageError, type DeveloperMessageApi } from '../features/developer-message/api'
@@ -12,7 +12,8 @@ import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon, tabIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigation, useRevalidator } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
+import { useDeveloperBadge } from '../features/developer-portal/status'
 import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type TabId } from './navigation'
 import { pageTitleFor } from './pageTitle'
 import { useShellServices, useTheme } from './shellServices'
@@ -52,11 +53,13 @@ const previewDeveloperApi: DeveloperMessageApi = {
 
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
-function SubLink({ item }: { item: NavigationItem }) {
+function SubLink({ item, count }: { item: NavigationItem; count?: number }) {
   const Icon = navIcon(item.id)
-  return <NavLink className="nav-link nav-link--sub" to={item.href} end={item.href === '/' || item.href === '/publicity'}>
+  return <NavLink className="nav-link nav-link--sub" to={item.href} end={item.href === '/' || item.href === '/publicity'}
+    aria-label={count ? `${item.label}, ${count} need you` : undefined}>
     <Icon className="icon" size={16} strokeWidth={1.5} aria-hidden="true" />
     <span className="nav-link__label">{item.label}</span>
+    {count ? <span className="nav-link__count tnum" aria-hidden="true">{count > 99 ? '99+' : count}</span> : null}
   </NavLink>
 }
 
@@ -182,7 +185,7 @@ function SpotlightBar({ entries, active, guest }: { entries: { key: string; href
   </nav>
 }
 
-export function AppShell({ context = setupNavigation, identity, content, preview = true, sitePresentation, siteUnavailable = false, siteEditor, siteLogo, memberPreviewPath, headerAction }: AppShellProps) {
+export function AppShell({ context: baseContext = setupNavigation, identity, content, preview = true, sitePresentation, siteUnavailable = false, siteEditor, siteLogo, memberPreviewPath, headerAction }: AppShellProps) {
   const location = useLocation()
   const navigation = useNavigation()
   const { state: revalidation } = useRevalidator()
@@ -197,7 +200,12 @@ export function AppShell({ context = setupNavigation, identity, content, preview
   const siteSlot = useRef<HTMLDivElement>(null)
   const previousPath = useRef(location.pathname)
   const live = !preview && !memberPreviewPath
-  const guest = context.audience === 'guest'
+  const guest = baseContext.audience === 'guest'
+  // The developer gets a Developer entry (sidebar under Desk, account menu, search) with a count of tickets
+  // that need them. Everyone else: the server says developer:false and nothing changes.
+  const workspace = useRouteLoaderData('workspace') as { termId?: string } | undefined
+  const developerBadge = useDeveloperBadge(live && !guest ? gateway?.developerPortal : undefined, workspace?.termId)
+  const context = developerBadge.developer ? { ...baseContext, developer: true } : baseContext
   const welcomeSettled = useWelcomeSettled()
 
   const destination = (href: string) => memberPreviewPath ? memberPreviewPath + (href === '/' ? '' : href) : href
@@ -256,6 +264,7 @@ export function AppShell({ context = setupNavigation, identity, content, preview
     // An explicit toggle is remembered; until then the device preference applies.
     { kind: 'action', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />, onSelect: () => setThemeChoice(theme === 'dark' ? 'light' : 'dark') },
     ...(phone && headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
+    ...(developerBadge.developer ? [{ kind: 'link' as const, label: developerBadge.attention ? `Developer portal (${developerBadge.attention} need you)` : 'Developer portal', to: '/developer', icon: <Code2 size={16} strokeWidth={1.75} /> }] : []),
     ...(live && (['committee.manage', 'admin.configure', 'roles.manage'] as const).some(c => context.capabilities.includes(c)) ? [{ kind: 'link' as const, label: 'Request a feature or report a bug', to: `/feature-requests?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }] : []),
     ...(developerApi ? [{ kind: 'action' as const, label: 'Message the developer', icon: <MessageSquareText size={16} strokeWidth={1.75} />, onSelect: () => openDeveloperMessage() }] : []),
     ...(admin && siteEditor && live ? [{ kind: 'action' as const, label: 'Edit site wording', icon: <PenLine size={16} strokeWidth={1.75} />, onSelect: () => setSiteEditing(true) }] : []),
@@ -283,7 +292,7 @@ export function AppShell({ context = setupNavigation, identity, content, preview
             {guest ? <ul className="navigation-group">{guestItems.map(item => <li key={item.id}><PlainLink item={item} /></li>)}</ul>
               : <ul className="navigation-group navigation-tabs">{tabs.map(tab => <li key={tab.id}>
                 <TabLink id={tab.id} label={tab.label} href={destination(tab.href)} active={activeTab === tab.id} />
-                {activeTab === tab.id && subItems.length ? <ul className="navigation-sub" aria-label={tab.label + ' pages'}>{subItems.map(item => <li key={item.id}><SubLink item={item} /></li>)}</ul> : null}
+                {activeTab === tab.id && subItems.length ? <ul className="navigation-sub" aria-label={tab.label + ' pages'}>{subItems.map(item => <li key={item.id}><SubLink item={item} count={item.id === 'developer' ? developerBadge.attention : undefined} /></li>)}</ul> : null}
               </li>)}</ul>}
           </nav>
           <div className="sidebar-footer">

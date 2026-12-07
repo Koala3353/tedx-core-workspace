@@ -16,6 +16,8 @@ export type NavigationContext = {
   capabilities: readonly NavigationCapability[]
   /** Ids of optional areas whose workspace connection is available (see optionalConnections). */
   connected?: readonly string[]
+  /** In app_private.developer_members (read_developer_overview says so). Shows the Developer portal. */
+  developer?: boolean
 }
 
 /**
@@ -43,6 +45,8 @@ export type NavigationItem = {
   hub?: boolean
   /** True for the landing page of its members' tab (when that differs from `hub`). */
   memberHub?: boolean
+  /** Only for the workspace developer (context.developer). */
+  developerOnly?: boolean
 }
 
 export type Tab = { id: TabId; label: string; href: string; description: string }
@@ -117,6 +121,9 @@ export const navigationItems: readonly NavigationItem[] = [
   { id: 'mentoring', label: 'Mentoring', href: '/mentoring', description: 'Goals and check-ins with your mentees', group: 'role', audiences: core, capability: 'mentoring.view', tab: 'desk' },
   { id: 'reports', label: 'Reports', href: '/reports', description: 'Reports for your area', group: 'role', audiences: core, capability: 'reports.view', tab: 'desk' },
   { id: 'admin', label: 'Admin', href: '/admin', description: 'Workspace setup for administrators', group: 'role', audiences: core, capability: 'admin.configure', tab: 'desk' },
+  // The developer's portal: every feature request, bug report and message, and app errors. Members who are
+  // the developer find it under Help.
+  { id: 'developer', label: 'Developer', href: '/developer', description: 'Feature requests, bug reports, messages and app errors', group: 'role', audiences: core, tab: 'desk', memberTab: 'help', developerOnly: true },
   // Guests: a speaker's two places, then anything else shared with them.
   { id: 'my-part', label: 'My part', href: '/my-part', description: 'What we need from you, and when', group: 'workspace', audiences: ['guest'] },
   { id: 'event-info', label: 'Event info', href: '/my-part/info', description: 'Where and when, and who to contact', group: 'workspace', audiences: ['guest'] },
@@ -133,11 +140,12 @@ const optionalConnections = ['mentoring', 'inventory']
 export function getVisibleNavigation(context: NavigationContext): NavigationItem[] {
   return navigationItems.filter((item) => item.audiences.includes(context.audience)
     && (!optionalConnections.includes(item.id) || !!context.connected?.includes(item.id))
+    && (!item.developerOnly || context.developer === true)
     && (!item.capability || context.capabilities.includes(item.capability)))
 }
 
 export function hasDesk(context: NavigationContext): boolean {
-  return context.audience === 'core' && context.capabilities.some(capability => deskCapabilities.includes(capability))
+  return context.audience === 'core' && (context.developer === true || context.capabilities.some(capability => deskCapabilities.includes(capability)))
 }
 
 /** Regular members (no Desk capability, not a head) get the members' five tabs; guests get none. */
@@ -183,14 +191,14 @@ const headPrefixes: [RegExp, TabId][] = [
   [/^\/(?:work|inbox|tasks|deliverables|working-together|requests|reviews|department|search)(?:\/|$)/, 'work'],
   [/^\/(?:event|calendar|inventory|guests)(?:\/|$)/, 'event'],
   [/^\/(?:team|people|committee|resources|help|guest-preview)(?:\/|$)/, 'team'],
-  [/^\/(?:desk|finance|publicity|prism|feedback|mentoring|reports|admin|archive|handover)(?:\/|$)/, 'desk'],
+  [/^\/(?:desk|finance|publicity|prism|feedback|mentoring|reports|admin|archive|handover|developer)(?:\/|$)/, 'desk'],
 ]
 
 const memberPrefixes: [RegExp, TabId][] = [
   [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
   [/^\/working-together\/timeline(?:\/|$)/, 'calendar'],
   [/^\/team\/ask(?:\/|$)/, 'help'],
-  [/^\/(?:help|inbox|requests|working-together)(?:\/|$)/, 'help'],
+  [/^\/(?:help|inbox|requests|working-together|developer)(?:\/|$)/, 'help'],
   [/^\/(?:tasks|work|deliverables|search)(?:\/|$)/, 'tasks'],
   [/^\/(?:calendar|event|inventory)(?:\/|$)/, 'calendar'],
   [/^\/(?:team|people|committee|resources)(?:\/|$)/, 'team'],

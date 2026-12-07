@@ -1,4 +1,4 @@
-import { Bell, BookOpen, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChartColumn, CircleHelp, CircleUser, Clapperboard, Contact, EyeOff, FileText, ChartGantt, Handshake, Inbox, LayoutList, ListChecks, MapPin, Megaphone, MessageCircleHeart, Mic, Newspaper, Package, Presentation, QrCode, Search, Send, Settings, Share2, Siren, Sprout, Stamp, Sun, Ticket, Trophy, UserCog, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { Bell, BookOpen, Code2, Boxes, BriefcaseBusiness, Building2, CalendarDays, ChartColumn, CircleHelp, CircleUser, Clapperboard, Contact, EyeOff, FileText, ChartGantt, Handshake, Inbox, LayoutList, ListChecks, MapPin, Megaphone, MessageCircleHeart, Mic, Newspaper, Package, Presentation, QrCode, Search, Send, Settings, Share2, Siren, Sprout, Stamp, Sun, Ticket, Trophy, UserCog, UserPlus, Users, Wallet, type LucideIcon } from 'lucide-react'
 import type { TabId } from './navigation'
 
 /** One icon per navigation item id; unknown ids fall back to a document. */
@@ -32,6 +32,7 @@ const navIcons: Record<string, LucideIcon> = {
   mentoring: Sprout,
   reports: ChartColumn,
   admin: Settings,
+  developer: Code2,
   shared: Share2,
   account: CircleUser,
   'my-part': Mic,

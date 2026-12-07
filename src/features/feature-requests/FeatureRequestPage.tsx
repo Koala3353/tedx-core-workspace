@@ -76,7 +76,7 @@ function FeatureRequestBody({ api, termId, heading, basePath }: { api?: FeatureR
     {data.developer ? <Card className="fr-dev-link">
       <Inbox size={20} aria-hidden="true" />
       <p><b>You are the developer.</b> Everyone's requests are in your inbox.</p>
-      <Link className="button button--secondary button--sm" to={`${basePath}/inbox`}>Open inbox</Link>
+      <Link className="button button--secondary button--sm" to="/developer">Open the developer portal</Link>
     </Card> : null}
 
     {sent ? <SentCard request={sent} developerName={developerName} basePath={basePath} onAnother={() => { setSent(null); announce('New request form') }} />

@@ -11,9 +11,12 @@ import { validateTelegramOrigin,type TelegramButton,type TelegramEntity,type Tel
 // the app, so approvals only get an Open link. reason, committee and due are optional context added by
 // migration 20261207100000; without them the message falls back to the "when" label.
 export type TelegramReason='assigned'|'due'|'overdue'|'review'|'sent_back'|'accepted'|'updated'
+// 'update' items (migration 20261208120000) are any other workspace update: a request, a reply from the
+// developer, a review waiting for your OK, a handover, an announcement. They carry their own headline.
 export type TelegramItem={
-  kind:'task'|'deliverable'|'approval'|'announcement'
+  kind:'task'|'deliverable'|'approval'|'announcement'|'update'
   title:string|null
+  headline?:string
   when:string|null
   path:string
   done?:string
@@ -28,6 +31,8 @@ export type TelegramMessage={text:string;keyboard:TelegramKeyboard}
 
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const route=new RegExp('^(?:(?:tasks|deliverables|announcements)/'+uuid+'|(?:reviews|finance/reviews|publicity)/'+uuid+'/'+uuid+')$')
+// Paths of 'update' items: a workspace page, optionally with one view.
+const updateRoute=/^[a-z0-9][a-z0-9/_-]{0,180}(?:\?view=[a-z-]{1,30})?$/
 const token=/^[a-f0-9]{32}$/
 const isoDate=/^\d{4}-\d{2}-\d{2}$/
 const reasons=new Set<TelegramReason>(['assigned','due','overdue','review','sent_back','accepted','updated'])
@@ -65,12 +70,14 @@ export function parseTelegramItems(value:unknown):TelegramItem[] {
     if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid Telegram item')
     const item=raw as Record<string,unknown>
     const kind=item.kind
-    if(kind!=='task'&&kind!=='deliverable'&&kind!=='approval'&&kind!=='announcement')throw Error('Invalid Telegram item')
-    if(typeof item.path!=='string'||!route.test(item.path))throw Error('Invalid Telegram item')
+    if(kind!=='task'&&kind!=='deliverable'&&kind!=='approval'&&kind!=='announcement'&&kind!=='update')throw Error('Invalid Telegram item')
+    if(typeof item.path!=='string'||!(kind==='update'?updateRoute:route).test(item.path))throw Error('Invalid Telegram item')
+    if(kind==='update'&&(item.done!=null||item.snooze!=null||item.ack!=null))throw Error('Invalid Telegram item')
     const parsed:TelegramItem={kind,title:text(item.title,120),when:text(item.when,60),path:item.path,
       done:optionalToken(item.done),snooze:optionalToken(item.snooze),ack:optionalToken(item.ack)}
     if((parsed.done&&kind!=='task')||(parsed.ack&&kind!=='announcement')||(parsed.snooze&&kind!=='task'&&kind!=='deliverable'))
       throw Error('Invalid Telegram item')
+    if(kind==='update')parsed.headline=text(item.headline,80)??'Workspace update'
     if(typeof item.reason==='string'&&reasons.has(item.reason as TelegramReason))parsed.reason=item.reason as TelegramReason
     const committee=text(item.committee,60)
     if(committee)parsed.committee=committee
@@ -122,6 +129,7 @@ function look(item:TelegramItem,today:string):Look {
   switch(item.kind) {
     case 'approval':return {symbol:'📝',headline:'A request needs your review',short:'Needs your review'}
     case 'announcement':return {symbol:'📣',headline:'Please confirm you read this',short:'Announcement to confirm'}
+    case 'update':return {symbol:'🔔',headline:html(item.headline??'Workspace update'),short:item.headline??'Update'}
     default:
   }
   if(overdue(item,today))return {symbol:'⚠️',headline:noun==='task'?'Task overdue':'Deliverable overdue',short:'Overdue'}
@@ -142,6 +150,7 @@ function itemName(item:TelegramItem):string {
     case 'deliverable':return 'Private deliverable'
     case 'approval':return 'Open it to approve it or send it back.'
     case 'announcement':return 'Announcement'
+    case 'update':return 'Open it in the workspace.'
   }
 }
 
@@ -159,6 +168,7 @@ function openLabel(item:TelegramItem):string {
     case 'deliverable':return 'Open deliverable'
     case 'approval':return 'Review'
     case 'announcement':return 'Open announcement'
+    case 'update':return 'Open'
   }
 }
 
@@ -189,7 +199,7 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
     items.forEach((item,index)=>{
       const n=numbered?(index+1)+' · ':''
       const review=item.kind==='approval'&&!item.title
-      lines.push('',(numbered?(index+1)+'. ':'')+(item.title?'<b>'+html(item.title)+'</b>':review?'<b>A request needs your review</b>':itemName(item)))
+      lines.push('',(numbered?(index+1)+'. ':'')+(item.title?'<b>'+html(item.title)+'</b>':review?'<b>A request needs your review</b>':item.kind==='update'?'<b>'+html(item.headline??'Workspace update')+'</b>':itemName(item)))
       const line=review?null:context(item,today,look(item,today).short)
       if(line)lines.push(line)
       const row:TelegramButton[]=[]

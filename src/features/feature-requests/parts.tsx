@@ -6,7 +6,7 @@ import { IMAGE_ACCEPT, ImageProblem, MAX_IMAGES, formatBytes, imageFiles, prepar
 
 /* Labels and pills shared by the request page, the detail view and the inbox. */
 
-export const kindLabel: Record<FeatureKind, string> = { bug: 'Bug', feature: 'New feature', improvement: 'Improvement' }
+export const kindLabel: Record<FeatureKind, string> = { bug: 'Bug', feature: 'New feature', improvement: 'Improvement', message: 'Message' }
 export const urgencyLabel: Record<FeatureUrgency, string> = { low: 'Low', normal: 'Normal', high: 'High' }
 export const statusLabel: Record<FeatureStatus, string> = {
   new: 'New', planned: 'Planned', in_progress: 'In progress', done: 'Done', declined: 'Declined', needs_info: 'Needs your reply',

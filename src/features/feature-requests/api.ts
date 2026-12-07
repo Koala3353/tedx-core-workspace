@@ -7,10 +7,14 @@ import type { createSupabaseClient } from '../../lib/supabase'
  * read_feature_request_inbox) and the private Storage bucket feature-request-images. Every permission is
  * checked on the server; the UI only hides what a person cannot do.
  */
-export type FeatureKind = 'feature' | 'bug' | 'improvement'
+/** 'message' tickets come from Message the developer (migration 20261208110000); they are never created here. */
+export type FeatureKind = 'feature' | 'bug' | 'improvement' | 'message'
 export type FeatureUrgency = 'low' | 'normal' | 'high'
 export type FeatureStatus = 'new' | 'planned' | 'in_progress' | 'done' | 'declined' | 'needs_info'
+/** Kinds a person picks when sending a request. */
 export const featureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement']
+/** Every kind a ticket can have, for the developer's filters. */
+export const allFeatureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement', 'message']
 export const featureUrgencies: readonly FeatureUrgency[] = ['low', 'normal', 'high']
 export const featureStatuses: readonly FeatureStatus[] = ['new', 'needs_info', 'planned', 'in_progress', 'done', 'declined']
 
@@ -23,6 +27,10 @@ export type FeatureRequestSummary = {
   commentCount: number; imageCount: number
   /** Whether the latest public message came from the developer (null when there are none). */
   lastReplyFromDeveloper: boolean | null
+  /** Where it came from: the request form, Message the developer, or an error group. */
+  source: 'portal' | 'message' | 'error'
+  /** The error group a bug ticket was made from (developers only). */
+  errorFingerprint: string | null
 }
 export type FeatureComment = { id: string; body: string; internal: boolean; createdAt: string; author: FeaturePerson; images: FeatureImage[] }
 export type FeatureEvent = { id: string; from: FeatureStatus | null; to: FeatureStatus; note: string | null; createdAt: string; by: FeaturePerson }
@@ -105,7 +113,7 @@ function images(v: unknown): FeatureImage[] {
 }
 
 export function parseSummary(v: unknown): FeatureRequestSummary | null {
-  if (!obj(v) || !id(v.id) || !id(v.termId) || !oneOf(featureKinds, v.kind) || !text(v.title) || !oneOf(featureUrgencies, v.urgency)
+  if (!obj(v) || !id(v.id) || !id(v.termId) || !oneOf(allFeatureKinds, v.kind) || !text(v.title) || !oneOf(featureUrgencies, v.urgency)
     || !oneOf(featureStatuses, v.status) || !text(v.createdAt) || !text(v.updatedAt)) return null
   const requester = person(v.requester)
   if (!requester) return null
@@ -114,6 +122,8 @@ export function parseSummary(v: unknown): FeatureRequestSummary | null {
     createdAt: v.createdAt, updatedAt: v.updatedAt, version: maybeInt(v.version) ?? 1,
     requester, committee: maybeText(v.committee), commentCount: count(v.commentCount), imageCount: count(v.imageCount),
     lastReplyFromDeveloper: typeof v.lastReplyFromDeveloper === 'boolean' ? v.lastReplyFromDeveloper : null,
+    source: v.source === 'message' || v.source === 'error' ? v.source : 'portal',
+    errorFingerprint: typeof v.errorFingerprint === 'string' && /^[a-f0-9]{64}$/.test(v.errorFingerprint) ? v.errorFingerprint : null,
   }
 }
 

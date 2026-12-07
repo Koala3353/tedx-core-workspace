@@ -3,6 +3,7 @@ import type { ViewAsApi } from '../view-as/api'
 import type { CommitteeSetupApi } from '../onboarding/head-setup/api'
 import type { VisibilityApi } from '../admin/visibility/api'
 import type { FeatureRequestsApi } from '../feature-requests/api'
+import type { DeveloperPortalApi } from '../developer-portal/api'
 import type { TedxAssistApi } from '../tedx-assist/api'
 import type { TurnoverApi } from '../admin/turnover/api'
 import {createPrivacyApi,type PrivacyApi} from '../admin/privacy/api'
@@ -99,6 +100,8 @@ export interface AuthGateway {
   committeeSetup?: CommitteeSetupApi
   visibility?: VisibilityApi
   featureRequests?: FeatureRequestsApi
+  /** Developer portal reads (overview, error groups, bug from error). */
+  developerPortal?: DeveloperPortalApi
   tedxAssist?: TedxAssistApi
   adminData?: AdminDataApi
   committeePages?: CommitteePagesApi
@@ -332,6 +335,7 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     developerMessage: lazyApi(() => import('../developer-message/api').then(m => m.createDeveloperMessageApi(clientReady))),
     tedxAssist: environment.state==='configured'?lazyApi(() => import('../tedx-assist/api').then(m => m.createTedxAssistApi(clientReady, environment.supabaseUrl, environment.supabasePublishableKey))):undefined,
     featureRequests: lazyApi(() => import('../feature-requests/api').then(m => m.createFeatureRequestsApi(clientReady))),
+    developerPortal: lazyApi(() => import('../developer-portal/api').then(m => m.createDeveloperPortalApi(clientReady))),
     visibility: lazyApi(() => import('../admin/visibility/api').then(m => m.createVisibilityApi(clientReady))),
     committeeSetup: lazyApi(() => import('../onboarding/head-setup/api').then(m => m.createCommitteeSetupApi(clientReady))),
     adminData: lazyApi(() => import('../admin/data/api').then(m => m.createAdminDataApi(clientReady))),

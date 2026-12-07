@@ -125,7 +125,7 @@ const AgreementPage = lazyPage(() => import('../features/synergies/AgreementPage
 const Overview = lazyPage(() => import('../features/overview/Overview').then(m => m.Overview))
 const WarRoomPage = lazyPage(() => import('../features/war-room/WarRoomPage').then(m => m.WarRoomPage))
 const FeatureRequestPage = lazyPage(() => import('../features/feature-requests/FeatureRequestPage').then(m => m.FeatureRequestPage))
-const FeatureRequestInbox = lazyPage(() => import('../features/feature-requests/DeveloperInbox').then(m => m.DeveloperInbox))
+const DeveloperPortal = lazyPage(() => import('../features/developer-portal/DeveloperPortal').then(m => m.DeveloperPortal))
 const FeatureRequestDetail = lazyPage(() => import('../features/feature-requests/FeatureRequestDetail').then(m => m.FeatureRequestDetail))
 const WhoToAskPage = lazyPage(() => import('../features/who-to-ask/WhoToAskPage').then(m => m.WhoToAskPage))
 const CommitteeIndexPage = lazyPage(() => import('../features/committee-pages/CommitteePages').then(m => m.CommitteeIndexPage))
@@ -484,7 +484,11 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'team/setup', element: gateway.teamSetup?<TeamSetupPage api={gateway.teamSetup}/>:<Unavailable title="Team setup"/> },
       { path: 'team/ask', element: <MovedToView><WhoToAskPage api={gateway.whoToAsk}/></MovedToView> },
       { path: 'feature-requests', element: <FeatureRequestPage api={gateway.featureRequests}/> },
-      { path: 'feature-requests/inbox', element: <FeatureRequestInbox api={gateway.featureRequests}/> },
+      // The developer's inbox moved into the developer portal (round 10); old links land on its Inbox view.
+      { path: 'feature-requests/inbox', element: <Navigate to="/developer?view=inbox" replace /> },
+      { path: 'developer', element: <DeveloperPortal api={gateway.developerPortal} requests={gateway.featureRequests}/> },
+      { path: 'developer/requests', element: <Navigate to="/developer?view=inbox" replace /> },
+      { path: 'developer/requests/:requestId', element: <FeatureRequestDetail api={gateway.featureRequests} inboxFirst/> },
       { path: 'feature-requests/:requestId', element: <FeatureRequestDetail api={gateway.featureRequests}/> },
       { path: 'team/committees', element: <MovedToView/> },
       { path: 'team/committees/:code', element: <CommitteeOnePage api={gateway.committeePages}/> },

@@ -14,6 +14,7 @@ import { openPalette } from '../../features/palette/Palette'
 import { navIcon } from '../navIcons'
 import { useShellServices } from '../shellServices'
 import { MyCommitteeLinks } from '../../features/committee-links'
+import { useDeveloperBadge } from '../../features/developer-portal/status'
 import { filledSlots, type HubSlotName } from './slots'
 import '../../features/today/today.css'
 import './hubs.css'
@@ -273,8 +274,15 @@ function TalentTools({ speakers, guests }: { speakers: Render; guests?: Render }
 export function DeskHub() {
   const member = useMember()
   const caps = member?.capabilities ?? []
+  const { gateway } = useShellServices()
+  const developer = useDeveloperBadge(gateway?.developerPortal, member?.termId)
   return <div className="hub">
     <HubHeading title="Desk" description="Tools for your role. Everyday work stays in Today and Work." />
+    {developer.developer ? <HubLinks title="Developer" capabilities={caps} links={[
+      { id: 'developer', to: '/developer', label: 'Developer portal', description: developer.attention
+        ? `${developer.attention} ${developer.attention === 1 ? 'ticket needs' : 'tickets need'} you. Requests, bug reports, messages and app errors.`
+        : 'Feature requests, bug reports, messages and app errors' },
+    ]} /> : null}
     <HubLinks title="Review" capabilities={caps} links={[
       { id: 'finance', to: '/finance', label: 'Budget', description: 'Budget requests waiting for your review', capability: 'finance.review' },
       { id: 'signoff', to: '/publicity', label: 'Publicity sign-off', description: 'Review final publicity before it goes out', capability: 'mcd.review' },

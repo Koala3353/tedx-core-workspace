@@ -6,7 +6,7 @@ import { workspaceOrigin,type Mail } from './provider.ts'
 // Each kind has a plain-text body and an HTML body built from the shared layout (layout.ts).
 export const reminderTypes=['task_due_soon','task_overdue','deliverable_due_soon','deliverable_overdue',
   'approval_waiting','announcement_unacknowledged','event_countdown','digest','welcome','nudge_sign_in','nudge_install',
-  'nudge_tutorial','nudge_reminders','weekly_digest','work_assigned'] as const
+  'nudge_tutorial','nudge_reminders','weekly_digest','work_assigned','portal_update'] as const
 export type ReminderType=typeof reminderTypes[number]
 
 const CONTROL=new RegExp('[\\x00-\\x1f\\x7f'+String.fromCharCode(0x2028,0x2029)+']+','g')
@@ -16,6 +16,8 @@ const FOOTER='You are getting this because email reminders are on in your worksp
 const ROSTER_FOOTER='You are getting this because you were added to the TEDxAteneodeManilaU core team roster.'
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const route=new RegExp('^(?:(?:tasks|deliverables|announcements)/'+uuid+'|(?:reviews|finance/reviews|publicity)/'+uuid+'/'+uuid+')?$')
+// portal_update (migration 20261208120000) links to any workspace page, optionally with one view.
+const updateRoute=/^[a-z0-9][a-z0-9/_-]{0,180}(?:\?view=[a-z-]{1,30})?$/
 
 export type WorkspaceLink={origin:string;basePath:string}
 
@@ -55,7 +57,7 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
   const c=content as Record<string,unknown>
   const type=c.type
   if(typeof type!=='string'||!(reminderTypes as readonly string[]).includes(type))return null
-  if(typeof c.path!=='string'||!route.test(c.path))return null
+  if(typeof c.path!=='string'||!(type==='portal_update'?updateRoute:route).test(c.path))return null
   const link=base.origin+base.basePath+c.path
   const kind=type.startsWith('deliverable')?'deliverable':'task'
   const open=kind==='deliverable'?'Open deliverable':'Open task'
@@ -99,6 +101,17 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
           heading:`You have a new ${what}`,body:[[`Hi, you have a new ${what}: `,{strong:title},'.']],
           ...(due?{detail:{kind:'facts' as const,rows:[['Due',due] as [string,string]]}}:{}),
           after:['Open it to see the details and get started.'],button})
+    }
+    case 'portal_update': {
+      // Any other workspace update: a request, a developer reply, a review, a handover, an announcement.
+      const headline=clean(c.headline,120),title=clean(c.title,160)
+      if(!headline)return null
+      const lines=title?[`Hi, ${headline.charAt(0).toLowerCase()+headline.slice(1)}: "${title}".`,'Open it in the workspace to see the details.']
+        :[`Hi, ${headline.charAt(0).toLowerCase()+headline.slice(1)}.`,'Open it in the workspace to see the details.']
+      return compose(type as ReminderType,title?headline+': '+clean(title,80):headline,lines,link,
+        {preheader:title?`"${clean(title,80)}"`:'Open it in the workspace to see the details.',heading:headline,
+          body:title?[['Hi, ',{strong:title},'.']]:['Hi, there is an update for you.'],
+          after:['Open it in the workspace to see the details.'],button:'Open in the workspace'})
     }
     case 'approval_waiting':
       return compose(type as ReminderType,'A request is waiting for your review',

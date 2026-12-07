@@ -5,12 +5,18 @@ import type { Mail,MailProvider } from '../email-adapter/provider.ts'
 // gets one HTML email with the details. Reply-To is the sender's address, so replying in Gmail answers them.
 // Identity always comes from the caller's session on the server (auth user + resolve_auth_context), never
 // from the request body. The relay limits each sender to 5 messages an hour.
+// Every message is also stored as a ticket (kind 'message') in the developer portal through
+// public.record_developer_message, called with the sender's own session (migration 20261208110000). A
+// stored message counts as sent even when the email cannot go out, and email still goes out when storing
+// is refused (for example a guest, who has no core membership).
 
 export const topics={bug:'Something is broken',question:'Question',idea:'Idea or request',access:'Access or account',other:'Other'} as const
 export type Topic=keyof typeof topics
 export type Sender={id:string;email:string;name:string;role:'Admin'|'Member'|'Guest'}
 export interface DeveloperBackend {
   identify(jwt:string):Promise<Sender|null>
+  /** Stores the message as a developer portal ticket as the sender. True when stored; never throws. */
+  record?(jwt:string,request:DeveloperRequest):Promise<boolean>
 }
 export type DeveloperConfig={origin:string;basePath:string;to:string;now?:()=>Date}
 
@@ -82,7 +88,7 @@ export function developerMail(sender:Sender,request:DeveloperRequest,config:Deve
     detail:{kind:'facts',rows},button:{label:`Reply to ${first}`,href:reply},reason})}
 }
 
-export function developerMessageHandler(backend:DeveloperBackend,provider:MailProvider,config:DeveloperConfig) {
+export function developerMessageHandler(backend:DeveloperBackend,provider:MailProvider|null,config:DeveloperConfig) {
   return async (request:Request)=>{
     const headers:Record<string,string>={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Vary':'Origin'}
     const reply=(value:unknown,status=200)=>Response.json(value,{status,headers})
@@ -101,8 +107,12 @@ export function developerMessageHandler(backend:DeveloperBackend,provider:MailPr
     let sender:Sender|null
     try {sender=await backend.identify(jwt)} catch {return reply({error:{code:'unavailable'}},503)}
     if(!sender)return reply({error:{code:'denied'}},403)
-    const result=await provider.send(config.to,parsed.requestId,developerMail(sender,parsed,config))
-    if(result.outcome==='accepted')return reply({sent:true})
+    const stored=backend.record?await backend.record(jwt,parsed).catch(()=>false):false
+    if(!provider)return stored?reply({sent:true,stored}):reply({error:{code:'unavailable'}},503)
+    let result:Awaited<ReturnType<MailProvider['send']>>
+    try {result=await provider.send(config.to,parsed.requestId,developerMail(sender,parsed,config))}
+    catch {return stored?reply({sent:true,stored}):reply({error:{code:'unavailable'}},502)}
+    if(result.outcome==='accepted'||stored)return reply({sent:true,stored})
     if(result.outcome==='limited')return reply({error:{code:'limited',retryAfter:result.delay}},429)
     if(result.outcome==='retry')return reply({error:{code:'busy',retryAfter:result.delay}},503)
     if(result.outcome==='quota')return reply({error:{code:'quota'}},503)

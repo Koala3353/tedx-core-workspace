@@ -25,7 +25,13 @@ type Load = { state: 'loading' } | { state: 'ready'; data: Detail } | { state: '
 const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID()
   : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)))
 
-export function FeatureRequestDetail({ api, basePath = FEATURE_REQUESTS_PATH, requestId: given }: { api?: FeatureRequestsApi; basePath?: string; requestId?: string }) {
+/**
+ * inboxPath: where the developer's back link goes (the developer portal's inbox by default).
+ * inboxFirst: opened from the developer portal, so a developer always goes back to the inbox, even on their own tickets.
+ */
+export function FeatureRequestDetail({ api, basePath = FEATURE_REQUESTS_PATH, inboxPath = '/developer?view=inbox', inboxFirst = false, requestId: given }: {
+  api?: FeatureRequestsApi; basePath?: string; inboxPath?: string; inboxFirst?: boolean; requestId?: string
+}) {
   const params = useParams()
   const requestId = given ?? params.requestId ?? ''
   const [load, setLoad] = useState<Load>({ state: 'loading' })
@@ -35,8 +41,9 @@ export function FeatureRequestDetail({ api, basePath = FEATURE_REQUESTS_PATH, re
   }, [api, requestId])
   useEffect(() => { setLoad({ state: 'loading' }); void refresh() }, [refresh])
 
-  const back = <Link className="fr-back" to={load.state === 'ready' && load.data.viewer.developer && !load.data.viewer.requester ? `${basePath}/inbox` : basePath}>
-    <ArrowLeft size={16} aria-hidden="true" />{load.state === 'ready' && load.data.viewer.developer && !load.data.viewer.requester ? 'Inbox' : 'Your requests'}</Link>
+  const toInbox = load.state === 'ready' && load.data.viewer.developer && (inboxFirst || !load.data.viewer.requester)
+  const back = <Link className="fr-back" to={toInbox ? inboxPath : basePath}>
+    <ArrowLeft size={16} aria-hidden="true" />{toInbox ? 'Developer inbox' : 'Your requests'}</Link>
 
   if (load.state === 'loading') return <div className="fr-page">{back}<Skeleton rows={5} label="Loading request" /></div>
   if (load.state === 'error') {

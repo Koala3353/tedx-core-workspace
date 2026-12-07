@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
-import { ArrowLeft, Bug, ImageIcon, Lightbulb, Search, Wrench } from 'lucide-react'
+import { ArrowLeft, Bug, ImageIcon, Lightbulb, MessageSquareText, Search, Wrench } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { Row, RowList, SelectField } from '../../components/stage'
 import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import {
-  FeatureRequestsDenied, FeatureRequestsUnavailable, featureKinds,
+  FeatureRequestsDenied, FeatureRequestsUnavailable, allFeatureKinds,
   type FeatureInbox, type FeatureKind, type FeatureRequestsApi, type FeatureStatus,
 } from './api'
 import { FEATURE_REQUESTS_PATH } from './FeatureRequestPage'
@@ -20,19 +20,27 @@ import './feature-requests.css'
  */
 
 const filters: Array<FeatureStatus | 'all'> = ['all', 'new', 'needs_info', 'planned', 'in_progress', 'done', 'declined']
-const kindIcon = { bug: Bug, feature: Lightbulb, improvement: Wrench } as const
+const kindIcon = { bug: Bug, feature: Lightbulb, improvement: Wrench, message: MessageSquareText } as const
 
 type Load = { state: 'loading' } | { state: 'ready'; data: FeatureInbox; refreshing: boolean } | { state: 'error'; error: unknown }
 
-export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH }: { api?: FeatureRequestsApi; basePath?: string }) {
+/**
+ * embedded: shown inside the developer portal, which has its own heading. detailPath: where a ticket opens
+ * (`${detailPath}/<id>`), the request pages by default.
+ */
+export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH, detailPath = basePath, embedded = false, initialStatus = 'new' }: {
+  api?: FeatureRequestsApi; basePath?: string; detailPath?: string; embedded?: boolean; initialStatus?: FeatureStatus | 'all'
+}) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const heading = <PageHeading title="Request inbox" description="Feature requests and bug reports from heads, PMs and admins." />
+  const heading = embedded ? <></> : <PageHeading title="Request inbox" description="Feature requests, bug reports and messages for the developer." />
   if (!context || isGuest(context)) return <div className="fr-page">{heading}<StageEmptyState framed art="noAccess" title="Not available" /></div>
-  return <InboxBody key={context.termId} api={api} termId={context.termId} heading={heading} basePath={basePath} />
+  return <InboxBody key={context.termId} api={api} termId={context.termId} heading={heading} basePath={basePath} detailPath={detailPath} embedded={embedded} initialStatus={initialStatus} />
 }
 
-function InboxBody({ api, termId, heading, basePath }: { api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string }) {
-  const [status, setStatus] = useState<FeatureStatus | 'all'>('new')
+function InboxBody({ api, termId, heading, basePath, detailPath, embedded, initialStatus }: {
+  api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string; detailPath: string; embedded: boolean; initialStatus: FeatureStatus | 'all'
+}) {
+  const [status, setStatus] = useState<FeatureStatus | 'all'>(initialStatus)
   const [kind, setKind] = useState<FeatureKind | ''>('')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -53,7 +61,7 @@ function InboxBody({ api, termId, heading, basePath }: { api?: FeatureRequestsAp
   }, [api, termId, status, kind, search])
   useEffect(() => { void refresh() }, [refresh])
 
-  const back = <Link className="fr-back" to={basePath}><ArrowLeft size={16} aria-hidden="true" />Request a feature</Link>
+  const back = embedded ? null : <Link className="fr-back" to={basePath}><ArrowLeft size={16} aria-hidden="true" />Request a feature</Link>
   if (load.state === 'loading') return <div className="fr-page">{back}{heading}<Skeleton rows={6} label="Loading the inbox" /></div>
   if (load.state === 'error') {
     if (load.error instanceof FeatureRequestsDenied) return <div className="fr-page">{back}{heading}<StageEmptyState framed art="noAccess" title="Only the developer sees this inbox"
@@ -63,7 +71,7 @@ function InboxBody({ api, termId, heading, basePath }: { api?: FeatureRequestsAp
   }
   const { data } = load
   const filtered = !!(kind || search)
-  return <div className="fr-page fr-inbox">
+  return <div className={embedded ? 'fr-inbox' : 'fr-page fr-inbox'}>
     {back}
     {heading}
     <div className="fr-counts" role="group" aria-label="Filter by status">
@@ -80,7 +88,7 @@ function InboxBody({ api, termId, heading, basePath }: { api?: FeatureRequestsAp
       </label>
       <SelectField id="fr-inbox-kind" label="Kind" value={kind} onChange={e => setKind(e.currentTarget.value as FeatureKind | '')}>
         <option value="">All kinds</option>
-        {featureKinds.map(k => <option key={k} value={k}>{kindLabel[k]}</option>)}
+        {allFeatureKinds.map(k => <option key={k} value={k}>{kindLabel[k]}</option>)}
       </SelectField>
       <RefreshChip updating={load.refreshing} />
     </div>
@@ -94,7 +102,7 @@ function InboxBody({ api, termId, heading, basePath }: { api?: FeatureRequestsAp
           const Icon = kindIcon[item.kind]
           const meta = [item.requester.name, item.committee, kindLabel[item.kind], item.urgency === 'high' ? 'High urgency' : item.urgency === 'low' ? 'Low urgency' : null,
             shortDate(item.updatedAt), item.commentCount ? plural(item.commentCount, 'message') : null].filter(Boolean).join(' · ')
-          return <Row key={item.id} to={`${basePath}/${item.id}`} icon={<Icon size={18} />}
+          return <Row key={item.id} to={`${detailPath}/${item.id}`} icon={<Icon size={18} />}
             title={<>{item.urgency === 'high' ? <span className="fr-dot" aria-hidden="true" /> : null}{item.title}{item.imageCount ? <ImageIcon className="fr-has-img" size={14} aria-label={plural(item.imageCount, 'image')} /> : null}</>}
             meta={meta} value={<FeatureStatusPill status={item.status} developer />}
             label={`${item.title}. ${meta}. ${statusLabelForDeveloper[item.status]}`} />

@@ -82,3 +82,6 @@
 @media (max-width: 47.99rem) {
   .header-countdown { display: none; }
 }
+
+/* Count on a sidebar sub-item (the Developer portal's tickets that need the developer). */
+.nav-link__count { flex: none; min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-min); font-weight: 700; line-height: 20px; text-align: center; }

@@ -50,6 +50,10 @@ const subPages: [RegExp, (labels: (href: string, fallback: string) => string) =>
   [/^\/event\/online-contest$/, () => ({ title: 'Online contest', parent: up('/event', 'Event') })],
   [/^\/event\/tedify$/, () => ({ title: 'TEDify', parent: up('/event', 'Event') })],
   [/^\/event\/check-in\/[^/]+$/, () => ({ title: 'Crew check-in', parent: up('/event', 'Event') })],
+  [/^\/developer$/, () => ({ title: 'Developer', parent: up('/desk', 'Desk') })],
+  [new RegExp(`^/developer/requests/${id}$`), () => ({ title: 'Ticket', parent: { label: 'Developer', href: '/developer?view=inbox' } })],
+  [/^\/feature-requests$/, () => ({ title: 'Request a feature' })],
+  [new RegExp(`^/feature-requests/${id}$`), () => ({ title: 'Your request', parent: { label: 'Request a feature', href: '/feature-requests' } })],
 ]
 
 // Members reach some pages from a different tab than heads do, so "up" goes to their tab.

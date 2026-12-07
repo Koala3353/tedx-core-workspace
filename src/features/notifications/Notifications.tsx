@@ -6,7 +6,7 @@ const failureState:Record<string,string>={failed:'failed',pending:'waiting to re
 const failureCode:Record<string,string>={dispatch_failed:'the update could not be created',lease_expired:'a run stopped before finishing'}
 import{createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
 import{Link,useLocation,useRouteLoaderData}from 'react-router'
-import{AtSign,Bell,Clock,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,SlidersHorizontal,TriangleAlert}from 'lucide-react'
+import{AtSign,Bell,Bug,CircleCheckBig,Clock,Code2,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
 import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField}from '../../components/stage'
 import type{WorkspaceContext}from '../auth/gateway'
 import {SavedNotificationRules} from '../admin/notifications/SavedRules'
@@ -63,7 +63,7 @@ function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const 
   {m.error?<p className="notif-alert" role="alert">{m.error}</p>:null}
   {m.pending?<div className="notif-alert" role="alert"><p>We couldn't confirm that change.</p><Button size="sm" variant="secondary" pending={m.busy} onClick={()=>run()}>Try again</Button></div>:null}
   {v.items.length?<GroupedUpdates items={v.items} locked={m.locked} read={n=>void run({kind:'read',id:n.id,read:!n.read,version:n.version,snapshot:n.snapshot})}/>
-   :<StageEmptyState art="allDone" title="You're all caught up" description="Updates about your tasks, reviews and announcements show up here."/>}
+   :<StageEmptyState art="allDone" title="You're all caught up" description="Updates about your tasks, requests, reviews, handovers and announcements show up here."/>}
   {c.page>1||v.hasMore?<div className="notif-pager"><Button size="sm" variant="secondary" disabled={m.locked||c.page===1} onClick={()=>c.setPage(c.page-1)}>Newer</Button><span className="notif-pager__n">Page {c.page}</span><Button size="sm" variant="secondary" disabled={m.locked||!v.hasMore} onClick={()=>c.setPage(c.page+1)}>Older</Button></div>:null}
   {v.canManage?<ProposalEditor/>:null}
   {v.canManage?<Disclosure title="Delivery problems" icon={<TriangleAlert/>} meta="Admins">
@@ -86,14 +86,17 @@ function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const 
 const relTime=new Intl.RelativeTimeFormat('en',{numeric:'auto'})
 // One format per list: relative for the last 7 days ("5 hours ago", "yesterday", "3 days ago"), then the date.
 function when(at:string){const minutes=Math.round((Date.parse(at)-Date.now())/60000);if(Math.abs(minutes)<1)return 'Just now';if(Math.abs(minutes)<60)return relTime.format(minutes,'minute');const hours=Math.round(minutes/60);if(Math.abs(hours)<24)return relTime.format(hours,'hour');const days=Math.round(hours/24);if(Math.abs(days)<7)return relTime.format(days,'day');return formatDay(at)}
+/** Icons for updates with a kind (requests, the developer portal, announcements, reviews, handovers, shared tasks). */
+const kindIcon=(kind:string)=>kind==='developer.error'?TriangleAlert:kind.startsWith('developer.')?Code2:kind==='feature.reply'?MessageSquareText:kind.startsWith('feature.')?Bug
+ :kind==='announcement'?Megaphone:kind.startsWith('review.')?CircleCheckBig:kind.startsWith('handoff.')?Handshake:kind==='request'?Inbox_:ListChecks
 const isTaskNote=(n:NotificationRow)=>n.reference?n.reference.startsWith('TASK-'):n.href.includes('/tasks/')
 function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:boolean;read:(n:NotificationRow)=>void}){
  const enter=useListEnter(items.length>0)
  const groups:[string,NotificationRow[]][]=[['New',items.filter(n=>!n.read)],['Earlier',items.filter(n=>n.read)]]
  return <>{groups.filter(([,rows])=>rows.length).map(([title,rows])=><section key={title} className="notif-group" aria-labelledby={'notif-'+title}>
   <h2 id={'notif-'+title}>{title}<span className="notif-group__n">{rows.length}</span></h2>
-  <ul className={('notif-list '+enter).trim()}>{rows.map(n=>{const Icon=n.label.includes('review')||n.label.includes('Deliverable')?FileCheck2:n.label.includes('reminder')?Clock:n.label.includes('mentioned')?AtSign:n.label.includes('Handoff')||n.label.includes('agreement')?Handshake:n.label.includes('request')?Inbox_:ListChecks
-   const reason=[n.owner?(isTaskNote(n)?`From ${n.owner}`:`Owner ${n.owner}`):'',n.dueOn?formatDue(n.dueOn):'',(n.count??1)>1?`${n.count} updates`:'',n.digestDay?`Digest ${formatDay(n.digestDay)}`:''].filter(Boolean).join(' · ')||n.label
+  <ul className={('notif-list '+enter).trim()}>{rows.map(n=>{const Icon=n.kind?kindIcon(n.kind):n.label.includes('review')||n.label.includes('Deliverable')?FileCheck2:n.label.includes('reminder')?Clock:n.label.includes('mentioned')?AtSign:n.label.includes('Handoff')||n.label.includes('agreement')?Handshake:n.label.includes('request')?Inbox_:ListChecks
+   const reason=[n.kind&&n.subject?n.label:'',n.owner?(isTaskNote(n)?`From ${n.owner}`:`Owner ${n.owner}`):'',n.dueOn?formatDue(n.dueOn):'',(n.count??1)>1?`${n.count} updates`:'',n.digestDay?`Digest ${formatDay(n.digestDay)}`:''].filter(Boolean).join(' · ')||n.label
    return <li key={n.id} className="notif-row" data-unread={!n.read||undefined}>
     <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{if(!n.read&&!locked)read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
      <span className="notif-row__ic" aria-hidden="true"><Icon/></span>
