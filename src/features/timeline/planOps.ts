@@ -86,7 +86,7 @@ export async function applyPlanPatch(deps:PlanDeps,row:PlanRow,patch:PlanPatch):
  if(ownerChange&&task&&deps.tasks?.execute){const exec=deps.tasks.execute,t=task;order.push(()=>step(async()=>{const r=await exec({command:'assign',termId:deps.termId,id:row.id,version,data:{assigneeId:patch.ownerId,assignedUnitId:t.assignedUnitId,collaborators:t.collaborators,reason:'Assignment updated in the planning chart'}},key());return r.ok?{ok:true,value:{version:r.value.version}}:r}))}
  if(statusChange&&task&&deps.tasks?.execute){const exec=deps.tasks.execute,t=task;order.push(()=>step(async()=>{const r=await exec({command:'transition',termId:deps.termId,id:row.id,version,data:{state:patch.status,reason:'Status changed in the planning chart',evidence:t.evidence??''}},key());return r.ok?{ok:true,value:{version:r.value.version}}:r}))}
  if(planChange){
-  const plan=deps.timeline.plan
+  const save=deps.timeline.planSave??deps.timeline.plan?.save?.bind(deps.timeline.plan),plan=save?{save}:undefined
   if(!plan)return fail('unavailable','Notes and progress aren\'t switched on yet.')
   order.push(()=>step(()=>plan.save(row.id,patch.notes!==undefined?patch.notes:row.notes,patch.progress!==undefined?patch.progress:row.progress,version,key()).then(r=>r.ok?{ok:true as const,value:{version:r.value.version}}:r)))
  }

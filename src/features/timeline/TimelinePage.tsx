@@ -92,8 +92,8 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  const waitingForDefault=needsDefault&&(mine===null||ownUnits.length>0)
  // The chart spans the whole term: its real dates from the server, or August to May around event day.
  const[term,setTerm]=useState<{start:string;end:string}|null>(null),[planOn,setPlanOn]=useState(true)
- useEffect(()=>{if(!plan||term)return;let live=true;const fallback=()=>{if(live)setTerm(fallbackTerm())};if(!api.plan){fallback();return}
-  void api.plan.read(termId,[]).then((r:PlanRead|null)=>{if(!live)return;if(!r){setPlanOn(false);fallback();return}setTerm(r.term&&r.term.startsOn<r.term.closesOn?{start:r.term.startsOn,end:r.term.closesOn}:fallbackTerm())},fallback);return()=>{live=false}},[api,termId,plan,term])
+ useEffect(()=>{if(!plan||term)return;let live=true;const fallback=()=>{if(live)setTerm(fallbackTerm())};const planRead=api.planRead??api.plan?.read?.bind(api.plan);if(!planRead){fallback();return}
+  void planRead(termId,[]).then((r:PlanRead|null)=>{if(!live)return;if(!r){setPlanOn(false);fallback();return}setTerm(r.term&&r.term.startsOn<r.term.closesOn?{start:r.term.startsOn,end:r.term.closesOn}:fallbackTerm())},fallback);return()=>{live=false}},[api,termId,plan,term])
  const window=plan?term??fallbackTerm():q.view==='list'?listWindow(q):viewWindow(q.anchor,q.view)
  const[epoch,setEpoch]=useState(0),[state,setState]=useState<{key:string;result:TimelineResult|null;error:boolean}|null>(null),key=refreshKey(query,epoch)
  const[sheet,setSheet]=useState<'range'|'filters'|'info'|null>(null)
@@ -110,7 +110,7 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  // Planning fields (Notes, Progress) and who may plan each row, for the rows on screen.
  const[planFields,setPlanFields]=useState<{key:string;read:PlanRead|null}|null>(null)
  const ids=plan&&result?result.items.map(i=>i.id).join(','):''
- useEffect(()=>{if(!ids||!api.plan){return}let live=true;void api.plan.read(termId,ids.split(',')).then(read=>{if(live){setPlanFields({key:ids,read});if(!read)setPlanOn(false)}},()=>{if(live)setPlanFields({key:ids,read:null})});return()=>{live=false}},[api,termId,ids,epoch])
+ useEffect(()=>{const planRead=api.planRead??api.plan?.read?.bind(api.plan);if(!ids||!planRead){return}let live=true;void planRead(termId,ids.split(',')).then(read=>{if(live){setPlanFields({key:ids,read});if(!read)setPlanOn(false)}},()=>{if(live)setPlanFields({key:ids,read:null})});return()=>{live=false}},[api,termId,ids,epoch])
  const planRows:PlanRow[]=plan&&result?result.items.map(i=>{const f=planFields?.read?.items.find(x=>x.id===i.id);return{...i,version:f&&f.version>i.version?f.version:i.version,notes:f?.notes??null,progress:f?.progress??null,canPlan:canPlan&&(f?f.canPlan:!planFields?.read)}}):[]
  const deps={termId,timeline:api,tasks:gateway?.tasks,deliverables:gateway?.deliverableCommands}
  // Inside Schedule the page keeps Schedule's own ?view= (agenda or gantt) whenever it writes the address.

@@ -17,6 +17,9 @@ export interface PlanApi{
 }
 export interface TimelineApi{
  plan?:PlanApi
+ // Top-level copies of plan.read/plan.save: the gateway's lazy proxy only forwards top-level methods.
+ planRead?:PlanApi['read']
+ planSave?:PlanApi['save']
  read(termId:string,filters:TimelineFilters,page:number):Promise<TimelineResult|null>
  context(id:string):Promise<ScheduleContext|null>
  save(id:string,start:string|null,version:number,key:string):Promise<CommandResult<WorkReceipt>>
@@ -55,6 +58,8 @@ function createPlanApi(ready:ReturnType<typeof createSupabaseClient>):PlanApi{
 export function createTimelineApi(ready:ReturnType<typeof createSupabaseClient>):TimelineApi{
  return{
  plan:createPlanApi(ready),
+ planRead:(termId,ids)=>createPlanApi(ready).read(termId,ids),
+ planSave:(...args)=>createPlanApi(ready).save(...args),
  async read(termId,filters,page){const c=await ready;if(!c)throw new Error('Timeline unavailable');const{data,error}=await c.rpc('read_committee_timeline',{p_term_id:termId,p_filters:filters,p_page:page,p_page_size:50});if(error)throw new Error('Timeline unavailable');if(data===null)return null;const r=data as unknown
  if(!obj(r)||!Array.isArray(r.items)||r.items.length>50||!r.items.every(item)||new Set(r.items.map(x=>x.id)).size!==r.items.length||!Number.isSafeInteger(r.total)||(r.total as number)<r.items.length||r.page!==page||r.pageSize!==50||!obj(r.options)||!Array.isArray(r.options.units)||!r.options.units.every(named)||!Array.isArray(r.options.owners)||!r.options.owners.every(named)||!Array.isArray(r.options.phases)||!r.options.phases.every(text)||!Array.isArray(r.dependencies))throw new Error('Timeline unavailable')
  const ids=new Set(r.items.map(x=>x.id));if(!r.dependencies.every(e=>obj(e)&&id(e.id)&&ids.has(e.predecessorId as string)&&ids.has(e.successorId as string)&&e.predecessorId!==e.successorId&&['finish_to_start','informational'].includes(e.type as string)&&typeof e.required==='boolean'&&(e.type!=='informational'||!e.required)))throw new Error('Timeline unavailable')
