@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
-import { AlertTriangle, Bug, Inbox, Lightbulb, MessageSquareText, Search, Wrench } from 'lucide-react'
+import { AlertTriangle, Bug, CircleCheck, Inbox, Lightbulb, MessageSquareText, RotateCcw, Search, Wrench } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
-import { Button, Card, Disclosure, Row, RowList, SegmentedTabs, StatusPill, announce, toast } from '../../components/stage'
+import { Button, Card, Disclosure, Row, RowList, SegmentedTabs, Sheet, SheetActions, StatusPill, TextAreaField, announce, toast } from '../../components/stage'
 import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { DeveloperInbox } from '../feature-requests/DeveloperInbox'
 import { FeatureRequestsDenied, FeatureRequestsUnavailable, type FeatureRequestsApi } from '../feature-requests/api'
 import { FeatureStatusPill, kindLabel, plural, shortDate, statusLabelForDeveloper } from '../feature-requests/parts'
-import type { DeveloperOverview, DeveloperPortalApi, ErrorGroup, ErrorGroups, ErrorWindow } from './api'
+import type { DeveloperOverview, DeveloperPortalApi, ErrorFilter, ErrorGroup, ErrorGroups, ErrorWindow } from './api'
 import { refreshDeveloperBadge } from './status'
 import '../feature-requests/feature-requests.css'
 import './developer-portal.css'
@@ -86,7 +86,7 @@ function OverviewPanel({ data: o, refreshing, go }: { data: DeveloperOverview; r
     { label: 'New', value: o.counts.new, hint: 'Not looked at yet', view: 'inbox', tone: o.counts.new ? 'warn' : undefined },
     { label: 'Waiting for your reply', value: o.awaitingReply, hint: 'They wrote last', view: 'inbox', tone: o.awaitingReply ? 'warn' : undefined },
     { label: 'New this week', value: o.newThisWeek, hint: 'Tickets sent in 7 days', view: 'inbox' },
-    { label: 'New errors this week', value: o.errors.newThisWeek, hint: plural(o.errors.hitsThisWeek, 'hit') + ' in 7 days', view: 'errors', tone: o.errors.newThisWeek ? 'warn' : undefined },
+    { label: 'New errors this week', value: o.errors.newThisWeek, hint: plural(o.errors.hitsThisWeek, 'hit') + ' in 7 days' + (o.errors.fixed ? `, ${o.errors.fixed} fixed` : ''), view: 'errors', tone: o.errors.newThisWeek ? 'warn' : undefined },
   ]
   const statusOrder = ['new', 'needs_info', 'planned', 'in_progress', 'done', 'declined'] as const
   return <div className="dp-overview">
@@ -119,18 +119,25 @@ const errorKind: Record<ErrorGroup['kind'], string> = { error: 'Error', rejectio
 const when = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
 const at = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : when.format(d) }
 
+const statusFilters: ErrorFilter[] = ['open', 'fixed', 'all']
+const statusFilterLabel: Record<ErrorFilter, string> = { open: 'Open', fixed: 'Fixed', all: 'All' }
+const matches = (filter: ErrorFilter, g: ErrorGroup) => filter === 'all' || (filter === 'fixed') === (g.status === 'fixed')
+
 function ErrorsPanel({ api, termId, onChanged }: { api: DeveloperPortalApi; termId: string; onChanged: () => void }) {
   const navigate = useNavigate()
   const [range, setRange] = useState<ErrorWindow>('7d')
+  const [filter, setFilter] = useState<ErrorFilter>('open')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [load, setLoad] = useState<Load<ErrorGroups>>({ state: 'loading' })
+  const [fixing, setFixing] = useState<ErrorGroup | null>(null)
+  const listRef = useRef<HTMLUListElement>(null)
   useEffect(() => { const t = window.setTimeout(() => setSearch(query.trim()), 250); return () => window.clearTimeout(t) }, [query])
   const refresh = useCallback(async () => {
     setLoad(l => l.state === 'ready' ? { ...l, refreshing: true } : l)
-    try { setLoad({ state: 'ready', data: await api.errors(termId, { search, window: range }), refreshing: false }) }
+    try { setLoad({ state: 'ready', data: await api.errors(termId, { search, window: range, status: filter }), refreshing: false }) }
     catch (error) { setLoad({ state: 'error', error }) }
-  }, [api, termId, search, range])
+  }, [api, termId, search, range, filter])
   useEffect(() => { void refresh() }, [refresh])
 
   async function makeTicket(group: ErrorGroup) {
@@ -146,7 +153,64 @@ function ErrorsPanel({ api, termId, onChanged }: { api: DeveloperPortalApi; term
     }
   }
 
+  // Puts the changed group in the list (or takes it out when it no longer fits the filter), keeps the counts
+  // in step, then reloads quietly so the numbers match the server. Focus moves to the next card when the
+  // changed one leaves the list.
+  function applyGroup(next: ErrorGroup, before: ErrorGroup) {
+    let focusAfter: string | null = null
+    setLoad(l => {
+      if (l.state !== 'ready') return l
+      const items = l.data.items
+      const at = items.findIndex(i => i.fingerprint === next.fingerprint)
+      const keep = matches(filter, next)
+      if (!keep && at >= 0) focusAfter = (items[at + 1] ?? items[at - 1])?.fingerprint ?? ''
+      const nextItems = at < 0 ? (keep ? [next, ...items].sort((a, b) => b.lastSeen.localeCompare(a.lastSeen)) : items)
+        : keep ? items.map(i => i.fingerprint === next.fingerprint ? next : i) : items.filter(i => i.fingerprint !== next.fingerprint)
+      const wasFixed = before.status === 'fixed', isFixed = next.status === 'fixed'
+      const counts = l.data.counts && wasFixed !== isFixed
+        ? { ...l.data.counts, open: l.data.counts.open + (isFixed ? -1 : 1), fixed: l.data.counts.fixed + (isFixed ? 1 : -1) } : l.data.counts
+      return { ...l, data: { ...l.data, items: nextItems, counts } }
+    })
+    if (focusAfter !== null) window.setTimeout(() => {
+      const target = focusAfter ? listRef.current?.querySelector<HTMLElement>(`[data-fp="${focusAfter}"]`) : listRef.current
+      ;(target ?? document.getElementById('dp-errors-status'))?.focus({ preventScroll: false })
+    }, 60)
+    onChanged()
+    void refresh()
+  }
+
+  async function setResolved(group: ErrorGroup, resolved: boolean, note?: string | null, quiet = false) {
+    try {
+      const next = await api.setResolved(termId, group.fingerprint, resolved, note)
+      applyGroup(next, group)
+      if (quiet) return next
+      if (resolved) {
+        toast('Marked fixed.', { action: { label: 'Undo', run: () => { void setResolved(next, false, null, true).then(back => { if (back) { toast('Back in Open.'); announce('Error back in Open') } }) } } })
+        announce('Error marked fixed')
+      } else {
+        toast('Reopened. It is back in Open.')
+        announce('Error reopened')
+      }
+      return next
+    } catch (error) {
+      toast(error instanceof FeatureRequestsDenied ? 'Only the developer can change this.' : resolved ? 'It was not marked fixed. Try again.' : 'It was not reopened. Try again.', { tone: 'error' })
+      if (quiet) return null
+      throw error
+    }
+  }
+
+  const counts = load.state === 'ready' ? load.data.counts : null
+  const filterOptions = statusFilters.map(f => ({ value: f, label: <>{statusFilterLabel[f]}{counts ? <span className="dp-seg-count tnum">{counts[f]}</span> : null}</> }))
+  const empty = filter === 'fixed'
+    ? { title: search ? 'Nothing matches' : 'Nothing marked fixed', description: search ? 'Try another word.' : 'Errors you mark fixed in this period show up here.' }
+    : filter === 'open'
+      ? { title: search ? 'Nothing matches' : 'No open errors', description: search ? 'Try another word.' : 'Nothing needs fixing in this period. Errors people hit in the app are grouped here.' }
+      : { title: search ? 'Nothing matches' : 'No errors in this period', description: search ? 'Try another word.' : 'Errors people hit in the app are grouped here, with how often and where.' }
+
   return <div className="dp-errors">
+    <div className="dp-errors__status" id="dp-errors-status" tabIndex={-1}>
+      <SegmentedTabs as="radio" label="Show errors" value={filter} onChange={setFilter} options={filterOptions} />
+    </div>
     <div className="fr-filters">
       <label className="fr-search">
         <span className="visually-hidden">Search errors</span>
@@ -158,17 +222,20 @@ function ErrorsPanel({ api, termId, onChanged }: { api: DeveloperPortalApi; term
     </div>
     {load.state === 'loading' ? <Skeleton rows={4} label="Loading errors" />
       : load.state === 'error' ? <InlineError title="Errors did not load" onRetry={refresh} />
-        : load.data.items.length === 0 ? <StageEmptyState framed art={search ? 'noMatches' : 'allDone'} title={search ? 'Nothing matches' : 'No errors in this period'}
-          description={search ? 'Try another word.' : 'Errors people hit in the app are grouped here, with how often and where.'} />
-          : <ul className="dp-error-list" aria-label={`${plural(load.data.items.length, 'error group')}`}>
-            {load.data.items.map(g => <li key={g.fingerprint}><Card className="dp-error">
-              <div className="dp-error__head">
-                <AlertTriangle size={18} aria-hidden="true" className="dp-error__ic" />
+        : load.data.items.length === 0 ? <StageEmptyState framed art={search ? 'noMatches' : 'allDone'} title={empty.title} description={empty.description} />
+          : <ul className="dp-error-list" ref={listRef} tabIndex={-1} aria-label={`${plural(load.data.items.length, 'error group')}`}>
+            {load.data.items.map(g => <li key={g.fingerprint}><Card className="dp-error" data-status={g.status}>
+              <div className="dp-error__head" data-fp={g.fingerprint} tabIndex={-1}>
+                {g.status === 'fixed' ? <CircleCheck size={18} aria-hidden="true" className="dp-error__ic dp-error__ic--ok" /> : <AlertTriangle size={18} aria-hidden="true" className="dp-error__ic" />}
                 <div className="dp-error__txt">
                   <p className="dp-error__msg">{g.message}</p>
                   <p className="dp-error__meta">{[errorKind[g.kind], g.route, g.browser, g.build ? `Build ${g.build}` : null].filter(Boolean).join(' · ')}</p>
                 </div>
-                {g.isNew ? <StatusPill state="open" tone="warn" label="New" /> : null}
+                <div className="dp-error__pills">
+                  {g.status === 'reopened' ? <StatusPill state="open" tone="danger" icon={RotateCcw} label="Reopened" />
+                    : g.status === 'fixed' ? <StatusPill state="done" tone="ok" label="Fixed" /> : null}
+                  {g.isNew && g.status === 'open' ? <StatusPill state="open" tone="warn" label="New" /> : null}
+                </div>
               </div>
               <dl className="dp-error__facts">
                 <div><dt>Hits</dt><dd className="tnum">{g.hits}</dd></div>
@@ -176,12 +243,40 @@ function ErrorsPanel({ api, termId, onChanged }: { api: DeveloperPortalApi; term
                 <div><dt>First seen</dt><dd>{at(g.firstSeen)}</dd></div>
                 <div><dt>Last seen</dt><dd>{at(g.lastSeen)}</dd></div>
               </dl>
+              {g.resolvedAt ? <p className="dp-error__resolution" data-status={g.status}>
+                {g.status === 'reopened' ? <>Came back after it was marked fixed on {at(g.resolvedAt)}{g.resolvedBy ? ` by ${g.resolvedBy}` : ''}.</>
+                  : <>Marked fixed on {at(g.resolvedAt)}{g.resolvedBy ? ` by ${g.resolvedBy}` : ''}.</>}
+                {g.resolvedNote ? <span className="dp-error__note">{g.resolvedNote}</span> : null}
+              </p> : null}
               {g.stack ? <Disclosure title="Stack" meta="Technical details"><pre className="dp-stack">{g.stack}</pre></Disclosure> : null}
               <div className="dp-error__actions">
+                {g.status === 'fixed'
+                  ? <Button variant="quiet" size="sm" icon={<RotateCcw />} pendingLabel="Reopening…" successLabel="Reopened" onClick={() => setResolved(g, false).then(() => undefined)}>Reopen</Button>
+                  : <Button variant="secondary" size="sm" icon={<CircleCheck />} onClick={() => setFixing(g)}>Mark fixed</Button>}
                 {g.ticket ? <><FeatureStatusPill status={g.ticket.status} developer /><Link className="button button--secondary button--sm" to={`${DEVELOPER_TICKETS_PATH}/${g.ticket.id}`}><Inbox size={16} aria-hidden="true" />Open bug ticket</Link></>
                   : <Button variant="secondary" size="sm" icon={<Bug />} pendingLabel="Making ticket…" successLabel="Ticket made" onClick={() => makeTicket(g)}>Make a bug ticket</Button>}
               </div>
             </Card></li>)}
           </ul>}
+    <FixSheet group={fixing} onClose={() => setFixing(null)} onConfirm={async (g, note) => { await setResolved(g, true, note); setFixing(null) }} />
   </div>
+}
+
+function FixSheet({ group, onClose, onConfirm }: { group: ErrorGroup | null; onClose: () => void; onConfirm: (g: ErrorGroup, note: string) => Promise<void> }) {
+  const [note, setNote] = useState('')
+  const noteRef = useRef<HTMLTextAreaElement>(null)
+  const [shown, setShown] = useState<ErrorGroup | null>(group)
+  // Keeps the last group on screen while the sheet closes, and starts each new one with an empty note.
+  if (group && group !== shown) { setShown(group); setNote('') }
+  const g = group ?? shown
+  return <Sheet open={!!group} onClose={onClose} initialFocus={noteRef} title="Mark this error fixed?"
+    description={g?.status === 'reopened' ? 'It came back after the last fix. If it happens again, it shows as Reopened.' : 'It moves to Fixed. If it happens again, it comes back as Reopened.'}
+    footer={<SheetActions>
+      <Button block successLabel="Marked fixed" pendingLabel="Saving…" icon={<CircleCheck />} onClick={() => g ? onConfirm(g, note) : undefined}>Mark fixed</Button>
+      <Button block variant="quiet" onClick={onClose}>Cancel</Button>
+    </SheetActions>}>
+    {g ? <p className="dp-fix-msg">{g.message}</p> : null}
+    <TextAreaField id="dp-fix-note" label="Note (optional)" hint="What fixed it, or which build has the fix. Up to 500 characters." maxLength={500} rows={3} ref={noteRef}
+      value={note} onChange={e => setNote(e.currentTarget.value)} />
+  </Sheet>
 }

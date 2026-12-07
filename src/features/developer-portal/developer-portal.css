@@ -48,6 +48,16 @@
 .dp-error__facts dd { margin: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
 .dp-error__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-3); }
 .dp-error__actions .button { gap: var(--sp-2); }
+.dp-errors__status { min-width: 0; border-radius: var(--r-sm); }
+.dp-errors__status:focus-visible, .dp-error-list:focus-visible, .dp-error__head:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-sm); }
+.dp-seg-count { margin-inline-start: 6px; color: var(--muted); font-size: var(--fs-min); font-weight: 600; }
+.dp-error__ic--ok { color: var(--ok); }
+.dp-error__pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); flex: none; }
+.dp-error[data-status='fixed'] .dp-error__msg { color: var(--ink-2); }
+.dp-error__resolution { display: grid; gap: 2px; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--ok-soft); color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.dp-error__resolution[data-status='reopened'] { background: var(--warn-soft); }
+.dp-error__note { color: var(--ink-2); white-space: pre-wrap; }
+.dp-fix-msg { margin: 0 0 var(--sp-3); padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .dp-stack { margin: 0; padding: var(--sp-3); max-block-size: 16rem; overflow: auto; border-radius: var(--r-sm); background: var(--fill-1); color: var(--ink-2);
   font-size: var(--fs-min); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
@@ -57,6 +67,9 @@
   .dp-bars li { grid-template-columns: minmax(6rem, 8rem) 1fr 2rem; }
   .dp-error__actions { justify-content: stretch; }
   .dp-error__actions > .button { flex: 1 1 auto; }
+  .dp-error__head { flex-wrap: wrap; }
+  .dp-error__pills { order: -1; flex-basis: 100%; justify-content: flex-start; }
+  .dp-error__pills:empty { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dp-tile, .dp-bar > span { transition: none; }
