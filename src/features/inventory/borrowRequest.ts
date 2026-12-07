@@ -1,5 +1,6 @@
 import type {CatalogApi,CatalogEntry} from '../requests/catalog/api'
-import type {RequestsApi,RequestState} from '../requests/api'
+import type {RequestsApi,RequestReceipt,RequestState} from '../requests/api'
+import type {CommandError} from '../../lib/commands'
 import type {SheetItem} from './sheetApi'
 
 // Borrowing an item from the sheet is an ordinary workspace request to Logistics ("Request from another
@@ -12,7 +13,7 @@ import type {SheetItem} from './sheetApi'
 /** Stable key of the Logistics borrowing service and its form fields. */
 export const BORROW_SERVICE_KEY='borrow_equipment'
 
-export type BorrowDraft={item:SheetItem;qty:number;pickup:string;giveBack:string}
+export type BorrowDraft={item:SheetItem;qty:number;pickup:string;giveBack:string;purpose?:string;notes?:string}
 export type ItemRequest={id:string;termId:string;state:RequestState;trackingId:string|null;title:string}
 
 const logistics=(e:CatalogEntry)=>/logistic/i.test(e.receivingUnit??'')
@@ -29,7 +30,37 @@ export const requestTitle=(d:BorrowDraft)=>`Borrow ${d.item.title} (${d.item.cod
 
 export function requestDetails(d:BorrowDraft){
   return [`Item: ${d.item.title}`,d.item.code?`Code: ${d.item.code}`:'',`Quantity: ${d.qty}`,d.item.location?`Kept in: ${d.item.location}`:'',
-    `Pickup: ${d.pickup}`,`Return: ${d.giveBack}`,d.item.special?'Needs Logistics\' OK (Special Inventory)':''].filter(Boolean).join('\n')
+    `Pickup: ${d.pickup}`,`Return: ${d.giveBack}`,d.purpose?.trim()?`For: ${d.purpose.trim()}`:'',d.notes?.trim()?`Notes: ${d.notes.trim()}`:'',
+    d.item.special?'Needs Logistics\' OK (Special Inventory)':''].filter(Boolean).join('\n')
+}
+
+const itemsAnswer=(d:BorrowDraft)=>`${d.item.title} (${d.item.code||d.item.id.slice(0,13)})`.slice(0,500)
+const notesAnswer=(d:BorrowDraft)=>[d.notes?.trim()??'',d.item.location?`Kept in: ${d.item.location}`:'',d.item.special?'Needs Logistics\' OK (Special Inventory)':''].filter(Boolean).join('\n').slice(0,2000)
+
+/** Answers for the borrow_equipment form (keys from supabase/snippets/setup-borrow-equipment.sql). */
+export function borrowValues(d:BorrowDraft):Record<string,string|number>{
+  const v:Record<string,string|number>={items:itemsAnswer(d),how_many:d.qty,pickup_date:d.pickup,return_date:d.giveBack,purpose:(d.purpose??'').replace(/\n/g,' ').trim().slice(0,300)}
+  const notes=notesAnswer(d);if(notes)v.notes=notes
+  return v
+}
+
+/** Keys that make a retry of the same send safe: the same create and submit are never applied twice. */
+export type BorrowSend={createKey:string;submitKey:string|null;created:RequestReceipt|null}
+export const newBorrowSend=():BorrowSend=>({createKey:crypto.randomUUID(),submitKey:null,created:null})
+export type BorrowResult={ok:true;receipt:RequestReceipt}|{ok:false;error:CommandError;draftId:string|null}
+
+/** Creates the draft (once), then submits it with the answers, in one step. `send` keeps the keys between tries. */
+export async function sendBorrowRequest(api:RequestsApi,service:CatalogEntry,termId:string,d:BorrowDraft,send:BorrowSend):Promise<BorrowResult>{
+  const title=requestTitle(d)
+  if(!send.created){
+    const r=await api.run({kind:'create',termId,typeId:service.id,formVersionId:service.formVersionId,workflowVersionId:service.workflowVersionId,title},send.createKey)
+    if(!r.ok){if(!r.error.retryable)send.createKey=crypto.randomUUID();return {ok:false,error:r.error,draftId:null}}
+    send.created=r.value
+  }
+  send.submitKey??=crypto.randomUUID()
+  const r=await api.run({kind:'submit',input:{id:send.created.requestId,values:borrowValues(d),centavos:null,requestedOn:d.pickup,title,version:send.created.version}},send.submitKey)
+  if(!r.ok){if(!r.error.retryable)send.submitKey=null;return {ok:false,error:r.error,draftId:send.created.requestId}}
+  return {ok:true,receipt:r.value}
 }
 
 /** Opens the new-request page for the service with the title and needed-by date filled in. The borrow_equipment
@@ -37,10 +68,7 @@ export function requestDetails(d:BorrowDraft){
 export function borrowLink(service:Pick<CatalogEntry,'id'|'key'>|null,d:BorrowDraft){
   const q=new URLSearchParams({title:requestTitle(d),neededBy:d.pickup})
   if(service?.key===BORROW_SERVICE_KEY){
-    const code=d.item.code||d.item.id.slice(0,13)
-    q.set('a.items',`${d.item.title} (${code})`);q.set('a.how_many',String(d.qty));q.set('a.pickup_date',d.pickup);q.set('a.return_date',d.giveBack)
-    const notes=[d.item.location?`Kept in: ${d.item.location}`:'',d.item.special?'Needs Logistics\' OK (Special Inventory)':''].filter(Boolean).join('\n')
-    if(notes)q.set('a.notes',notes)
+    for(const [k,v] of Object.entries(borrowValues(d)))if(v!==''&&!(k==='how_many'&&!d.qty))q.set('a.'+k,String(v))
   }else q.set('details',requestDetails(d))
   return service?'/requests/services/'+service.id+'/new?'+q.toString():'/requests?'+q.toString()
 }

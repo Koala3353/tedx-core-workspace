@@ -37,6 +37,9 @@ const requestStatus:Record<RequestState,{label:string;tone:'ok'|'info'|'warn'|'n
  in_review:{label:'Waiting',tone:'info'},needs_revision:{label:'Needs changes',tone:'warn'},approved:{label:'Accepted',tone:'ok'},
  rejected:{label:'Declined',tone:'neutral'},completed:{label:'Done',tone:'ok'},cancelled:{label:'Cancelled',tone:'neutral'},
 }
+// Every new request starts "paused" until the receiving committee assigns someone. The server's wording for that
+// ("reviewer assignment ... not configured") reads like the service is broken, so say what is really happening.
+const nextStep=(r:RequestView)=>r.state==='paused'&&/^Submitted and paused\./.test(r.nextAction)?`Sent to ${r.serviceLabel??'the committee'}. They'll pick someone to look at it, and you'll hear back here.`:r.nextAction
 function RequestStatus({state,label}:{state:RequestState;label?:string}){const s=requestStatus[state];return <StatusPill state={state} label={label??s?.label} tone={s?.tone}/>}
 
 /** The shell header already has the back button, so this only holds the extra links. */
@@ -131,7 +134,7 @@ function RequestBody({r,api,options,files,room,prefill,refresh,selectRevision,hi
   <Card raised className="request-title-card">
    <div className="request-title-card__top"><RequestStatus state={r.state} label={r.state==='paused'?'Sent · on hold':undefined}/>{r.trackingId?<span className="request-title-card__id">{r.trackingId}</span>:null}</div>
    <h1 className="request-title-card__h">{r.title}</h1>
-   <p className="request-next" role="status"><b>What happens next</b>{r.nextAction}</p>
+   <p className="request-next" role="status"><b>What happens next</b>{nextStep(r)}</p>
    <dl className="request-facts"><div><dt>Service</dt><dd>{r.serviceLabel&&r.serviceLabel!==r.typeLabel?r.serviceLabel+' · '+r.typeLabel:r.typeLabel}</dd></div><div><dt>Needed by (first asked)</dt><dd>{requestDate(r.originalRequestedOn)}</dd></div><div><dt>Agreed date</dt><dd>{r.acceptedOn?requestDate(r.acceptedOn):'Not agreed yet'}</dd></div></dl>
   </Card>
   {room}
