@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate, useRouteLoaderData } from 'react-router'
+import { Link, useLocation, useRouteLoaderData } from 'react-router'
 import { CalendarDays, Check, ClipboardList, FileText, Link2, ListChecks, Mail, MapPin, Send } from 'lucide-react'
-import { Avatar, Button, Card, CopyButton, HeroCard, ProgressBar, prefersReducedMotion, Row, RowList, SegmentedTabs, StageEmptyState, toast } from '../../components/stage'
+import { Avatar, Button, Card, CopyButton, HeroCard, ProgressBar, prefersReducedMotion, Row, RowList, StageEmptyState, toast } from '../../components/stage'
 import { Status } from '../../components/Status'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { eventName } from '../../components/TedxLockup'
@@ -34,13 +34,12 @@ function Unavailable() {
   return <EmptyState illustration={<EmptyStage />} title="Your page isn't ready yet" description="We're still setting things up for speakers. Check back soon, or email the person who invited you." />
 }
 
-function MyPartContent({ api, termId }: { api: SpeakerPortalApi; termId: string }) {
+export function MyPartContent({ api, termId }: { api: SpeakerPortalApi; termId: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   // "/my-part" and "/my-part/info" are the guest's two places; the tabs follow the address.
+  // The bottom bar (phones) and sidebar (desktop) already switch between the two, so the page has no tabs of its own.
   const { pathname } = useLocation()
-  const navigate = useNavigate()
   const tab: 'part' | 'info' = /\/info\/?$/.test(pathname) ? 'info' : 'part'
-  const setTab = (next: 'part' | 'info') => { void navigate(next === 'info' ? '/my-part/info' : '/my-part', { replace: true }) }
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let active = true
@@ -61,14 +60,13 @@ function MyPartContent({ api, termId }: { api: SpeakerPortalApi; termId: string 
   const { part } = load
   const firstName = part.speaker?.name.split(/\s+/).find(word => !/\.$/.test(word)) ?? null
   return <div className="speaker-page">
-    <SegmentedTabs label="Your pages" idPrefix="mypart" value={tab} onChange={setTab} options={[{ value: 'part', label: 'My part' }, { value: 'info', label: 'Event info' }]} />
     <header className="speaker-head">
       <p className="speaker-head__event">{eventName}</p>
       <h1>{firstName ? `Hi ${firstName}` : 'Welcome'}</h1>
       {part.speaker?.talkTitle ? <p className="speaker-head__talk">Your talk: <strong>{part.speaker.talkTitle}</strong></p>
         : <p className="speaker-head__talk">Thank you for joining us. Everything we need from you is on this page.</p>}
     </header>
-    <div role="tabpanel" id={`mypart-panel-${tab}`} aria-labelledby={`mypart-tab-${tab}`} className="speaker-panel">
+    <div className="speaker-panel">
     {tab === 'part' ? <>
       <Checklist api={api} termId={termId} part={part} onSaved={replace} />
       <ContactCard part={part} />

@@ -13,6 +13,7 @@ const navIcons: Record<string, LucideIcon> = {
   working: Handshake,
   requests: Send,
   department: Inbox,
+  inbox: Inbox,
   search: Search,
   event: Ticket,
   calendar: CalendarDays,

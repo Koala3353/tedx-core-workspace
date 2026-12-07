@@ -66,6 +66,9 @@
 /* Gated: an outline button with "2 left", and the reason right under it (never above, over the checklist). */
 .td-dock__left { display: inline-flex; flex: none; white-space: nowrap; align-items: center; min-height: 22px; margin-left: 8px; padding: 0 8px; border-radius: var(--r-pill, 999px); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-xs, .8125rem); font-weight: 600; font-variant-numeric: tabular-nums; }
 .td-dock__hint--gate { margin: 6px 0 0; color: var(--ink-2); }
+.td-dock__next { justify-content: space-between; gap: 12px; height: auto; min-height: var(--tap); padding-block: 8px; text-align: left; }
+.td-dock__next-text { display: grid; min-width: 0; line-height: 1.25; }
+.td-dock__next-title { font-weight: 500; font-size: var(--fs-xs); opacity: .9; overflow-wrap: anywhere; }
 .td-dock__more { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
 .td-dock__more:empty { display: none; }
 .td-dock__more .button--secondary { margin-top: 4px; }

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useRouteLoaderData } from 'react-router'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, Mail, Send, Target } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, MessageCircle, Send, Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { Avatar, Card, Row, RowList, StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
@@ -14,6 +14,8 @@ import { committeeContent, contentForCode, type CommitteeContent } from './conte
 import { useBoard } from './useBoard'
 import type { CommitteePagesApi } from './api'
 import { MyCommitteeLinks, QuickLinks } from '../committee-links'
+import { askFor, firstName, messageHref } from '../who-to-ask/askPerson'
+import { useProjectManagers } from '../who-to-ask/useAsk'
 import './committee-pages.css'
 
 function useMember(): WorkspaceContext | null {
@@ -101,30 +103,37 @@ export function CommitteePage({ api }: { api?: CommitteePagesApi }) {
   const member = useMember()
   const { code = '' } = useParams()
   if (!member) return guestState('Committee')
-  return <CommitteeBody key={member.termId + code} api={api} termId={member.termId} code={code} />
+  return <CommitteeBody key={member.termId + code} api={api} termId={member.termId} viewerId={'memberId' in member ? member.memberId : null} code={code} />
 }
 
 const backLink = <nav className="cp-nav" aria-label="Committees"><Link className="button button--quiet button--sm" to="/team/committees"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />All committees</Link></nav>
 
-function CommitteeBody({ api, termId, code }: { api?: CommitteePagesApi; termId: string; code: string }) {
+function CommitteeBody({ api, termId, viewerId, code }: { api?: CommitteePagesApi; termId: string; viewerId: string | null; code: string }) {
   const state = useBoard(api?.board, termId)
   return <BoardGate state={state} title={<>{backLink}<PageHeading title="Committee" /></>}>{board => {
     const unit = findUnit(board.units, [code])
     if (!unit) return <div className="cp-page">{backLink}<PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed. Pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
-    return <CommitteeOnePager api={api} termId={termId} board={board} unit={unit} />
+    return <CommitteeOnePager api={api} termId={termId} viewerId={viewerId} board={board} unit={unit} />
   }}</BoardGate>
 }
 
-function CommitteeOnePager({ api, termId, board, unit }: { api?: CommitteePagesApi; termId: string; board: Board; unit: BoardUnit }) {
+function CommitteeOnePager({ api, termId, viewerId, board, unit }: { api?: CommitteePagesApi; termId: string; viewerId: string | null; board: Board; unit: BoardUnit }) {
   const content = contentForCode(unit.code)
   const { inside, linked } = innerTeams(content, board.units)
   const parent = content?.parent ? committeeContent.find(c => c.key === content.parent) ?? null : null
   const parentUnit = parent ? findUnit(board.units, parent.codes) : null
   const service = unit.services[0] ?? null
-  const heads = leadContacts(unit)
-  const ask = service
+  // Who to ask: the head or contact, never yourself; a PM when no one is listed. Your own committee
+  // has no "Ask us" card.
+  const pms = useProjectManagers(termId, viewerId)
+  const answer = askFor(unit, viewerId, pms)
+  const lead = answer.people[0] ?? null
+  const ask = answer.viewerLeads ? null : service
     ? <Link className="button button--primary" to={'/requests/services/' + service.id + '/new'}><Send size={18} strokeWidth={1.75} aria-hidden="true" />Ask us</Link>
-    : heads[0]?.contact ? <a className="button button--primary" href={'mailto:' + heads[0].contact}><Mail size={18} strokeWidth={1.75} aria-hidden="true" />Ask us</a> : null
+    : lead ? <Link className="button button--primary" to={messageHref(lead)}><MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />Message {firstName(lead.name)}</Link>
+    : <Link className="button button--secondary" to="/people">Open People</Link>
+  const askLine = service ? <>Send a <b>{service.label}</b> request so it's tracked.</>
+    : !lead ? `No one is listed for ${unit.name} yet. Find a project manager in People and they'll point you to the right person.` : lead.role === 'pm' ? `No head is listed yet, so ${lead.name}, a project manager, can help.` : `Message ${lead.name}, the ${lead.role === 'head' ? 'head' : 'main contact'}.`
   const deliverables = board.deliverables.filter(d => d.unitId === unit.id && d.state !== 'cancelled')
   const supporting = board.deliverables.filter(d => d.unitId !== unit.id && d.supportingUnitIds.includes(unit.id) && d.state !== 'cancelled')
   const incoming = board.asks.filter(a => a.toUnitId === unit.id)
@@ -143,7 +152,7 @@ function CommitteeOnePager({ api, termId, board, unit }: { api?: CommitteePagesA
     {ask ? <Card raised className="cp-ask" aria-label={'Ask ' + unit.name}>
       <div className="cp-ask__txt">
         <h2>Need something from {unit.name}?</h2>
-        <p>{service ? <>Send a <b>{service.label}</b> request so it's tracked.</> : `Opens an email to ${heads[0]?.name ?? 'the head'}.`}</p>
+        <p>{askLine}</p>
       </div>
       {ask}
     </Card> : null}
@@ -172,12 +181,10 @@ function CommitteeOnePager({ api, termId, board, unit }: { api?: CommitteePagesA
     </section>
       : <RowList title="People" count={unit.people.length} action={<Link to="/people">Everyone</Link>}>
         {unit.people.map(p => {
-          const mail = p.contact && p.role !== 'member' ? p.contact : null
-          return <Row key={p.id} icon={<Avatar name={p.name} size="sm" />} title={p.name}
-            meta={mail ? roleLabel[p.role] + ' · ' + mail : roleLabel[p.role]}
-            href={mail ? 'mailto:' + mail : undefined} chevron={mail ? false : undefined}
-            value={mail ? <Mail size={18} strokeWidth={1.75} aria-hidden="true" /> : undefined}
-            label={mail ? `Email ${p.name}, ${roleLabel[p.role]}` : undefined} />
+          const self = p.id === viewerId
+          return <Row key={p.id} icon={<Avatar name={p.name} size="sm" />} title={self ? `${p.name} (you)` : p.name}
+            meta={roleLabel[p.role]} to={self ? undefined : messageHref(p)}
+            label={self ? undefined : `Message ${p.name}, ${roleLabel[p.role]}`} />
         })}
       </RowList>}
 

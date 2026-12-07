@@ -5,7 +5,7 @@ import { useShellServices } from '../../app/shellServices'
 import { ErrorState } from '../../components/FeedbackState'
 import { Menu, type MenuEntry } from '../../components/Menu'
 import { CountdownChip } from '../../components/Countdown'
-import { Avatar, Button, ProgressBar, Skeleton, StageEmptyState, announce, toast } from '../../components/stage'
+import { Avatar, Button, ProgressBar, Skeleton, StageEmptyState, StatusPill, announce, toast } from '../../components/stage'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { OverviewResult } from '../overview/api'
 import type { Announcement } from '../announcements/api'
@@ -92,7 +92,7 @@ function NextUp({ item, tasks, spotlight }: { item: TodayItem; tasks?: TasksApi;
   const chip = item.late ? item.when : item.when.replace(/^Due today/, 'Due today')
   const sub = [item.committee, stateWords(item)].filter(Boolean).join(' · ')
   return <section className="today-next" aria-labelledby="today-next-title">
-    <p className="today-next__label">{chip ? <span className={`today-chip${item.late || /today/i.test(chip) ? ' today-chip--warn' : ''}`}>{chip}</span> : null}Next up</p>
+    <p className="today-next__label">{item.kind === 'task' && item.state === 'blocked' ? <StatusPill state="blocked" /> : null}{chip ? <span className={`today-chip${item.late || /today/i.test(chip) ? ' today-chip--warn' : ''}`}>{chip}</span> : null}Next up</p>
     <h2 className="today-next__title" id="today-next-title">{item.title}</h2>
     {sub ? <p className="today-next__sub">{sub}</p> : null}
     <div className="today-next__row">

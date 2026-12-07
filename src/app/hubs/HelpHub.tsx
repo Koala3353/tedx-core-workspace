@@ -3,7 +3,9 @@ import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { ChevronRight, FileText, Plus, Send } from 'lucide-react'
 import { isGuest, type WorkspaceContext } from '../../features/auth/gateway'
 import { useBoard } from '../../features/committee-pages/useBoard'
-import { leadContacts, type BoardUnit } from '../../features/committee-pages/board'
+import type { BoardUnit } from '../../features/committee-pages/board'
+import { askFor, askOwnLead, firstName, joinFirstNames, messageHref, type AskPerson } from '../../features/who-to-ask/askPerson'
+import { useProjectManagers, useViewerIsPm } from '../../features/who-to-ask/useAsk'
 import { bestService, resolveNeed } from '../../features/who-to-ask/api'
 import { needs, type Need } from '../../features/who-to-ask/topics'
 import type { RequestList, RequestState } from '../../features/requests/api'
@@ -11,6 +13,7 @@ import { openPalette } from '../../features/palette/Palette'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { useShellServices } from '../shellServices'
 import { usePeopleOptions } from '../../features/people/peopleOptions'
+import { AskTedxCard } from '../../features/tedx-assist/AskTedx'
 import './hubs.css'
 
 /*
@@ -24,7 +27,6 @@ import './hubs.css'
 type Choice = Need | 'unsure'
 const UNSURE = 'unsure'
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
-const firstName = (name: string) => name.split(' ')[0]
 
 export function HelpHub() {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
@@ -40,9 +42,10 @@ export function HelpHub() {
     </header>
     {member ? <WhoToAsk termId={member.termId} memberId={member.memberId} chipsRef={chips} /> : null}
     {member ? <MyRequests termId={member.termId} onAsk={focusChips} /> : null}
+    <AskTedxCard />
     <section className="help-new" aria-label="Request from another committee">
       <Link className="button button--secondary button--block" to="/requests"><Plus size={18} strokeWidth={1.75} aria-hidden="true" />Request from another committee</Link>
-      <p className="help-new__note">A committee that isn't taking requests yet shows its head, so you can message them instead.</p>
+      <p className="help-new__note">A committee that isn't taking requests yet shows who to message instead.</p>
       <p className="help-new__more"><Link to="/working-together">Requests between committees</Link></p>
     </section>
   </div>
@@ -118,32 +121,35 @@ function useOwnUnits(board: BoardState, termId: string, memberId: string): Board
   return me ? units.filter(unit => me.committeeCodes.includes(unit.code)) : []
 }
 
-/** "I'm not sure": name the member's own head(s), with a way to message each one. */
+/** "I'm not sure": name the member's own head(s). A head gets their co-heads, then the PMs; never themselves. */
 function UnsureAnswer({ board, termId, memberId }: { board: BoardState; termId: string; memberId: string }) {
   const own = useOwnUnits(board, termId, memberId)
-  const leads = own.flatMap(unit => leadContacts(unit).filter(p => p.id !== memberId).map(person => ({ person, unit })))
-  const seen = new Set<string>()
-  const heads = leads.filter(({ person }) => !seen.has(person.id) && (seen.add(person.id), true)).slice(0, 3)
-  const names = heads.map(({ person }) => person.name)
-  const joined = names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0]
+  const pms = useProjectManagers(termId, memberId)
+  const soloPm = useViewerIsPm(termId, memberId) && !pms.length
+  const answer = askOwnLead(own, memberId, pms)
+  const people = answer.people.slice(0, 3)
   const unitLabel = own.length === 1 ? own[0].name : 'your committee'
+  const first = people[0]
+  const title = first ? `Ask ${joinFirstNames(people)}` : soloPm ? "You're the project manager here" : answer.viewerLeads ? 'Ask a project manager' : 'Ask your committee head'
+  const sub = !first ? (soloPm ? 'No other project manager is listed' : board.board ? 'No one else is listed yet. Find a project manager in People.' : 'Loading who to ask')
+    : first.role === 'pm' ? (answer.viewerLeads ? `You lead ${unitLabel}, so start with a project manager` : 'Project managers know who handles what')
+    : first.role === 'co-head' ? `${people.length > 1 && people[1].role === 'co-head' ? 'They also head' : `${firstName(first.name)} also heads`} ${unitLabel}`
+    : `${people.filter(p => p.role === 'head').length > 1 ? 'Heads' : first.role === 'head' ? 'Head' : 'Main contact'} of ${unitLabel}`
   return <div className="help-answer">
     <div className="help-answer__who"><span className="help-answer__mark" aria-hidden="true">?</span><div>
-      <b>{heads.length ? `Ask ${joined}` : 'Your own head'}</b>
-      <span>{heads.length ? `${heads.length > 1 ? 'Heads' : heads[0].person.role === 'head' ? 'Head' : 'Main contact'} of ${unitLabel}` : 'Start with the head of your committee'}</span>
+      <b>{title}</b><span>{sub}</span>
     </div></div>
-    <p>{heads.length ? `${heads.length > 1 ? 'They know' : `${firstName(heads[0].person.name)} knows`} who handles what, and nobody minds the question.` : 'They know who handles what, and nobody minds the question.'} You can also search the whole workspace for a topic or a person.</p>
+    <p>{soloPm && !first ? 'Search the whole workspace for a topic or a person, or check who leads each committee.' : `${people.length > 1 ? 'They know' : first ? `${firstName(first.name)} knows` : 'They know'} who handles what, and nobody minds the question. You can also search the whole workspace for a topic or a person.`}</p>
     <div className="help-answer__acts">
-      {heads.map(({ person, unit }, i) => person.contact
-        ? <a key={person.id} className={i === 0 ? 'button' : 'button button--secondary'} href={'mailto:' + person.contact}>Message {firstName(person.name)}</a>
-        : <Link key={person.id} className={i === 0 ? 'button' : 'button button--secondary'} to={'/team/committees/' + encodeURIComponent(unit.code)}>{firstName(person.name)}'s committee page</Link>)}
-      {!heads.length ? <Link className="button" to="/team/committees">See every committee</Link> : null}
+      {people.map((person, i) => <Link key={person.id} className={i === 0 ? 'button' : 'button button--secondary'} to={messageHref(person)}>Message {firstName(person.name)}</Link>)}
+      {!people.length ? <Link className="button" to={soloPm ? '/team/committees' : '/people'}>{soloPm ? 'See every committee' : 'Open People'}</Link> : null}
       <button type="button" className="button button--secondary" onClick={() => openPalette()}>Search the workspace</button>
     </div>
   </div>
 }
 
 function Answer({ choice, board, termId, memberId }: { choice: Choice; board: BoardState; termId: string; memberId: string }) {
+  const pms = useProjectManagers(termId, memberId)
   if (choice === UNSURE) return <UnsureAnswer board={board} termId={termId} memberId={memberId} />
   if (!board.board) {
     if (board.unavailable) return <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. Meanwhile, check People."
@@ -151,34 +157,40 @@ function Answer({ choice, board, termId, memberId }: { choice: Choice; board: Bo
     if (board.error) return <InlineError title="Couldn't load who to ask" description={board.error} onRetry={board.reload} />
     return <Skeleton rows={2} label="Finding who to ask" />
   }
-  return <NeedAnswer need={choice} unit={resolveNeed(choice, board.board.units)} />
+  return <NeedAnswer need={choice} unit={resolveNeed(choice, board.board.units)} memberId={memberId} pms={pms} />
 }
 
-function NeedAnswer({ need, unit }: { need: Need; unit: BoardUnit | null }) {
+function NeedAnswer({ need, unit, memberId, pms }: { need: Need; unit: BoardUnit | null; memberId: string; pms: AskPerson[] }) {
+  const answer = askFor(unit, memberId, pms)
+  const lead = answer.people[0] ?? null
+  const message = (person: AskPerson, primary: boolean) => <Link className={primary ? 'button' : 'button button--secondary'} to={messageHref(person)}>Message {firstName(person.name)}</Link>
   if (!unit) return <div className="help-answer">
     <div className="help-answer__who"><span className="help-answer__mark" aria-hidden="true">?</span><div><b>No committee handles this yet</b><span>{sentence(need.label)}</span></div></div>
-    <p>Ask the Project Managers, and they'll point you to the right person.</p>
-    <div className="help-answer__acts"><Link className="button button--secondary" to="/people">Find the Project Managers</Link></div>
+    <p>{lead ? `Ask ${lead.name}, a project manager. They'll point you to the right person.` : "Ask a project manager, and they'll point you to the right person."}</p>
+    <div className="help-answer__acts">{lead ? message(lead, false) : <Link className="button button--secondary" to="/people">Find a project manager</Link>}</div>
   </div>
-  const lead = leadContacts(unit)[0] ?? null
   const service = bestService(unit, need.keywords)
   const initials = (lead?.name ?? unit.name).split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
-  const message = lead?.contact ? <a className="button button--secondary" href={'mailto:' + lead.contact}>Message {firstName(lead.name)}</a>
-    : <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page</Link>
+  const line = answer.viewerLeads ? (lead ? (lead.role === 'co-head' ? `You lead this, with ${lead.name}` : `You lead this. For help, ask ${lead.name}, a project manager`) : 'You lead this committee')
+    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head listed. Ask ${lead.name}, a project manager` : `Ask ${lead.name}, the ${lead.role === 'head' ? 'head' : 'main contact'}`
+  const page = <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page</Link>
   return <div className="help-answer">
     <div className="help-answer__who">
       <span className="help-answer__av" aria-hidden="true" style={{ ['--h' as string]: String((unit.code.charCodeAt(0) * 37) % 360) }}>{initials}</span>
-      <div><b>{unit.name}{unit.code && unit.code !== unit.name ? ` (${unit.code})` : ''}</b><span>{lead ? `Ask ${lead.name}, the ${lead.role === 'head' ? 'head' : 'main contact'}` : 'No head is listed yet'}</span></div>
+      <div><b>{unit.name}{unit.code && unit.code !== unit.name ? ` (${unit.code})` : ''}</b><span>{line}</span></div>
     </div>
-    {service ? <>
-      <p>{unit.name} handles {need.label}. Send a request so it's tracked, or message {lead ? firstName(lead.name) : 'them'} if it's quick.</p>
+    {answer.viewerLeads ? <>
+      <p>{unit.name} handles {need.label}, and that's your committee. {lead ? `If you want a second opinion, message ${firstName(lead.name)}.` : 'Open People to find a project manager if you need help.'}</p>
+      <div className="help-answer__acts">{lead ? message(lead, true) : <Link className="button" to="/people">Open People</Link>}</div>
+    </> : service ? <>
+      <p>{unit.name} handles {need.label}. Send a request so it's tracked, or message {lead ? firstName(lead.name) : 'a project manager'} if it's quick.</p>
       <div className="help-answer__acts">
         <Link className="button" to={'/requests/services/' + service.id + '/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true" />Request from {unit.code || unit.name}</Link>
-        {message}
+        {lead ? message(lead, false) : page}
       </div>
     </> : <>
-      <p>{unit.name} isn't taking requests in the workspace yet, so message {lead ? lead.name : 'the committee'} directly.</p>
-      <div className="help-answer__acts">{lead?.contact ? <a className="button" href={'mailto:' + lead.contact}>Message {firstName(lead.name)}</a> : <Link className="button" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page</Link>}</div>
+      <p>{unit.name} isn't taking requests in the workspace yet, so {lead ? `message ${lead.name} directly` : 'check their committee page, or find a project manager in People'}.</p>
+      <div className="help-answer__acts">{lead ? message(lead, true) : page}</div>
     </>}
   </div>
 }

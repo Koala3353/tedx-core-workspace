@@ -2,7 +2,7 @@ import '../styles/motion.css'
 import '../styles/shell.css'
 import { Toaster } from '../components/Toast'
 import { NotificationBadge } from '../features/notifications/Notifications'
-import { ChevronLeft, CircleUser, Eye, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
+import { Bug, ChevronLeft, CircleUser, Eye, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
 import { DeveloperMessageHost } from '../features/developer-message/DeveloperMessageDialog'
 import { openDeveloperMessage } from '../features/developer-message/request'
 import { DeveloperMessageError, type DeveloperMessageApi } from '../features/developer-message/api'
@@ -23,6 +23,7 @@ import { Tutorial } from '../features/tutorial/Tutorial'
 import { FirstRunWelcome, useWelcomeSettled } from '../features/welcome/FirstRun'
 import { SetupWizard } from '../features/setup-wizard/SetupWizard'
 import { HeadSetupOnboarding } from '../features/onboarding/head-setup'
+import { AskTedxHost } from '../features/tedx-assist/AskTedx'
 import { countVisit, useInstalledReport } from '../features/install/InstallBanner'
 
 type AppShellProps = {
@@ -69,7 +70,7 @@ function TabLink({ id, label, href, active, compact = false }: { id: TabId; labe
 
 function PlainLink({ item, compact = false }: { item: NavigationItem; compact?: boolean }) {
   const Icon = navIcon(item.id)
-  return <NavLink className="nav-link" to={item.href} end={item.href === '/'}>
+  return <NavLink className="nav-link" to={item.href} end={item.href === '/' || item.href === '/my-part'}>
     <Icon className="icon" size={compact ? 22 : 18} strokeWidth={1.5} aria-hidden="true" />
     <span className="nav-link__label">{item.label}</span>
   </NavLink>
@@ -154,6 +155,15 @@ function BarIcon({ id }: { id: TabId }) {
 }
 
 /** The phone bottom bar. Names always show (13px, up to 14px at large text). */
+/** The guest entry for this path: an exact match wins, else the longest prefix (/my-part/info is Event info, not My part). */
+function guestActive(items: { href: string }[], path: string): number {
+  const exact = items.findIndex(item => item.href === path)
+  if (exact >= 0) return exact
+  let best = -1
+  items.forEach((item, index) => { if (item.href !== '/' && path.startsWith(item.href + '/') && (best < 0 || item.href.length > items[best].href.length)) best = index })
+  return best
+}
+
 function SpotlightBar({ entries, active, guest }: { entries: { key: string; href: string; label: string; tab?: TabId; icon?: string; tour?: string }[]; active: number; guest: boolean }) {
   const row = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLSpanElement>(null)
@@ -246,6 +256,7 @@ export function AppShell({ context = setupNavigation, identity, content, preview
     // An explicit toggle is remembered; until then the device preference applies.
     { kind: 'action', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />, onSelect: () => setThemeChoice(theme === 'dark' ? 'light' : 'dark') },
     ...(phone && headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
+    ...(live && (['committee.manage', 'admin.configure', 'roles.manage'] as const).some(c => context.capabilities.includes(c)) ? [{ kind: 'link' as const, label: 'Request a feature or report a bug', to: `/feature-requests?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }] : []),
     ...(developerApi ? [{ kind: 'action' as const, label: 'Message the developer', icon: <MessageSquareText size={16} strokeWidth={1.75} />, onSelect: () => openDeveloperMessage() }] : []),
     ...(admin && siteEditor && live ? [{ kind: 'action' as const, label: 'Edit site wording', icon: <PenLine size={16} strokeWidth={1.75} />, onSelect: () => setSiteEditing(true) }] : []),
     ...(live && gateway ? [{ kind: 'separator' as const }, { kind: 'action' as const, label: 'Sign out', quiet: true, icon: <LogOut size={16} strokeWidth={1.75} />, onSelect: () => void signOut() }] : []),
@@ -324,13 +335,14 @@ export function AppShell({ context = setupNavigation, identity, content, preview
       <SpotlightBar guest={guest}
         entries={guest ? guestItems.map(item => ({ key: item.id, href: item.href, label: item.label, icon: item.id }))
           : tabs.map(tab => ({ key: tab.id, href: destination(tab.href), label: tab.label, tab: tab.id, tour: 'tab-' + tab.id }))}
-        active={guest ? guestItems.findIndex(item => item.href === location.pathname || (item.href !== '/' && location.pathname.startsWith(item.href + '/'))) : tabs.findIndex(tab => tab.id === activeTab)} />
+        active={guest ? guestActive(guestItems, location.pathname) : tabs.findIndex(tab => tab.id === activeTab)} />
       {!memberPreviewPath ? <CommandPalette items={items.filter(item => item.href !== '/account' || !guest)} /> : null}
       {live && !guest ? <FirstRunWelcome /> : null}
       {live && !guest && welcomeSettled ? <Tutorial /> : null}
       <DeveloperMessageHost api={developerApi} />
       {live ? <SetupWizard /> : preview && import.meta.env.DEV ? <SetupWizard preview /> : null}
       {live && !guest ? <HeadSetupOnboarding /> : null}
+      {!guest ? <AskTedxHost api={gateway?.tedxAssist} /> : null}
       <Toaster />
     </div>
   )

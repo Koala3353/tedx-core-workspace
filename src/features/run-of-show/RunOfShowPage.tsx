@@ -80,7 +80,10 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
   }, [api, term, show, source])
 
   const exitLive = useCallback(() => { setLive(false); setLiveError('') }, [])
-  useEffect(() => { if (!live) openButton.current?.focus({ preventScroll: true }) }, [live])
+  // Back from the live view, focus returns to its button. Not on first load: the page can open as a
+  // view inside Event, where focus stays on the view tab.
+  const wasLive = useRef(false)
+  useEffect(() => { if (live) { wasLive.current = true; return } if (wasLive.current) openButton.current?.focus({ preventScroll: true }) }, [live])
   useEffect(() => {
     if (!live) return
     const previous = document.body.style.overflow

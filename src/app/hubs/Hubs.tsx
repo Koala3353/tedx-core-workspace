@@ -1,6 +1,6 @@
-import { type ReactNode } from 'react'
-import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
-import { ChevronRight, SquarePlus } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, Navigate, useRouteLoaderData, useSearchParams } from 'react-router'
+import { ChevronRight, Eye, SquarePlus } from 'lucide-react'
 import { Countdown } from '../../components/Countdown'
 import { useListEnter } from '../../components/useListEnter'
 import { Skeleton } from '../../components/stage/states'
@@ -18,6 +18,7 @@ import { filledSlots, type HubSlotName } from './slots'
 import '../../features/today/today.css'
 import './hubs.css'
 import { EmptyState } from '../../components/FeedbackState'
+import { ViewPage, type ViewDef } from '../views/ViewPage'
 import { AllDone } from '../../components/illustrations'
 
 type HubLink = { id: string; to: string; label: string; description: string; icon?: string; tour?: string; capability?: string }
@@ -54,7 +55,7 @@ function HubLinks({ title, links, capabilities }: { title?: string; links: HubLi
 }
 
 /** Tour anchors on slot links (src/features/tutorial). */
-const slotTours: Partial<Record<HubSlotName, string>> = { 'team.whoToAsk': 'team-ask' }
+const slotTours: Partial<Record<HubSlotName, string>> = {}
 
 function Slots({ names, capabilities }: { names: HubSlotName[]; capabilities: readonly string[] }) {
   const slots = filledSlots(names, capabilities)
@@ -65,62 +66,59 @@ function Slots({ names, capabilities }: { names: HubSlotName[]; capabilities: re
   </>
 }
 
-const scopes = [
-  { id: 'mine', label: 'Mine' },
-  { id: 'committee', label: 'Committee work' },
-  { id: 'between', label: 'Requests' },
-  { id: 'all', label: 'Everything' },
-] as const
-type Scope = typeof scopes[number]['id']
+/** Old Work hub scopes, as views (links to /work?scope= keep working). */
+const scopeViews: Record<string, string> = { mine: '/work', committee: '/work?view=tasks&tab=unit', between: '/inbox?view=between', all: '/work?view=deliverables' }
 
-/** Work: everything owed, by scope. Route "/work?scope=mine|committee|between|all". */
-export function WorkHub() {
+type Render = () => ReactNode
+
+/** Work: one page for the work itself. Views Mine, Tasks, Deliverables. Route "/work?view=". */
+export function WorkHub({ tasks, deliverables }: { tasks?: Render; deliverables?: Render }) {
   const member = useMember()
-  const [params, setParams] = useSearchParams()
-  const raw = params.get('scope')
-  const scope: Scope = scopes.some(s => s.id === raw) ? raw as Scope : 'mine'
+  const [params] = useSearchParams()
+  const scope = params.get('scope')
+  if (scope && scopeViews[scope]) return <Navigate replace to={scopeViews[scope]} />
+  const views: ViewDef[] = [
+    { value: 'mine', label: 'Mine', render: () => member ? <MyWork termId={member.termId} /> : null },
+    ...(tasks ? [{ value: 'tasks', label: 'Tasks', render: tasks }] : []),
+    ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables }] : []),
+  ]
+  const view = params.get('view')
+  return <ViewPage title="Work" description="Your tasks and deliverables, and your committee's." label="Work views" idPrefix="work" views={views}
+    actions={<>
+      <Link className="button button--secondary" to="/requests" data-tour="work-ask">Request from another committee</Link>
+      {/* Tasks and Deliverables have their own red New button; one red button per view. */}
+      {view !== 'tasks' && view !== 'deliverables' ? <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button> : null}
+    </>} />
+}
+
+/** Inbox: everything asked of you or by you. Views To review, Between committees, Handovers, My requests. Route "/inbox?view=". */
+export function InboxHub({ review, between, handovers, mine }: { review?: Render; between?: Render; handovers?: Render; mine?: Render }) {
+  const member = useMember()
   const caps = member?.capabilities ?? []
-  return <div className="hub">
-    <HubHeading title="Work" description="Tasks, deliverables and requests between committees."
-      actions={<>
-        <Link className="button button--secondary" to="/requests" data-tour="work-ask">Request from another committee</Link>
-        <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button>
-      </>} />
-    <nav className="scope-tabs" aria-label="Whose work">
-      {scopes.map(s => <button key={s.id} type="button" className={`scope-tab${scope === s.id ? ' is-active' : ''}`} aria-pressed={scope === s.id}
-        onClick={() => { const next = new URLSearchParams(params); if (s.id === 'mine') next.delete('scope'); else next.set('scope', s.id); setParams(next, { replace: true }) }}>{s.label}</button>)}
-    </nav>
-    {scope === 'mine' ? <>
-      {member ? <MyWork termId={member.termId} /> : null}
-      <HubLinks title="Your lists" capabilities={caps} links={[
-        { id: 'tasks', to: '/tasks', label: 'My tasks', description: 'Everything assigned to you' },
-        { id: 'requests', to: '/requests/mine', label: 'My requests', description: 'What you asked other committees for, and where it stands' },
-        { id: 'tasks', to: '/tasks?view=overdue', label: 'My overdue work', description: 'Anything past its date', icon: 'notifications' },
-        { id: 'tasks', to: '/tasks?view=watching', label: 'Shared with me', description: 'Tasks you collaborate on' },
-        { id: 'tasks', to: '/tasks?view=created', label: 'Tasks I created', description: 'Work you handed out' },
-      ]} />
-    </> : null}
-    {scope === 'committee' ? <HubLinks capabilities={caps} links={[
-      { id: 'committee', to: '/committee', label: 'My committee', description: 'What your members owe and what others asked of you', capability: 'committee.manage' },
-      { id: 'tasks', to: '/tasks?view=unit', label: 'Committee tasks', description: 'Tasks in the committees you lead', capability: 'committee.manage' },
-      { id: 'deliverables', to: '/deliverables?mine=1', label: 'Committee deliverables', description: 'Event outputs your committee is part of' },
-      { id: 'department', to: '/reviews', label: 'Inbox', description: 'Requests and reviews sent to your committee', capability: 'department.review' },
-      { id: 'committees', to: '/team/committees', label: 'Committees', description: 'What each committee does and who leads it', icon: 'team.committeePages' },
-    ]} /> : null}
-    {scope === 'between' ? <HubLinks capabilities={caps} links={[
-      { id: 'requests', to: '/requests', label: 'Request from another committee', description: 'A room, budget, a poster or a hand from another team' },
-      { id: 'working', to: '/working-together', label: 'Requests between committees', description: 'Who gives what, by when' },
-      { id: 'working', to: '/working-together/handoffs', label: 'Handover requests', description: 'Finished work passed between committees', icon: 'requests' },
-      { id: 'timeline', to: '/working-together/timeline', label: 'Timeline', description: 'Committee work laid out over the weeks' },
-    ]} /> : null}
-    {scope === 'all' ? <HubLinks capabilities={caps} links={[
-      { id: 'deliverables', to: '/deliverables', label: 'All deliverables', description: 'Every event output and who owns it' },
-      { id: 'deliverables', to: '/deliverables?blocked=1', label: 'Blocked deliverables', description: 'Outputs waiting on something', icon: 'department' },
-      { id: 'timeline', to: '/working-together/timeline', label: 'Timeline', description: 'All committee work laid out over the weeks' },
-      { id: 'department', to: '/reviews', label: 'Inbox', description: 'Requests and reviews sent to your committee', capability: 'department.review' },
-      { id: 'search', to: '/search', label: 'Find', description: 'Search work, guides and people by name or reference' },
-    ]} /> : null}
-  </div>
+  const views: ViewDef[] = [
+    ...(review && caps.includes('department.review') ? [{ value: 'review', label: 'To review', render: review }] : []),
+    ...(between ? [{ value: 'between', label: 'Between committees', render: between }] : []),
+    ...(handovers ? [{ value: 'handovers', label: 'Handovers', render: handovers }] : []),
+    ...(mine ? [{ value: 'mine', label: 'My requests', render: mine }] : []),
+  ]
+  return <ViewPage title="Inbox" description="Requests to review, what committees asked of each other, and handovers." label="Inbox views" idPrefix="inbox" views={views}
+    actions={<>
+      {/* Inventory is Logistics' tab; everyone else borrows equipment from here. */}
+      <Link className="button button--secondary" to="/event?view=inventory">Borrow equipment</Link>
+      <Link className="button" to="/requests"><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New request</Link>
+    </>} />
+}
+
+/** Schedule: dates in one place. Views Month (events and deadlines), Agenda and Gantt (work over the weeks). Route "/calendar?view=". */
+export function ScheduleHub({ month, agenda, gantt, title = 'Schedule' }: { month: Render; agenda?: Render; gantt?: Render; title?: string }) {
+  const views: ViewDef[] = [
+    { value: 'month', label: 'Month', render: month },
+    ...(agenda ? [{ value: 'agenda', label: 'Agenda', render: agenda }] : []),
+    ...(gantt ? [{ value: 'gantt', label: 'Gantt', render: gantt }] : []),
+  ]
+  // Committee, owner and work-type filters carry across views.
+  return <ViewPage title={title} description="Meetings, deadlines and committee work over the weeks. Manila time." label="Schedule views" idPrefix="schedule" views={views}
+    keep={['unit', 'units', 'owner', 'type']} className="view-page--wide" />
 }
 
 function MyWork({ termId }: { termId: string }) {
@@ -143,24 +141,71 @@ function MyWork({ termId }: { termId: string }) {
   </div>
 }
 
-/** Event: the show at a glance. Route "/event". */
-export function EventHub() {
-  const member = useMember()
+/** Committee codes the PMs' placement rules refer to (org_units.code; compared loosely). */
+const committees = { talent: ['TALREC', 'TALENT', 'TALREL', 'TR'], logistics: ['LOG', 'LOGISTICS'], contest: ['RECSEC', 'RS', 'MARKSTRAT', 'MS', 'PROGACT', 'PROG', 'PA'] } as const
+const codeKey = (code: string) => code.toUpperCase().replace(/[^A-Z0-9]/g, '')
+
+type MyCommittee = { unitId: string; code: string; name: string }
+/** The viewer's committees (with codes), for placement only. Null while loading; empty outside a committee. */
+function useMyCommittees(termId: string | undefined): MyCommittee[] | null {
   const { gateway } = useShellServices()
+  const api = gateway?.committeePages
+  const [state, setState] = useState<{ key: string; units: MyCommittee[] } | null>(null)
+  const key = termId ?? ''
+  useEffect(() => {
+    if (!api || !termId) return
+    let live = true
+    api.readMyLinks(termId, 1).then(value => { if (live) setState({ key, units: value?.units.map(u => ({ unitId: u.unitId, code: u.code, name: u.name })) ?? [] }) },
+      () => { if (live) setState({ key, units: [] }) })
+    return () => { live = false }
+  }, [api, termId, key])
+  if (!api || !termId) return []
+  return state?.key === key ? state.units : null
+}
+const inCommittee = (mine: MyCommittee[] | null, codes: readonly string[]) => !!mine?.some(u => codes.includes(codeKey(u.code)))
+
+export type WarRoomScopeInput = { units: string[]; all: boolean }
+type EventRender = () => ReactNode
+
+/**
+ * Event: event day in one page. Route "/event?view=". Placement rules from the PMs (UI only; the
+ * server still decides what each person can read or change):
+ * Run of show for everyone. War room for PMs (every committee) and heads (their own committee first).
+ * Inventory is a tab for Logistics; everyone else opens it from event-day tools or a borrow link.
+ * QR codes are tucked under event-day tools. Speakers and guest invitations live with Talent
+ * Relations under Team. The online contest board shows only for RecSec, MarkStrat and Programs.
+ */
+export function EventHub({ runOfShow, warRoom, inventory, qr }: { runOfShow?: EventRender; warRoom?: (scope: WarRoomScopeInput) => ReactNode; inventory?: EventRender; qr?: EventRender }) {
+  const member = useMember()
   const caps = member?.capabilities ?? []
+  const mine = useMyCommittees(member?.termId)
+  const pm = caps.includes('admin.configure') || caps.includes('roles.manage')
+  const head = caps.includes('committee.manage')
+  const logistics = inCommittee(mine, committees.logistics)
+  const views: ViewDef[] = [
+    { value: 'overview', label: 'Overview', render: () => <EventOverview caps={caps} mine={mine} inventory={!!inventory && !logistics} qr={!!qr} /> },
+    ...(runOfShow ? [{ value: 'run-of-show', label: 'Run of show', render: runOfShow }] : []),
+    ...(warRoom && (pm || head) ? [{ value: 'war-room', label: 'War room', render: () => warRoom({ units: (mine ?? []).map(u => u.unitId), all: pm }) }] : []),
+    ...(inventory ? [{ value: 'inventory', label: 'Inventory', render: inventory, tucked: !logistics }] : []),
+    ...(qr ? [{ value: 'qr', label: 'QR codes', render: qr, tucked: true }] : []),
+  ]
+  return <ViewPage title="Event day" description="The countdown, run of show and event-day tools." label="Event views" idPrefix="event" views={views} loading={mine === null} className="view-page--wide" />
+}
+
+function EventOverview({ caps, mine, inventory, qr }: { caps: readonly string[]; mine: MyCommittee[] | null; inventory: boolean; qr: boolean }) {
+  const member = useMember()
+  const contest = inCommittee(mine, committees.contest)
   return <div className="hub">
-    <HubHeading title="Event" description="Dates, the run of show, equipment and guests for the event." />
     <div className="hub-countdown"><Countdown variant="overview" /></div>
     {member ? <ComingUp termId={member.termId} /> : null}
-    <Slots names={['event.warRoom', 'event.runOfShow', 'event.contestBoard', 'event.tedifyBoard']} capabilities={caps} />
     <HubLinks title="Plan the event" capabilities={caps} links={[
-      { id: 'calendar', to: '/calendar', label: 'Calendar', description: 'Meetings, deadlines and event dates' },
-      { id: 'timeline', to: '/working-together/timeline', label: 'Timeline', description: 'Committee work laid out over the weeks' },
-      { id: 'speakers', to: '/event/speakers', label: 'Speakers', description: 'Every speaker’s checklist, rehearsal and contact' },
-      ...(gateway?.inventory ? [{ id: 'inventory', to: '/inventory', label: 'Inventory', description: 'Equipment and borrowed items' }] : []),
-      // The QR page has item labels (needs inventory) and the crew code (PMs and admins); with neither it is empty.
-      ...(gateway?.inventory || caps.includes('admin.configure') || caps.includes('roles.manage') ? [{ id: 'qr', to: '/event/qr', label: 'Event QR codes', description: 'Item labels and the crew check-in code to print' }] : []),
-      { id: 'guests', to: '/guests', label: 'Guests & speakers', description: 'Invitations for speakers and partners you sponsor', capability: 'roles.manage' },
+      { id: 'calendar', to: '/calendar', label: 'Schedule', description: 'Meetings, deadlines and the planning chart' },
+      { id: 'timeline', to: '/calendar?view=gantt', label: 'Planning chart', description: 'Committee work laid out over the weeks' },
+    ]} />
+    <Slots names={contest ? ['event.tedifyBoard', 'event.contestBoard'] : ['event.tedifyBoard']} capabilities={caps} />
+    <HubLinks title="Event-day tools" capabilities={caps} links={[
+      ...(inventory ? [{ id: 'inventory', to: '/event?view=inventory', label: 'Borrow equipment', description: 'Inventory: equipment and borrowed items, run by Logistics' }] : []),
+      ...(qr ? [{ id: 'qr', to: '/event?view=qr', label: 'Event QR codes', description: 'Item labels and the crew check-in code to print' }] : []),
     ]} />
   </div>
 }
@@ -184,26 +229,43 @@ function ComingUp({ termId }: { termId: string }) {
       <p className="hub-note">Nothing on the calendar for the next three weeks. <Link to="/calendar">Open the calendar</Link></p></section>
 }
 
-/** Team: people, committees and where to start. Route "/team". */
-/** The member's committee quick links, at the top of Team. Renders nothing outside a committee. */
+/** The member's committee quick links. Renders nothing outside a committee. */
 function TeamLinks({ termId }: { termId: string }) {
   const { gateway } = useShellServices()
   return <MyCommitteeLinks api={gateway?.committeePages} termId={termId} />
 }
 
-export function TeamHub() {
+/**
+ * Team: people and committees in one page. Views My committee (heads), Speakers (Talent Relations:
+ * the speaker tracker, guest invitations and Preview as guest), People, Committees, Who do I ask.
+ */
+export function TeamHub({ people, committees: committeeList, committee, ask, speakers, guests }: { people?: Render; committees?: Render; committee?: Render; ask?: Render; speakers?: Render; guests?: Render }) {
   const member = useMember()
   const caps = member?.capabilities ?? []
-  return <div className="hub">
-    <HubHeading title="Team" description="People, committees and where to start." />
-    {member ? <TeamLinks termId={member.termId} /> : null}
-    <Slots names={['team.whoToAsk', 'team.setup', 'team.committeePages']} capabilities={caps} />
-    <HubLinks capabilities={caps} links={[
-      { id: 'people', to: '/people', label: 'People', description: 'Find anyone on the core team and who is on point for what', tour: 'team-people' },
-      { id: 'committee', to: '/committee', label: 'My committee', description: 'What your members owe and what other committees asked of you', capability: 'committee.manage', tour: 'team-committee' },
-      { id: 'resources', to: '/resources', label: 'Start here', description: 'Guides, templates and how things work here' },
-      { id: 'announcements', to: '/announcements', label: 'Announcements', description: 'Messages from the PMs and committees' },
-    ]} />
+  const head = caps.includes('committee.manage')
+  const mine = useMyCommittees(member?.termId)
+  const talent = inCommittee(mine, committees.talent)
+  const views: ViewDef[] = [
+    ...(committee && head ? [{ value: 'committee', label: 'My committee', render: committee, tour: 'team-committee' }] : []),
+    ...(talent && speakers ? [{ value: 'speakers', label: 'Speakers', render: () => <TalentTools speakers={speakers} guests={caps.includes('roles.manage') ? guests : undefined} /> }] : []),
+    ...(people ? [{ value: 'people', label: 'People', render: people, tour: 'team-people' }] : []),
+    ...(committeeList ? [{ value: 'committees', label: 'Committees', render: () => <>{member ? <TeamLinks termId={member.termId} /> : null}{committeeList()}</> }] : []),
+    ...(ask ? [{ value: 'ask', label: 'Who do I ask', render: ask, tour: 'team-ask' }] : []),
+  ]
+  const rosterManager = caps.includes('roles.manage') || caps.includes('admin.configure')
+  return <ViewPage title="Team" description="People, committees and who to ask." label="Team views" idPrefix="team" views={views} defaultView={head ? 'committee' : 'people'} loading={mine === null}
+    actions={<>
+      {rosterManager ? <Link className="button button--secondary" to="/team/setup">Team setup</Link> : null}
+      <Link className="button button--secondary" to="/resources">Start here</Link>
+    </>} />
+}
+
+/** Talent Relations' place: the speaker tracker, then guest invitations (for people who can send them). */
+function TalentTools({ speakers, guests }: { speakers: Render; guests?: Render }) {
+  return <div className="talent-tools">
+    <div className="talent-tools__bar"><Link className="button button--secondary" to="/guest-preview"><Eye className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Preview as guest</Link></div>
+    {speakers()}
+    {guests ? <section className="talent-tools__guests" aria-labelledby="talent-guests"><h2 id="talent-guests">Guest invitations</h2>{guests()}</section> : null}
   </div>
 }
 
@@ -216,7 +278,6 @@ export function DeskHub() {
     <HubLinks title="Review" capabilities={caps} links={[
       { id: 'finance', to: '/finance', label: 'Budget', description: 'Budget requests waiting for your review', capability: 'finance.review' },
       { id: 'signoff', to: '/publicity', label: 'Publicity sign-off', description: 'Review final publicity before it goes out', capability: 'mcd.review' },
-      { id: 'department', to: '/reviews', label: 'Inbox', description: 'Requests and reviews sent to your committee', capability: 'department.review' },
       { id: 'feedback', to: '/prism', label: 'Check-ins', description: 'PRISM check-ins assigned to you', capability: 'feedback.review' },
       { id: 'mentoring', to: '/mentoring', label: 'Mentoring', description: 'Goals and check-ins with your mentees', capability: 'mentoring.view' },
     ]} />
@@ -226,8 +287,8 @@ export function DeskHub() {
       { id: 'access', to: '/admin/access', label: 'Roles & access', description: 'Give someone a role or change what a role can do', capability: 'roles.manage', icon: 'admin' },
       ...(caps.includes('admin.configure') && caps.includes('roles.manage') ? [{ id: 'data', to: '/admin/data', label: 'Data', description: 'Read-only spreadsheet view of people, positions and work', icon: 'resources' }] : []),
       { id: 'imports', to: '/admin/imports', label: 'Imports', description: 'Bring in tasks or people from a spreadsheet', capability: 'roles.manage', icon: 'resources' },
+      { id: 'guests', to: '/guests', label: 'Guest invitations', description: 'Invite speakers and partners. Talent Relations also has them under Team.', capability: 'roles.manage' },
       { id: 'announcements', to: '/admin/announcements', label: 'Publish announcements', description: 'Write and send an announcement', capability: 'admin.configure' },
-      { id: 'guests', to: '/guests', label: 'Guests & speakers', description: 'Invitations you sponsor', capability: 'roles.manage' },
       ...(caps.includes('committee.manage') || caps.includes('admin.configure') ? [{ id: 'visibility', to: '/admin/visibility', label: 'Visibility and security', description: 'What members can see, and your devices' }] : []),
     ]} />
     <Slots names={['desk.tools']} capabilities={caps} />

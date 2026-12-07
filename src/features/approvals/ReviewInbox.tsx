@@ -1,5 +1,7 @@
 import {useEffect,useState} from 'react'
-import {useRouteLoaderData,useSearchParams} from 'react-router'
+import {useRouteLoaderData} from 'react-router'
+// Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
+import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
 import {PageHeading} from '../../components/Page'
 import {EmptyState} from '../../components/FeedbackState'
 import {RowList,Row,StatusPill} from '../../components/stage'

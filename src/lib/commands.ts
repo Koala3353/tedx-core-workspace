@@ -21,11 +21,11 @@ export type UpdateWorkInput = { workItemId: string; title: string; safeSummary: 
 export type GrantWorkInput = { workItemId: string; principal: RecordPrincipal; grantKind: 'read' | 'edit'; expiresAt: string; expectedVersion: number; requestId: string }
 
 const messages: Record<CommandErrorKind, string> = {
-  permission_denied: 'You can\'t do this with your current role. Ask your committee head if you think you should.',
+  permission_denied: 'You can\'t do this with your current role. If you think you should, ask your committee head (or a project manager, if you are the head).',
   validation_failed: 'Something in the form needs a look. Check the highlighted fields, then try again.',
   stale_version: 'Someone else changed this while you were working on it. Reload to see their change. What you typed is kept here.',
   dependency_blocked: 'This can\'t happen yet because an earlier step isn\'t finished. Finish that step first, or ask your head what\'s holding it up.',
-  missing_approver: 'Nobody is set to approve this yet. Ask your committee head to choose who approves it, then try again.',
+  missing_approver: 'Nobody is set to approve this yet. Ask your committee head or a project manager to choose who approves it, then try again.',
   quota_limit: 'You\'ve reached the limit for this. Remove or finish an older one, then try again.',
   conflict: 'Someone else made a change at the same time. Reload to see it, then try again. What you typed is kept here.',
   idempotency_conflict: 'This looks like a copy of something you already sent with different details. Check your earlier one before sending a new one.',

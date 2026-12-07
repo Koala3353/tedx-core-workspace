@@ -3,13 +3,18 @@ import { bounded } from '../../files/validation.ts'
 export type TelegramOutcome={outcome:'sent'|'relink'|'failed'|'uncertain'}|{outcome:'retry';delay:number}
 export type TelegramButton={text:string;callback_data:string}|{text:string;url:string}
 export type TelegramKeyboard=TelegramButton[][]
+export type TelegramEntity={type:string;offset:number;length:number}
 export interface TelegramBot {
+  // text is Telegram HTML (parse_mode HTML); callers escape member content with html() from telegram-items.ts.
   send(chat:string,text:string,keyboard?:TelegramKeyboard):Promise<TelegramOutcome>
   // Best effort: a failed answer or edit never changes what the button already did.
   answer(callbackId:string,text:string):Promise<boolean>
-  edit(chat:string,messageId:number,text:string,keyboard:TelegramKeyboard):Promise<boolean>
+  // Plain text plus explicit entities (no parse_mode), so the original formatting survives the edit.
+  edit(chat:string,messageId:number,text:string,keyboard:TelegramKeyboard,entities?:TelegramEntity[]):Promise<boolean>
   // The bot's public username from getMe, or null when Telegram does not answer or rejects the token.
   me():Promise<string|null>
+  // Best effort: registers the bot's command menu (/start, /help, /stop). Idempotent.
+  commands?():Promise<boolean>
 }
 export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
 export const telegramChat=/^[1-9][0-9]{0,15}$/
@@ -30,6 +35,16 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
     return {response,result:JSON.parse(new TextDecoder().decode(await bounded(response.body,8192)))}
   }
   return {
+    async commands() {
+      try {
+        const {response,result}=await call('setMyCommands',{commands:[
+          {command:'start',description:'Connect this chat or get help'},
+          {command:'help',description:'What this bot does and how to use it'},
+          {command:'stop',description:'Stop workspace alerts in this chat'},
+        ]})
+        return response.ok&&result?.ok===true
+      } catch {return false}
+    },
     async me() {
       try {
         const {response,result}=await call('getMe',{})
@@ -44,10 +59,11 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
         return response.ok&&result?.ok===true
       } catch {return false}
     },
-    async edit(chat,messageId,text,keyboard) {
-      if(!telegramChat.test(chat)||!Number.isSafeInteger(messageId)||messageId<1) return false
+    async edit(chat,messageId,text,keyboard,entities) {
+      if(!telegramChat.test(chat)||!Number.isSafeInteger(messageId)||messageId<1||text.length>4096) return false
       try {
-        const {response,result}=await call('editMessageText',{chat_id:chat,message_id:messageId,text:text.slice(0,4096),
+        const {response,result}=await call('editMessageText',{chat_id:chat,message_id:messageId,text,
+          ...(entities&&entities.length?{entities}:{}),
           link_preview_options:{is_disabled:true},reply_markup:{inline_keyboard:keyboard}})
         return response.ok&&result?.ok===true
       } catch {return false}
@@ -57,7 +73,7 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
       try {
         const response=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{
           method:'POST',headers:{'content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(5000),
-          body:JSON.stringify({chat_id:chat,text,protect_content:true,link_preview_options:{is_disabled:true},
+          body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',protect_content:true,link_preview_options:{is_disabled:true},
             ...(keyboard&&keyboard.length?{reply_markup:{inline_keyboard:keyboard}}:{})}),
         })
         const result=JSON.parse(new TextDecoder().decode(await bounded(response.body,8192)))

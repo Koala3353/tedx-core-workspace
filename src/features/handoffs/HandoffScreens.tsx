@@ -5,7 +5,9 @@ import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/state
 import {ArrowRightLeft,History,PackageCheck} from 'lucide-react'
 import {refreshKey,settled} from '../shared/settled'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
-import {Link,useNavigate,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
+import {Link,useNavigate,useParams,useRouteLoaderData} from 'react-router'
+// Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
+import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
 import {PageHeading,Panel} from '../../components/Page'
 import {TextField} from '../../components/TextField'
 import {isGuest,type WorkspaceContext} from '../auth/gateway'
@@ -109,7 +111,7 @@ function HandoffRows({api,termId,view,workId}:{api:HandoffsApi;termId:string;vie
  const current=settled(state,key)
  if(!current)return <Skeleton rows={2} label="Loading handovers"/>
  if(current.error)return <InlineError title="Couldn't load handovers" description="Check your connection and try again." onRetry={()=>setEpoch(n=>n+1)}/>
- if(!current.r)return <StageEmptyState level={3} compact art="noAccess" title="You can't see these handovers" description="Ask your committee head if that seems wrong."/>
+ if(!current.r)return <StageEmptyState level={3} compact art="noAccess" title="You can't see these handovers" description="Ask your committee head or a project manager if that seems wrong."/>
  return <>{view==='work'&&current.r.awaitingAcceptance?<p className="handoff-next"><b>Waiting</b>This task is waiting for a handover to be accepted. If you don't see one below, ask your committee head.</p>:null}
   {current.r.items.length?<RowList title={view==='work'?'Handovers for this task':view==='incoming'?'Passed to you':'You sent'} count={current.r.total} headingLevel={3}>{current.r.items.map(h=><HandoffSummary key={h.id} h={h}/>)}</RowList>
   :view==='work'?<p className="muted">Nothing passed on from this task yet.</p>

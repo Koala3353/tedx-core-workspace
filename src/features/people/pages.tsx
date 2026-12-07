@@ -29,6 +29,12 @@ function hiddenLabel(fields: string[]) {
  * People: search first, committee chips, the directory grouped by committee (yours first), and a
  * person sheet with contact buttons. Admins also get a way into Team setup for that person.
  */
+/** People in charge of something: each opens their contact sheet; you show as "you". */
+function Names({ list, self, onOpen }: { list: { id: string; name: string }[]; self: string[]; onOpen: (id: string) => void }) {
+  return <>{list.map((p, i) => <span key={p.id}>{i ? ', ' : ''}{self.includes(p.id) ? 'you'
+    : <button type="button" className="people-who__person" onClick={() => onOpen(p.id)} aria-label={`Message ${p.name}`}>{p.name}</button>}</span>)}</>
+}
+
 export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termId: string; focusId?: string }) {
   const [data, setData] = useState<Awaited<ReturnType<PeopleGateway['read']>> | null>(null)
   const [error, setError] = useState(false)
@@ -88,7 +94,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
             {data.processes.length ? <Disclosure title="Who handles what" meta={data.processes.length}>
               <ul className="people-who">{data.processes.map(process => <li key={process.id} id={`process-${process.id}`}>
                 <span className="people-who__job">{process.name}</span>
-                <span className="people-who__name">{process.primary.length ? process.primary.map(p => p.name).join(', ') : 'Not set yet'}{process.backup.length ? `, backup ${process.backup.map(p => p.name).join(', ')}` : ''}</span>
+                <span className="people-who__name">{process.primary.length ? <Names list={process.primary} self={selfIds} onOpen={setOpen} /> : 'Not set yet, ask a project manager'}{process.backup.length ? <>, backup <Names list={process.backup} self={selfIds} onOpen={setOpen} /></> : null}</span>
               </li>)}</ul>
               <p className="people-hint">Not sure who to ask? <Link to="/team/ask">Who do I ask?</Link></p>
             </Disclosure> : null}

@@ -1,0 +1,104 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useRouteLoaderData } from 'react-router'
+import { ArrowLeft, Bug, ImageIcon, Lightbulb, Search, Wrench } from 'lucide-react'
+import { PageHeading } from '../../components/Page'
+import { Row, RowList, SelectField } from '../../components/stage'
+import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { isGuest, type WorkspaceContext } from '../auth/gateway'
+import {
+  FeatureRequestsDenied, FeatureRequestsUnavailable, featureKinds,
+  type FeatureInbox, type FeatureKind, type FeatureRequestsApi, type FeatureStatus,
+} from './api'
+import { FEATURE_REQUESTS_PATH } from './FeatureRequestPage'
+import { FeatureStatusPill, kindLabel, plural, shortDate, statusLabelForDeveloper } from './parts'
+import './feature-requests.css'
+
+/*
+ * The developer's triage view: counts by status (each one filters), search and kind filter, then
+ * every request with who sent it, their committee, kind and urgency. High urgency first. The server
+ * refuses anyone who is not in app_private.developer_members.
+ */
+
+const filters: Array<FeatureStatus | 'all'> = ['all', 'new', 'needs_info', 'planned', 'in_progress', 'done', 'declined']
+const kindIcon = { bug: Bug, feature: Lightbulb, improvement: Wrench } as const
+
+type Load = { state: 'loading' } | { state: 'ready'; data: FeatureInbox; refreshing: boolean } | { state: 'error'; error: unknown }
+
+export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH }: { api?: FeatureRequestsApi; basePath?: string }) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  const heading = <PageHeading title="Request inbox" description="Feature requests and bug reports from heads, PMs and admins." />
+  if (!context || isGuest(context)) return <div className="fr-page">{heading}<StageEmptyState framed art="noAccess" title="Not available" /></div>
+  return <InboxBody key={context.termId} api={api} termId={context.termId} heading={heading} basePath={basePath} />
+}
+
+function InboxBody({ api, termId, heading, basePath }: { api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string }) {
+  const [status, setStatus] = useState<FeatureStatus | 'all'>('new')
+  const [kind, setKind] = useState<FeatureKind | ''>('')
+  const [query, setQuery] = useState('')
+  const [search, setSearch] = useState('')
+  const [load, setLoad] = useState<Load>({ state: 'loading' })
+
+  useEffect(() => {
+    const t = window.setTimeout(() => setSearch(query.trim()), 250)
+    return () => window.clearTimeout(t)
+  }, [query])
+
+  const refresh = useCallback(async () => {
+    if (!api) { setLoad({ state: 'error', error: new FeatureRequestsUnavailable('') }); return }
+    setLoad(l => l.state === 'ready' ? { ...l, refreshing: true } : l)
+    try {
+      const data = await api.inbox(termId, { status: status === 'all' ? null : status, kind: kind || null, search })
+      setLoad({ state: 'ready', data, refreshing: false })
+    } catch (error) { setLoad({ state: 'error', error }) }
+  }, [api, termId, status, kind, search])
+  useEffect(() => { void refresh() }, [refresh])
+
+  const back = <Link className="fr-back" to={basePath}><ArrowLeft size={16} aria-hidden="true" />Request a feature</Link>
+  if (load.state === 'loading') return <div className="fr-page">{back}{heading}<Skeleton rows={6} label="Loading the inbox" /></div>
+  if (load.state === 'error') {
+    if (load.error instanceof FeatureRequestsDenied) return <div className="fr-page">{back}{heading}<StageEmptyState framed art="noAccess" title="Only the developer sees this inbox"
+      description="Send your own request from Request a feature." action={<Link className="button button--secondary" to={basePath}>Request a feature</Link>} /></div>
+    if (load.error instanceof FeatureRequestsUnavailable) return <div className="fr-page">{back}{heading}<StageEmptyState framed art="noRequests" title="Not switched on yet" description="Apply the feature requests migration first." /></div>
+    return <div className="fr-page">{back}{heading}<InlineError title="The inbox did not load" onRetry={refresh} /></div>
+  }
+  const { data } = load
+  const filtered = !!(kind || search)
+  return <div className="fr-page fr-inbox">
+    {back}
+    {heading}
+    <div className="fr-counts" role="group" aria-label="Filter by status">
+      {filters.map(f => <button key={f} type="button" className="fr-count press" aria-pressed={status === f} onClick={() => setStatus(f)}>
+        <b className="tnum">{data.counts[f]}</b><span>{f === 'all' ? 'All' : statusLabelForDeveloper[f]}</span>
+      </button>)}
+    </div>
+
+    <div className="fr-filters">
+      <label className="fr-search">
+        <span className="visually-hidden">Search requests</span>
+        <Search size={18} aria-hidden="true" />
+        <input type="search" value={query} onChange={e => setQuery(e.currentTarget.value)} placeholder="Search title, person, committee" />
+      </label>
+      <SelectField id="fr-inbox-kind" label="Kind" value={kind} onChange={e => setKind(e.currentTarget.value as FeatureKind | '')}>
+        <option value="">All kinds</option>
+        {featureKinds.map(k => <option key={k} value={k}>{kindLabel[k]}</option>)}
+      </SelectField>
+      <RefreshChip updating={load.refreshing} />
+    </div>
+
+    {data.items.length === 0
+      ? <StageEmptyState framed art={filtered ? 'noMatches' : 'allDone'} title={filtered ? 'Nothing matches' : status === 'all' ? 'No requests yet' : `Nothing in ${status === 'needs_info' ? 'Waiting on them' : statusLabelForDeveloper[status]}`}
+          description={filtered ? 'Try another word or kind.' : 'New requests show up here as soon as they are sent.'}
+          action={filtered ? <button type="button" className="button button--secondary" onClick={() => { setQuery(''); setKind('') }}>Clear search</button> : undefined} />
+      : <RowList title={status === 'all' ? 'All requests' : statusLabelForDeveloper[status]} count={data.items.length}>
+        {data.items.map(item => {
+          const Icon = kindIcon[item.kind]
+          const meta = [item.requester.name, item.committee, kindLabel[item.kind], item.urgency === 'high' ? 'High urgency' : item.urgency === 'low' ? 'Low urgency' : null,
+            shortDate(item.updatedAt), item.commentCount ? plural(item.commentCount, 'message') : null].filter(Boolean).join(' · ')
+          return <Row key={item.id} to={`${basePath}/${item.id}`} icon={<Icon size={18} />}
+            title={<>{item.urgency === 'high' ? <span className="fr-dot" aria-hidden="true" /> : null}{item.title}{item.imageCount ? <ImageIcon className="fr-has-img" size={14} aria-label={plural(item.imageCount, 'image')} /> : null}</>}
+            meta={meta} value={<FeatureStatusPill status={item.status} developer />}
+            label={`${item.title}. ${meta}. ${statusLabelForDeveloper[item.status]}`} />
+        })}
+      </RowList>}
+  </div>
+}

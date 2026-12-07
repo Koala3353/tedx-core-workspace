@@ -16,6 +16,9 @@ import {formatDay,formatRange} from '../shared/dates'
 import {Pager} from '../shared/Pager'
 import {Calendar} from './Calendar'
 import {Gantt} from './Gantt'
+import {PlanGantt,PlanList} from './PlanGantt'
+import type {PlanRow} from './planOps'
+import type {PlanRead} from './api'
 import {longDay,monthLabel,shortDay,viewWindow} from './views'
 import {EmptyCalendar,NoAccess} from '../../components/illustrations'
 import './timeline.css'
@@ -68,31 +71,51 @@ function Chip({children,onClick,label,active}:{children:ReactNode;onClick:()=>vo
  return <button type="button" className={'tl-chip press'+(active?' tl-chip--on':'')} aria-haspopup="dialog" aria-label={label} onClick={onClick}>{children}<ChevronDown className="tl-chip__chev" aria-hidden="true"/></button>
 }
 
-function TimelineBody({api,termId,head}:{api:TimelineApi;termId:string;head:boolean}){
- const[params,setParams]=useSearchParams(),today=manilaDay(new Date().toISOString()),q=parseTimelineQuery(params.toString(),today),query=timelineSearch(q)
+/** The term the planning chart spans when the server has not said: August 1 before event day to May 31 after it. */
+function fallbackTerm(){const y=Number(eventDay.slice(0,4))-(Number(eventDay.slice(5,7))<8?1:0);return{start:y+'-08-01',end:(y+1)+'-05-31'}}
+/** Locked by the Schedule page: it owns the view switcher and the ?view= value (agenda or gantt). */
+export type LockedView={timeline:'list'|'gantt';param:'agenda'|'gantt'}
+
+function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:TimelineApi;termId:string;head:boolean;memberId:string;canPlan:boolean;lockedView?:LockedView}){
+ const[params,setParams]=useSearchParams(),today=manilaDay(new Date().toISOString()),parsed=parseTimelineQuery(params.toString(),today),q=lockedView?{...parsed,view:lockedView.timeline}:parsed,query=timelineSearch(q)
+ const plan=q.view==='gantt'
  const wide=useWide()
  const{gateway}=useShellServices(),myUnitsApi=gateway?.tasks?.myUnits
  // Heads open the timeline on their own committee; "All committees" is remembered in the URL (units=all).
- const needsDefault=head&&!q.units.length&&!q.allUnits&&!params.has('unit')
+ // The planning chart opens on the viewer's own committee ("Committee chart"), like the planning sheet.
+ const needsDefault=(head||plan)&&!q.units.length&&!q.allUnits&&!params.has('unit')
  const[mine,setMine]=useState<MyUnit[]|null>(null)
- useEffect(()=>{if(!myUnitsApi||!head){setMine([]);return}let live=true;void myUnitsApi(termId).then(u=>{if(live)setMine(u)},()=>{if(live)setMine([])});return()=>{live=false}},[myUnitsApi,termId,head])
+ useEffect(()=>{if(!myUnitsApi||(!head&&!plan)){setMine([]);return}let live=true;void myUnitsApi(termId).then(u=>{if(live)setMine(u)},()=>{if(live)setMine([])});return()=>{live=false}},[myUnitsApi,termId,head,plan])
  const headOf=mine?.filter(u=>u.head).map(u=>u.id)??[]
- useEffect(()=>{if(needsDefault&&headOf.length)setParams(timelineSearch({...q,units:[...headOf].sort()}).slice(1),{replace:true})})
- const waitingForDefault=needsDefault&&(mine===null||headOf.length>0)
- const window=q.view==='list'?listWindow(q):viewWindow(q.anchor,q.view)
+ const ownUnits=plan?(headOf.length?headOf.slice(0,1):(mine??[]).slice(0,1).map(u=>u.id)):headOf
+ useEffect(()=>{if(needsDefault&&ownUnits.length)setParams(withView(timelineSearch({...q,units:[...ownUnits].sort()})).slice(1),{replace:true})})
+ const waitingForDefault=needsDefault&&(mine===null||ownUnits.length>0)
+ // The chart spans the whole term: its real dates from the server, or August to May around event day.
+ const[term,setTerm]=useState<{start:string;end:string}|null>(null),[planOn,setPlanOn]=useState(true)
+ useEffect(()=>{if(!plan||term)return;let live=true;const fallback=()=>{if(live)setTerm(fallbackTerm())};if(!api.plan){fallback();return}
+  void api.plan.read(termId,[]).then((r:PlanRead|null)=>{if(!live)return;if(!r){setPlanOn(false);fallback();return}setTerm(r.term&&r.term.startsOn<r.term.closesOn?{start:r.term.startsOn,end:r.term.closesOn}:fallbackTerm())},fallback);return()=>{live=false}},[api,termId,plan,term])
+ const window=plan?term??fallbackTerm():q.view==='list'?listWindow(q):viewWindow(q.anchor,q.view)
  const[epoch,setEpoch]=useState(0),[state,setState]=useState<{key:string;result:TimelineResult|null;error:boolean}|null>(null),key=refreshKey(query,epoch)
  const[sheet,setSheet]=useState<'range'|'filters'|'info'|null>(null)
  const[custom,setCustom]=useState({from:q.anchor,to:q.to||addDays(q.anchor,29)}),[picking,setPicking]=useState(false)
  const refresh=()=>setEpoch(n=>n+1)
- useEffect(()=>{if(waitingForDefault)return;let live=true;const f={units:q.units,...(!q.overdue?{from:window.start}:{}),to:q.overdue?today:window.end,includeUnscheduled:q.includeUnscheduled,blocked:q.blocked,overdue:q.overdue,...(q.owner?{owner:q.owner}:{}),...(q.phase?{phase:q.phase}:{}),...(q.type?{type:q.type}:{})};const all=q.view!=='list'
+ useEffect(()=>{if(waitingForDefault||(plan&&!term))return;let live=true;const f={units:q.units,...(!q.overdue?{from:window.start}:{}),to:q.overdue?today:window.end,includeUnscheduled:plan||q.includeUnscheduled,blocked:q.blocked,overdue:q.overdue,...(q.owner?{owner:q.owner}:{}),...(q.phase?{phase:q.phase}:{}),...(q.type?{type:q.type}:{})};const all=q.view!=='list'
  // Calendar and gantt draw everything in range at once, so they read every page (up to maxPages) instead of paging.
  const load=async()=>{const first=await api.read(termId,f,all?1:q.page);if(!first||!all)return first;const items=[...first.items],dependencies=[...first.dependencies];for(let page=2;page<=maxPages&&items.length<first.total;page++){const next=await api.read(termId,f,page);if(!next||next.items.length===0)break;for(const i of next.items)if(!items.some(x=>x.id===i.id))items.push(i);for(const d of next.dependencies)if(!dependencies.some(x=>x.id===d.id))dependencies.push(d)}return{...first,items,dependencies}}
  void load().then(result=>{if(live)setState({key,result,error:false})}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}
  // The canonical URL is the dependency for every validated filter and calendar field.
- },[api,termId,key,waitingForDefault])
+ },[api,termId,key,waitingForDefault,plan&&!term])
  useEffect(()=>{const visible=()=>{if(document.visibilityState==='visible')refresh()};globalThis.window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);const timer=setInterval(visible,30000);return()=>{globalThis.window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);clearInterval(timer)}},[])
  const current=waitingForDefault?null:settled(state,key),result=current?.result,options=result?.options
- function change(patch:Partial<TimelineQuery>,paging=false){setParams(timelineSearch({...q,...patch,...(paging?{}:{page:1})}).slice(1))}
+ // Planning fields (Notes, Progress) and who may plan each row, for the rows on screen.
+ const[planFields,setPlanFields]=useState<{key:string;read:PlanRead|null}|null>(null)
+ const ids=plan&&result?result.items.map(i=>i.id).join(','):''
+ useEffect(()=>{if(!ids||!api.plan){return}let live=true;void api.plan.read(termId,ids.split(',')).then(read=>{if(live){setPlanFields({key:ids,read});if(!read)setPlanOn(false)}},()=>{if(live)setPlanFields({key:ids,read:null})});return()=>{live=false}},[api,termId,ids,epoch])
+ const planRows:PlanRow[]=plan&&result?result.items.map(i=>{const f=planFields?.read?.items.find(x=>x.id===i.id);return{...i,version:f&&f.version>i.version?f.version:i.version,notes:f?.notes??null,progress:f?.progress??null,canPlan:canPlan&&(f?f.canPlan:!planFields?.read)}}):[]
+ const deps={termId,timeline:api,tasks:gateway?.tasks,deliverables:gateway?.deliverableCommands}
+ // Inside Schedule the page keeps Schedule's own ?view= (agenda or gantt) whenever it writes the address.
+ function withView(search:string){if(!lockedView)return search;const p=new URLSearchParams(search);p.set('view',lockedView.param);return '?'+p.toString()}
+ function change(patch:Partial<TimelineQuery>,paging=false){setParams(withView(timelineSearch({...q,...patch,...(paging?{}:{page:1})})).slice(1))}
  function pickRange(range:TimelineRange){if(range==='custom'){setPicking(true);requestAnimationFrame(()=>document.getElementById('tl-from')?.focus());return}setPicking(false);change({range,anchor:today,to:''});setSheet(null)}
  // Earlier / Later move by the length of the current window.
  function shift(direction:number){try{if(q.view!=='list'){const d=new Date(q.anchor.slice(0,7)+'-01T00:00:00Z');d.setUTCMonth(d.getUTCMonth()+direction);change({anchor:d.toISOString().slice(0,10)});return}
@@ -108,18 +131,25 @@ function TimelineBody({api,termId,head}:{api:TimelineApi;termId:string;head:bool
  const toggleUnit=(id:string,on:boolean)=>{const units=on?[...q.units,id]:q.units.filter(u=>u!==id);change({units,allUnits:units.length===0})}
  const emptyTitle=q.view==='list'&&q.range==='next30'&&q.anchor===today?'Nothing due in the next 30 days':'Nothing due '+(q.view==='list'?label.charAt(0).toLowerCase()+label.slice(1):'in '+label)
 
- return <div className="tl">
- <PageHeading title="Timeline" description={'Event day '+longDay(eventDay)}/>
+ const scope:'committee'|'all'=q.units.length===1?'committee':'all'
+ const unitChoices=options?.units??[]
+ const pickCommittee=(id:string)=>change({units:id?[id]:[],allUnits:!id})
+ return <div className={'tl'+(lockedView?' tl--embedded':'')}>
+ {lockedView?null:<PageHeading title="Timeline" description={'Event day '+longDay(eventDay)}/>}
  <div className="tl-bar" role="group" aria-label="Timeline controls">
-  <SegmentedTabs size="sm" label="Timeline view" value={q.view} onChange={view=>change({view})} options={views}/>
-  <Chip label={'Dates: '+label+'. Change dates'} onClick={()=>setSheet('range')}><CalendarRange className="tl-chip__ic" aria-hidden="true"/><span className="tl-chip__t">{label}</span></Chip>
-  <Chip label={'Committee: '+committeeText+(extraFilters?`, ${extraFilters} more ${extraFilters===1?'filter':'filters'}`:'')+'. Change filters'} active={!!q.units.length||!!extraFilters} onClick={()=>setSheet('filters')}><SlidersHorizontal className="tl-chip__ic" aria-hidden="true"/><span className="tl-chip__t">{committeeText}</span>{extraFilters?<span className="tl-chip__n">+{extraFilters}</span>:null}</Chip>
+  {lockedView?null:<SegmentedTabs size="sm" label="Timeline view" value={q.view} onChange={view=>change({view})} options={views}/>}
+  {plan?<>
+   <SegmentedTabs as="radio" size="sm" label="Which chart" value={scope} onChange={v=>v==='all'?change({units:[],allUnits:true}):pickCommittee(ownUnits[0]??unitChoices[0]?.id??'')} options={[{value:'committee',label:'Committee chart'},{value:'all',label:'All committees'}]}/>
+   {scope==='committee'?<label className="tl-select"><span className="visually-hidden">Committee</span><select value={q.units[0]} onChange={e=>pickCommittee(e.target.value)}>{unitChoices.some(u=>u.id===q.units[0])?null:<option value={q.units[0]}>{only?.name??'Your committee'}</option>}{unitChoices.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></label>:null}
+  </>:<Chip label={'Dates: '+label+'. Change dates'} onClick={()=>setSheet('range')}><CalendarRange className="tl-chip__ic" aria-hidden="true"/><span className="tl-chip__t">{label}</span></Chip>}
+  {plan?<Chip label={'Filters'+(extraFilters?`, ${extraFilters} on`:'')+'. Change filters'} active={!!extraFilters} onClick={()=>setSheet('filters')}><SlidersHorizontal className="tl-chip__ic" aria-hidden="true"/><span className="tl-chip__t">Filters</span>{extraFilters?<span className="tl-chip__n">+{extraFilters}</span>:null}</Chip>:<Chip label={'Committee: '+committeeText+(extraFilters?`, ${extraFilters} more ${extraFilters===1?'filter':'filters'}`:'')+'. Change filters'} active={!!q.units.length||!!extraFilters} onClick={()=>setSheet('filters')}><SlidersHorizontal className="tl-chip__ic" aria-hidden="true"/><span className="tl-chip__t">{committeeText}</span>{extraFilters?<span className="tl-chip__n">+{extraFilters}</span>:null}</Chip>}
   <button type="button" className="tl-info icon-button press" aria-label="How the timeline works" onClick={()=>setSheet('info')}><Info aria-hidden="true"/></button>
  </div>
 
  {!current?<LoadingState title="Loading the timeline" rows={5}/>:current.error?<ErrorState title="Couldn't load the timeline" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>}/>:!result?<EmptyState illustration={<NoAccess />} title="You can't see the timeline" description="The timeline is only for organizers on this term's roster."/>:<>
- <p role="status" className="tl-count">{result.total} {result.total===1?'item':'items'}{q.view!=='list'&&result.items.length<result.total?`. Showing the first ${result.items.length}; narrow the filters to see the rest.`:''}{q.view!=='list'&&unscheduled.length?` · ${unscheduled.length} without a due date ${unscheduled.length===1?'is':'are'} only in List`:''}</p>
- {result.items.length===0||(q.view!=='list'&&!dated.length)?<EmptyState illustration={<EmptyCalendar />} title={emptyTitle} description="Add due dates to deliverables to see them here." action={<span className="tl-empty-acts"><Link className="button button--secondary" to="/deliverables">Open deliverables</Link>{q.units.length||extraFilters?<button type="button" className="button button--quiet" onClick={()=>change({units:[],allUnits:true,owner:'',phase:'',type:'',blocked:false,overdue:false,includeUnscheduled:true})}>Show all committees</button>:null}</span>}/>:<>
+ {plan?null:<p role="status" className="tl-count">{result.total} {result.total===1?'item':'items'}{q.view!=='list'&&result.items.length<result.total?`. Showing the first ${result.items.length}; narrow the filters to see the rest.`:''}{q.view!=='list'&&unscheduled.length?` · ${unscheduled.length} without a due date ${unscheduled.length===1?'is':'are'} only in List`:''}</p>}
+ {plan?(wide?<PlanGantt rows={planRows} term={window} today={today} canEdit={canPlan} deps={deps} units={unitChoices} scope={scope} committee={only} planReady={planOn&&!!api.plan} onRefresh={refresh}/>:<PlanList rows={planRows} units={unitChoices} canEdit={canPlan}/>)
+ :result.items.length===0||(q.view!=='list'&&!dated.length)?<EmptyState illustration={<EmptyCalendar />} title={emptyTitle} description="Add due dates to deliverables to see them here." action={<span className="tl-empty-acts"><Link className="button button--secondary" to="/deliverables">Open deliverables</Link>{q.units.length||extraFilters?<button type="button" className="button button--quiet" onClick={()=>change({units:[],allUnits:true,owner:'',phase:'',type:'',blocked:false,overdue:false,includeUnscheduled:true})}>Show all committees</button>:null}</span>}/>:<>
  {q.view==='calendar'?<Calendar items={dated} start={window.start} end={window.end} month={q.anchor.slice(0,7)} today={today}/>
   :q.view==='gantt'?<Gantt items={dated} start={window.start} today={today} only={only} several={q.units.length>1} units={options?.units??[]} onCommittee={id=>change({units:id?[id]:[],allUnits:!id})}/>
   :<WorkList items={result.items} allItems={result.items} edges={result.dependencies} today={today}/>}
@@ -154,7 +184,8 @@ function TimelineBody({api,termId,head}:{api:TimelineApi;termId:string;head:bool
   <label className="tl-field"><span>Phase</span><select value={q.phase} onChange={e=>change({phase:e.target.value})}><option value="">All phases</option>{q.phase&&!options?.phases.includes(q.phase)?<option value={q.phase}>Selected phase</option>:null}{options?.phases.map(p=><option key={p} value={p}>{p}</option>)}</select></label>
   <label className="tl-field"><span>Work type</span><select value={q.type} onChange={e=>change({type:e.target.value as TimelineQuery['type']})}><option value="">All work</option><option value="deliverable">Deliverables</option><option value="contribution">Work for other committees</option><option value="task">Tasks</option></select></label>
   <div className="tl-switches">
-   <SwitchRow title="Stuck only" checked={q.blocked} onChange={blocked=>change({blocked})}/>
+   <SwitchRow title="Only mine" checked={q.owner===memberId} onChange={on=>change({owner:on?memberId:''})}/>
+  <SwitchRow title="Stuck only" checked={q.blocked} onChange={blocked=>change({blocked})}/>
    <SwitchRow title="Overdue only, any date" checked={q.overdue} onChange={overdue=>change({overdue})}/>
    <SwitchRow title="Include work with no dates" checked={q.includeUnscheduled} onChange={includeUnscheduled=>change({includeUnscheduled})}/>
   </div>
@@ -171,4 +202,7 @@ function TimelineBody({api,termId,head}:{api:TimelineApi;termId:string;head:bool
  </Sheet>
  </div>
 }
-export function TimelinePage({api}:{api:TimelineApi}){const context=useRouteLoaderData('workspace') as WorkspaceContext;if(isGuest(context))return <EmptyState illustration={<NoAccess />} title="Only organizers can see the timeline" description="Use the links that were shared with you."/>;return <TimelineBody key={context.termId+context.memberId} api={api} termId={context.termId} head={context.capabilities.includes('committee.manage')}/>}
+export function TimelinePage({api,lockedView}:{api:TimelineApi;lockedView?:LockedView}){const context=useRouteLoaderData('workspace') as WorkspaceContext;if(isGuest(context))return <EmptyState illustration={<NoAccess />} title="Only organizers can see the timeline" description="Use the links that were shared with you."/>
+ // Heads, PMs and admins get "Edit plan"; the server still decides row by row (read_work_plan canPlan).
+ const canPlan=['committee.manage','admin.configure','roles.manage'].some(c=>context.capabilities.includes(c))
+ return <TimelineBody key={context.termId+context.memberId} api={api} termId={context.termId} memberId={context.memberId} head={context.capabilities.includes('committee.manage')} canPlan={canPlan} lockedView={lockedView}/>}

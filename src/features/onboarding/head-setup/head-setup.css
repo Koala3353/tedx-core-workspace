@@ -98,6 +98,8 @@
 .hs-done { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px 8px 20px; }
 .hs-done .hs-row__text strong { color: var(--ink-2); font-weight: 500; }
 .hs-done .hs-row__text > span { color: var(--muted); }
+.hs-pm { margin: 0; font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2); }
+.hs-pm a { padding-block: 12px; font-weight: 600; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
 .hs-alldone { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--ok-soft); font-weight: 600; }
 
 /* ── Today card ─────────────────────────────────────── */

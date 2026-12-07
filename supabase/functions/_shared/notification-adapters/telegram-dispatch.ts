@@ -1,8 +1,8 @@
 import { importDriveKey,isDriveUuid,openDriveToken } from '../../google-oauth/protocol.ts'
 import { matchesTelegramSecret,type TelegramRpc } from './backend.ts'
 import { validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
-import { parseTelegramItems,TEST_MESSAGE,telegramAlertMessage,telegramItemsMessage,telegramLink,workspaceButton,
-  type TelegramLink } from './telegram-items.ts'
+import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramLink,
+  workspaceButton,type TelegramLink } from './telegram-items.ts'
 
 type Delivery={id:string;lease:string;chatHash:string;sealedChat:string;mode:'immediate'|'digest'}
 type Daily={id:string;lease:string;chatHash:string;sealedChat:string;items:unknown}
@@ -20,7 +20,7 @@ async function sendTest(rpc:TelegramRpc,bot:TelegramBot,key:CryptoKey,link:Teleg
   let result:TelegramOutcome
   try {
     const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
-    result=await bot.send(chat,TEST_MESSAGE,workspaceButton(link,'account'))
+    result=await bot.send(chat,TEST_MESSAGE,workspaceButton(link,'account','Open Settings'))
   } catch {
     result={outcome:'uncertain'}
   }
@@ -88,7 +88,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
           let items:ReturnType<typeof parseTelegramItems>=[]
           try {items=parseTelegramItems(await rpc('telegram_job_items',{p_id:job.id,p_lease:job.lease}))} catch {items=[]}
           const message=items.length
-            ?telegramItemsMessage(link,job.mode==='digest'?'You have workspace updates.':'You have a workspace update.',items)
+            ?telegramAlertItemsMessage(link,job.mode,items)
             :telegramAlertMessage(link,job.mode)
           result=await bot.send(chat,message.text,message.keyboard)
         } catch {
@@ -117,7 +117,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         } else {
           try {
             const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
-            const message=telegramItemsMessage(link,'Your day',items)
+            const message=telegramDayMessage(link,items)
             result=await bot.send(chat,message.text,message.keyboard)
           } catch {
             result={outcome:'uncertain'}

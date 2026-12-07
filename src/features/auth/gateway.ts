@@ -2,6 +2,8 @@ import { emailCodeErrorFrom } from './EmailCodeSignIn'
 import type { ViewAsApi } from '../view-as/api'
 import type { CommitteeSetupApi } from '../onboarding/head-setup/api'
 import type { VisibilityApi } from '../admin/visibility/api'
+import type { FeatureRequestsApi } from '../feature-requests/api'
+import type { TedxAssistApi } from '../tedx-assist/api'
 import type { TurnoverApi } from '../admin/turnover/api'
 import {createPrivacyApi,type PrivacyApi} from '../admin/privacy/api'
 import {createOperationalExport,type OperationalExport} from '../exports/operational'
@@ -96,6 +98,8 @@ export interface AuthGateway {
   developerMessage?: DeveloperMessageApi
   committeeSetup?: CommitteeSetupApi
   visibility?: VisibilityApi
+  featureRequests?: FeatureRequestsApi
+  tedxAssist?: TedxAssistApi
   adminData?: AdminDataApi
   committeePages?: CommitteePagesApi
   speakerPortal?: SpeakerPortalApi
@@ -326,6 +330,8 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     warRoom: lazyApi(() => import('../war-room/api').then(m => m.createWarRoomApi(clientReady))),
     whoToAsk: lazyApi(() => import('../who-to-ask/api').then(m => m.createWhoToAskApi(clientReady))),
     developerMessage: lazyApi(() => import('../developer-message/api').then(m => m.createDeveloperMessageApi(clientReady))),
+    tedxAssist: environment.state==='configured'?lazyApi(() => import('../tedx-assist/api').then(m => m.createTedxAssistApi(clientReady, environment.supabaseUrl, environment.supabasePublishableKey))):undefined,
+    featureRequests: lazyApi(() => import('../feature-requests/api').then(m => m.createFeatureRequestsApi(clientReady))),
     visibility: lazyApi(() => import('../admin/visibility/api').then(m => m.createVisibilityApi(clientReady))),
     committeeSetup: lazyApi(() => import('../onboarding/head-setup/api').then(m => m.createCommitteeSetupApi(clientReady))),
     adminData: lazyApi(() => import('../admin/data/api').then(m => m.createAdminDataApi(clientReady))),

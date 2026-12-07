@@ -9,7 +9,7 @@ import { appPath } from '../../lib/basePath'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { formatDay, formatDue } from '../shared/dates'
 import { useBoard } from '../committee-pages/useBoard'
-import type { BoardDeliverable, BoardUnit } from '../committee-pages/board'
+import type { Board, BoardDeliverable, BoardUnit } from '../committee-pages/board'
 import { buildWarRoom, firstName, healthLabel, healthTone, labelDay, primerPhase, progress, type Cell, type Health, type Row, type WarRoom } from './model'
 import type { WarRoomApi } from './api'
 import './war-room.css'
@@ -39,15 +39,34 @@ function cellText(row: Row, cell: Cell): string {
   return `${row.name}, ${week}: ${cell.items.length} ${cell.items.length === 1 ? 'deliverable' : 'deliverables'} due, ${counts}${marks ? '. ' + marks : ''}`
 }
 
-export function WarRoomPage({ api }: { api?: WarRoomApi }) {
+/**
+ * Who sees what (PM placement rules, UI only; the board read is unchanged). PMs open on every
+ * committee. Heads open on their own committee, its deliverables and the requests between it and
+ * other committees, and can pick another committee.
+ */
+export type WarRoomScope = { units: readonly string[]; all: boolean }
+
+/** The board narrowed to one committee: its deliverables (lead or supporting) and its requests. */
+function narrow(board: Board, unitId: string): Board {
+  return {
+    ...board,
+    units: board.units.filter(u => u.id === unitId).map(u => ({ ...u, delivery: true })),
+    deliverables: board.deliverables.filter(d => d.unitId === unitId || d.supportingUnitIds.includes(unitId)).map(d => ({ ...d, unitId })),
+    asks: board.asks.filter(a => a.fromUnitId === unitId || a.toUnitId === unitId),
+  }
+}
+
+export function WarRoomPage({ api, scope }: { api?: WarRoomApi; scope?: WarRoomScope }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const heading = <EventHead title="War room" description="Every committee's deliverables, week by week, until April 17." />
   if (!context || isGuest(context)) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NoAccess />} title="Not available for guests" description="The war room is for core members." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
-  return <WarRoomBody key={context.termId} api={api} termId={context.termId} heading={heading} />
+  return <WarRoomBody key={context.termId} api={api} termId={context.termId} heading={heading} scope={scope} />
 }
 
-function WarRoomBody({ api, termId, heading }: { api?: WarRoomApi; termId: string; heading: ReactNode }) {
+function WarRoomBody({ api, termId, heading, scope }: { api?: WarRoomApi; termId: string; heading: ReactNode; scope?: WarRoomScope }) {
   const state = useBoard(api?.board, termId)
+  const [unit, setUnit] = useState<string>(() => scope && !scope.all && scope.units[0] ? scope.units[0] : 'all')
+  const committeeId = useId()
   const [phase, setPhase] = useState<string | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [open, setOpen] = useState<{ row: Row; cell: Cell } | null>(null)
@@ -63,13 +82,21 @@ function WarRoomBody({ api, termId, heading }: { api?: WarRoomApi; termId: strin
     ? <ErrorState title="The war room didn't load" description={state.error} action={<Button variant="secondary" onClick={state.reload}>Try again</Button>} />
     : <LoadingState title="Loading the war room" rows={5} />}</div>
 
-  const room = buildWarRoom(state.board)
+  const picked = unit !== 'all' && state.board.units.some(u => u.id === unit) ? unit : null
+  const board = picked ? narrow(state.board, picked) : state.board
+  const room = buildWarRoom(board)
+  const unitName = (id: string | null) => state.board!.units.find(u => u.id === id)?.name ?? 'Another committee'
   const phaseName = phase ?? primerPhase(state.board.today)
   return <div className="war-room ev-page">
     {heading}
     <TopStrip room={room} phase={phaseName} />
     <div className="war-room__toolbar">
       <SegmentedTabs size="sm" label="War room view" value={view} onChange={setView} options={[{ value: 'grid', label: 'Heatmap' }, { value: 'list', label: 'List' }]} />
+      {scope ? <label className="war-room__committee" htmlFor={committeeId}><span className="visually-hidden">Committee</span>
+        <select id={committeeId} value={picked ?? 'all'} onChange={e => setUnit(e.target.value)}>
+          <option value="all">All committees</option>
+          {state.board.units.map(u => <option key={u.id} value={u.id}>{u.name}{scope.units.includes(u.id) ? ' (yours)' : ''}</option>)}
+        </select></label> : null}
       <span className="war-room__spacer" />
       <Button variant="quiet" size="sm" icon={<RefreshCw />} onClick={state.reload} pending={state.loading} pendingLabel="Refreshing…" aria-label="Refresh the war room">Refresh</Button>
       <Button variant="secondary" size="sm" icon={<MonitorPlay />} onClick={() => setPresenting(true)}>Present</Button>
@@ -77,7 +104,13 @@ function WarRoomBody({ api, termId, heading }: { api?: WarRoomApi; termId: strin
     {state.error ? <p className="war-room__stale" role="status">{state.error} Showing the last loaded copy.</p> : null}
     {!room.summary.total ? <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="Once committees add deliverables with due dates, they show up here week by week." action={<Link className="button button--secondary" to="/deliverables">Open deliverables</Link>} />
       : view === 'grid' ? <><Heatmap room={room} onOpen={(row, cell) => setOpen({ row, cell })} /><Legend /></>
-      : <ListView room={room} units={state.board.units} />}
+      : <ListView room={room} units={board.units} />}
+    {picked ? <section className="war-room__asks" aria-label="Requests between committees">
+      <h2>Requests between committees</h2>
+      {board.asks.length ? <ul>{board.asks.map(a => <li key={a.id}><Link to={a.href}>{a.title}</Link>
+        <span className="muted"> · {a.toUnitId === picked ? 'From ' + unitName(a.fromUnitId) : 'To ' + unitName(a.toUnitId)}{a.dueOn ? ' · ' + formatDue(a.dueOn) : ''}</span></li>)}</ul>
+        : <p className="muted">No open requests with other committees.</p>}
+    </section> : null}
     {room.undated.length ? <p className="muted war-room__note">{room.undated.length} {room.undated.length === 1 ? 'deliverable has' : 'deliverables have'} no due date and {room.undated.length === 1 ? 'is' : 'are'} only in the list view.</p> : null}
     <p className="muted war-room__note">Updated {formatDay(state.board.refreshedAt)} · refreshes when you come back to this tab.</p>
     <CellSheet open={open} onClose={() => setOpen(null)} />

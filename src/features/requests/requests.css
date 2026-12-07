@@ -78,3 +78,33 @@
 @media (max-width: 47.99rem) { .request-nav .button { flex: 1 1 auto; } }
 .request-service__title a { display: inline-flex; align-items: center; min-height: var(--tap); }
 .request-service__top { min-height: var(--tap); }
+
+/* Request review (RequestReview.tsx): summary, what they sent, one decision area, more options. */
+.rq-review{display:grid;gap:var(--sp-5);min-width:0}
+.rq-review>.review-summary{margin-bottom:0}
+.rq-review .panel{margin:0}
+.rq-review__facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--sp-2) var(--sp-4);margin:0}
+.rq-review__facts div{min-width:0}
+.rq-review__facts dt{color:var(--muted);font-size:var(--fs-sm)}
+.rq-review__facts dd{margin:0;overflow-wrap:anywhere}
+.rq-review__hold{color:var(--warn);font-weight:600}
+.rq-review__files{list-style:none;margin:var(--sp-3) 0;padding:0}
+.rq-review__files .review-file svg{flex:none;color:var(--muted)}
+.rq-review__files .review-file>span{flex:1 1 10rem}
+.rq-review__decision{display:grid;gap:var(--sp-3);min-width:0}
+.rq-review__decision h2{margin:0;font-size:var(--fs-h3)}
+.rq-review__fieldset{display:grid;gap:var(--sp-3);min-width:0;margin:0;padding:0;border:0}
+.rq-review__fieldset legend{padding:0;font-weight:600}
+.rq-review__fieldset>.muted,.rq-review__more .muted{margin:0}
+.rq-review__actions{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-3);align-items:center}
+.rq-review__inline{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:flex-end}
+.rq-review__inline>.form-field,.rq-review__inline>div:first-child{flex:1 1 12rem;min-width:0}
+.rq-review__more{display:grid;gap:var(--sp-6);min-width:0}
+.rq-review__more>section{display:grid;gap:var(--sp-3);min-width:0}
+.rq-review__history{display:grid;gap:var(--sp-3);margin:0;padding-left:1.25rem}
+.rq-review__history p{margin:var(--sp-1) 0 0}
+.rq-review__retry{display:flex;flex-wrap:wrap;gap:var(--sp-3);align-items:center;justify-content:space-between}
+.rq-review__retry p{margin:0;flex:1 1 14rem}
+@media (max-width:30rem){.rq-review__actions>.button,.rq-review__actions>button{flex:1 1 100%}}
+.rq-review>.page-heading,.rq-review .how-this-works,.rq-review>details{margin:0}
+.rq-review__fieldset>button,.rq-review__more>section>button,.rq-review__decision>button{justify-self:start}

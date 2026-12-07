@@ -74,7 +74,22 @@ function SearchBody({ api, term, member }: { api: SearchApi; term: string; membe
     rememberItem(member, { kind: row.kind, id: row.id, title: row.title, href: row.href, meta: metaLine(row) || kindLabel[row.kind] })
     rememberQuery(member, trimmed)
   }
+  // Enter before this query's results arrive opens the top result once they do (or says there are none).
+  const enterFor = useRef<string | null>(null)
+  const ready = fresh && found.status === 'ready'
+  useEffect(() => {
+    if (enterFor.current === null || enterFor.current !== trimmed || !ready) return
+    enterFor.current = null
+    const row = flat[0]
+    if (row) { open(row); void navigate(row.href) }
+  })
   function keys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === 'Enter' && (!ready || !flat.length)) {
+      event.preventDefault()
+      if (trimmed.length >= 2 && !ready) enterFor.current = trimmed
+      else if (trimmed.length === 1) box.current?.focus()
+      return
+    }
     if (!flat.length) return
     if (event.key === 'ArrowDown') { event.preventDefault(); setActive(i => Math.min(i + 1, flat.length - 1)) }
     else if (event.key === 'ArrowUp') { event.preventDefault(); setActive(i => Math.max(i - 1, -1)) }

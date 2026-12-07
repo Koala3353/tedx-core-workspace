@@ -84,20 +84,22 @@ function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const 
 }
 
 const relTime=new Intl.RelativeTimeFormat('en',{numeric:'auto'})
-function when(at:string){const minutes=Math.round((Date.parse(at)-Date.now())/60000);if(Math.abs(minutes)<60)return relTime.format(minutes,'minute');const hours=Math.round(minutes/60);if(Math.abs(hours)<24)return relTime.format(hours,'hour');return formatDateTime(at)}
+// One format per list: relative for the last 7 days ("5 hours ago", "yesterday", "3 days ago"), then the date.
+function when(at:string){const minutes=Math.round((Date.parse(at)-Date.now())/60000);if(Math.abs(minutes)<1)return 'Just now';if(Math.abs(minutes)<60)return relTime.format(minutes,'minute');const hours=Math.round(minutes/60);if(Math.abs(hours)<24)return relTime.format(hours,'hour');const days=Math.round(hours/24);if(Math.abs(days)<7)return relTime.format(days,'day');return formatDay(at)}
+const isTaskNote=(n:NotificationRow)=>n.reference?n.reference.startsWith('TASK-'):n.href.includes('/tasks/')
 function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:boolean;read:(n:NotificationRow)=>void}){
  const enter=useListEnter(items.length>0)
  const groups:[string,NotificationRow[]][]=[['New',items.filter(n=>!n.read)],['Earlier',items.filter(n=>n.read)]]
  return <>{groups.filter(([,rows])=>rows.length).map(([title,rows])=><section key={title} className="notif-group" aria-labelledby={'notif-'+title}>
   <h2 id={'notif-'+title}>{title}<span className="notif-group__n">{rows.length}</span></h2>
   <ul className={('notif-list '+enter).trim()}>{rows.map(n=>{const Icon=n.label.includes('review')||n.label.includes('Deliverable')?FileCheck2:n.label.includes('reminder')?Clock:n.label.includes('mentioned')?AtSign:n.label.includes('Handoff')||n.label.includes('agreement')?Handshake:n.label.includes('request')?Inbox_:ListChecks
-   const reason=[n.owner?`Owner ${n.owner}`:'',n.dueOn?formatDue(n.dueOn):'',(n.count??1)>1?`${n.count} updates`:'',n.digestDay?`Digest ${formatDay(n.digestDay)}`:''].filter(Boolean).join(' · ')||n.label
+   const reason=[n.owner?(isTaskNote(n)?`From ${n.owner}`:`Owner ${n.owner}`):'',n.dueOn?formatDue(n.dueOn):'',(n.count??1)>1?`${n.count} updates`:'',n.digestDay?`Digest ${formatDay(n.digestDay)}`:''].filter(Boolean).join(' · ')||n.label
    return <li key={n.id} className="notif-row" data-unread={!n.read||undefined}>
     <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{if(!n.read&&!locked)read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
      <span className="notif-row__ic" aria-hidden="true"><Icon/></span>
      <span className="notif-row__txt"><span className="notif-row__title">{n.subject??n.label}{n.reference?<span className="notif-row__ref"> {n.reference}</span>:null}</span>
       <span className="notif-row__meta">{reason}{n.actionable?<span className="notif-row__act"> · Needs you</span>:null}</span></span>
-     <time className="notif-row__time" dateTime={n.at}>{when(n.at)}</time>
+     <time className="notif-row__time" dateTime={n.at} title={formatDateTime(n.at)}>{when(n.at)}</time>
      {!n.read?<span className="notif-row__dot" aria-hidden="true"/>:null}
     </Link>
     <button type="button" className="notif-row__mark" disabled={locked} onClick={()=>read(n)} aria-label={n.read?`Mark ${n.subject??n.label} unread`:`Mark ${n.subject??n.label} read`} title={n.read?'Mark unread':'Mark read'}>

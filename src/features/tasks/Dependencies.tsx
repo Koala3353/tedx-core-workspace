@@ -61,7 +61,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
   if (data === null) return <p className="muted">Linked tasks aren't available for this task.</p>
   return <div className="dep">
     <p className="dep__lead">{data.blocked ? 'Waiting on another task. It has to finish before this one can be finished.' : data.items.length ? 'Nothing is holding this task up.' : 'This task doesn\'t need anything else first.'}</p>
-    {data.restricted ? <p className="muted">Some linked tasks are private to their committee. Ask the person who set this task.</p> : null}
+    {data.restricted ? <p className="muted">Some linked tasks are private to their committee. Ask that committee's head, or a project manager, if you need the details.</p> : null}
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     {uncertain ? <Button variant="secondary" size="sm" onClick={() => pending.current ? send(pending.current.input) : false}>Try again</Button> : null}
     {data.items.length ? <ul className="dep__list">{data.items.map(d => <li key={d.id} className="dep__row">

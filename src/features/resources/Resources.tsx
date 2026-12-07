@@ -9,7 +9,8 @@ import { appPath, stripBase } from '../../lib/basePath'
 import {useEffect,useState} from 'react'
 import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
 import {Button,Card,ChecklistProgress,CopyButton,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,StatusPill} from '../../components/stage'
-import {Check,LifeBuoy,Plus,Users} from 'lucide-react'
+import {Check,LifeBuoy,Plus,RotateCcw,Users} from 'lucide-react'
+import {replayTour} from '../tutorial/events'
 import {TextField} from '../../components/TextField'
 import type {WorkspaceContext} from '../auth/gateway'
 import type {PeopleGateway,Person,ProcessContact} from '../people/gateway'
@@ -20,16 +21,20 @@ import './resources.css'
 const essentials=[['profile','Confirm profile'],['contacts','Find contacts'],['work','Locate work'],['gates','Understand review gates'],['practice','Confirm practice completed']]as const
 export function ResourcesPage({api,people}:{api:ResourcesApi;people?:PeopleGateway}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return <ResourcesHub key={c.termId+('memberId'in c?c.memberId:c.guestAccessId)} api={api} people={people} term={c.termId} identity={'memberId'in c?c.memberId:c.guestAccessId} guest={'audience'in c&&c.audience==='guest'}/>}
 export function ResourcesHub({api,people,term,identity,guest}:{api:ResourcesApi;people?:PeopleGateway;term:string;identity:string;guest:boolean}){
- const[params]=useSearchParams(),alias=params.get('alias'),selected=params.get('resource'),[epoch,setEpoch]=useState(0),[tour,setTour]=useState(false),[edit,setEdit]=useState<Resource|null|undefined>(undefined),[state,setState]=useState<{key:string;value:ResourcePage|null;error:boolean}|null>(null),key=refreshKey(term+identity+'|'+alias,epoch);
+ const[params]=useSearchParams(),alias=params.get('alias'),selected=params.get('resource'),[epoch,setEpoch]=useState(0),[edit,setEdit]=useState<Resource|null|undefined>(undefined),[state,setState]=useState<{key:string;value:ResourcePage|null;error:boolean}|null>(null),key=refreshKey(term+identity+'|'+alias,epoch);
  useEffect(()=>{if(guest)return;let live=true;void api.read(term,alias).then(value=>{if(live)setState({key,value,error:false})}).catch(()=>{if(live)setState({key,value:null,error:true})});return()=>{live=false}},[api,term,guest,alias,key]);
  useAutoRefresh(()=>setEpoch(x=>x+1),{intervalMs:30_000});
  const current=settled(state,key),v=current?.value,refresh=()=>setEpoch(x=>x+1),guides=v?.items.filter(r=>!selected||r.id===selected)??[];
- const tourProgress=v?.progress.find(p=>p.item==='tour'&&p.revision===1),steps:{item:typeof essentials[number][0];label:string;action:ReactNode}[]=[
-  {item:'profile',label:'Check your profile',action:<Link to="/account">Open account</Link>},
-  {item:'contacts',label:'Find who to ask',action:<Link to={guest?'/account':'/people'}>Open People</Link>},
-  {item:'work',label:'Find your work',action:<Link to={guest?'/shared':'/tasks'}>Open my tasks</Link>},
-  {item:'gates',label:'Learn when you need Budget or Publicity sign-off',action:<span><Link to="/resources?alias=fin">Budget (FIN)</Link> · <Link to="/resources?alias=mcd">Publicity sign-off (MCD)</Link></span>},
-  {item:'practice',label:'Try the practice example',action:<a href="#safe-practice">Start practice</a>},
+ // Following a step's link is the step: it ticks itself in the background (the practice still
+ // needs its own Mark done, since nothing here can tell that it was finished).
+ const progressOf=(item:string)=>v?.progress.find(p=>p.item===item&&p.revision===1)
+ const autoDone=(item:string)=>{const previous=progressOf(item);if(!v||previous?.state==='done')return;void api.run({kind:'progress',term,item,revision:1,state:'done',version:previous?.version??0},crypto.randomUUID()).then(r=>{if(r.ok)refresh()}).catch(()=>undefined)}
+ const steps:{item:typeof essentials[number][0];label:string;action:ReactNode;auto:boolean}[]=[
+  {item:'profile',label:'Check your profile',auto:true,action:<Link to="/account" onClick={()=>autoDone('profile')}>Open account</Link>},
+  {item:'contacts',label:'Find who to ask',auto:true,action:<Link to={guest?'/account':'/people'} onClick={()=>autoDone('contacts')}>Open People</Link>},
+  {item:'work',label:'Find your work',auto:true,action:<Link to={guest?'/shared':'/tasks'} onClick={()=>autoDone('work')}>Open my tasks</Link>},
+  {item:'gates',label:'Learn when you need Budget or Publicity sign-off',auto:true,action:<span><Link to="/resources?alias=fin" onClick={()=>autoDone('gates')}>Budget (FIN)</Link> · <Link to="/resources?alias=mcd" onClick={()=>autoDone('gates')}>Publicity sign-off (MCD)</Link></span>},
+  {item:'practice',label:'Try the practice example',auto:false,action:<a href="#safe-practice">Start practice</a>},
  ],allDone=!!v&&essentials.every(([item])=>v.progress.some(p=>p.item===item&&p.revision===1&&p.state==='done'))
  const doneCount=v?essentials.filter(([item])=>v.progress.some(p=>p.item===item&&p.revision===1&&p.state==='done')).length:0
  return <div className="resources-page">
@@ -41,10 +46,10 @@ export function ResourcesHub({api,people,term,identity,guest}:{api:ResourcesApi;
    <RowList label="Your first steps">{steps.map(step=>{const previous=v?.progress.find(p=>p.item===step.item&&p.revision===1),done=previous?.state==='done';return <li key={step.item} className="resources-step" data-done={done||undefined}>
     <span className="resources-step__mark" aria-hidden="true">{done?<Check size={16} strokeWidth={2.25}/>:null}</span>
     <span className="resources-step__txt"><span className="resources-step__title">{step.label}{done?<span className="visually-hidden"> (done)</span>:null}</span><span className="resources-step__link">{step.action}</span></span>
-    {v&&!done?<ProgressButton api={api} term={term} item={step.item} revision={1} label="Mark done" doneLabel="Done" previous={previous} refresh={refresh}/>:null}
+    {v&&!done&&!step.auto?<ProgressButton api={api} term={term} item={step.item} revision={1} label="Mark done" doneLabel="Done" previous={previous} refresh={refresh}/>:null}
    </li>})}</RowList>
-   {v?<div className="resources-tour">{tourProgress?.state==='skipped'?<Button variant="quiet" size="sm" aria-expanded={tour} onClick={()=>setTour(!tour)}>{tour?'Hide the tour':'Revisit the tour'}</Button>:<ProgressButton api={api} term={term} item="tour" revision={1} label="Skip the tour" doneLabel="Skipped" state="skipped" previous={tourProgress} refresh={refresh}/>}</div>:null}
-   {tour||v&&tourProgress?.state!=='skipped'?<p className="resources-note">Start with your account, find who to ask, then open your next task. To get something from another committee, go to <Link to="/help">Help</Link> and send a request. The work stays yours until the other committee accepts your request.</p>:null}
+   {v&&!allDone?<p className="resources-note">Steps tick themselves when you open them. Start with your account, find who to ask, then open your next task. To get something from another committee, go to <Link to="/help">Help</Link> and send a request. The work stays yours until the other committee accepts your request.</p>:null}
+   {v?<div className="resources-tour"><Button variant="quiet" size="sm" icon={<RotateCcw size={16} aria-hidden="true"/>} onClick={()=>replayTour()}>Replay the tour</Button></div>:null}
   </section>
  </>}
  <div id="safe-practice"><Practice/></div>

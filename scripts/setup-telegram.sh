@@ -66,7 +66,7 @@ echo "Six Telegram secrets saved in Supabase."
 
 say "Step 3 of 7: bot commands and description"
 curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setMyCommands" \
-  --data-urlencode 'commands=[{"command":"start","description":"Connect this chat or get help"},{"command":"stop","description":"Stop workspace alerts in this chat"}]' >/dev/null
+  --data-urlencode 'commands=[{"command":"start","description":"Connect this chat or get help"},{"command":"help","description":"What this bot does and how to use it"},{"command":"stop","description":"Stop workspace alerts in this chat"}]' >/dev/null
 curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setMyDescription" \
   --data-urlencode "description=Reminders and updates from the TEDxAteneodeManilaU Core Workspace. Connect it from Settings in the workspace." >/dev/null
 curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setMyShortDescription" \

@@ -99,3 +99,9 @@ button.war-room__cell:focus-visible { outline: 2px solid var(--focus); outline-o
 @media (prefers-reduced-motion: reduce) {
   button.war-room__cell, button.war-room__cell:active { transition: none; transform: none; }
 }
+/* Committee picker (heads open on their own committee) and that committee's requests. */
+.war-room__committee select { min-height: var(--tap); max-width: 16rem; }
+.war-room__asks { margin-top: var(--sp-6); }
+.war-room__asks h2 { font-size: var(--fs-h3); margin-bottom: var(--sp-2); }
+.war-room__asks ul { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--sp-2); }
+.war-room__asks li { min-height: var(--tap); display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }

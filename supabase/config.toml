@@ -440,6 +440,9 @@ verify_jwt = true
 [functions.files]
 verify_jwt = true
 
+[functions.tedx-assist]
+verify_jwt = true
+
 [functions.google-oauth]
 verify_jwt = true
 

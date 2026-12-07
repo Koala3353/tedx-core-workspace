@@ -1,6 +1,8 @@
 import {useEffect,useState} from 'react'
 import {refreshKey,settled} from '../shared/settled'
-import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
+import {Link,useRouteLoaderData} from 'react-router'
+// Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
+import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
 import {ArrowRightLeft,CalendarRange,Handshake,PackageCheck} from 'lucide-react'
 import {PageHeading} from '../../components/Page'
 import {Button,RowList,Row,SegmentedTabs,StatusPill} from '../../components/stage'
@@ -24,7 +26,7 @@ export function CommitteeWork({api,termId,view,parentId,headingLevel=2}:{api:Syn
  useAutoRefresh(()=>setReload(n=>n+1))
  if(!current)return <Skeleton rows={2} label="Loading requests"/>
  if(current.error)return <InlineError title="Couldn't load requests" description="Check your connection and try again." onRetry={()=>setReload(n=>n+1)}/>
- if(!current.result)return <StageEmptyState level={headingLevel===2?2:3} compact art="noAccess" title="You can't see these requests" description="Ask your committee head if that seems wrong."/>
+ if(!current.result)return <StageEmptyState level={headingLevel===2?2:3} compact art="noAccess" title="You can't see these requests" description="Ask your committee head or a project manager if that seems wrong."/>
  const {agreements,contributions}=current.result
  const empty=!agreements.length&&!contributions.length
  return <>

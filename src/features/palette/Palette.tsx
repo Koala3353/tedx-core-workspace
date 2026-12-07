@@ -36,14 +36,19 @@ const icon = (Icon: typeof Search) => <Icon size={18} strokeWidth={1.75} aria-hi
 const hubPages: { id: string; label: string; description: string; href: string; icon: string; keywords?: string; anyOf?: readonly string[] }[] = [
   { id: 'team-setup', label: 'Team setup', description: 'Who has signed in, installed and finished the tour', href: '/team/setup', icon: 'team.setup', keywords: 'members roster invite remove', anyOf: ['roles.manage', 'admin.configure'] },
   { id: 'who-to-ask', label: 'Who do I ask?', description: 'Who to ask about a poster, a room, money or anything else', href: '/team/ask', icon: 'team.whoToAsk', keywords: 'help contact' },
-  { id: 'committees', label: 'Committees', description: 'What each committee does and who leads it', href: '/team/committees', icon: 'team.committeePages', keywords: 'teams departments heads' },
-  { id: 'war-room', label: 'War room', description: 'Every deliverable at risk, by committee and week', href: '/event/war-room', icon: 'event.warRoom', keywords: 'risk late overdue' },
-  { id: 'speakers', label: 'Speakers', description: 'Speaker checklists, rehearsals and contacts', href: '/event/speakers', icon: 'speakers', keywords: 'talent rehearsal' },
+  { id: 'committees', label: 'Committees', description: 'What each committee does and who leads it', href: '/team?view=committees', icon: 'team.committeePages', keywords: 'teams departments heads' },
+  { id: 'war-room', label: 'War room', description: 'Every deliverable at risk, by committee and week', href: '/event?view=war-room', icon: 'event.warRoom', keywords: 'risk late overdue', anyOf: ['committee.manage', 'admin.configure', 'roles.manage'] },
+  { id: 'speakers', label: 'Speakers', description: 'Speaker checklists, rehearsals and contacts (Talent Relations)', href: '/event/speakers', icon: 'speakers', keywords: 'talent rehearsal guests' },
+  { id: 'guest-preview', label: 'Preview as guest', description: 'See what an invited speaker sees, with sample data', href: '/guest-preview', icon: 'visibility', keywords: 'speaker guest my part view as', anyOf: ['roles.manage', 'admin.configure'] },
+  { id: 'borrow', label: 'Borrow equipment', description: 'Inventory: equipment and borrowed items, run by Logistics', href: '/event?view=inventory', icon: 'inventory', keywords: 'inventory equipment loan logistics mic' },
   { id: 'online-contest', label: 'Online contest', description: 'What is due, who runs it and the run checklist', href: '/event/online-contest', icon: 'event.contestBoard' },
   { id: 'tedify', label: 'TEDify', description: 'Breakout sessions, what is due and the run checklist', href: '/event/tedify', icon: 'event.tedifyBoard', keywords: 'breakout' },
-  { id: 'run-of-show', label: 'Run of show', description: 'The event-day running order and live stage view', href: '/event/run-of-show', icon: 'event.runOfShow', keywords: 'cues schedule program' },
+  { id: 'run-of-show', label: 'Run of show', description: 'The event-day running order and live stage view', href: '/event?view=run-of-show', icon: 'event.runOfShow', keywords: 'cues schedule program' },
   { id: 'visibility', label: 'Visibility and security', description: 'What members can see, and your devices', href: '/admin/visibility', icon: 'visibility', keywords: 'privacy hide calendar contacts sign out devices', anyOf: ['committee.manage', 'admin.configure'] },
-  { id: 'event-qr', label: 'Event QR codes', description: 'Print item labels and the crew check-in code', href: '/event/qr', icon: 'qr', keywords: 'labels check-in' },
+  // Views inside the round 10 pages (src/app/views): findable by name even though they are not in the sidebar.
+  { id: 'gantt', label: 'Planning chart', description: 'Committee work over the weeks, as a Gantt you can edit', href: '/calendar?view=gantt', icon: 'timeline', keywords: 'gantt timeline plan weeks schedule' },
+  { id: 'handovers', label: 'Handovers', description: 'Finished work passed between committees', href: '/inbox?view=handovers', icon: 'requests', keywords: 'handoff pass on', anyOf: ['committee.manage', 'department.review', 'admin.configure', 'roles.manage'] },
+  { id: 'event-qr', label: 'Event QR codes', description: 'Print item labels and the crew check-in code', href: '/event?view=qr', icon: 'qr', keywords: 'labels check-in' },
 ]
 const askEntries = whoToAskEntries()
 const LIMIT_PER_GROUP = 5
@@ -142,7 +147,9 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
   const pages = useMemo(() => {
     const extra = member ? hubPages.filter(page => !page.anyOf || page.anyOf.some(capability => member.capabilities.includes(capability))) : []
     // One row per destination: Publicity sign-off is listed under both Event and Desk.
-    return [...items.map(item => ({ ...item, icon: item.id, keywords: '' })), ...extra]
+    // /reviews and /inbox are both "Inbox"; the old address redirects, so list the page once.
+    const listed = items.some(item => item.id === 'inbox') ? items.filter(item => item.id !== 'department') : items
+    return [...listed.map(item => ({ ...item, icon: item.id, keywords: '' })), ...extra]
       .filter((item, index, all) => all.findIndex(other => other.href === item.href) === index)
   }, [items, member])
 

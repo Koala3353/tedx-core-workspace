@@ -1,0 +1,35 @@
+/* One page, several views (src/app/views/ViewPage.tsx). */
+.view-page { min-width: 0; }
+.view-page__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: var(--sp-4); }
+.view-page__title { min-width: 0; flex: 1 1 18rem; }
+.view-page__title h1 { margin-bottom: 4px; }
+.view-page__title p { margin: 0; color: var(--muted); max-width: 60ch; }
+.view-page__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.view-switcher { margin: 0 0 var(--sp-5); }
+.view-switcher .st-tabs { scroll-behavior: auto; }
+.view-panel { min-width: 0; }
+.view-panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+
+/* A page shown as a view keeps its actions and description; its own title is the view tab. */
+.view-panel :is(.page-heading, .ev-head, .tl-head, .mcal-head, .hub-head) h1 { display: none; }
+.view-panel .page-heading { margin-bottom: var(--sp-4); }
+.view-panel .page-heading p, .view-panel .ev-head p, .view-panel .tl-head p { font-size: var(--fs-sm); margin-top: 0; }
+.view-panel .page-heading:not(:has(p)) { display: none; }
+.view-panel .tl-head { justify-content: flex-end; }
+.view-panel .tl-head p { order: -1; flex: 1 1 14rem; margin: 0; }
+/* Links the Schedule page now covers itself (Timeline, boards and event pages are views or in Event). */
+.view-panel .mcal-more, .view-panel .mcal-head .mcal-sub { display: none; }
+.view-panel .mcal-head { justify-content: flex-end; }
+
+@media (max-width: 40rem) {
+  .view-page__head { align-items: flex-start; }
+  .view-page__actions { width: 100%; }
+  .view-page__actions > * { flex: 1 1 auto; }
+
+}
+
+/* "Also here" link lists under Requests between committees and Handovers point at the other Inbox views. */
+.view-panel :is(.synergy-page, .handoff-page) > .st-group:last-child { display: none; }
+
+/* Preview as guest (GuestPreview.tsx). */
+.guest-preview__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-4); }

@@ -20,7 +20,7 @@ type Check = TaskItem['checklist'][number]
 
 const finishOptions = <>
   <option value="ordinary">The person doing it marks it done</option>
-  <option value="review_required">A head checks it first</option>
+  <option value="review_required">A head checks it first (a PM if a head is doing it)</option>
   <option value="governed">It needs a Budget or Publicity sign-off</option>
 </>
 const visibilityOptions = <>

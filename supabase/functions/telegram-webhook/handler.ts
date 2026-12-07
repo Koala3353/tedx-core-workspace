@@ -2,7 +2,10 @@ import { bounded } from '../files/validation.ts'
 import { driveHash,importDriveKey,sealDriveToken } from '../google-oauth/protocol.ts'
 import { matchesTelegramSecret } from '../_shared/notification-adapters/backend.ts'
 import { telegramChat,type TelegramBot,type TelegramKeyboard } from '../_shared/notification-adapters/telegram.ts'
-import { callbackData,keyboardWithout,telegramActionReply,telegramLink,workspaceButton } from '../_shared/notification-adapters/telegram-items.ts'
+import { callbackData,confirmedMessage,keyboardWithout,REPLY,telegramActionReply,telegramLink,workspaceButton }
+  from '../_shared/notification-adapters/telegram-items.ts'
+
+export { REPLY }
 
 export type Connection={startHash:string;chatHash:string;sealedChat:string;label:string|null}
 export type ConnectResult='linked'|'expired'|'taken'|'invalid'
@@ -19,18 +22,8 @@ const startCommand=/^\/start(?:@[A-Za-z0-9_]{1,64})?(?: +(\S{1,64}))?$/
 const linkCode=/^[A-Za-z0-9_-]{43}$/
 const CONTROL=new RegExp('[\\x00-\\x1f\\x7f'+String.fromCharCode(0x2028,0x2029)+']+','g')
 
-// Replies. Plain, short, no emoji.
-export const REPLY={
-  linked:'Connected. Alerts about your tasks, reviews and announcements will arrive in this chat.\n\n'+
-    'To stop them, send /stop or open the workspace and go to Settings, Alerts and reminders.',
-  expired:'This link has expired or was already used. In the workspace, go to Settings, Alerts and reminders, '+
-    'and choose Connect Telegram to get a new one.',
-  taken:'This Telegram account is already connected to another workspace member. Disconnect it there first, then try again.',
-  help:'This bot sends alerts from the TEDx Core Workspace.\n\nTo connect, open the workspace, go to Settings, '+
-    'Alerts and reminders, and choose Connect Telegram.',
-  stopped:'Telegram alerts are off for this chat. To turn them back on, connect again from the workspace.',
-  notConnected:'This chat is not connected to the workspace, so there is nothing to stop.',
-}
+// Reply copy lives in telegram-items.ts with every other bot message (parse_mode HTML).
+const helpCommand=/^\/help(?:@[A-Za-z0-9_]{1,64})?$/
 
 // "@username" when the account has one, otherwise the first name. Shown back to the member in Settings.
 export function accountLabel(from:unknown):string|null {
@@ -47,9 +40,9 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
   config:{secret:string;encryptionKey:string;origin?:string;basePath?:string}) {
   if(!formatSecret.test(config.secret)) throw Error('Telegram webhook configuration is invalid')
   const key=await importDriveKey(config.encryptionKey)
-  // The "Open in the workspace" button is optional: without a valid APP_ORIGIN the replies are text only.
+  // The "Open Settings" button is optional: without a valid APP_ORIGIN the replies are text only.
   let open:TelegramKeyboard|undefined
-  try {open=config.origin?workspaceButton(telegramLink(config.origin,config.basePath??'/'),'account'):undefined}
+  try {open=config.origin?workspaceButton(telegramLink(config.origin,config.basePath??'/'),'account','Open Settings'):undefined}
   catch {open=undefined}
   const bytes=new TextEncoder()
   const hashKey=await crypto.subtle.importKey('raw',bytes.encode(config.encryptionKey),{name:'HMAC',hash:'SHA-256'},false,['sign'])
@@ -94,8 +87,10 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
         const outcome=await backend.action(await driveHash(match[1]),await chatHash(chat))
         const answer=telegramActionReply(outcome?.result,outcome?.repeat===true,outcome?.title)
         await bot.answer(query.id,answer.toast)
-        if(answer.line&&typeof source.text==='string'&&source.text.length<=3800)
-          await bot.edit(chat,source.message_id,source.text+'\n\n'+answer.line,keyboardWithout(source.reply_markup,query.data))
+        if(answer.line&&typeof source.text==='string'&&source.text.length<=3800) {
+          const edited=confirmedMessage({text:source.text,entities:source.entities},answer.line)
+          await bot.edit(chat,source.message_id,edited.text,keyboardWithout(source.reply_markup,query.data),edited.entities)
+        }
         return reply(true)
       } catch {
         return reply(false,503)
@@ -119,8 +114,11 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
       const start=text.match(startCommand)
       const code=start?.[1]
       if(!code||!linkCode.test(code)) {
-        // /start without a code, /help, or anything else: say what the bot is and how to connect.
-        await bot.send(chat,start&&code?REPLY.expired:REPLY.help,open)
+        // /start with a bad code: expired. /start or /help: what the bot is and how to connect.
+        // An unknown command: a short "I don't know that one" that points to /help. Plain text: the help.
+        if(!(start&&code)&&(start||helpCommand.test(text)))await bot.commands?.()
+        const copy=start&&code?REPLY.expired:!start&&!helpCommand.test(text)&&text.startsWith('/')?REPLY.unknown:REPLY.help
+        await bot.send(chat,copy,copy===REPLY.unknown?undefined:open)
         return reply(true)
       }
       const hash=await chatHash(chat)

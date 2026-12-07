@@ -14,7 +14,9 @@ import '../requests.css'
 import type {WorkspaceContext} from '../../auth/gateway'
 import {useShellServices} from '../../../app/shellServices'
 import {useBoard} from '../../committee-pages/useBoard'
-import {findUnit,leadContacts,type BoardPerson} from '../../committee-pages/board'
+import {findUnit} from '../../committee-pages/board'
+import {askFor,firstName,messageHref,type AskPerson} from '../../who-to-ask/askPerson'
+import {useProjectManagers} from '../../who-to-ask/useAsk'
 import type {CatalogApi,CatalogEntry} from './api'
 
 /*
@@ -31,7 +33,7 @@ export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
  const current=settled(state,key),rows=current?.rows?.filter(r=>typeId||[r.label,r.need,r.receivingUnit??''].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
  const admin=context.capabilities.some(c=>c==='admin.configure'),searchId=useId();
  const entry=typeId?rows?.[0]:undefined,enter=useListEnter(!typeId&&!!rows?.length);
- const anyClosed=!!current?.rows?.some(r=>!ready(r)),heads=useHeads(anyClosed&&!('audience'in context)?context.termId:null);
+ const anyClosed=!!current?.rows?.some(r=>!ready(r)),heads=useHeads(anyClosed&&!('audience'in context)?context.termId:null,'memberId'in context?context.memberId:null);
  return <div className="request-page">
   <PageHeading title={typeId?entry?.label??'Service':'Request from another committee'} description={typeId?entry?.need:'Pick what you need. Each one shows who handles it and how long it usually takes.'}/>
   <nav className="request-nav" aria-label="Requests">{typeId?<Link className="button button--quiet button--sm" to="/requests">All services</Link>:null}<Link className="button button--secondary button--sm" to="/requests/mine"><FileText size={16} strokeWidth={1.75} aria-hidden="true"/>My requests</Link></nav>
@@ -48,12 +50,14 @@ export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
   {admin&&!typeId?<div className="request-admin-note"><CurrentPhase api={process}/></div>:null}
  </div>
 }
-type Heads={find:(unit:string|null)=>BoardPerson|null}|null
+/** Who to message about a closed service: never the viewer; a PM when the committee lists no one. */
+type Head={person:AskPerson|null;mine:boolean}
+type Heads={find:(unit:string|null)=>Head|null}|null
 /** Committee heads from the coordination board, loaded only when a service isn't open. */
-function useHeads(termId:string|null):Heads{
- const {gateway}=useShellServices(),state=useBoard(termId?gateway?.whoToAsk?.board:undefined,termId);
+function useHeads(termId:string|null,viewerId:string|null):Heads{
+ const {gateway}=useShellServices(),state=useBoard(termId?gateway?.whoToAsk?.board:undefined,termId),pms=useProjectManagers(termId,viewerId);
  if(!state.board)return null;const units=state.board.units;
- return {find:unit=>{if(!unit)return null;const hit=findUnit(units,[unit]);return hit?leadContacts(hit)[0]??null:null}}
+ return {find:unit=>{if(!unit)return null;const hit=findUnit(units,[unit]);if(!hit)return null;const a=askFor(hit,viewerId,pms);return {person:a.people[0]??null,mine:a.viewerLeads}}}
 }
 const headFor=(heads:Heads,r:CatalogEntry)=>ready(r)?null:heads?.find(r.receivingUnit)??null
 const ready=(r:CatalogEntry)=>r.liveEnabled&&r.serviceReady
@@ -63,19 +67,21 @@ function Who({r}:{r:CatalogEntry}){
  return r.primaryContact?r.primaryContactId?<Link to={'/people?contact='+r.primaryContactId}>{r.primaryContact}</Link>:<>{r.primaryContact}</>:null
 }
 /** What to do when the service isn't open: message the head, the listed contact, or find who handles it. */
-function ClosedNext({r,head,primary}:{r:CatalogEntry;head:BoardPerson|null;primary?:boolean}){
+function ClosedNext({r,head,primary}:{r:CatalogEntry;head:Head|null;primary?:boolean}){
  const cls='button '+(primary?'':'button--secondary ')+'button--sm'
- if(head?.contact)return <a className={cls} href={'mailto:'+head.contact}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Message {first(head.name)}</a>
+ const p=head?.person
+ if(p)return <Link className={cls} to={messageHref(p)}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Message {firstName(p.name)}</Link>
  if(r.primaryContactId&&r.primaryContact)return <Link className={cls} to={'/people?contact='+r.primaryContactId}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Contact {first(r.primaryContact)}</Link>
  return <Link className={cls} to="/team/ask"><Users size={16} strokeWidth={1.75} aria-hidden="true"/>Who do I ask?</Link>
 }
-function closedLine(r:CatalogEntry,head:BoardPerson|null){
- const unit=r.receivingUnit??'This committee'
- if(head)return `${unit} isn't taking requests here yet. Message ${head.name}, the ${head.role==='head'?'head':'main contact'}, instead.`
+function closedLine(r:CatalogEntry,head:Head|null){
+ const unit=r.receivingUnit??'This committee',p=head?.person
+ if(head?.mine)return `${unit} is your committee. It isn't taking requests here yet.${p?` Ask ${p.name}${p.role==='pm'?', a project manager,':''} if you need to change that.`:''}`
+ if(p)return `${unit} isn't taking requests here yet. Message ${p.name}, ${p.role==='pm'?'a project manager':p.role==='contact'?'the main contact':'the head'}, instead.`
  if(r.primaryContact)return `${unit} isn't taking requests here yet. Ask ${r.primaryContact} directly.`
  return `${unit} isn't taking requests here yet. We'll help you find the right person.`
 }
-function ServiceCard({r,head}:{r:CatalogEntry;head:BoardPerson|null}){
+function ServiceCard({r,head}:{r:CatalogEntry;head:Head|null}){
  const open=ready(r),time=leadTime(r)
  return <Card className="request-service" aria-label={r.label}>
   <div className="request-service__top"><h2 className="request-service__title"><Link to={'/requests/services/'+r.id}>{r.label}</Link></h2>{open?null:<StatusPill state="paused" label="Not open yet" tone="neutral"/>}</div>
@@ -85,7 +91,7 @@ function ServiceCard({r,head}:{r:CatalogEntry;head:BoardPerson|null}){
   :<><p className="request-service__closed">{closedLine(r,head)}</p><div className="request-service__acts"><ClosedNext r={r} head={head}/></div></>}
  </Card>
 }
-function ServiceDetail({r,admin,head}:{r:CatalogEntry;admin:boolean;head:BoardPerson|null}){
+function ServiceDetail({r,admin,head}:{r:CatalogEntry;admin:boolean;head:Head|null}){
  const open=ready(r),time=leadTime(r)
  return <>
   <Card raised className="request-hero">

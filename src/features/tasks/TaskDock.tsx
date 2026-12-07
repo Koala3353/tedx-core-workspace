@@ -13,6 +13,15 @@ import type { TaskItem, TaskState, TasksApi, TaskInput } from './api'
  * is the status rail beside the page.
  */
 
+/**
+ * The people a task names, worked out once in TaskDetail (taskPeople): who hears when you start or get
+ * stuck, who checks it, and why (a head never checks their own work). `short` is a first name or a
+ * phrase ("a head"); `long` is the full sentence subject ("Kai Mercado, a project manager").
+ */
+export type TaskPeople = { tell: { short: string; many: boolean }; reviewer: { short: string; long: string }; reviewNote: string | null }
+
+const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
 type Spot = { to: TaskState; label: string; pending: string; success: string; done: string; kind: 'start' | 'finish' | 'review' | 'accept' | 'resume' }
 
 /** progressActions from the server, or a best guess for older backends (the server still decides). */
@@ -46,21 +55,27 @@ type Reason = typeof reasons[number]['value']
 
 export type DockResult = { ok: true; version: number } | { ok: false; error: CommandError }
 
-export function TaskDock({ item, api, termId, done, total, ownerName, guest, conflict, onReload, onChanged, onConflict, onShowChecklist, nextReview }: {
+export function TaskDock({ item, api, termId, done, total, people, guest, conflict, onReload, onChanged, onConflict, onShowChecklist, nextReview, nextTask }: {
   item: TaskItem; api: TasksApi; termId: string
   /** Checklist ticks as shown (they save on their own). */
   done: number; total: number
-  ownerName: string
+  /** Who this person deals with on this task (see taskPeople in TaskDetail). */
+  people: TaskPeople
   guest: boolean
   /** Someone else saved a change: show "Load the latest" in place of the action. */
   conflict: boolean
   onReload: () => void
-  /** A move saved. `from` is the state it left, for Undo. */
-  onChanged: (from: TaskState, message: string) => void
+  /** A move saved. `from` is the state it left, for Undo; `to` is where it went. */
+  onChanged: (from: TaskState, message: string, to?: TaskState) => void
   onConflict: () => void
   onShowChecklist: () => void
   /** After accepting a review: the next item waiting for this person's OK. */
   nextReview?: { href: string; count: number } | null
+  /**
+   * Right after this person marked it done: their next open task, or null for none (then "Back to Today").
+   * Undefined while it loads, or when the task wasn't just finished here.
+   */
+  nextTask?: { href: string; title: string; when: string } | null
 }) {
   const moves = movesFor(item)
   const spot = spotFor(item, moves)
@@ -69,14 +84,19 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
   const reopen = (item.state === 'done' || item.state === 'cancelled') && (moves.includes('in_progress') || moves.includes('todo'))
   const left = Math.max(0, total - done)
   const gated = !!spot && (spot.kind === 'finish' || spot.kind === 'review') && left > 0
-  const first = ownerName.split(/\s+/)[0] || 'the owner'
+  const { tell, reviewer, reviewNote } = people
 
   const [hint, setHint] = useState('')
   const [stuckOpen, setStuckOpen] = useState(false)
   const [reviewOpen, setReviewOpen] = useState(false)
+  // Ordinary tasks that aren't simple (linked to a deliverable, or someone else's): the server needs a short note to close them.
+  const [finishOpen, setFinishOpen] = useState(false)
+  // The server never reopens a done task (task_command rejects every change to it), so Mark done asks first.
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const needsNote = !!spot && spot.kind === 'finish' && item.canCompleteDirectly === false
   const [reason, setReason] = useState<Reason | null>(null)
   const [stuckNote, setStuckNote] = useState('')
-  const [reviewNote, setReviewNote] = useState(item.evidence ?? '')
+  const [reviewNote_, setReviewNote] = useState(item.evidence ?? '')
   const [reviewError, setReviewError] = useState('')
   const pending = useRef<{ input: TaskInput; key: string } | null>(null)
   const dock = useRef<HTMLDivElement>(null)
@@ -106,11 +126,11 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
   useEffect(() => { setHint('') }, [item.state, item.version])
 
   const baseHint = item.archivedAt ? 'This task is archived.'
-    : item.state === 'todo' ? (spot ? `Starting tells ${first} you're on it.` : 'Not started yet.')
-    : item.state === 'in_progress' ? (gated ? `Tick ${left} more to finish.` : spot?.kind === 'finish' ? (total ? 'All ticked. You can finish it yourself.' : 'You can finish it yourself.') : spot?.kind === 'review' ? `A head checks it before it counts as done.` : 'In progress.')
-    : item.state === 'blocked' ? `Stuck. ${first} can see what's in the way.`
-    : item.state === 'ready_for_review' ? (spot?.kind === 'accept' ? 'Check the work, then accept it or send it back.' : 'Waiting for a head to check it.')
-    : item.state === 'done' ? 'Done.'
+    : item.state === 'todo' ? (spot ? `Starting tells ${tell.short} you're on it.` : 'Not started yet.')
+    : item.state === 'in_progress' ? (gated ? `Tick ${left} more to finish.` : spot?.kind === 'finish' ? (needsNote ? 'Add a short note when you mark it done.' : total ? 'All ticked. You can finish it yourself.' : 'You can finish it yourself.') : spot?.kind === 'review' ? (reviewNote ?? `${sentence(reviewer.short)} checks it before it counts as done.`) : 'In progress.')
+    : item.state === 'blocked' ? `Stuck. ${sentence(tell.short)} can see what's in the way.`
+    : item.state === 'ready_for_review' ? (spot?.kind === 'accept' ? 'Check the work, then accept it or send it back.' : `Waiting for ${reviewer.short} to check it.`)
+    : item.state === 'done' ? (nextTask ? 'Done. Up next for you:' : nextTask === null ? 'Done. You have no other open tasks.' : 'Done.')
     : 'Cancelled.'
 
   async function move(to: TaskState, extra: { reason?: string; evidence?: string } = {}): Promise<DockResult> {
@@ -143,7 +163,7 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
     if (spot.to === 'done' && dock.current) void celebrate(dock.current.querySelector('.td-dock__spot'), 'complete')
     announce(spot.done)
     // Let the button land on its success state before the page swaps to the new state.
-    window.setTimeout(() => onChanged(from, spot.done), 1000)
+    window.setTimeout(() => { setConfirmOpen(false); onChanged(from, spot.done, spot.to) }, 1000)
     return true
   }
 
@@ -156,15 +176,27 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
       return
     }
     if (spot.kind === 'review') { setReviewError(''); setReviewOpen(true); return }
+    if (needsNote) { setReviewError(''); setFinishOpen(true); return }
+    if (spot.kind === 'finish') { setConfirmOpen(true); return }
     return runSpot()
   }
 
   async function sendForReview() {
-    if (!reviewNote.trim()) { setReviewError('Add a short note so the reviewer knows what you did.'); return false }
+    if (!reviewNote_.trim()) { setReviewError('Add a short note so the reviewer knows what you did.'); return false }
     const from = item.state
-    const result = await move('ready_for_review', { reason: 'Sent for review', evidence: reviewNote.trim() })
+    const result = await move('ready_for_review', { reason: 'Sent for review', evidence: reviewNote_.trim() })
     if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { setReviewOpen(false); onConflict() } else setReviewError(result.error.message); return false }
-    window.setTimeout(() => { setReviewOpen(false); onChanged(from, `Sent to ${first} for review.`) }, 700)
+    window.setTimeout(() => { setReviewOpen(false); onChanged(from, `Sent to ${reviewer.short} for review.`) }, 700)
+    return true
+  }
+
+  async function finishWithNote() {
+    if (!reviewNote_.trim()) { setReviewError('Add a short note about what you did.'); return false }
+    const from = item.state
+    const result = await move('done', { reason: 'Marked done', evidence: reviewNote_.trim() })
+    if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { setFinishOpen(false); onConflict() } else setReviewError(result.error.message); return false }
+    announce('Marked done. Nice work.')
+    window.setTimeout(() => { setFinishOpen(false); onChanged(from, 'Marked done. Nice work.', 'done') }, 700)
     return true
   }
 
@@ -173,7 +205,7 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
     const from = item.state
     const result = await move('blocked', { reason: stuckNote.trim() ? `${why}: ${stuckNote.trim()}` : why })
     if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { setStuckOpen(false); onConflict() } else toast(result.error.message, { tone: 'error' }); return false }
-    window.setTimeout(() => { setStuckOpen(false); setStuckNote(''); setReason(null); onChanged(from, `${first} can see you're stuck.`) }, 700)
+    window.setTimeout(() => { setStuckOpen(false); setStuckNote(''); setReason(null); onChanged(from, `${sentence(tell.short)} can see you're stuck.`) }, 700)
     return true
   }
 
@@ -187,6 +219,7 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
 
   if (guest && !spot && !canStuck) return null
   const showNext = !!nextReview && item.state === 'done' && !conflict
+  const showNextTask = !showNext && nextTask !== undefined && item.state === 'done' && !conflict
   const hintText = showNext ? `Accepted. ${nextReview!.count} more ${nextReview!.count === 1 ? 'is' : 'are'} waiting for your OK.` : hint || baseHint
   const hintEl = !conflict ? <p ref={hintRef} className={`td-dock__hint${gated ? ' td-dock__hint--gate' : ''}`} id={`dock-hint-${item.id}`} aria-live="polite">{hintText}</p> : null
   return <div ref={dock} className="td-dock" data-state={item.state} data-compact={compact || undefined} data-gated={gated || undefined}>
@@ -198,6 +231,11 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
     {spot && !conflict ? <Button block variant={gated ? 'secondary' : 'primary'} className="button td-dock__spot" data-gated={gated || undefined} onClick={onSpot} pendingLabel={spot.pending}
       aria-describedby={gated ? `dock-hint-${item.id}` : undefined}
       successLabel={spot.kind === 'review' ? undefined : spot.success}>{gated ? <>{spot.label}<span className="td-dock__left">{left} left</span></> : spot.label}</Button> : null}
+    {showNextTask ? (nextTask
+      ? <Link className="button button--primary button--block td-dock__spot td-dock__next" to={nextTask.href}>
+        <span className="td-dock__next-text"><span>Next task</span><span className="td-dock__next-title">{nextTask.title}{nextTask.when ? ` · ${nextTask.when}` : ''}</span></span>
+        <ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" /></Link>
+      : <Link className="button button--secondary button--block td-dock__spot" to="/">Back to Today<ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" /></Link>) : null}
     {showNext ? <Link className="button button--primary button--block td-dock__spot" to={nextReview!.href}>Next to review ({nextReview!.count})<ArrowRight size={18} strokeWidth={1.75} aria-hidden="true" /></Link> : null}
     {gated ? hintEl : null}
     <div className="td-dock__more" hidden={conflict || undefined}>
@@ -209,23 +247,40 @@ export function TaskDock({ item, api, termId, done, total, ownerName, guest, con
     </div>
 
     <Sheet open={stuckOpen} onClose={() => setStuckOpen(false)} title="What's in the way?"
-      description={`${first} gets a note right away. You can keep working on the parts you can do.`}
+      description={`${sentence(tell.short)} ${tell.many ? 'get' : 'gets'} a note right away. You can keep working on the parts you can do.`}
       footer={<SheetActions>
-        <Button block icon={<Hand aria-hidden="true" />} pendingLabel="Sending…" successLabel={`${first} knows`} onClick={() => tellStuck()}>Tell {first}</Button>
+        <Button block icon={<Hand aria-hidden="true" />} pendingLabel="Sending…" successLabel={tell.many ? 'Sent' : `${sentence(tell.short)} knows`} onClick={() => tellStuck()}>Tell {tell.short}</Button>
         <Button block variant="quiet" onClick={() => setStuckOpen(false)}>Cancel</Button>
       </SheetActions>}>
       <RadioGroup label="Reason" value={reason} onChange={setReason} options={reasons.map(r => ({ value: r.value, label: r.label }))} />
-      <TextAreaField id={`stuck-${item.id}`} label={<>Anything {first} should know? <span className="muted">Optional</span></>} maxLength={1500} value={stuckNote} onChange={e => setStuckNote(e.target.value)} />
+      <TextAreaField id={`stuck-${item.id}`} label={<>Anything {tell.short} should know? <span className="muted">Optional</span></>} maxLength={1500} value={stuckNote} onChange={e => setStuckNote(e.target.value)} />
     </Sheet>
 
     <Sheet open={reviewOpen} onClose={() => setReviewOpen(false)} title="Send for review"
-      description={`${first} or another head checks it. You'll get a note when it's accepted.`}
+      description={`${reviewNote ?? `${sentence(reviewer.long)} checks it.`} You'll get a note when it's accepted.`}
       footer={<SheetActions>
         <Button block pendingLabel="Sending…" successLabel="Sent for review" onClick={() => sendForReview()}>Send for review</Button>
         <Button block variant="quiet" onClick={() => setReviewOpen(false)}>Cancel</Button>
       </SheetActions>}>
       <TextAreaField id={`review-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
-        value={reviewNote} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
+        value={reviewNote_} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
+    </Sheet>
+
+    <Sheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Mark this done?"
+      description="It counts as done right away. Done tasks can't be reopened, so check the work is finished. If something changes later, ask your head for a new task."
+      footer={<SheetActions>
+        <Button block pendingLabel="Saving…" successLabel="Done" onClick={() => runSpot()}>Mark done</Button>
+        <Button block variant="quiet" onClick={() => setConfirmOpen(false)}>Not yet</Button>
+      </SheetActions>} />
+
+    <Sheet open={finishOpen} onClose={() => setFinishOpen(false)} title="Mark done"
+      description="This task is part of bigger work, so a short note goes with it. It counts as done right away and can't be reopened."
+      footer={<SheetActions>
+        <Button block pendingLabel="Saving…" successLabel="Done" onClick={() => finishWithNote()}>Mark done</Button>
+        <Button block variant="quiet" onClick={() => setFinishOpen(false)}>Cancel</Button>
+      </SheetActions>}>
+      <TextAreaField id={`finish-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
+        value={reviewNote_} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
     </Sheet>
   </div>
 }

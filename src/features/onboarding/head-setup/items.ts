@@ -10,7 +10,7 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export const itemCopy: Record<SetupItemKey, ItemCopy> = {
   members: {
     icon: Users, title: 'Check your member list', action: 'Open the committee page', href: page,
-    todo: unit => `No members are listed in ${unit.name} besides its heads yet. A PM adds people, so message one with your list.`,
+    todo: unit => `No members are listed in ${unit.name} besides its heads yet. A project manager adds them.`,
   },
   links: {
     icon: Link2, title: "Add your committee's links", action: 'Add links', href: page,

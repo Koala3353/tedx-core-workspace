@@ -2,3 +2,19 @@
 .report-metrics dt { font-weight: 700; }
 .report-metrics dd { margin: 0 0 12px; }
 .report-title { display: inline-flex; align-items: center; min-height: 44px; padding-block: 8px; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Filters: each label sits above its control; one column on phones, a row on wider screens. */
+.report-filters { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3) var(--sp-4); margin-block: var(--sp-4); align-items: end; }
+.report-filter { display: grid; gap: var(--sp-1); min-width: 0; }
+.report-filter__label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.report-filter select { width: 100%; min-height: var(--tap); }
+.report-week { display: flex; align-items: center; gap: var(--sp-1); min-height: var(--tap); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--s1); padding-inline: 2px; }
+.report-week__step { min-width: var(--tap); min-height: var(--tap); padding: 0; display: inline-grid; place-items: center; }
+.report-week__step:disabled { opacity: .4; }
+.report-week__value { flex: 1; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.report-week__today { justify-self: start; }
+.report-filter--refresh { justify-self: start; }
+@media (min-width: 48rem) {
+  .report-filters { grid-template-columns: minmax(15rem, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+  .report-filter--refresh { align-self: end; }
+}

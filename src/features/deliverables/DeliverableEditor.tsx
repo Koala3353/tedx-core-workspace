@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { AlertTriangle, CalendarClock, ChevronLeft } from 'lucide-react'
 import { ScheduleEditor } from '../timeline/ScheduleEditor'
 import type { TimelineApi } from '../timeline/api'
+import type { ProcessApi } from '../admin/process/api'
 import { PersonPicker, personOptions } from '../../components/list'
 import { LoadingState } from '../../components/FeedbackState'
 import { Button, Checkbox, Disclosure, SaveBar, SelectField, Sheet, SheetActions, TextAreaField, TextField, confirmSheet, focusFirstInvalid, toast } from '../../components/stage'
@@ -10,6 +11,7 @@ import { celebrate, submitterOf } from '../../components/celebrate'
 import { BoardSwitches, saveItemBoards, useBoardsApi, useItemBoards } from '../tasks/BoardField'
 import type { BoardId } from '../event-boards/api'
 import type { AuthoringCommand, AuthoringContext, DeliverableAction, DeliverableCommands, DeliverableData } from './commands'
+import { useShellServices } from '../../app/shellServices'
 import '../tasks/tasks.css'
 import './deliverables.css'
 
@@ -104,6 +106,22 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
   const d = context.data
   const [lead, setLead] = useState(d?.leadUnitId ?? context.units[0]?.id ?? '')
   const [propose, setPropose] = useState(!context.units[0]?.canManage)
+  const gateway = useShellServices().gateway
+  // A new deliverable starts on the person's own committee (the one they head first), not the
+  // first committee alphabetically. A choice they already made is kept.
+  const leadTouched = useRef(!!id)
+  const loadMyUnits = gateway?.deliverables?.myUnits
+  useEffect(() => {
+    if (id || !loadMyUnits) return
+    let live = true
+    loadMyUnits(termId).then(mine => {
+      if (!live || leadTouched.current) return
+      const own = [...mine].sort((a, b) => Number(b.head) - Number(a.head)).find(u => context.units.some(x => x.id === u.id))
+      if (own) { setLead(own.id); setPropose(!context.units.find(x => x.id === own.id)?.canManage) }
+    }).catch(() => { /* Keep the first committee. */ })
+    return () => { live = false }
+  }, [id, loadMyUnits, termId, context.units])
+  const phases = usePhases(gateway?.process, termId)
   const [dirty, setDirty] = useState(false)
   const [message, setMessage] = useState<string | undefined>()
   const [conflict, setConflict] = useState(false)
@@ -184,18 +202,23 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
   const fields = <fieldset disabled={busy || !editable || schedulePending}>
     {context.queue.length ? <div className="td-note"><AlertTriangle aria-hidden="true" /><div><p><b>These need a new owner:</b></p>
       <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
-    {!id ? <p className="field-hint">If you're not a head, this goes to your committee head to approve.</p> : null}
     <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
     <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="Shown to everyone who can see this deliverable." />
-    <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => setLead(e.target.value)}>
+    <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => { leadTouched.current = true; setLead(e.target.value) }}>
       {context.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
     </SelectField>
+    {!id && (!canManage || propose) ? <p className="field-hint">This goes to the {context.units.find(u => u.id === lead)?.name ?? 'committee'} head to approve.</p> : null}
     {!id && canManage ? <Checkbox checked={propose} onChange={e => setPropose(e.target.checked)} label="Send it as my proposal" hint="Untick to create it straight away as a head." /> : null}
     <div className="form-field"><label htmlFor="deliverable-owner">Owner (required)</label>
       <PersonPicker id="deliverable-owner" name="ownerId" required defaultValue={d?.ownerId ?? context.memberId} disabled={!!id && !context.manager || !id && (!canManage || propose)}
         options={personOptions(context.owners, { selfId: context.memberId, leadingOptions: d && !context.owners.some(o => o.id === d.ownerId) ? [{ value: d.ownerId, label: 'Current owner (no longer active)' }] : [] })} /></div>
     {id && !context.manager ? <input type="hidden" name="ownerId" value={d?.ownerId} /> : null}
-    <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-event, Event day." />
+    {phases === null ? <TextField id="deliverable-phase" label="Phase" required disabled value="" placeholder="Loading phases" onChange={() => undefined} />
+      : phases.list.length ? <SelectField id="deliverable-phase" name="phase" label="Phase" required defaultValue={d?.phase || phases.current || phases.list[0]} error={errors.phase}>
+        {d?.phase && !phases.list.includes(d.phase) ? <option value={d.phase}>{d.phase}</option> : null}
+        {phases.list.map(p => <option key={p} value={p}>{p}{p === phases.current ? ' (current)' : ''}</option>)}
+      </SelectField>
+      : <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-production, Event week." />}
     <TextField id="deliverable-due" name="dueOn" type="date" label="Aim to finish by" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
       hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day, up to 11:59 PM Manila time.'} />
     <TextAreaField id="deliverable-outcome" name="outcome" label="Outcome" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="What it makes possible for the event." />
@@ -247,3 +270,20 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
 }
 
 export { actionDone }
+
+/** The configured event phases (in order) and the current one, for the Phase select. null while loading; an empty list falls back to a text box. */
+function usePhases(process: ProcessApi | undefined, termId: string) {
+  const [state, setState] = useState<{ termId: string; list: string[]; current: string | null } | null>(null)
+  useEffect(() => {
+    if (!process) return
+    let live = true
+    process.summary(termId).then(s => {
+      if (!live) return
+      const list = (s?.phases ?? (s?.phase ? [s.phase] : [])).map(p => p.title)
+      setState({ termId, list: [...new Set(list)], current: s?.phase?.title ?? null })
+    }).catch(() => { if (live) setState({ termId, list: [], current: null }) })
+    return () => { live = false }
+  }, [process, termId])
+  if (!process) return { list: [] as string[], current: null }
+  return state?.termId === termId ? state : null
+}

@@ -43,8 +43,9 @@ const availabilityMatches=(w:BookingWorkspace,slot:Pick<Slot,'startsAt'|'endsAt'
 const allowed=(w:BookingWorkspace,mode:Mode)=>mode==='request'?w.canRequest:mode==='cancel'?w.canCancel:
   w.canDecide&&(mode==='move'?w.booking?.state==='confirmed':w.booking?.state!=='confirmed')
 
-export function RoomBookingPanel({api,term,request,files,refreshToken}:{
-  api:RoomBookingApi;term:string;request:string;files?:FilesApi;refreshToken:number
+/** autoOpen (default true) opens the request form straight away when there is no booking yet; a review page passes false so nothing competes with the decision. */
+export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=true}:{
+  api:RoomBookingApi;term:string;request:string;files?:FilesApi;refreshToken:number;autoOpen?:boolean
 }){
   const [workspace,setWorkspace]=useState<BookingWorkspace|null>(null)
   const [edit,setEdit]=useState<Edit|null>(null)
@@ -71,13 +72,13 @@ export function RoomBookingPanel({api,term,request,files,refreshToken}:{
       if(generation!==currentRead.current)return
       setWorkspace(next)
       if(!next){setEdit(null);setPending(null);setProblem('');return}
-      if(next.canRequest&&!next.booking&&!openedIntake.current){
+      if(autoOpen&&next.canRequest&&!next.booking&&!openedIntake.current){
         openedIntake.current=true
         setEdit(current=>current??startEdit(next,'request'))
       }
     }catch{if(generation===currentRead.current)setReadFailed(true)}
     finally{if(generation===currentRead.current)setChecking(false)}
-  },[api,term,request,setProblem])
+  },[api,term,request,setProblem,autoOpen])
   useEffect(()=>{
     alive.current=true
     const refresh=()=>{if(!running.current&&document.visibilityState!=='hidden')void load()}

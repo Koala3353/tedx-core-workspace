@@ -184,7 +184,9 @@ export function committeeChips(facets: UnitFacet[] | undefined, mine: MyUnit[], 
   const ids = new Set(myCommitteeIds(mine))
   const list = facets ?? []
   const options = ids.size ? [{ value: MY_COMMITTEE, label: 'My committee', count: list.filter(f => ids.has(f.id)).reduce((n, f) => n + f.count, 0) }] : []
-  for (const f of list) options.push({ value: f.id, label: f.name, count: f.count })
+  // With one committee, "My committee" and that committee's own chip are the same set: show it once.
+  const same = (id: string) => ids.size === 1 && ids.has(id) && selected !== id
+  for (const f of list) if (!same(f.id)) options.push({ value: f.id, label: f.name, count: f.count })
   // Keep a selected committee visible even when the search leaves it empty, so it can be cleared.
   if (selected && !options.some(o => o.value === selected)) options.push({ value: selected, label: mine.find(u => u.id === selected)?.name ?? 'Selected committee', count: 0 })
   return { key: 'unit', label: 'Committee', options }

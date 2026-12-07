@@ -49,8 +49,8 @@ export type Tab = { id: TabId; label: string; href: string; description: string 
 
 export const tabs: readonly Tab[] = [
   { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
-  { id: 'work', label: 'Work', href: '/work', description: 'Tasks, deliverables and asks between committees' },
-  { id: 'event', label: 'Event', href: '/event', description: 'Dates, the run of show, equipment and guests for the event' },
+  { id: 'work', label: 'Work', href: '/work', description: 'Your tasks and deliverables, and the inbox' },
+  { id: 'event', label: 'Event', href: '/event', description: 'Event day, and the schedule with the planning chart' },
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
   { id: 'desk', label: 'Desk', href: '/desk', description: 'Budget, sign-off, check-ins, reports and admin' },
 ]
@@ -74,34 +74,40 @@ const core = ['core'] as const
 
 // Order inside a tab is the order of the sidebar sub-items. Ids are stable: published
 // site wording and saved layouts refer to them.
+//
+// Round 10 declutter (email-previews/round10/ia-plan.md): heads get one page per job with views
+// (?view=) instead of a page per view. Pages that became a view keep their item (wording, routes,
+// search) but have no head `tab`, so they leave the heads' sidebar; members keep theirs via memberTab.
 export const navigationItems: readonly NavigationItem[] = [
   // Today
   { id: 'overview', label: 'Today', href: '/', description: 'What needs you now', group: 'workspace', audiences: member, tab: 'today', hub: true },
   { id: 'notifications', label: 'Notifications', href: '/notifications', description: 'Updates and reminder settings', group: 'account', audiences: ['setup', 'core', 'guest'], tab: 'today' },
   { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages from the PMs and committees', group: 'workspace', audiences: member, tab: 'today' },
   // Work
-  { id: 'work', label: 'Work', href: '/work', description: "Yours, your committee's and everyone's", group: 'workspace', audiences: member, tab: 'work', hub: true, memberTab: 'tasks' },
-  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'work', memberTab: 'tasks', memberHub: true },
-  { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, tab: 'work', memberTab: 'tasks' },
-  { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member, tab: 'work', memberTab: 'help' },
-  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, tab: 'work', memberTab: 'help' },
-  { id: 'department', label: 'Inbox', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review', tab: 'work' },
-  { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core, tab: 'work', memberTab: 'tasks' },
+  { id: 'work', label: 'Work', href: '/work', description: 'Mine, tasks and deliverables', group: 'workspace', audiences: member, tab: 'work', hub: true, memberTab: 'tasks' },
+  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], memberTab: 'tasks', memberHub: true },
+  { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, memberTab: 'tasks' },
+  { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member, memberTab: 'help' },
+  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, memberTab: 'help' },
+  { id: 'department', label: 'Inbox', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review' },
+  // One inbox for heads: reviews sent to the committee, requests between committees, handovers and their own requests.
+  { id: 'inbox', label: 'Inbox', href: '/inbox', description: 'Reviews, requests between committees and handovers', group: 'workspace', audiences: core, tab: 'work' },
+  { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core, memberTab: 'tasks' },
   // Event
-  { id: 'event', label: 'Event', href: '/event', description: 'The event at a glance', group: 'workspace', audiences: member, tab: 'event', hub: true, memberTab: 'calendar' },
-  { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and event dates', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', memberTab: 'calendar', memberHub: true },
-  { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member, tab: 'event', memberTab: 'calendar' },
+  { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member, tab: 'event', hub: true, memberTab: 'calendar' },
+  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and the planning chart', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', memberTab: 'calendar', memberHub: true },
+  { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member },
   // Publicity sign-off left Event (owner decision D1): MCD keeps it under Desk ("signoff" below),
   // heads reach it from Today. The id stays for site wording; with no tab it shows in no tab list.
   { id: 'publicity', label: 'Publicity sign-off', href: '/publicity', description: 'Final publicity and its sign-off', group: 'role', audiences: core, capability: 'committee.manage' },
-  { id: 'inventory', label: 'Inventory', href: '/inventory', description: 'Equipment and borrowed items', group: 'workspace', audiences: core, tab: 'event', memberTab: 'calendar' },
-  { id: 'guests', label: 'Guests & speakers', href: '/guests', description: 'Guest invitations you sponsor', group: 'role', audiences: core, capability: 'roles.manage', tab: 'event' },
+  { id: 'inventory', label: 'Inventory', href: '/inventory', description: 'Equipment and borrowed items', group: 'workspace', audiences: core },
+  { id: 'guests', label: 'Guest invitations', href: '/guests', description: 'Invite speakers and partners as guests', group: 'role', audiences: core, capability: 'roles.manage' },
   // Help (members' tab; heads find the same things under Team and Work)
-  { id: 'help', label: 'Help', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member, tab: 'team', memberTab: 'help', memberHub: true },
+  { id: 'help', label: 'Help', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member, memberTab: 'help', memberHub: true },
   // Team
-  { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start', group: 'workspace', audiences: member, tab: 'team', hub: true },
-  { id: 'people', label: 'People', href: '/people', description: 'Committee contacts and the member directory', group: 'workspace', audiences: member, tab: 'team' },
-  { id: 'committee', label: 'My committee', href: '/committee', description: 'Work for the committee you lead', group: 'role', audiences: core, capability: 'committee.manage', tab: 'team' },
+  { id: 'team', label: 'Team', href: '/team', description: 'People, committees and who to ask', group: 'workspace', audiences: member, tab: 'team', hub: true },
+  { id: 'people', label: 'People', href: '/people', description: 'Committee contacts and the member directory', group: 'workspace', audiences: member },
+  { id: 'committee', label: 'My committee', href: '/committee', description: 'Work for the committee you lead', group: 'role', audiences: core, capability: 'committee.manage' },
   { id: 'resources', label: 'Start here', href: '/resources', description: 'Guides, templates and who to ask', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'team' },
   // Desk
   { id: 'desk', label: 'Desk', href: '/desk', description: 'Your role tools', group: 'role', audiences: core, tab: 'desk', hub: true },
@@ -161,9 +167,12 @@ export function getTabItems(context: NavigationContext, tab: TabId, visible = ge
   })
 }
 
-/** Guests keep a short flat list: their part, event info, then shared work and tasks. */
+/**
+ * Guests keep two places: their part (which also lists any task or deliverable shared with them,
+ * one row and one date each) and event info. /tasks and /shared send guests to My part.
+ */
 export function getGuestNavigation(context: NavigationContext): NavigationItem[] {
-  const ids = ['my-part', 'event-info', 'shared', 'tasks']
+  const ids = ['my-part', 'event-info']
   const visible = getVisibleNavigation(context)
   return ids.flatMap(id => visible.filter(item => item.id === id))
 }
@@ -171,9 +180,9 @@ export function getGuestNavigation(context: NavigationContext): NavigationItem[]
 const headPrefixes: [RegExp, TabId][] = [
   [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
   [/^\/working-together\/timeline(?:\/|$)/, 'event'],
-  [/^\/(?:work|tasks|deliverables|working-together|requests|reviews|department|search)(?:\/|$)/, 'work'],
+  [/^\/(?:work|inbox|tasks|deliverables|working-together|requests|reviews|department|search)(?:\/|$)/, 'work'],
   [/^\/(?:event|calendar|inventory|guests)(?:\/|$)/, 'event'],
-  [/^\/(?:team|people|committee|resources|help)(?:\/|$)/, 'team'],
+  [/^\/(?:team|people|committee|resources|help|guest-preview)(?:\/|$)/, 'team'],
   [/^\/(?:desk|finance|publicity|prism|feedback|mentoring|reports|admin|archive|handover)(?:\/|$)/, 'desk'],
 ]
 
@@ -181,7 +190,7 @@ const memberPrefixes: [RegExp, TabId][] = [
   [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
   [/^\/working-together\/timeline(?:\/|$)/, 'calendar'],
   [/^\/team\/ask(?:\/|$)/, 'help'],
-  [/^\/(?:help|requests|working-together)(?:\/|$)/, 'help'],
+  [/^\/(?:help|inbox|requests|working-together)(?:\/|$)/, 'help'],
   [/^\/(?:tasks|work|deliverables|search)(?:\/|$)/, 'tasks'],
   [/^\/(?:calendar|event|inventory)(?:\/|$)/, 'calendar'],
   [/^\/(?:team|people|committee|resources)(?:\/|$)/, 'team'],
@@ -196,4 +205,45 @@ export function tabForPath(path: string, set: TabSet = 'head'): TabId | null {
 // Kept for older imports: the mobile bar is now the tab bar.
 export function getMobilePrimaryNavigation(context: NavigationContext): NavigationItem[] {
   return context.audience === 'guest' ? getGuestNavigation(context) : []
+}
+
+/**
+ * Pages that became a view of another page (round 10 declutter). The router sends the old address
+ * to `to?view=<view>`, keeping the query string; the old page's own `view` moves to `tab`.
+ * `headsOnly`: members still use the old page from their own tabs, so only heads are moved.
+ */
+export type MovedPage = { from: string; to: string; view: string; headsOnly?: boolean }
+export const movedPages: readonly MovedPage[] = [
+  { from: '/tasks', to: '/work', view: 'tasks', headsOnly: true },
+  { from: '/deliverables', to: '/work', view: 'deliverables', headsOnly: true },
+  { from: '/reviews', to: '/inbox', view: 'review' },
+  { from: '/working-together', to: '/inbox', view: 'between', headsOnly: true },
+  { from: '/working-together/handoffs', to: '/inbox', view: 'handovers', headsOnly: true },
+  { from: '/requests/mine', to: '/inbox', view: 'mine', headsOnly: true },
+  { from: '/working-together/timeline', to: '/calendar', view: 'agenda' },
+  { from: '/event/run-of-show', to: '/event', view: 'run-of-show' },
+  { from: '/event/war-room', to: '/event', view: 'war-room' },
+  { from: '/event/qr', to: '/event', view: 'qr' },
+  { from: '/inventory', to: '/event', view: 'inventory' },
+  { from: '/people', to: '/team', view: 'people' },
+  { from: '/team/committees', to: '/team', view: 'committees' },
+  { from: '/committee', to: '/team', view: 'committee' },
+  { from: '/team/ask', to: '/team', view: 'ask', headsOnly: true },
+]
+
+/** The old timeline's own views, as Schedule views. */
+const timelineViews: Record<string, string> = { list: 'agenda', calendar: 'month', gantt: 'gantt' }
+
+/** Where an old address lives now, with its query string carried over; null when it has not moved for this person. */
+export function movedHref(path: string, search: string, set: TabSet): string | null {
+  const clean = path.length > 1 ? path.replace(/\/$/, '') : path
+  const moved = movedPages.find(page => page.from === clean)
+  if (!moved || (moved.headsOnly && set !== 'head')) return null
+  const old = new URLSearchParams(search)
+  const next = new URLSearchParams()
+  const inner = old.get('view')
+  next.set('view', moved.from === '/working-together/timeline' ? timelineViews[inner ?? 'list'] ?? 'agenda' : moved.view)
+  if (inner !== null && moved.from !== '/working-together/timeline') next.set('tab', inner)
+  for (const [key, value] of old) if (key !== 'view') next.append(key, value)
+  return moved.to + '?' + next.toString()
 }

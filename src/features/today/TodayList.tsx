@@ -1,9 +1,9 @@
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ArrowRightLeft, CalendarDays, Eye, Megaphone, MessageSquareText, Package, Radio } from 'lucide-react'
+import { ArrowRightLeft, CalendarDays, CircleDashed, CircleDot, Clock, Eye, Flag, Megaphone, MessageSquareText, Package, Radio } from 'lucide-react'
 import type { TodayItem } from './model'
 import { useListEnter } from '../../components/useListEnter'
-import { Button } from '../../components/stage'
+import { Button, StatusPill } from '../../components/stage'
 
 export type AcknowledgeHandler = (item: TodayItem) => Promise<string | null>
 
@@ -11,11 +11,28 @@ const icons: Record<string, typeof Package> = {
   deliverable: Package, handoff: ArrowRightLeft, review: Eye, request: MessageSquareText, announcement: Megaphone, event: CalendarDays,
 }
 
-/** Tasks get the checkbox affordance (open the task to finish it); everything else a quiet icon tile. */
+/*
+ * Tasks lead with a round status mark, never a square: the row opens the task, where it is finished
+ * (the checklist and the server decide when it can close). Ring: not started. Dot: started.
+ * Flag: stuck. Clock: sent for review. Everything else gets a quiet icon tile.
+ */
+const taskMarks: Record<string, typeof Package> = { todo: CircleDashed, in_progress: CircleDot, blocked: Flag, ready_for_review: Clock }
+
 function Lead({ item }: { item: TodayItem }) {
-  if (item.kind === 'task' && !item.review) return <span className={`today-cbox${item.state === 'in_progress' ? ' today-cbox--started' : ''}`} aria-hidden="true" />
+  if (item.kind === 'task' && !item.review) {
+    const Mark = taskMarks[item.state ?? ''] ?? CircleDashed
+    return <span className="today-mark" data-state={item.state} aria-hidden="true"><Mark size={18} strokeWidth={2} /></span>
+  }
   const Icon = item.review ? Eye : item.live ? Radio : icons[item.kind] ?? CalendarDays
   return <span className={`today-tile${item.live ? ' today-tile--live' : ''}`} aria-hidden="true"><Icon size={18} strokeWidth={1.75} /></span>
+}
+
+/** The task's state as a pill when it needs noticing: stuck, or waiting for someone's OK. */
+function taskPill(item: TodayItem) {
+  if (item.kind !== 'task' || item.review) return null
+  if (item.state === 'blocked') return <StatusPill state="blocked" />
+  if (item.state === 'ready_for_review') return <StatusPill state="ready_for_review" label="Waiting for OK" />
+  return null
 }
 
 /** "Wed", "Today", "2 days late": short enough for the trailing slot. */
@@ -42,13 +59,14 @@ export function TodayRow({ item, onAcknowledge, illustrative = false, tour }: { 
     return true
   }
 
-  return <li className="today-row" data-kind={item.kind} data-late={item.late || undefined}>
+  const pill = taskPill(item)
+  return <li className="today-row" data-kind={item.kind} data-late={item.late || undefined} data-stuck={item.kind === 'task' && !item.review && item.state === 'blocked' ? '' : undefined}>
     <Link className="today-row__link press press--row" to={illustrative ? '#' : item.href} aria-disabled={illustrative || undefined} tabIndex={illustrative ? -1 : undefined}
       onClick={illustrative ? event => event.preventDefault() : undefined} aria-describedby={inPlace ? errorId : undefined}>
       <Lead item={item} />
       <span className="today-row__txt">
         <span className="today-row__title">{item.title}</span>
-        {meta ? <span className="today-row__meta">{meta}</span> : null}
+        {meta || pill ? <span className="today-row__meta">{pill}{pill && meta ? ' ' : null}{meta}</span> : null}
       </span>
       {due && !inPlace ? <span className={`today-due${item.late ? ' today-due--late' : soon ? ' today-due--soon' : ''}`} data-tour={tour}>{due}</span> : null}
       {!inPlace ? <span className="visually-hidden">, {item.verb === 'Review' ? 'check and accept' : 'open'}</span> : null}

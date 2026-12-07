@@ -29,7 +29,8 @@ import { dateLabel } from '../deliverables/DeliverableFacts'
 import { Dependencies } from './Dependencies'
 import type { DependenciesApi } from './dependenciesApi'
 import { TaskEditor } from './TaskEditor'
-import { TaskDock, movesFor } from './TaskDock'
+import { TaskDock, movesFor, type TaskPeople } from './TaskDock'
+import { firstName, joinFirstNames } from '../who-to-ask/askPerson'
 import { BoardField, boardSummary, useBoardsApi, useItemBoards } from './BoardField'
 import type { TaskItem, TaskOptions, TaskState, TasksApi, TaskInput } from './api'
 import { useShellServices } from '../../app/shellServices'
@@ -99,6 +100,19 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
       setNextReview(left.length ? { forId: doneId, href: left[0].href, count: left.length } : null)
     }, () => setNextReview(null))
   }, [overview, context.termId])
+  // After Mark done: the person's next open task (late first, then soonest), or none (Back to Today).
+  const [nextTask, setNextTask] = useState<{ forId: string; next: { href: string; title: string; when: string } | null } | null>(null)
+  const findNextTask = useCallback((doneId: string) => {
+    if (!overview) { setNextTask({ forId: doneId, next: null }); return }
+    void overview.read(context.termId).then(result => {
+      const now = new Date()
+      const open = result.items.filter(row => row.source === 'task' && row.lane === 'actionable' && row.id !== doneId && ['todo', 'in_progress', 'blocked'].includes(row.state))
+        .map(row => fromOverview(row, now)).filter(row => !row.review)
+        .sort((a, b) => Number(b.late) - Number(a.late) || a.sortAt - b.sortAt)
+      const first = open[0]
+      setNextTask({ forId: doneId, next: first ? { href: first.href, title: first.title, when: first.when } : null })
+    }, () => setNextTask({ forId: doneId, next: null }))
+  }, [overview, context.termId])
   useEffect(() => {
     const u = undo.current
     if (!item || !u || u.id !== item.id) return
@@ -125,11 +139,17 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
 
   return <TaskView key={item.id} item={item} shown={shown} options={options} api={api} context={context} guest={guest} conflict={conflict}
     onConflict={() => setConflict(true)} onReload={() => { setConflict(false); refresh() }} onEdit={assign => setMode({ edit: true, assign })}
-    onChanged={(from, message) => { undo.current = { from, message, id: item.id }; if (from === 'ready_for_review') findNextReview(item.id); else setNextReview(null); refresh() }}
+    onChanged={(from, message, to) => {
+      undo.current = { from, message, id: item.id }
+      if (from === 'ready_for_review') findNextReview(item.id); else setNextReview(null)
+      if (to === 'done' && from !== 'ready_for_review' && item.assigneeId === me) findNextTask(item.id); else setNextTask(null)
+      refresh()
+    }}
     nextReview={nextReview?.forId === item.id && item.state === 'done' ? nextReview : null}
+    nextTask={nextTask?.forId === item.id && item.state === 'done' ? nextTask.next : undefined}
     more={<>
       <Disclosure title="Details" icon={<Info aria-hidden="true" />}>
-        <TaskFacts item={item} options={options} />
+        <TaskFacts item={item} options={options} me={'memberId' in context ? context.memberId : null} />
         <PublishedStatus api={process} kind="task" state={item.state} />
         <WorkReference reference={item.reference} id={item.id} kind="task" />
       </Disclosure>
@@ -169,7 +189,36 @@ function SignOffs({ item, publicity, finance, termId }: { item: TaskItem; public
   </Disclosure>
 }
 
-function TaskFacts({ item, options }: { item: TaskItem; options: TaskOptions | null }) {
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+
+/**
+ * Who a task names, from the viewer's side. Reviewers come from the server (read_task.reviewers: the
+ * committee's other heads, else the project managers; never the assignee). Never the viewer:
+ * a head who is assigned their own review task is told who checks it instead of "a head".
+ */
+function taskPeople(item: TaskItem, me: string | null): TaskPeople {
+  const mine = !!me && item.assigneeId === me
+  const reviewers = (item.reviewers ?? []).filter(r => r.id !== me && r.id !== item.assigneeId)
+  const pm = item.reviewRoute === 'pm'
+  const meReviews = !!me && !mine && (item.reviewers ?? []).some(r => r.id === me)
+  const reviewerShort = meReviews ? 'you' : reviewers.length ? joinFirstNames(reviewers) : pm ? 'a project manager' : 'a head'
+  const reviewerLong = meReviews ? 'you' : reviewers.length === 1 ? `${reviewers[0].name} (${pm ? 'project manager' : 'head'})` : reviewers.length ? `${joinFirstNames(reviewers)} (${pm ? 'project managers' : 'heads'})` : reviewerShort
+  // A head doing review work in their own committee never accepts it themselves.
+  const selfHead = mine && item.canManage && item.taskType === 'review_required'
+  const reviewNote = !selfHead ? null
+    : pm ? `You're the only head here, so ${reviewers.length ? reviewerLong : 'a project manager'} checks it. You can't accept your own work.`
+    : reviewers.length ? `${reviewerLong} checks it, since you can't accept your own work.`
+    : 'Another head or a project manager checks it. You can\'t accept your own work.'
+  const creator = item.createdByName && item.createdByName !== item.assigneeName ? item.createdByName : null
+  const tell = !mine ? { short: item.assigneeName ? firstName(item.assigneeName) : 'the person on it', many: false }
+    : creator ? { short: firstName(creator), many: false }
+    : reviewers.length ? { short: joinFirstNames(reviewers), many: reviewers.length > 1 }
+    : { short: item.canManage ? 'a project manager' : 'your head', many: false }
+  return { tell, reviewer: { short: reviewerShort, long: reviewerLong }, reviewNote }
+}
+
+function TaskFacts({ item, options, me }: { item: TaskItem; options: TaskOptions | null; me: string | null }) {
+  const who = taskPeople(item, me)
   const unit = (id: string | null) => id ? options?.units.find(u => u.id === id)?.name ?? null : null
   const people = (ids: string[]) => ids.map(id => options?.members.find(m => m.id === id)?.name).filter(Boolean).join(', ')
   return <dl className="td-facts">
@@ -179,7 +228,7 @@ function TaskFacts({ item, options }: { item: TaskItem; options: TaskOptions | n
     {unit(item.leadUnitId) ? <div><dt>Committee</dt><dd>{unit(item.leadUnitId)}</dd></div> : null}
     <div><dt>Aim to finish by</dt><dd>{dateLabel(item.dueAt, item.dueOn)}{item.overdue ? ' (late)' : ''}</dd></div>
     {(item.originalDueOn || item.originalDueAt) && (item.originalDueOn !== item.dueOn || item.originalDueAt !== item.dueAt) ? <div><dt>First planned for</dt><dd>{dateLabel(item.originalDueAt, item.originalDueOn)}</dd></div> : null}
-    <div><dt>How it gets finished</dt><dd>{item.taskType === 'governed' ? 'After its Budget or Publicity sign-off is approved' : item.taskType === 'review_required' ? 'A head checks it, then it counts as done' : 'The person doing it marks it done'}</dd></div>
+    <div><dt>How it gets finished</dt><dd>{item.taskType === 'governed' ? 'After its Budget or Publicity sign-off is approved' : item.taskType === 'review_required' ? `${cap(who.reviewer.long)} ${who.reviewer.long === 'you' ? 'check' : 'checks'} it, then it counts as done` : 'The person doing it marks it done'}</dd></div>
     <div><dt>Who can see it</dt><dd>{item.classification === 'restricted' ? 'Only the people on this task' : 'Everyone in the committee'}</dd></div>
     {item.body ? <div className="td-facts__wide"><dt>Notes</dt><dd className="record-text">{item.body}</dd></div> : null}
     {item.evidence ? <div className="td-facts__wide"><dt>Note for the reviewer</dt><dd className="record-text">{item.evidence}</dd></div> : null}
@@ -189,11 +238,12 @@ function TaskFacts({ item, options }: { item: TaskItem; options: TaskOptions | n
   </dl>
 }
 
-function TaskView({ item, shown, options, api, context, guest, conflict, onConflict, onReload, onEdit, onChanged, more, comments, onTicked, nextReview }: {
+function TaskView({ item, shown, options, api, context, guest, conflict, onConflict, onReload, onEdit, onChanged, more, comments, onTicked, nextReview, nextTask }: {
   item: TaskItem; shown: string; options: TaskOptions | null; api: TasksApi; context: WorkspaceContext; guest: boolean; conflict: boolean
-  onConflict: () => void; onReload: () => void; onEdit: (assign?: boolean) => void; onChanged: (from: TaskState, message: string) => void
+  onConflict: () => void; onReload: () => void; onEdit: (assign?: boolean) => void; onChanged: (from: TaskState, message: string, to?: TaskState) => void
   more: ReactNode; comments?: CommentsApi; onTicked: () => void
   nextReview?: { href: string; count: number } | null
+  nextTask?: { href: string; title: string; when: string } | null
 }) {
   const me = 'memberId' in context ? context.memberId : null
   const terminal = item.state === 'done' || item.state === 'cancelled'
@@ -288,7 +338,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
       </div>
       <aside className="td-rail" aria-label="Task status and next step">
         <TaskDock key={shown + ':' + item.version} item={item} api={api} termId={context.termId} done={done} total={checks.length} guest={guest}
-          ownerName={item.ownerId === me ? 'your head' : item.ownerName} conflict={conflict} onReload={onReload} onChanged={onChanged} onConflict={onConflict} nextReview={nextReview}
+          people={taskPeople(item, me)} conflict={conflict} onReload={onReload} onChanged={onChanged} onConflict={onConflict} nextReview={nextReview} nextTask={nextTask}
           onShowChecklist={() => { const el = checklistRef.current; if (!el) return; el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }) }} />
       </aside>
     </div>

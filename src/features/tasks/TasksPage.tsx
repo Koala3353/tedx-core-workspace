@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
+import { Link, useNavigate, useRouteLoaderData } from 'react-router'
+// Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
+import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
 import { Package, Plus } from 'lucide-react'
 import type { WorkspaceContext } from '../auth/gateway'
 import { LoadingState, ErrorState, EmptyState } from '../../components/FeedbackState'

@@ -1,8 +1,11 @@
-import { Link } from 'react-router'
+import { Link, useRouteLoaderData } from 'react-router'
 import { Check, ChevronRight } from 'lucide-react'
 import { Disclosure, ProgressBar } from '../../../components/stage'
 import type { CommitteeSetup, SetupItem } from './api'
 import { doneLine, itemCopy, ownershipLabel, progressLabel } from './items'
+import { isGuest, type WorkspaceContext } from '../../auth/gateway'
+import { firstName, messageHref } from '../../who-to-ask/askPerson'
+import { useProjectManagers } from '../../who-to-ask/useAsk'
 import './head-setup.css'
 
 /**
@@ -33,11 +36,23 @@ export function SetupChecklist({ unit, myId, showHeader = true, doneFolded = fal
       {open.map((item, n) => <li key={item.key} style={{ ['--i' as string]: Math.min(n, 5) }}>
         <OpenRow unit={unit} item={item} owner={owner} onNavigate={onNavigate} />
       </li>)}
-    </ul> : <p className="hs-alldone"><span className="hs-mark hs-mark--done" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>Everything is set up for {unit.name}.</p>}
+    </ul> : null}
+    {open.some(item => item.key === 'members') ? <PmNote myId={myId} onNavigate={onNavigate} /> : null}
+    {open.length ? null : <p className="hs-alldone"><span className="hs-mark hs-mark--done" aria-hidden="true"><Check size={14} strokeWidth={2.5} /></span>Everything is set up for {unit.name}.</p>}
     {done.length ? doneFolded && open.length
       ? <Disclosure title={`Done (${done.length})`} flush><DoneList unit={unit} items={done} /></Disclosure>
       : <DoneList unit={unit} items={done} /> : null}
   </div>
+}
+
+/** "A project manager adds people": names one (never you) with a Message link, or says where to find one. */
+function PmNote({ myId, onNavigate }: { myId: string | null; onNavigate?: () => void }) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  const termId = context && !isGuest(context) ? context.termId : null
+  const pm = useProjectManagers(termId, myId)[0]
+  return <p className="hs-pm">{pm
+    ? <>Project managers add people. <Link to={messageHref(pm)} onClick={onNavigate}>Message {firstName(pm.name)}</Link> with your list.</>
+    : <>Project managers add people. <Link to="/people" onClick={onNavigate}>Find one in People</Link> and send them your list.</>}</p>
 }
 
 function OpenRow({ unit, item, owner, onNavigate }: { unit: CommitteeSetup; item: SetupItem; owner: string; onNavigate?: () => void }) {

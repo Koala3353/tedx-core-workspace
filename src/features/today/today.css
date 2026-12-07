@@ -75,10 +75,16 @@
 .today-row__meta { color: var(--muted); font-size: var(--fs-xs); line-height: 1.35; overflow-wrap: anywhere; }
 .today-row__act { flex: none; padding-right: 12px; }
 
-/* Leading marks: an empty checkbox for tasks (open it to finish), a soft tile for the rest. */
-.today-cbox { flex: none; width: 24px; height: 24px; margin-inline: 5px; border-radius: var(--r-xs); box-shadow: inset 0 0 0 2px var(--line-strong); }
-.today-cbox--started { box-shadow: inset 0 0 0 2px var(--line-strong), inset 0 0 0 6px var(--s1), inset 0 0 0 12px var(--fill-3); }
-.today-row[data-late] .today-cbox { box-shadow: inset 0 0 0 2px var(--warn-line); }
+/* Leading marks: a round status mark for tasks (never a square, so it can't pass for a checkbox), a soft tile for the rest. */
+.today-mark { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-pill); color: var(--muted); }
+.today-mark[data-state='in_progress'] { color: var(--info); }
+.today-mark[data-state='ready_for_review'] { color: var(--warn); }
+.today-mark[data-state='blocked'] { background: var(--accent-soft); color: var(--accent-ink); }
+.today-row[data-late] .today-mark:not([data-state='blocked']) { color: var(--warn); }
+/* Stuck: a red edge and the Stuck pill, so it never reads as ordinary pending work. */
+.today-row[data-stuck] { background: linear-gradient(90deg, var(--accent-soft), transparent 55%); }
+.today-row[data-stuck]::after { content: ''; position: absolute; top: 8px; bottom: 8px; left: 0; width: 3px; border-radius: 0 3px 3px 0; background: var(--accent-ink); }
+.today-row__meta .status { min-height: 22px; margin-right: 2px; vertical-align: middle; }
 .today-tile { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--fill-2); color: var(--ink); }
 .today-tile--live { background: var(--accent-soft); color: var(--accent-ink); }
 .today-ok .today-tile { width: 28px; height: 28px; border-radius: var(--r-xs); }

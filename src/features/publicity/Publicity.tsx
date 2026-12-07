@@ -25,6 +25,7 @@ import {DriveRendition} from '../integrations/drive/exports/Rendition'
 import {ApprovedDriveCopy} from '../integrations/drive/exports/ApprovedCopy'
 import type {SavedRendition} from '../integrations/drive/exports/api'
 import type {PublicityApi,PublicityCommand,PublicityView,PublicityOptions,PublicityPayload} from './api'
+import {queueRowText} from '../finance/authority-api'
 import {HowThisWorks} from '../shared/HowThisWorks'
 import {RefreshButton} from '../shared/RefreshButton'
 import {useAutoRefresh} from '../shared/useAutoRefresh'
@@ -44,7 +45,7 @@ export function PublicityDesk({api}:{api:PublicityApi}){
   <EventHead title="Publicity sign-off" description="Send a finished post or material to Publicity (MCD) to check before it goes out."/>
   {!current?<Skeleton rows={3} label="Loading publicity sign-off"/>:!current.value?<InlineError title="Couldn't load publicity sign-off" description="Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>:<>
   <RowList title="Sign-off requests" count={cases.length}>
-   {cases.length?cases.map(r=><Row key={r.id} icon={<FileText size={18} strokeWidth={1.75}/>} to={'/publicity/'+c.termId+'/'+r.id} title={r.trackingId??'Draft'} value={<StatusPill state={r.state}/>} label={`Open ${r.trackingId??'draft'}, ${stateLabel(r.state)}`}/>)
+   {cases.length?cases.map(r=>{const t=queueRowText(r,'draft');return <Row key={r.id} icon={<FileText size={18} strokeWidth={1.75}/>} to={'/publicity/'+c.termId+'/'+r.id} title={t.title} meta={t.meta} value={<StatusPill state={r.state}/>} label={`Open ${t.label}, ${stateLabel(r.state)}`}/>})
     :<Row title="No sign-off requests yet" meta="Requests you send, or are asked to check, show up here."/>}
   </RowList>
   <Panel title="Send something for sign-off" className="pub-new">
