@@ -25,7 +25,9 @@ const requestLabels:Record<RequestState,{label:string;tone:'ok'|'info'|'warn'|'n
 }
 
 export function SheetInventory({api,term,requests,catalog:services}:{api:InventoryApi;term:string;requests?:RequestsApi;catalog?:CatalogApi}){
-  const [catalog,setCatalog]=useState<SheetCatalog|null>(null),[listError,setListError]=useState<unknown>(null),[loading,setLoading]=useState(true)
+  // The sheet's script is slow (10 to 15 seconds), so the last list shows at once and refreshes behind it.
+  const cacheKey='tedx.inventory.sheet.v1:'+term
+  const [catalog,setCatalog]=useState<SheetCatalog|null>(()=>{try{const raw=localStorage.getItem(cacheKey);const v=raw?JSON.parse(raw) as SheetCatalog:null;return v&&Array.isArray(v.items)&&typeof v.fetchedAt==='string'?v:null}catch{return null}}),[listError,setListError]=useState<unknown>(null),[loading,setLoading]=useState(true)
   const [mine,setMine]=useState<Map<string,ItemRequest>>(new Map()),[service,setService]=useState<CatalogEntry|null>(null)
   const [query,setQuery]=useState(''),[category,setCategory]=useState(''),[show,setShow]=useState<Show>('all')
   const [borrowing,setBorrowing]=useState<SheetItem|null>(null)
@@ -36,11 +38,11 @@ export function SheetInventory({api,term,requests,catalog:services}:{api:Invento
     setLoading(true)
     const [list,linked]=await Promise.allSettled([api.sheetList(),requests?requestsByItem(requests,term):Promise.resolve(new Map<string,ItemRequest>())])
     if(generation.current!==current)return
-    if(list.status==='fulfilled'){setCatalog(list.value);setListError(null);announce('Inventory updated from the sheet')}else setListError(list.reason)
+    if(list.status==='fulfilled'){setCatalog(list.value);try{localStorage.setItem(cacheKey,JSON.stringify(list.value))}catch{/* Storage full or private mode: just not cached. */}setListError(null);announce('Inventory updated from the sheet')}else setListError(list.reason)
     // Request status is extra: if it can't load, the catalog still shows.
     if(linked.status==='fulfilled')setMine(linked.value)
     setLoading(false)
-  },[api,requests,term])
+  },[api,requests,term,cacheKey])
   useEffect(()=>{void load();return()=>{generation.current++}},[load])
   useEffect(()=>{
     let live=true

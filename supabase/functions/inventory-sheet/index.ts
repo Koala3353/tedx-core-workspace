@@ -17,7 +17,19 @@ function allowedScriptHost(target:URL) {
 
 // The one read: GET ?action=inventory. Apps Script answers with a 302 to script.googleusercontent.com, which
 // serves the JSON. Redirects are followed by hand so they can only go to Google's script hosts.
+// Stale-while-revalidate: the script takes 10 to 15 seconds, so a warm instance answers from a copy up to
+// 60 seconds old at once, and a copy up to 15 minutes old while it fetches a fresh one in the background.
+let cached:{at:number;data:unknown}|null=null
+let refreshing:Promise<unknown>|null=null
 async function readCatalog():Promise<unknown> {
+  const age=cached?Date.now()-cached.at:Infinity
+  if(cached&&age<60_000)return cached.data
+  const fresh=refreshing??=fetchCatalog().then(data=>{cached={at:Date.now(),data};return data}).finally(()=>{refreshing=null})
+  if(cached&&age<15*60_000){fresh.catch(()=>{});return cached.data}
+  return fresh
+}
+
+async function fetchCatalog():Promise<unknown> {
   const signal=AbortSignal.timeout(SCRIPT_TIMEOUT)
   let target=new URL(scriptUrl!)
   target.searchParams.set('action','inventory')
