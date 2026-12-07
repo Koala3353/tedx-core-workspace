@@ -14,6 +14,7 @@ import { buildWarRoom, firstName, healthLabel, healthTone, labelDay, primerPhase
 import type { WarRoomApi } from './api'
 import './war-room.css'
 import { EmptyBoard, NoAccess, NotSwitchedOn } from '../../components/illustrations'
+import { StageEmptyState } from '../../components/stage'
 
 const healthIcon: Record<Health, LucideIcon> = { done: CircleCheck, on_track: CircleCheck, at_risk: Clock, behind: OctagonAlert, not_started: CircleDashed }
 
@@ -109,7 +110,7 @@ function WarRoomBody({ api, termId, heading, scope }: { api?: WarRoomApi; termId
       <h2>Requests between committees</h2>
       {board.asks.length ? <ul>{board.asks.map(a => <li key={a.id}><Link to={a.href}>{a.title}</Link>
         <span className="muted"> · {a.toUnitId === picked ? 'From ' + unitName(a.fromUnitId) : 'To ' + unitName(a.toUnitId)}{a.dueOn ? ' · ' + formatDue(a.dueOn) : ''}</span></li>)}</ul>
-        : <p className="muted">No open requests with other committees.</p>}
+        : <StageEmptyState level={3} compact title="No open requests with other committees" />}
     </section> : null}
     {room.undated.length ? <p className="muted war-room__note">{room.undated.length} {room.undated.length === 1 ? 'deliverable has' : 'deliverables have'} no due date and {room.undated.length === 1 ? 'is' : 'are'} only in the list view.</p> : null}
     <p className="muted war-room__note">Updated {formatDay(state.board.refreshedAt)} · refreshes when you come back to this tab.</p>

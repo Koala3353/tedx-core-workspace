@@ -165,9 +165,11 @@ so pages that use it already look right; use the kit directly when you need more
 - `<RefreshChip updating={refreshing} />` background refresh: "Updating", then "Up to date", then fades.
 
 **Empty**
-- `<StageEmptyState title description? action? art? level={2|3} framed? compact? />`. `art` is a scene name:
+- `<StageEmptyState title description? action? art? icon? level={2|3} framed? compact? />`. `art` is a scene name:
   `nothingAssigned`, `allDone`, `noRequests`, `nothingOnDay`, `noAnnouncements`, `noMatches`, `offline`,
   `noOneMatches`, `noAccess`, or your own `<StageArt>` drawing. No art gives a quiet one-line state.
+  `icon={<LucideIcon />}` is the compact section variant (a line icon in a round tile, centred); use it with
+  `framed compact` for an empty section card. `framed` without art or icon still keeps card padding.
   One next step; never a red button here unless it is the page's only action.
 - Scenes are also exported as components (`AllDoneArt`, `NoRequestsArt`, …). They draw in once when seen.
   The 16 legacy `components/illustrations` keep their names and now draw in the same style.

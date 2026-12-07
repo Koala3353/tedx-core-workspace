@@ -80,11 +80,6 @@
 .mcal-group + .mcal-group { margin-top: var(--sp-5); }
 .mcal-group__h { display: flex; align-items: baseline; gap: 8px; margin: 0 2px 10px; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; letter-spacing: -0.01em; }
 .mcal-group__n { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
-.mcal-empty { display: grid; justify-items: start; gap: 6px; padding: 16px; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); }
-.mcal-empty p { margin: 0; }
-.mcal-empty__t { font-family: var(--font-display); font-weight: 700; }
-.mcal-empty__d { color: var(--muted); font-size: var(--fs-sm); }
-.mcal-empty .button { margin-top: 6px; }
 .mcal-later { margin-top: var(--sp-6); }
 .mcal-later__h { margin: 0 2px var(--sp-3); color: var(--muted); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; }
 .mcal-evs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }

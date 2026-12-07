@@ -1,8 +1,9 @@
 /* Committee quick links (Stage). Kit tokens only. One lit tile per link, tools in a hairline row. */
 .quick-links { display: grid; gap: var(--sp-3); margin: 0; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: calc(var(--safe-t) + 72px); }
-.quick-links__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); min-height: var(--tap); }
-.quick-links__title { margin: 0 2px; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; letter-spacing: -0.01em; }
+.quick-links__head { display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); min-height: var(--tap); }
+.quick-links__title { min-width: 0; margin: 0 2px; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; letter-spacing: -0.01em; }
 .quick-links__title .muted { font-weight: 600; }
+.quick-links__add { flex: none; }
 .quick-links__full { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
 .quick-links__newform { padding: var(--card-pad); }
 
@@ -42,7 +43,6 @@
 .my-links__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: var(--sp-3); }
 .my-links__unit { display: flex; flex-direction: column; gap: var(--sp-2); }
 .my-links__unit h3 { margin: 0; font-size: var(--fs-body); }
-.my-links__none { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
 .my-links__list { list-style: none; padding: 0; margin: 0; }
 .my-links__list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); border-top: 1px solid var(--line); }
 .my-links__list li:first-child { border-top: 0; }

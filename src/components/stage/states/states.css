@@ -86,10 +86,19 @@
 .st-empty__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; }
 .st-empty__actions > * { flex: 0 1 auto; }
 /* No art: a quiet line, left aligned like the text around it. */
-.st-empty--plain { justify-items: start; text-align: left; gap: 4px; padding: 8px 0; }
+.st-empty--plain:not(.st-empty--framed) { justify-items: start; text-align: left; gap: 4px; padding: 8px 0; }
 .st-empty--plain .st-empty__title { font-size: var(--fs-body, 1rem); }
-.st-empty--plain .st-empty__actions { justify-content: flex-start; }
-.st-empty--plain .st-empty__mark { width: 18px; height: 2px; margin-bottom: 6px; border-radius: 1px; background: var(--muted, var(--color-muted)); opacity: .6; }
+.st-empty--plain:not(.st-empty--framed) .st-empty__actions { justify-content: flex-start; }
+/* Quiet, so it never reads as a second section heading. */
+.st-empty--plain:not(.st-empty--framed) .st-empty__title { font-family: inherit; font-weight: 600; letter-spacing: 0; color: var(--ink-2, var(--color-ink-secondary)); }
+.st-empty--plain:not(.st-empty--framed) .st-empty__body { font-size: var(--fs-sm, .875rem); color: var(--muted, var(--color-muted)); }
+/* No art but framed: a small card that keeps the kit's padding and centring. */
+.st-empty--plain.st-empty--framed { gap: 6px; padding: var(--sp-5, 20px) var(--card-pad, 16px); }
+/* Icon tile: the compact section-level variant (a line icon instead of a scene). */
+.st-empty__icon { display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 2px; border-radius: var(--r-pill, 999px); color: var(--ink-2, var(--color-ink-secondary)); background: var(--fill-2, rgba(255, 255, 255, .07)); box-shadow: inset 0 0 0 1px var(--line, var(--color-line)); }
+.st-empty__icon svg { width: 20px; height: 20px; }
+.st-empty--icon .st-empty__title { font-size: var(--fs-body, 1rem); }
+.st-empty--icon.st-empty--compact { gap: 6px; padding: var(--sp-5, 20px) var(--card-pad, 16px); }
 
 /* ── Inline error: inside a section, the rest of the page keeps working ───────────── */
 .st-inline { display: grid; gap: 14px; padding: 16px; border-radius: var(--r-md, 12px); background: var(--s2, var(--color-surface-subtle)); box-shadow: var(--e1, none), inset 0 0 0 1px var(--warn-line, rgba(245, 181, 68, .42)); overflow-wrap: anywhere; }

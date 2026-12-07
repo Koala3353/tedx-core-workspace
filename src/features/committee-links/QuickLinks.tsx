@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowRight, ArrowUp, ExternalLink, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, ExternalLink, Link2, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, confirmSheet, toast } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { celebrate, submitterOf } from '../../components/celebrate'
@@ -114,7 +114,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
     {full && data.canManage ? <p className="quick-links__full">This committee has {data.limit} links, the most it can keep. Remove one to add another.</p> : null}
     {editing === 'new' ? <Card raised className="quick-links__newform"><LinkForm api={api} termId={termId} unitId={unitId} onDone={(value) => { setEditing(null); if (value) update(null, false, value) }} /></Card> : null}
 
-    {!links.length && editing !== 'new' ? <StageEmptyState level={3} compact framed title="No links yet"
+    {!links.length && editing !== 'new' ? <StageEmptyState level={3} compact framed icon={<Link2 strokeWidth={1.75} />} title="No links yet"
       description={data.canManage
         ? 'Use Add link to save the drive folders, trackers and group chats your committee uses. Everyone in the committee sees them here.'
         : `${unitName} heads add drive folders, trackers and group chats here. Ask them if you need one.`}
@@ -257,7 +257,7 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
     <h2 id="my-links-title" className="quick-links__title">Your committee's links</h2>
     <div className="my-links__grid">{units.map(u => <Card key={u.unitId} className="my-links__unit">
       <h3>{u.name}</h3>
-      {!u.links.length ? <p className="my-links__none">{u.canManage ? 'No links yet. Add the drive folders, trackers and group chats your committee uses.' : 'No links yet. Your committee heads add drive folders and trackers here.'}</p>
+      {!u.links.length ? <StageEmptyState level={3} compact title="No links yet" description={u.canManage ? 'Add the drive folders, trackers and group chats your committee uses.' : 'Your committee heads add drive folders and trackers here.'} />
         : <ul className="my-links__list">{u.links.map(l => <li key={l.id}>
           <a href={l.url} target="_blank" rel="noopener noreferrer">
             <span>{l.title}<span className="visually-hidden"> (opens in a new tab)</span></span>

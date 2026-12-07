@@ -2,7 +2,7 @@ import {formatDateTime,formatDay,formatRange} from '../shared/dates'
 import{useAutoRefresh}from'../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
 import{useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent,type ReactNode}from 'react'
-import{CalendarRange,ChevronLeft,ChevronRight,LayoutGrid,ListOrdered,MapPin,Plus,Radio,SlidersHorizontal,Trophy}from 'lucide-react'
+import{CalendarDays,CalendarRange,ChevronLeft,ChevronRight,LayoutGrid,ListOrdered,MapPin,Plus,Radio,SlidersHorizontal,Trophy}from 'lucide-react'
 import{Link,useLocation,useRouteLoaderData,useSearchParams}from 'react-router'
 import{ErrorState}from '../../components/FeedbackState'
 import{TextField}from '../../components/TextField'
@@ -223,7 +223,8 @@ function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:
   <div className="mcal-group">
    <h2 className="mcal-group__h" id={headingId}>{dayHeading(day,todayKey)}{list.length?<span className="mcal-group__n">{list.length}</span>:null}</h2>
    {list.length?<ul className="mcal-evs">{list.map(e=><EventCard key={e.key} event={e} day={day} todayKey={todayKey} onOpen={onOpen}/>)}</ul>
-    :<div className="mcal-empty"><p className="mcal-empty__t">Nothing on this day</p><p className="mcal-empty__d">{later.length?'The rest of the month is below.':'Nothing else is planned this month.'}</p>{canCreate?<button type="button" className="button button--secondary button--sm" onClick={()=>onCreate(day)}>Add event on this day</button>:null}</div>}
+    :<StageEmptyState level={3} compact framed icon={<CalendarDays strokeWidth={1.75}/>} title="Nothing on this day" description={later.length?'The rest of the month is below.':'Nothing else is planned this month.'}
+     action={canCreate?<button type="button" className="button button--secondary button--sm" onClick={()=>onCreate(day)}>Add event on this day</button>:undefined}/>}
   </div>
   {later.length?<div className="mcal-later"><p className="mcal-later__h">Later this month</p>{later.map(g=><div className="mcal-group" key={g.d}>
    <h3 className="mcal-group__h">{dayHeading(g.d,todayKey)}<span className="mcal-group__n">{g.items.length}</span></h3>

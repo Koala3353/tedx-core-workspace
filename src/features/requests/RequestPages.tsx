@@ -19,6 +19,7 @@ import type {FilesApi} from '../files/api'
 import {Files} from '../files/Files'
 import type {RequestsApi,RequestView,RequestList,RequestReceipt,RequestState} from './api'
 import {useRequestMemory} from './Memory'
+import {prefillAnswers,readAnswers,writeAnswers} from './prefillAnswers'
 import {MigrationPreview} from './MigrationPreview'
 import {MigrationTools} from './MigrationTools'
 import {RequestPayload,requestDate} from './Payload'
@@ -44,16 +45,17 @@ function RequestNav({children}:{children?:ReactNode}){
 }
 
 // Another page can start a request with details filled in (inventory "Borrow" sends item, quantity and dates):
-// ?title=…&neededBy=YYYY-MM-DD&details=… Plain text only; the person still reviews and submits it.
-type Prefill={title:string;neededBy:string;details:string}
+// ?title=…&neededBy=YYYY-MM-DD&details=…&a.<field>=… Plain text only; the person still reviews and submits it.
+// Answers (a.<field>) fill an empty draft of the service's own form, see prefillAnswers.
+type Prefill={title:string;neededBy:string;details:string;answers:Record<string,string>}
 // Control characters except line feed (built from a string, as elsewhere, so the linter accepts it).
 const prefillControl=new RegExp('[\\x00-\\x09\\x0b-\\x1f\\x7f'+']','g')
 function readPrefill(params:URLSearchParams):Prefill{
  const clean=(v:string|null,max:number)=>(v??'').replace(prefillControl,'').slice(0,max)
  const neededBy=params.get('neededBy')??''
- return {title:clean(params.get('title'),240).replace(/\n/g,' ').trim(),neededBy:/^\d{4}-\d{2}-\d{2}$/.test(neededBy)&&validDate(neededBy)?neededBy:'',details:clean(params.get('details'),1000).trim()}
+ return {title:clean(params.get('title'),240).replace(/\n/g,' ').trim(),neededBy:/^\d{4}-\d{2}-\d{2}$/.test(neededBy)&&validDate(neededBy)?neededBy:'',details:clean(params.get('details'),1000).trim(),answers:readAnswers(params,v=>clean(v,1000))}
 }
-const prefillQuery=(p:Prefill)=>{const q=new URLSearchParams();if(p.neededBy)q.set('neededBy',p.neededBy);if(p.details)q.set('details',p.details);const t=q.toString();return t?'?'+t:''}
+const prefillQuery=(p:Prefill)=>{const q=new URLSearchParams();if(p.neededBy)q.set('neededBy',p.neededBy);if(p.details)q.set('details',p.details);writeAnswers(q,p.answers);const t=q.toString();return t?'?'+t:''}
 function PrefillNote({details}:{details:string}){
  return details?<div className="request-prefill" role="note"><p><b>Details to include</b></p><pre>{details}</pre><CopyButton value={details} ariaLabel="Copy these details"/></div>:null
 }
@@ -141,7 +143,7 @@ function RequestBody({r,api,options,files,room,prefill,refresh,selectRevision,hi
    <TextField id="saved-request-title" label="Request title" required error={metadataError==='title'?'Add a title.':undefined} value={m.fields.title} maxLength={240} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,title:e.target.value})}}/>
    <TextField id="request-requested-on" type="date" min="0001-01-01" max="9999-12-31" error={metadataError==='date'?'Pick a real date, or leave it empty.':undefined} label="Needed by" hint="The committee confirms the date after they look at it." value={m.fields.requestedOn} disabled={m.locked} onChange={e=>{setMetadataError('');m.change({...m.fields,requestedOn:e.target.value})}}/>
    </div>
-   {!options?<InlineError title="Couldn't load the form choices" description="Reload the page to try again. Your draft is saved." noDeveloper/>:<FormRenderer draftKey={draftKey} definition={r.form} restricted={r.classification==='restricted'} options={options} initial={{values:r.draft.values,money:r.draft.requestedCentavos===null?'':(r.draft.requestedCentavos/100).toFixed(2)}} mode="request" locked={m.locked} submitDisabled={!r.canSubmit} submitLabel={r.state==='revision_draft'?'Submit the changes':'Submit request'}
+   {!options?<InlineError title="Couldn't load the form choices" description="Reload the page to try again. Your draft is saved." noDeveloper/>:<FormRenderer draftKey={draftKey} definition={r.form} restricted={r.classification==='restricted'} options={options} initial={{values:r.state==='draft'&&prefill&&Object.keys(r.draft.values).length===0?prefillAnswers(r.form,prefill.answers):r.draft.values,money:r.draft.requestedCentavos===null?'':(r.draft.requestedCentavos/100).toFixed(2)}} mode="request" locked={m.locked} submitDisabled={!r.canSubmit} submitLabel={r.state==='revision_draft'?'Submit the changes':'Submit request'}
     extraDirty={metaDirty} onDiscardExtra={()=>{setMetadataError('');m.change({...m.fields,title:r.title,requestedOn:r.draft?.requestedOn??''})}}
     validate={async(values,centavos,intent)=>{
      const invalid=(which:'title'|'date',msg:string)=>{setMetadataError(which);requestAnimationFrame(()=>{if(draftForm.current)focusFirstInvalid(draftForm.current)});throw Error(msg)}

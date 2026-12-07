@@ -6,7 +6,7 @@ import {Button,SelectField,Sheet,SheetActions,StatusPill,TextField,announce,focu
 import {EmptyState,ErrorState,LoadingState} from '../../components/FeedbackState'
 import {EmptyInbox,EmptySearch} from '../../components/illustrations'
 import {manilaDay} from '../timeline/dates'
-import type {CatalogApi} from '../requests/catalog/api'
+import type {CatalogApi,CatalogEntry} from '../requests/catalog/api'
 import type {RequestsApi,RequestState} from '../requests/api'
 import type {InventoryApi} from './api'
 import {sheetProblem,type SheetCatalog,type SheetItem} from './sheetApi'
@@ -26,7 +26,7 @@ const requestLabels:Record<RequestState,{label:string;tone:'ok'|'info'|'warn'|'n
 
 export function SheetInventory({api,term,requests,catalog:services}:{api:InventoryApi;term:string;requests?:RequestsApi;catalog?:CatalogApi}){
   const [catalog,setCatalog]=useState<SheetCatalog|null>(null),[listError,setListError]=useState<unknown>(null),[loading,setLoading]=useState(true)
-  const [mine,setMine]=useState<Map<string,ItemRequest>>(new Map()),[serviceId,setServiceId]=useState<string|null>(null)
+  const [mine,setMine]=useState<Map<string,ItemRequest>>(new Map()),[service,setService]=useState<CatalogEntry|null>(null)
   const [query,setQuery]=useState(''),[category,setCategory]=useState(''),[show,setShow]=useState<Show>('all')
   const [borrowing,setBorrowing]=useState<SheetItem|null>(null)
   const generation=useRef(0)
@@ -44,7 +44,7 @@ export function SheetInventory({api,term,requests,catalog:services}:{api:Invento
   useEffect(()=>{void load();return()=>{generation.current++}},[load])
   useEffect(()=>{
     let live=true
-    if(services)void findBorrowService(services,term).then(e=>{if(live)setServiceId(e?.id??null)}).catch(()=>undefined)
+    if(services)void findBorrowService(services,term).then(e=>{if(live)setService(e)}).catch(()=>undefined)
     return()=>{live=false}
   },[services,term])
 
@@ -121,7 +121,7 @@ export function SheetInventory({api,term,requests,catalog:services}:{api:Invento
             action={filtered?<Button variant="secondary" size="sm" onClick={()=>{setQuery('');setCategory('');setShow('all')}}>Clear filters</Button>:undefined}/>}
       </section>
     </div>
-    {borrowing?<BorrowSheet key={borrowing.id} item={borrowing} serviceId={serviceId} close={()=>setBorrowing(null)}/>:null}
+    {borrowing?<BorrowSheet key={borrowing.id} item={borrowing} service={service} close={()=>setBorrowing(null)}/>:null}
   </div>
 }
 
@@ -130,7 +130,7 @@ function Heading(){
 }
 
 // Collects quantity and dates, then opens the Logistics request with everything filled in.
-function BorrowSheet({item,serviceId,close}:{item:SheetItem;serviceId:string|null;close:()=>void}){
+function BorrowSheet({item,service,close}:{item:SheetItem;service:CatalogEntry|null;close:()=>void}){
   const navigate=useNavigate(),today=manilaDay(new Date().toISOString())
   const [qty,setQty]=useState('1'),[pickup,setPickup]=useState(''),[giveBack,setGiveBack]=useState(''),[tried,setTried]=useState(false)
   const max=item.qty&&item.qty>0?item.qty:9999
@@ -139,11 +139,11 @@ function BorrowSheet({item,serviceId,close}:{item:SheetItem;serviceId:string|nul
   function go(){
     setTried(true)
     if(!qtyOk||!pickupOk||!backOk){requestAnimationFrame(()=>focusFirstInvalid());return}
-    navigate(borrowLink(serviceId,{item,qty:n,pickup,giveBack}))
+    navigate(borrowLink(service,{item,qty:n,pickup,giveBack}))
   }
   const preview=qtyOk&&pickupOk&&backOk?requestDetails({item,qty:n,pickup,giveBack}):null
   return <Sheet open onClose={close} title={'Borrow '+item.title} description={[item.code,item.location,item.qtyText?item.qtyText+' in the sheet':''].filter(Boolean).join(' · ')}
-    footer={<SheetActions><Button block onClick={go}>{serviceId?'Continue to request':'Choose the Logistics service'}</Button>
+    footer={<SheetActions><Button block onClick={go}>{service?'Continue to request':'Choose the Logistics service'}</Button>
       <Button block variant="quiet" onClick={close}>Cancel</Button></SheetActions>}>
     <div className="inventory-editor">
       <p className="inventory-muted">This starts a request to Logistics with these details filled in. Nothing is sent until you submit it.{item.special?' This item needs Logistics\' OK first.':''}</p>
@@ -156,7 +156,7 @@ function BorrowSheet({item,serviceId,close}:{item:SheetItem;serviceId:string|nul
           error={tried&&!backOk?'Pick a date on or after pickup.':undefined}/>
       </div>
       {preview?<pre className="inventory-preview" aria-label="What the request will say">{preview}</pre>:null}
-      {!serviceId?<p className="inventory-muted">We couldn't find Logistics' borrowing service. Pick it from the list of services and copy these details into the request.</p>:null}
+      {!service?<p className="inventory-muted">We couldn't find Logistics' borrowing service. Pick it from the list of services and copy these details into the request.</p>:null}
     </div>
   </Sheet>
 }

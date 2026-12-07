@@ -2,9 +2,10 @@ import {formatDateTime} from '../shared/dates'
 import {Link} from 'react-router'
 import {Panel} from '../../components/Page'
 import type {FlowRow,Operations,Workload} from './api'
+import {StageEmptyState} from '../../components/stage'
 
 function Sources({rows,total}:{rows:FlowRow[];total:number}){
- return total===0?<p className="muted">Nothing here right now.</p>:<><p className="muted">Showing {rows.length} of {total}, oldest first.</p><ul>{rows.map(row=><li key={row.id}><h3><Link className="report-title" to={row.href}>{row.title}</Link></h3><p>{row.reference?row.reference+' · ':''}{row.state.replaceAll('_',' ')}</p><p className="muted">Sent {formatDateTime(row.since)}{row.ageDays!==null?` · waiting ${row.ageDays} ${row.ageDays===1?'day':'days'}`:''}</p></li>)}</ul></>
+ return total===0?<StageEmptyState level={3} compact title="Nothing here right now" />:<><p className="muted">Showing {rows.length} of {total}, oldest first.</p><ul>{rows.map(row=><li key={row.id}><h3><Link className="report-title" to={row.href}>{row.title}</Link></h3><p>{row.reference?row.reference+' · ':''}{row.state.replaceAll('_',' ')}</p><p className="muted">Sent {formatDateTime(row.since)}{row.ageDays!==null?` · waiting ${row.ageDays} ${row.ageDays===1?'day':'days'}`:''}</p></li>)}</ul></>
 }
 function Times({samples,median,p90,kind}:{samples:number;median:number|null;p90:number|null;kind:string}){
  return samples===0?<p className="muted">No {kind} this week yet.</p>:<p>Usually {median} {median===1?'day':'days'}; 9 in 10 within {p90} {p90===1?'day':'days'} (based on {samples} {kind}).</p>

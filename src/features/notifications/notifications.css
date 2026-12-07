@@ -40,3 +40,5 @@
 .notif-pager { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
 .notif-pager__n { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .notif-row__main { transition: none; } }
+/* Team announcements sit after the page (router): same column, a section gap above. */
+.notif-page + .announcement-highlights { width: 100%; max-width: 44rem; margin: var(--sp-6, 24px) auto 0; }

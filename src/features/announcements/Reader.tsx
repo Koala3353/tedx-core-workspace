@@ -14,6 +14,7 @@ import {Button,RowList,Row,StatusPill,Skeleton,announce,toast} from '../../compo
 import {EmptyState,ErrorState} from '../../components/FeedbackState'
 import {EmptyAnnouncements,EmptySearch,NoAccess} from '../../components/illustrations'
 import './announcements.css'
+import { StageEmptyState } from '../../components/stage'
 
 const date=(v:string)=>formatDateTime(v)
 const needsRead=(row:Announcement)=>row.requiredAck&&!row.acknowledged&&!row.expired
@@ -169,6 +170,6 @@ export function AnnouncementHighlights({api,term,refresh=0}:{api?:AnnouncementsA
  return <section className="announcement-highlights" aria-label="Team announcements"><h2>Team announcements</h2>
   {error?<p className="ann-meta">Couldn't load announcements right now.</p>
   :rows.length?<ul className="st-list st-list--plain">{rows.map(r=><Row key={r.id} to={'/announcements/'+r.id} title={r.title} meta={(r.requiredAck&&!r.acknowledged?'Read and confirm':'Pinned')+' · '+r.audience.name}/>)}</ul>
-  :data?<p className="ann-meta">Nothing pinned or waiting for you.</p>:null}
+  :data?<StageEmptyState level={3} compact title="Nothing pinned or waiting for you" />:null}
   <Link className="ann-back" to="/announcements">All announcements</Link></section>
 }

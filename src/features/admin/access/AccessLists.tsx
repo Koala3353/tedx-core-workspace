@@ -4,6 +4,7 @@ import { Panel } from '../../../components/Page'
 import { EmptyResults, GroupedList, ListToolbar, useListFilter, type SearchOption } from '../../../components/list'
 import { accessDate, actionName, namedScope } from './presentation'
 import type { AccessData, Action, Assignment } from './api'
+import { StageEmptyState } from '../../../components/stage'
 
 /** Committees a person holds a committee-wide role in, read from the assignments already on the page. */
 function committeesOf(data: AccessData, membershipId: string) {
@@ -51,7 +52,7 @@ export function AssignmentsPanel({ data, named }: { data: AccessData; named: (id
   return <Panel title="Who has extra access">
     <p className="muted">Access given on top of a person's position, like a head's committee tools. Positions themselves (who heads or sits in which committee) are listed under Admin, Positions.</p>
     <ListToolbar filter={list} label="Search access grants" placeholder="Search a name, role or committee" noun={['access grant', 'access grants']} />
-    {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="access grants" onClear={list.clear} /> : <p>No one has extra access yet.</p>
+    {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="access grants" onClear={list.clear} /> : <StageEmptyState level={3} compact title="No one has extra access yet" />
       : <GroupedList items={[...list.results].sort((a, b) => named(a.membershipId).localeCompare(named(b.membershipId)))} groupOf={groupOf} listClassName="access-list" forceOpen={list.active} storageKey="access-assignments"
         renderItem={a => <li key={a.id}><strong>{named(a.membershipId)}</strong> · {role(a)}{a.effective ? '' : ' · not active yet'}{a.state !== 'active' ? ' · ' + a.state : ''} · ends {accessDate(a.to)}{a.custodian ? ' · workspace owner' : ''}</li>} />}
   </Panel>
@@ -67,7 +68,7 @@ export function AccessHistoryPanel({ data }: { data: AccessData }) {
   })
   return <Panel title="Changes you've made">
     {history.length > 8 ? <ListToolbar filter={list} label="Search your access changes" placeholder="Search reasons or change type" noun={['change', 'changes']} sticky={false} /> : null}
-    {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="changes" onClear={list.clear} /> : <p>No changes yet.</p> : <>
+    {!list.results.length ? list.active ? <EmptyResults query={list.query} noun="changes" onClear={list.clear} /> : <StageEmptyState level={3} compact title="No changes yet" /> : <>
       <ul className="access-list">{list.results.slice(0, limit).map(h => <li key={h.version}>{actionName(h.action as Action)} · {accessDate(h.at)} · {h.reason}</li>)}</ul>
       {list.results.length > limit ? <Button variant="secondary" onClick={() => setLimit(n => n + PAGE)}>Show {Math.min(PAGE, list.results.length - limit)} more</Button> : null}
     </>}
