@@ -1,0 +1,57 @@
+/*
+ * Keyboard-aware layout. viewport.ts writes --kb, --vvh, --vv-top and data-keyboard="open" on
+ * <html> from window.visualViewport (iOS lays its keyboard over the page instead of resizing it).
+ * Everything that floats at the bottom reads --bottom-inset, so lifting that lifts the save bar,
+ * toasts and the task dock; sheets and full-screen dialogs are clipped to the visible area.
+ */
+:root { --kb: 0px; --vv-top: 0px; }
+
+/* Keyboard open: the tab bar goes away and "the bottom of the screen" is the top of the keyboard.
+ * Safe-area padding is not needed: the home indicator is under the keyboard. */
+:root[data-keyboard] { --bottom-bar-h: 0px; --bottom-inset: var(--kb); }
+:root[data-keyboard] .spot-bar,
+:root[data-keyboard] .mobile-navigation,
+:root[data-keyboard] .mobile-more { visibility: hidden; transform: translateY(110%); transition: none; }
+
+/* Room to scroll the lowest field on a page up above the keyboard. */
+:root[data-keyboard] body { padding-bottom: var(--kb); }
+
+/* The browser's own "scroll the focused field into view" leaves room for fixed bars. */
+html { scroll-padding-bottom: calc(var(--bottom-inset) + var(--dock-h) + 16px); }
+
+/* Sheets (`:root` prefix so these win over stage.css whatever the load order): the root covers exactly the visible area, so the panel sits on top of the keyboard and
+ * can never be taller than what you can see. */
+:root .st-sheet-root { top: var(--vv-top); bottom: var(--kb); }
+:root .st-sheet { max-height: min(88dvh, calc(var(--vvh, 100dvh) - max(12px, var(--safe-t)))); }
+.st-sheet__body { scroll-padding-block: 16px; }
+:root[data-keyboard] .st-sheet { max-height: calc(var(--vvh, 100dvh) - 8px); }
+:root[data-keyboard] .st-sheet__body:last-child { padding-bottom: 16px; }
+:root[data-keyboard] .st-sheet__foot { padding-bottom: 10px; }
+@media (min-width: 40rem) {
+  :root .st-sheet { max-height: min(88dvh, 720px, calc(var(--vvh, 100dvh) - 32px)); }
+  :root[data-keyboard] .st-sheet-root { padding-block: 8px; }
+  :root[data-keyboard] .st-sheet { max-height: calc(var(--vvh, 100dvh) - 16px); }
+}
+
+/* Phone in landscape with the keyboard up leaves ~120px: pinning a header and footer would leave
+ * no room for the field. The whole sheet scrolls as one instead, with a compact header. */
+@media (max-height: 500px) {
+  :root[data-keyboard] .st-sheet { overflow-y: auto; overscroll-behavior: contain; }
+  :root[data-keyboard] .st-sheet__body { flex: none; overflow: visible; }
+  :root[data-keyboard] .st-sheet__grab, :root[data-keyboard] .st-sheet__lead { display: none; }
+  :root[data-keyboard] .st-sheet__head { padding-block: 4px 0; }
+}
+
+/* Toasts and the save bar move with --bottom-inset; keep them from animating while the keyboard
+ * slides (iOS animates it itself) so they do not lag behind. */
+:root[data-keyboard] .toaster, :root[data-keyboard] .st-savebar { transition-property: transform, visibility, opacity; }
+
+/* No iOS auto-zoom. global.css already keeps fields at 16px under 48rem; landscape phones are
+ * wider than that, so touch screens up to 60rem get the same rule. */
+@media (pointer: coarse) and (max-width: 60rem) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']), select, textarea { font-size: max(16px, 1rem) !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toaster { transition: none !important; }
+}

@@ -212,6 +212,8 @@ a.tedx-lockup:hover { text-decoration: none; }
   .button--inverse:hover:not(:disabled) { background: var(--inverse); opacity: .9; }
 }
 @media (min-width: 60rem) { .button { min-height: var(--tap); } .button--sm { min-height: 36px; } }
+/* Touch screens: the kit button clips its ::after hit area (overflow: hidden for the morph), so small buttons get a real 44px. */
+@media (pointer: coarse) { .button--sm { min-height: var(--tap); } }
 
 /* ── Cards (kit Card / HeroCard use these) ──────────────── */
 .card { position: relative; min-width: 0; padding: var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); overflow-wrap: anywhere; }
@@ -402,7 +404,7 @@ details:not(.today-section--folded, .overflow-menu, .disclosure-plain)[open] > s
 .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
 /* New-version notice. Sits above the phone tab bar and the iOS home indicator. */
-.update-toast { position: fixed; z-index: 60; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 32px); padding: 4px 4px 4px 16px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-panel); background: var(--color-surface-elevated); color: var(--color-ink); box-shadow: var(--shadow-md); font-size: .9375rem; animation: update-toast-in 200ms var(--ease-standard); }
+.update-toast { position: fixed; z-index: 60; left: 50%; bottom: calc(var(--bottom-inset) + var(--dock-h) + 12px); transform: translateX(-50%); display: flex; align-items: center; gap: 4px; max-width: calc(100vw - 32px); padding: 4px 4px 4px 16px; border: 1px solid var(--color-line-strong); border-radius: var(--radius-panel); background: var(--color-surface-elevated); color: var(--color-ink); box-shadow: var(--shadow-md); font-size: .9375rem; animation: update-toast-in 200ms var(--ease-standard); }
 .update-toast > span { flex: 1 1 auto; min-width: 0; }
 .update-toast button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: var(--radius-control); background: transparent; color: var(--color-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .update-toast__reload { color: var(--color-accent-ink) !important; }
@@ -433,7 +435,7 @@ html, body { overflow-x: clip; }
   .form-field :where(select, textarea, input:not([type='checkbox']):not([type='radio'])) { width: 100%; max-width: 100%; min-width: 0; min-height: var(--control-min-size); }
   .form-field select:not([multiple]):not([size]) { height: auto; }
   /* Long forms: one column, full-width controls, and the primary action stays in reach. */
-  .deliverable-editor .form-actions { position: sticky; bottom: calc(var(--mobile-nav-height) + env(safe-area-inset-bottom)); z-index: 5; margin-inline: 0; padding: 12px 0; border-top: 1px solid var(--color-line); background: var(--color-background); }
+  .deliverable-editor .form-actions { position: sticky; bottom: var(--bottom-inset); z-index: 5; margin-inline: 0; padding: 12px 0; border-top: 1px solid var(--color-line); background: var(--color-background); }
   .deliverable-editor .form-actions .button { flex: 1 1 100%; }
   .deliverable-editor button { justify-self: stretch; }
   .auth-actions > .button { flex: 1 1 auto; }

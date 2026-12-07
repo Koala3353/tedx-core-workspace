@@ -3,10 +3,10 @@
  * Phones: rises from the bottom on the soft spring, grab handle on top. Wide screens: a centred
  * panel that scales in from 96%. Leaving is faster than arriving.
  */
-.dev-sheet { padding: 0; margin: auto auto 0; width: 100%; max-width: 100%; max-height: min(92dvh, 100%); border: 0; background: transparent; color: var(--ink, var(--color-ink)); overflow: visible; }
+.dev-sheet { padding: 0; margin: auto auto var(--kb, 0px); width: 100%; max-width: 100%; max-height: min(92dvh, calc(var(--vvh, 100dvh) - 8px)); border: 0; background: transparent; color: var(--ink, var(--color-ink)); overflow: visible; }
 .dev-sheet::backdrop { background: var(--scrim, rgba(0, 0, 0, .6)); animation: devFade var(--d-base, 220ms) ease both; }
 .dev-sheet.is-closing::backdrop { animation: devFadeOut 180ms ease both; }
-.dev-sheet__panel { display: flex; flex-direction: column; max-height: min(92dvh, 100%); background: var(--s2, var(--color-surface-elevated)); border-radius: var(--r-xl, 24px) var(--r-xl, 24px) 0 0; box-shadow: var(--e4, 0 -8px 24px rgba(0, 0, 0, .3)); animation: devRise var(--d-soft, 500ms) var(--spring-soft, cubic-bezier(0.32, 0.72, 0, 1)) both; }
+.dev-sheet__panel { display: flex; flex-direction: column; max-height: min(92dvh, calc(var(--vvh, 100dvh) - 8px)); background: var(--s2, var(--color-surface-elevated)); border-radius: var(--r-xl, 24px) var(--r-xl, 24px) 0 0; box-shadow: var(--e4, 0 -8px 24px rgba(0, 0, 0, .3)); animation: devRise var(--d-soft, 500ms) var(--spring-soft, cubic-bezier(0.32, 0.72, 0, 1)) both; }
 .dev-sheet.is-closing .dev-sheet__panel { animation: devSink 200ms var(--ease-out, ease-out) both; }
 @keyframes devRise { from { transform: translateY(105%); } }
 @keyframes devSink { to { transform: translateY(105%); } }
@@ -68,6 +68,7 @@
 /* Wide screens: a centred panel instead of a bottom sheet. */
 @media (min-width: 40rem) {
   .dev-sheet { margin: auto; width: min(34rem, calc(100vw - 48px)); }
+  :root[data-keyboard] .dev-sheet { margin: var(--vv-top, 0px) auto var(--kb, 0px); }
   .dev-sheet__panel { border-radius: var(--r-xl, 24px); max-height: min(88dvh, 100%); animation-name: devPop; animation-duration: 260ms; animation-timing-function: var(--ease-out, ease-out); }
   .dev-sheet.is-closing .dev-sheet__panel { animation: devPopOut 160ms var(--ease-out, ease-out) both; }
   .dev-sheet__grab { display: none; }

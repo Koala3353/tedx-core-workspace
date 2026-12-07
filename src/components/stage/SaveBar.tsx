@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Button } from './Button'
 import './stage.css'
+import './viewport'
 
 /**
  * "Unsaved changes · Discard · Save", sticky just above the bottom bar while a form is dirty.

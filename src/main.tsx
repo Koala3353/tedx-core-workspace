@@ -11,6 +11,7 @@ import './lib/fonts.css'
 import './styles/tokens.css'
 import './styles/global.css'
 import './styles/controls.css'
+import { installViewportVars } from './components/stage/viewport'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   // Registration is optional. Online access works even if the browser blocks installation.
@@ -18,6 +19,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 }
 
 watchForStaleBuild()
+installViewportVars()
 installErrorReporting()
 
 // Static hosts such as GitHub Pages cannot send frame-ancestors or X-Frame-Options.

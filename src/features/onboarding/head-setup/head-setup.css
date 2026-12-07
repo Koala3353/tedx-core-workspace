@@ -3,8 +3,8 @@
    direction of travel; rows rise in on the soft spring, staggered (first 6 only). */
 
 /* ── Onboarding dialog ─────────────────────────────── */
-.hs-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: hs-fade 200ms var(--ease-out) both; }
-.hs-dialog { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100dvh; overflow: hidden; background: var(--s2); color: var(--ink); animation: hs-rise 420ms var(--ease-drawer) both; }
+.hs-scrim { position: fixed; inset: var(--vv-top, 0px) 0 var(--kb, 0px); z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: hs-fade 200ms var(--ease-out) both; }
+.hs-dialog { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%; overflow: hidden; background: var(--s2); color: var(--ink); animation: hs-rise 420ms var(--ease-drawer) both; }
 .hs-dialog::before { content: ''; position: absolute; inset: 0 0 auto; height: 260px; z-index: -1; pointer-events: none; background: radial-gradient(60% 100% at 50% 0%, var(--fill-2), transparent 70%); }
 
 .hs-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(60px + var(--safe-t)); padding: calc(8px + var(--safe-t)) max(12px, var(--safe-r)) 8px max(20px, var(--safe-l)); }
@@ -56,7 +56,7 @@
 
 @media (min-width: 40rem) {
   .hs-scrim { place-items: center; padding: 24px; }
-  .hs-dialog { width: min(100%, 38rem); height: min(100dvh - 48px, 46rem); border-radius: var(--r-xl); box-shadow: var(--e4); animation-name: hs-rise-wide; }
+  .hs-dialog { width: min(100%, 38rem); height: min(100%, 46rem); border-radius: var(--r-xl); box-shadow: var(--e4); animation-name: hs-rise-wide; }
   .hs-head { min-height: 64px; padding: 10px 14px 10px 28px; }
   .hs-body { padding: 16px 28px 32px; }
   .hs-foot { padding: 14px 20px; }

@@ -9,10 +9,13 @@
   align-items: start;
   padding: min(12vh, 112px) var(--sp-4) var(--sp-4);
   background: var(--scrim);
+  /* Visible area only: iOS lays its keyboard over the page (see stage/viewport.ts). */
+  top: var(--vv-top, 0px);
+  bottom: var(--kb, 0px);
 }
 .palette__panel {
   width: min(100%, 40rem);
-  max-height: min(76vh, 40rem);
+  max-height: min(76vh, 40rem, calc(var(--vvh, 100dvh) - 32px));
   display: grid;
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   overflow: hidden;
@@ -76,7 +79,7 @@
 /* Phones: a full-screen sheet. The input sits under the status bar, results fill the rest. */
 @media (max-width: 40rem) {
   .palette { padding: 0; align-items: stretch; background: var(--app-bg); }
-  .palette__panel { width: 100%; height: 100dvh; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--app-bg);
+  .palette__panel { width: 100%; height: 100%; max-height: none; border: 0; border-radius: 0; box-shadow: none; background: var(--app-bg);
     padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
   .palette__search { padding-left: var(--sp-4); }
   .palette__close-text { display: inline; font-weight: 600; color: var(--ink); }
@@ -88,5 +91,5 @@
 }
 @media (max-height: 30rem) and (min-width: 40.01rem) {
   .palette { padding-top: var(--sp-2); }
-  .palette__panel { max-height: calc(100dvh - 16px); }
+  .palette__panel { max-height: calc(var(--vvh, 100dvh) - 16px); }
 }

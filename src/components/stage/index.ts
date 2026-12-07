@@ -10,5 +10,6 @@ export { toast, dismissToast, clearStickyToasts, Toaster, type ToastOptions, typ
 export { Card, HeroCard, RowList, Row, StatusPill, statusTone, stateLabel, Avatar, Disclosure, CopyButton, CopyLine, SegmentedTabs, type RowProps } from './Cards'
 export { TextField, TextAreaField, SelectField, focusFirstInvalid } from '../TextField'
 export { announce } from './announce'
+export { useKeyboard, revealField, installViewportVars } from './viewport'
 export { spring, kick, stop, useReducedMotion, prefersReducedMotion } from './springs'
 export * from './states'

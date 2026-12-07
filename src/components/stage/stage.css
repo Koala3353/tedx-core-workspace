@@ -245,6 +245,8 @@ a.st-row:active, button.st-row:active:not(:disabled) { background: var(--fill-2)
 .st-tabs__tab[aria-selected='true'], .st-tabs__tab[aria-checked='true'] { color: var(--ink); }
 .st-tabs__tab:focus-visible { outline-offset: -2px; }
 .st-tabs--sm .st-tabs__tab { min-height: 36px; padding: 0 13px; font-size: var(--fs-xs); }
+/* Touch: the ::after hit area is clipped by the scrolling track, so the tab itself is 44px. */
+@media (pointer: coarse) { .st-tabs__tab, .st-tabs--sm .st-tabs__tab { min-height: var(--tap); } }
 .st-tabs--block { display: flex; }
 .st-tabs--block .st-tabs__tab { flex: 1 1 0; }
 

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useInRouterContext, useLocation } from 'react-router'
 import { CircleAlert, CircleCheck, Info, Undo2, X } from 'lucide-react'
 import './toast.css'
+import './stage/viewport'
 
 export type ToastTone = 'success' | 'error' | 'info'
 export type ToastAction = { label: string; run: () => unknown }

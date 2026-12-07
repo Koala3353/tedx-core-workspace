@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { prefersReducedMotion } from './springs'
 import './stage.css'
+import './viewport'
 
 export type SheetProps = {
   open: boolean

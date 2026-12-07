@@ -71,6 +71,8 @@
 .td-dock__more .button--secondary { margin-top: 4px; }
 @media (max-width: 59.99rem) {
   .td-rail { position: sticky; bottom: var(--bottom-inset); z-index: 20; margin-inline: -16px; pointer-events: none; }
+  /* While typing on a phone the dock would sit on the keyboard and hide the field: step aside. */
+  :root[data-keyboard] .td-rail { display: none; }
   .td-dock { padding: 14px max(16px, var(--safe-r)) 10px max(16px, var(--safe-l)); background: linear-gradient(to bottom, transparent, var(--app-bg) 14px); pointer-events: auto; }
   .td-dock:has(.td-dock__spot) .td-dock__hint:not(.td-dock__hint--gate) { margin-bottom: 8px; }
   /* Compact (large text or a short screen): main button and "I'm stuck" share a row, smaller hint. */

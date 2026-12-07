@@ -1,7 +1,7 @@
 /* First-run setup, Stage look. Phones: a full-screen sheet. Wider screens: a centred dialog with a
    soft spotlight from the rig. Steps slide a short way in the direction of travel. */
-.setup-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: setup-fade 200ms var(--ease-out) both; }
-.setup-dialog { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100dvh; overflow: hidden; background: var(--s2); color: var(--ink); animation: setup-rise 420ms var(--ease-drawer) both; }
+.setup-scrim { position: fixed; inset: var(--vv-top, 0px) 0 var(--kb, 0px); z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: setup-fade 200ms var(--ease-out) both; }
+.setup-dialog { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%; overflow: hidden; background: var(--s2); color: var(--ink); animation: setup-rise 420ms var(--ease-drawer) both; }
 .setup-dialog::before { content: ''; position: absolute; inset: 0 0 auto; height: 260px; z-index: -1; pointer-events: none; background: radial-gradient(60% 100% at 50% 0%, var(--fill-2), transparent 70%); }
 
 .setup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(60px + var(--safe-t)); padding: calc(8px + var(--safe-t)) max(12px, var(--safe-r)) 8px max(20px, var(--safe-l)); }
@@ -129,7 +129,7 @@
 
 @media (min-width: 40rem) {
   .setup-scrim { place-items: center; padding: 24px; }
-  .setup-dialog { width: min(100%, 38rem); height: min(100dvh - 48px, 46rem); border-radius: var(--r-xl); box-shadow: var(--e4); animation-name: setup-rise-wide; }
+  .setup-dialog { width: min(100%, 38rem); height: min(100%, 46rem); border-radius: var(--r-xl); box-shadow: var(--e4); animation-name: setup-rise-wide; }
   .setup-head { min-height: 64px; padding: 10px 14px 10px 28px; }
   .setup-body { padding: 16px 28px 32px; }
   .setup-foot { padding: 14px 20px; }
