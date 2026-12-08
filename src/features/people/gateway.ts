@@ -3,7 +3,9 @@ import type { HiddenBy } from '../admin/visibility/HiddenField'
 
 export type Person = { id: string; name: string; contact: string | null; units: string[]; roles: string[]; course: string | null; year: string | null; phone: string | null; externalContact: string | null; skills: string | null; pronunciation: string | null; affiliation: string | null; messenger?: string | null; telegram?: string | null
   /** Contact fields the server left out for this viewer (visibility settings), and who chose that. */
-  hidden?: string[]; hiddenBy?: HiddenBy }
+  hidden?: string[]; hiddenBy?: HiddenBy
+  /** False for a head or contact who was invited but hasn't signed in yet (listed so every head shows). */
+  signedIn?: boolean }
 export type ProcessContact = { id: string; name: string; primary: { id: string; name: string }[]; backup: { id: string; name: string }[] }
 export interface PeopleGateway { read(termId: string): Promise<{ people: Person[]; processes: ProcessContact[] }> }
 export function createPeopleGateway(ready: ReturnType<typeof createSupabaseClient>): PeopleGateway {

@@ -86,7 +86,8 @@ function Gate({ api, termId, memberId, name }: { api: CommitteeSetupApi; termId:
   }, [memberId])
 
   if (seen || !ready || !data || data.scope !== 'head' || !data.units.length) return null
-  return <HeadOnboarding api={api} termId={termId} memberId={memberId} name={name} committees={data.units.map(u => u.name)} onClose={close} />
+  return <HeadOnboarding api={api} termId={termId} memberId={memberId} name={name} committees={data.units.map(u => u.name)}
+    coHeads={[...new Map(data.units.flatMap(u => u.heads).filter(h => h.id !== memberId).map(h => [h.id, h])).values()]} onClose={close} />
 }
 
 type StepId = 'assign' | 'review' | 'desk' | 'setup'
@@ -96,8 +97,10 @@ function listNames(names: string[]): string {
   return names.length <= 1 ? names[0] ?? 'your committee' : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
 }
 
-export function HeadOnboarding({ api, termId, memberId, name, committees, onClose }: {
-  api: CommitteeSetupApi; termId: string; memberId: string; name: string; committees: string[]; onClose: () => void
+export function HeadOnboarding({ api, termId, memberId, name, committees, coHeads = [], onClose }: {
+  api: CommitteeSetupApi; termId: string; memberId: string; name: string; committees: string[]
+  /** The other heads of the caller's committees, so the intro says who they lead it with. */
+  coHeads?: { id: string; name: string }[]; onClose: () => void
 }) {
   const navigate = useNavigate()
   const [index, setIndex] = useState(0)
@@ -150,7 +153,7 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, onClos
       <div className="hs-body">
         <section key={step} className="hs-step" data-direction={direction} aria-labelledby={headingId}>
           {step === 'assign' ? <Intro headingId={headingId} eyebrow={`Head of ${committee}`} icon={<ClipboardList size={22} strokeWidth={1.75} />}
-            title={`${firstName(name)}, you lead ${committee}.`}
+            title={`${firstName(name)}, you lead ${committee}${coHeads.length ? ` with ${listNames(coHeads.map(h => firstName(h.name)))}` : ''}.`}
             lead="Heads do three things here. This takes under a minute.">
             <Point n={1} title="Give out the work" text="Create tasks in Work, pick who does each one and when it's due. It lands on their Today." />
             <p className="hs-preview__label">Example</p>

@@ -23,12 +23,17 @@ export type SetupItem = {
   /** The real task created for this item, if any. */
   taskId: string | null
   taskState: SetupTaskState | null
+  /** Who the linked task is with: its assignee, then every collaborator (the other heads on a shared item). */
+  people: SetupPerson[]
 }
-export type SetupHead = { id: string; name: string }
+export type SetupPerson = { id: string; name: string }
+/** signedIn false: invited as a head but hasn't signed in yet (listed, can't hold the task until they do). */
+export type SetupHead = { id: string; name: string; signedIn: boolean }
 export type CommitteeSetup = {
   unitId: string; code: string; name: string; delivery: boolean
-  /** solo: one head owns every item. shared: every head shares each item; any of them can do it. */
+  /** solo: one head owns every item. shared: several heads share each item; any of them can do it. */
   mode: 'solo' | 'shared'
+  /** Every current head, signed in or not (the server lists them all). */
   heads: SetupHead[]
   items: SetupItem[]
   done: number; total: number
@@ -65,13 +70,15 @@ function item(v: unknown): SetupItem | null {
     key: v.key as SetupItemKey, done: v.done, doneAt: (v.doneAt as string | null) ?? null, doneBy: (v.doneBy as string | null) ?? null,
     count: (v.count as number | null) ?? null, total: (v.total as number | null) ?? null,
     taskId: (v.taskId as string | null) ?? null, taskState: (v.taskState as SetupTaskState | null) ?? null,
+    people: Array.isArray(v.people) ? v.people.filter((p): p is SetupPerson => obj(p) && id(p.id) && text(p.name)) : [],
   }
 }
 
 export function parseCommitteeSetup(v: unknown): CommitteeSetup | null {
   if (!obj(v) || !id(v.unitId) || !text(v.code) || !text(v.name) || (v.mode !== 'solo' && v.mode !== 'shared')
     || !Array.isArray(v.heads) || !Array.isArray(v.items)) return null
-  const heads = v.heads.filter((h): h is SetupHead => obj(h) && id(h.id) && text(h.name))
+  const heads: SetupHead[] = v.heads.filter(h => obj(h) && id(h.id) && text(h.name))
+    .map(h => ({ id: (h as SetupPerson).id, name: (h as SetupPerson).name, signedIn: (h as Record<string, unknown>).signedIn !== false }))
   const items = v.items.map(item)
   if (heads.length !== v.heads.length || items.some(x => !x)) return null
   const list = items as SetupItem[]

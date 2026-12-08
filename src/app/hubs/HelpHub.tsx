@@ -4,7 +4,8 @@ import { ChevronRight, FileText, Plus, Send } from 'lucide-react'
 import { isGuest, type WorkspaceContext } from '../../features/auth/gateway'
 import { useBoard } from '../../features/committee-pages/useBoard'
 import type { BoardUnit } from '../../features/committee-pages/board'
-import { askFor, askOwnLead, firstName, joinFirstNames, messageHref, type AskPerson } from '../../features/who-to-ask/askPerson'
+import { askFor, askOwnLead, firstName, groupRole, joinFirstNames, joinNames, leadGroup, messageHref, type AskPerson } from '../../features/who-to-ask/askPerson'
+import { MessageLinks } from '../../features/who-to-ask/MessageLinks'
 import { useProjectManagers, useViewerIsPm } from '../../features/who-to-ask/useAsk'
 import { bestService, resolveNeed } from '../../features/who-to-ask/api'
 import { needs, type Need } from '../../features/who-to-ask/topics'
@@ -162,17 +163,20 @@ function Answer({ choice, board, termId, memberId }: { choice: Choice; board: Bo
 
 function NeedAnswer({ need, unit, memberId, pms }: { need: Need; unit: BoardUnit | null; memberId: string; pms: AskPerson[] }) {
   const answer = askFor(unit, memberId, pms)
-  const lead = answer.people[0] ?? null
-  const message = (person: AskPerson, primary: boolean) => <Link className={primary ? 'button' : 'button button--secondary'} to={messageHref(person)}>Message {firstName(person.name)}</Link>
+  // Every head (or contact, or PM) of the same kind, not just the first: co-heads all get a button.
+  const leads = leadGroup(answer)
+  const lead = leads[0] ?? null
+  const names = joinNames(leads, { conj: 'or' }), firsts = joinNames(leads, { first: true, conj: 'or' })
+  const message = (primary: boolean) => <MessageLinks people={leads} primary={primary} plain />
   if (!unit) return <div className="help-answer">
     <div className="help-answer__who"><span className="help-answer__mark" aria-hidden="true">?</span><div><b>No committee handles this yet</b><span>{sentence(need.label)}</span></div></div>
-    <p>{lead ? `Ask ${lead.name}, a project manager. They'll point you to the right person.` : "Ask a project manager, and they'll point you to the right person."}</p>
-    <div className="help-answer__acts">{lead ? message(lead, false) : <Link className="button button--secondary" to="/people">Find a project manager</Link>}</div>
+    <p>{lead ? `Ask ${names}, ${groupRole(leads)}. They'll point you to the right person.` : "Ask a project manager, and they'll point you to the right person."}</p>
+    <div className="help-answer__acts">{lead ? message(false) : <Link className="button button--secondary" to="/people">Find a project manager</Link>}</div>
   </div>
   const service = bestService(unit, need.keywords)
   const initials = (lead?.name ?? unit.name).split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
-  const line = answer.viewerLeads ? (lead ? (lead.role === 'co-head' ? `You lead this, with ${lead.name}` : `You lead this. For help, ask ${lead.name}, a project manager`) : 'You lead this committee')
-    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head listed. Ask ${lead.name}, a project manager` : `Ask ${lead.name}, the ${lead.role === 'head' ? 'head' : 'main contact'}`
+  const line = answer.viewerLeads ? (lead ? (lead.role === 'co-head' ? `You lead this, with ${joinNames(leads)}` : `You lead this. For help, ask ${names}, ${groupRole(leads)}`) : 'You lead this committee')
+    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head listed. Ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads)}`
   const page = <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page</Link>
   return <div className="help-answer">
     <div className="help-answer__who">
@@ -180,17 +184,17 @@ function NeedAnswer({ need, unit, memberId, pms }: { need: Need; unit: BoardUnit
       <div><b>{unit.name}{unit.code && unit.code !== unit.name ? ` (${unit.code})` : ''}</b><span>{line}</span></div>
     </div>
     {answer.viewerLeads ? <>
-      <p>{unit.name} handles {need.label}, and that's your committee. {lead ? `If you want a second opinion, message ${firstName(lead.name)}.` : 'Open People to find a project manager if you need help.'}</p>
-      <div className="help-answer__acts">{lead ? message(lead, true) : <Link className="button" to="/people">Open People</Link>}</div>
+      <p>{unit.name} handles {need.label}, and that's your committee. {lead ? `If you want a second opinion, message ${firsts}.` : 'Open People to find a project manager if you need help.'}</p>
+      <div className="help-answer__acts">{lead ? message(true) : <Link className="button" to="/people">Open People</Link>}</div>
     </> : service ? <>
-      <p>{unit.name} handles {need.label}. Send a request so it's tracked, or message {lead ? firstName(lead.name) : 'a project manager'} if it's quick.</p>
+      <p>{unit.name} handles {need.label}. Send a request so it's tracked, or message {lead ? firsts : 'a project manager'} if it's quick.</p>
       <div className="help-answer__acts">
         <Link className="button" to={'/requests/services/' + service.id + '/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true" />Request from {unit.code || unit.name}</Link>
-        {lead ? message(lead, false) : page}
+        {lead ? message(false) : page}
       </div>
     </> : <>
-      <p>{unit.name} isn't taking requests in the workspace yet, so {lead ? `message ${lead.name} directly` : 'check their committee page, or find a project manager in People'}.</p>
-      <div className="help-answer__acts">{lead ? message(lead, true) : page}</div>
+      <p>{unit.name} isn't taking requests in the workspace yet, so {lead ? `message ${names} directly` : 'check their committee page, or find a project manager in People'}.</p>
+      <div className="help-answer__acts">{lead ? message(true) : page}</div>
     </>}
   </div>
 }

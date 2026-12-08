@@ -47,12 +47,37 @@ export function doneLine(item: SetupItem): string {
 
 export function firstName(name: string): string { return name.trim().split(/\s+/)[0] || name }
 
-/** "Solo" or "Shared with Pia" / "Shared with 2 heads", from the caller's point of view. */
+/** "Kai", "Kai and Pia", "Kai, Pia and Migs" (first names, "you" for the viewer, you first). */
+export function namesWithYou(people: readonly { id: string; name: string }[], myId: string | null): string {
+  const names = [...people].sort((a, b) => Number(b.id === myId) - Number(a.id === myId)).map(p => p.id === myId ? 'you' : firstName(p.name))
+  if (names.length <= 1) return names[0] ?? ''
+  return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
+}
+
+/** "Solo" or "Shared with Pia" / "Shared with Pia and Trisha", from the caller's point of view. */
 export function ownershipLabel(unit: CommitteeSetup, myId: string | null): string {
   if (unit.mode === 'solo') return 'Solo'
   const others = unit.heads.filter(h => h.id !== myId)
-  if (others.length === 1) return 'Shared with ' + firstName(others[0].name)
-  return `Shared with ${others.length} heads`
+  if (others.length > 3) return `Shared with ${others.length} heads`
+  return 'Shared with ' + namesWithYou(others, null)
+}
+
+/**
+ * "Task with you and Pia": everyone on the item's task (assignee, then collaborators), shown when it
+ * isn't simply every head (for example a co-head who hasn't signed in yet isn't on it).
+ */
+export function taskPeopleLabel(unit: CommitteeSetup, item: SetupItem, myId: string | null): string | null {
+  if (!item.people.length) return null
+  const on = new Set(item.people.map(p => p.id))
+  if (unit.heads.length === on.size && unit.heads.every(h => on.has(h.id))) return null
+  return 'Task with ' + namesWithYou(item.people, myId)
+}
+
+/** Heads still to sign in: "Madi and Trisha haven't signed in yet." */
+export function notSignedInLine(unit: CommitteeSetup): string | null {
+  const waiting = unit.heads.filter(h => !h.signedIn)
+  if (!waiting.length) return null
+  return `${namesWithYou(waiting, null)} ${waiting.length === 1 ? "hasn't" : "haven't"} signed in yet. They join the shared tasks once they do.`
 }
 
 /** Spoken and shown progress, e.g. "3 of 5 done". */

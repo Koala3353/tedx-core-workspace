@@ -89,7 +89,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
             {!shown.length ? <StageEmptyState compact title="No one matches that" description="Try a first name or a committee." art="noOneMatches" />
               : groups.map(([name, list]) => <RowList key={name} title={name === mine ? `${name} (your committee)` : name} count={list.length} headingLevel={2}>
                 {list.map(p => <Row key={p.id} icon={<Avatar name={p.name} size="sm" />} title={p.name}
-                  meta={p.roles.join(' · ') || 'Member'} onClick={() => setOpen(p.id)} label={`${p.name}, ${p.roles.join(', ') || 'member'}. Open contact details`} />)}
+                  meta={(p.roles.join(' · ') || 'Member') + (p.signedIn === false ? ' · Not signed in yet' : '')} onClick={() => setOpen(p.id)} label={`${p.name}, ${p.roles.join(', ') || 'member'}. Open contact details`} />)}
               </RowList>)}
             {data.processes.length ? <Disclosure title="Who handles what" meta={data.processes.length}>
               <ul className="people-who">{data.processes.map(process => <li key={process.id} id={`process-${process.id}`}>
@@ -99,7 +99,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
               <p className="people-hint">Not sure who to ask? <Link to="/team/ask">Who do I ask?</Link></p>
             </Disclosure> : null}
           </>}
-    {person ? <Sheet open={!!open} onClose={() => setOpen(null)} title={person.name} description={[person.roles.join(' · ') || 'Member', person.units.join(', ')].filter(Boolean).join(' · ')}>
+    {person ? <Sheet open={!!open} onClose={() => setOpen(null)} title={person.name} description={[person.roles.join(' · ') || 'Member', person.units.join(', '), person.signedIn === false ? 'Not signed in yet' : ''].filter(Boolean).join(' · ')}>
       <div className="people-sheet__head"><Avatar name={person.name} size="lg" /></div>
       <ContactLinks name={person.name} messenger={person.messenger} telegram={person.telegram} />
       <dl className="people-facts">

@@ -189,7 +189,7 @@ function BorrowSheet({item,term,requests,resolveService,sent,close}:{item:SheetI
         <Button block variant="quiet" onClick={close}>Cancel</Button></SheetActions>
       <p className="inventory-more"><Link to={moreLink}>More options</Link><span className="inventory-muted"> · attach files or change the title</span></p></>}>
     <div className="inventory-editor" ref={box}>
-      <p className="inventory-muted">{oneStep?`This goes straight to ${unit}. ${service?.primaryContact?service.primaryContact+' checks it and confirms':'They check it and confirm'} when to pick it up.`:service===null?'We couldn\'t find Logistics\' borrowing service. Continue to pick a service; these details come with you.':'Fill in the details, then continue to the request.'}{item.special?' This item needs Logistics\' OK first.':''}{lead>0?` Pickup must be at least ${lead} day${lead===1?'':'s'} away, so ${longDay(earliest)} or later.`:''}</p>
+      <p className="inventory-muted">{oneStep?`This goes straight to ${unit}. ${service?.primaryContact?service.primaryContact+(service.backupContact?' or '+service.backupContact:'')+' checks it and confirms':'They check it and confirm'} when to pick it up.`:service===null?'We couldn\'t find Logistics\' borrowing service. Continue to pick a service; these details come with you.':'Fill in the details, then continue to the request.'}{item.special?' This item needs Logistics\' OK first.':''}{lead>0?` Pickup must be at least ${lead} day${lead===1?'':'s'} away, so ${longDay(earliest)} or later.`:''}</p>
       <TextField id="sheet-qty" label="How many" type="number" inputMode="numeric" min={1} max={max} step={1} value={qty} required
         onChange={e=>setQty(e.target.value)} error={qtyError}/>
       <div className="inventory-dates">

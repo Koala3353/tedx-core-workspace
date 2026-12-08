@@ -82,6 +82,13 @@
 .hs-row--unit { grid-template-columns: minmax(0, 1fr) auto; }
 .hs-row--unit .st-bar { width: 100%; margin-top: 6px; }
 .hs-row__text { display: grid; gap: 3px; min-width: 0; }
+.hs-row--unit .hs-row__text { container-type: inline-size; }
+.hs-heads--short { display: none; }
+/* Several heads with long names in a narrow row: "Migs +1" instead of wrapping onto two lines. */
+@container (max-width: 19rem) {
+  .hs-row__heads[data-long] .hs-heads--full { display: none; }
+  .hs-row__heads[data-long] .hs-heads--short { display: inline; }
+}
 .hs-row__text strong { font-family: var(--font-display); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .hs-row__text > span { color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; overflow-wrap: anywhere; }
 .hs-row__tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px; }

@@ -15,7 +15,8 @@ import type {WorkspaceContext} from '../../auth/gateway'
 import {useShellServices} from '../../../app/shellServices'
 import {useBoard} from '../../committee-pages/useBoard'
 import {findUnit} from '../../committee-pages/board'
-import {askFor,firstName,messageHref,type AskPerson} from '../../who-to-ask/askPerson'
+import {askFor,groupRole,joinNames,leadGroup,type AskPerson} from '../../who-to-ask/askPerson'
+import {MessageLinks} from '../../who-to-ask/MessageLinks'
 import {useProjectManagers} from '../../who-to-ask/useAsk'
 import type {CatalogApi,CatalogEntry} from './api'
 
@@ -51,13 +52,13 @@ export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
  </div>
 }
 /** Who to message about a closed service: never the viewer; a PM when the committee lists no one. */
-type Head={person:AskPerson|null;mine:boolean}
+type Head={people:AskPerson[];mine:boolean}
 type Heads={find:(unit:string|null)=>Head|null}|null
 /** Committee heads from the coordination board, loaded only when a service isn't open. */
 function useHeads(termId:string|null,viewerId:string|null):Heads{
  const {gateway}=useShellServices(),state=useBoard(termId?gateway?.whoToAsk?.board:undefined,termId),pms=useProjectManagers(termId,viewerId);
  if(!state.board)return null;const units=state.board.units;
- return {find:unit=>{if(!unit)return null;const hit=findUnit(units,[unit]);if(!hit)return null;const a=askFor(hit,viewerId,pms);return {person:a.people[0]??null,mine:a.viewerLeads}}}
+ return {find:unit=>{if(!unit)return null;const hit=findUnit(units,[unit]);if(!hit)return null;const a=askFor(hit,viewerId,pms);return {people:leadGroup(a),mine:a.viewerLeads}}}
 }
 const headFor=(heads:Heads,r:CatalogEntry)=>ready(r)?null:heads?.find(r.receivingUnit)??null
 const ready=(r:CatalogEntry)=>r.liveEnabled&&r.serviceReady
@@ -66,19 +67,18 @@ const first=(name:string)=>name.split(/\s+/)[0]
 function Who({r}:{r:CatalogEntry}){
  return r.primaryContact?r.primaryContactId?<Link to={'/people?contact='+r.primaryContactId}>{r.primaryContact}</Link>:<>{r.primaryContact}</>:null
 }
-/** What to do when the service isn't open: message the head, the listed contact, or find who handles it. */
+/** What to do when the service isn't open: message every head, the listed contact, or find who handles it. */
 function ClosedNext({r,head,primary}:{r:CatalogEntry;head:Head|null;primary?:boolean}){
  const cls='button '+(primary?'':'button--secondary ')+'button--sm'
- const p=head?.person
- if(p)return <Link className={cls} to={messageHref(p)}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Message {firstName(p.name)}</Link>
+ if(head?.people.length)return <MessageLinks people={head.people} primary={primary} plain small/>
  if(r.primaryContactId&&r.primaryContact)return <Link className={cls} to={'/people?contact='+r.primaryContactId}><MessageCircle size={16} strokeWidth={1.75} aria-hidden="true"/>Contact {first(r.primaryContact)}</Link>
  return <Link className={cls} to="/team/ask"><Users size={16} strokeWidth={1.75} aria-hidden="true"/>Who do I ask?</Link>
 }
 function closedLine(r:CatalogEntry,head:Head|null){
- const unit=r.receivingUnit??'This committee',p=head?.person
- if(head?.mine)return `${unit} is your committee. It isn't taking requests here yet.${p?` Ask ${p.name}${p.role==='pm'?', a project manager,':''} if you need to change that.`:''}`
- if(p)return `${unit} isn't taking requests here yet. Message ${p.name}, ${p.role==='pm'?'a project manager':p.role==='contact'?'the main contact':'the head'}, instead.`
- if(r.primaryContact)return `${unit} isn't taking requests here yet. Ask ${r.primaryContact} directly.`
+ const unit=r.receivingUnit??'This committee',people=head?.people??[],p=people[0],names=joinNames(people,{conj:'or'})
+ if(head?.mine)return `${unit} is your committee. It isn't taking requests here yet.${p?` Ask ${names}${p.role==='pm'?`, ${groupRole(people)},`:''} if you need to change that.`:''}`
+ if(p)return `${unit} isn't taking requests here yet. Message ${names}, ${groupRole(people)}, instead.`
+ if(r.primaryContact)return `${unit} isn't taking requests here yet. Ask ${r.primaryContact}${r.backupContact?` or ${r.backupContact}`:''} directly.`
  return `${unit} isn't taking requests here yet. We'll help you find the right person.`
 }
 function ServiceCard({r,head}:{r:CatalogEntry;head:Head|null}){
@@ -86,7 +86,7 @@ function ServiceCard({r,head}:{r:CatalogEntry;head:Head|null}){
  return <Card className="request-service" aria-label={r.label}>
   <div className="request-service__top"><h2 className="request-service__title"><Link to={'/requests/services/'+r.id}>{r.label}</Link></h2>{open?null:<StatusPill state="paused" label="Not open yet" tone="neutral"/>}</div>
   <p className="request-service__need">{r.need}</p>
-  <p className="request-service__meta"><span>{r.receivingUnit??'Committee not set'}</span>{time?<span><Clock size={14} strokeWidth={1.75} aria-hidden="true"/>{time}</span>:null}{open&&r.primaryContact?<span>Contact: {r.primaryContact}</span>:null}</p>
+  <p className="request-service__meta"><span>{r.receivingUnit??'Committee not set'}</span>{time?<span><Clock size={14} strokeWidth={1.75} aria-hidden="true"/>{time}</span>:null}{open&&r.primaryContact?<span>Contact: {r.primaryContact}{r.backupContact?` or ${r.backupContact}`:''}</span>:null}</p>
   {open?<div className="request-service__acts"><Link className="button button--secondary button--sm" to={'/requests/services/'+r.id+'/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Start request</Link></div>
   :<><p className="request-service__closed">{closedLine(r,head)}</p><div className="request-service__acts"><ClosedNext r={r} head={head}/></div></>}
  </Card>

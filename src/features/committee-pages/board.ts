@@ -4,7 +4,9 @@ import type { createSupabaseClient } from '../../lib/supabase'
  * Shared read for the war room, "Who do I ask" and committee pages:
  * public.read_coordination_board(p_term_id) (migration 20261127200000_coordination_board.sql).
  */
-export type BoardPerson = { id: string; name: string; contact: string | null; role: 'head' | 'primary_contact' | 'backup_contact' | 'member' }
+export type BoardPerson = { id: string; name: string; contact: string | null; role: 'head' | 'primary_contact' | 'backup_contact' | 'member'
+  /** False for someone invited who hasn't signed in yet (still listed, still messageable by email). Absent on older backends. */
+  signedIn?: boolean }
 export type BoardService = { id: string; label: string; need: string }
 export type BoardUnit = { id: string; code: string; name: string; delivery: boolean; canNudge: boolean; people: BoardPerson[]; services: BoardService[] }
 export type BoardDeliverable = {

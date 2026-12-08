@@ -33,6 +33,9 @@
 .cp-ask h2 { margin: 0 0 var(--sp-1); font-size: var(--fs-h3); }
 .cp-ask p { margin: 0; color: var(--ink-2); }
 .cp-ask > .button { flex: 0 0 auto; }
+.cp-ask__acts { display: flex; flex-wrap: wrap; gap: var(--sp-2); flex: 0 1 auto; }
+.cp-card__avatars { display: inline-flex; }
+.cp-card__avatars > * + * { margin-left: -6px; box-shadow: 0 0 0 2px var(--s1); border-radius: 999px; }
 
 .cp-primer { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: var(--sp-3); align-items: start; }
 .cp-primer h2 { margin: 0 0 var(--sp-3); font-size: var(--fs-h3); }
@@ -65,6 +68,8 @@
   .cp-primer, .cp-asks { grid-template-columns: minmax(0, 1fr); }
   .cp-head h1 { font-size: var(--fs-h1); }
   .cp-ask > .button { flex: 1 1 100%; }
+  .cp-ask__acts { flex: 1 1 100%; }
+  .cp-ask__acts > .button { flex: 1 1 10rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .cp-card { transition: none; }

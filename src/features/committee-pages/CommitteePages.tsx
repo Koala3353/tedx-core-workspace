@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useRouteLoaderData } from 'react-router'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, MessageCircle, Send, Target } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, Send, Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { Avatar, Card, Row, RowList, StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
@@ -14,7 +14,8 @@ import { committeeContent, contentForCode, type CommitteeContent } from './conte
 import { useBoard } from './useBoard'
 import type { CommitteePagesApi } from './api'
 import { MyCommitteeLinks, QuickLinks } from '../committee-links'
-import { askFor, firstName, messageHref } from '../who-to-ask/askPerson'
+import { askFor, groupRole, joinNames, leadGroup, messageHref } from '../who-to-ask/askPerson'
+import { MessageLinks } from '../who-to-ask/MessageLinks'
 import { useProjectManagers } from '../who-to-ask/useAsk'
 import './committee-pages.css'
 
@@ -81,8 +82,8 @@ function CommitteeIndexBody({ api, termId }: { api?: CommitteePagesApi; termId: 
             {inside.length ? <span className="cp-card__teams">Teams: {inside.map(c => c.name).join(', ')}</span> : null}
             <span className="cp-card__foot">
               <span className="cp-card__lead">
-                {heads.length ? <Avatar name={heads[0].name} size="sm" /> : null}
-                <span>{heads.length ? (heads[0].role === 'head' ? 'Led by ' : 'Contact: ') + heads.map(h => h.name).join(', ') : 'No head listed yet'}</span>
+                {heads.length ? <span className="cp-card__avatars" aria-hidden="true">{heads.slice(0, 3).map(h => <Avatar key={h.id} name={h.name} size="sm" />)}</span> : null}
+                <span>{heads.length ? (heads[0].role === 'head' ? 'Led by ' : heads.length > 1 ? 'Contacts: ' : 'Contact: ') + joinNames(heads, { max: 4 }) : 'No head listed yet'}</span>
               </span>
               <span className="cp-card__count">
                 <span>{mine.length} {mine.length === 1 ? 'deliverable' : 'deliverables'}</span>
@@ -123,17 +124,23 @@ function CommitteeOnePager({ api, termId, viewerId, board, unit }: { api?: Commi
   const parent = content?.parent ? committeeContent.find(c => c.key === content.parent) ?? null : null
   const parentUnit = parent ? findUnit(board.units, parent.codes) : null
   const service = unit.services[0] ?? null
-  // Who to ask: the head or contact, never yourself; a PM when no one is listed. Your own committee
-  // has no "Ask us" card.
+  // Who to ask: every head (or contact), never yourself; a PM when no one is listed. Your own
+  // committee has no "Ask us" card.
   const pms = useProjectManagers(termId, viewerId)
   const answer = askFor(unit, viewerId, pms)
-  const lead = answer.people[0] ?? null
+  const leads = leadGroup(answer)
+  const lead = leads[0] ?? null
   const ask = answer.viewerLeads ? null : service
-    ? <Link className="button button--primary" to={'/requests/services/' + service.id + '/new'}><Send size={18} strokeWidth={1.75} aria-hidden="true" />Ask us</Link>
-    : lead ? <Link className="button button--primary" to={messageHref(lead)}><MessageCircle size={18} strokeWidth={1.75} aria-hidden="true" />Message {firstName(lead.name)}</Link>
+    ? <div className="cp-ask__acts">
+      <Link className="button button--primary" to={'/requests/services/' + service.id + '/new'}><Send size={18} strokeWidth={1.75} aria-hidden="true" />Ask us</Link>
+      {lead && lead.role !== 'pm' ? <MessageLinks people={leads} /> : null}
+    </div>
+    : lead ? <div className="cp-ask__acts"><MessageLinks people={leads} primary /></div>
     : <Link className="button button--secondary" to="/people">Open People</Link>
-  const askLine = service ? <>Send a <b>{service.label}</b> request so it's tracked.</>
-    : !lead ? `No one is listed for ${unit.name} yet. Find a project manager in People and they'll point you to the right person.` : lead.role === 'pm' ? `No head is listed yet, so ${lead.name}, a project manager, can help.` : `Message ${lead.name}, the ${lead.role === 'head' ? 'head' : 'main contact'}.`
+  const askLine = service ? <>Send a <b>{service.label}</b> request so it's tracked.{lead && lead.role !== 'pm' ? ` For something quick, message ${joinNames(leads, { first: true, conj: 'or' })}.` : ''}</>
+    : !lead ? `No one is listed for ${unit.name} yet. Find a project manager in People and they'll point you to the right person.`
+    : lead.role === 'pm' ? `No head is listed yet, so ${joinNames(leads, { conj: 'or' })}, ${groupRole(leads)}, can help.`
+    : `Message ${joinNames(leads, { conj: 'or' })}, ${groupRole(leads)}.`
   const deliverables = board.deliverables.filter(d => d.unitId === unit.id && d.state !== 'cancelled')
   const supporting = board.deliverables.filter(d => d.unitId !== unit.id && d.supportingUnitIds.includes(unit.id) && d.state !== 'cancelled')
   const incoming = board.asks.filter(a => a.toUnitId === unit.id)
@@ -183,7 +190,7 @@ function CommitteeOnePager({ api, termId, viewerId, board, unit }: { api?: Commi
         {unit.people.map(p => {
           const self = p.id === viewerId
           return <Row key={p.id} icon={<Avatar name={p.name} size="sm" />} title={self ? `${p.name} (you)` : p.name}
-            meta={roleLabel[p.role]} to={self ? undefined : messageHref(p)}
+            meta={roleLabel[p.role] + (p.signedIn === false ? ' · Not signed in yet' : '')} to={self ? undefined : messageHref(p)}
             label={self ? undefined : `Message ${p.name}, ${roleLabel[p.role]}`} />
         })}
       </RowList>}

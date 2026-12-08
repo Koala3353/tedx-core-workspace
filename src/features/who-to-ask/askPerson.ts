@@ -88,3 +88,36 @@ export function joinFirstNames(people: readonly { name: string }[], max = 3): st
   const names = people.slice(0, max).map(p => firstName(p.name))
   return names.length > 1 ? names.slice(0, -1).join(', ') + ' or ' + names[names.length - 1] : names[0] ?? ''
 }
+
+/**
+ * The answer's first group: every head (or every co-head, contact or project manager) of the same
+ * kind as the first person, so a committee with several heads names all of them, not just one.
+ */
+export function leadGroup(answer: AskAnswer, max = 4): AskPerson[] {
+  const first = answer.people[0]
+  return first ? answer.people.filter(p => p.role === first.role).slice(0, max) : []
+}
+
+/** "CJ and Trisha", "CJ, Trisha and Madi", "CJ, Trisha and 2 more". first: first names only. */
+export function joinNames(people: readonly { name: string }[], { first = false, conj = 'and', max = 3 }: { first?: boolean; conj?: 'and' | 'or'; max?: number } = {}): string {
+  const all = people.map(p => first ? firstName(p.name) : p.name)
+  if (all.length <= 1) return all[0] ?? ''
+  if (all.length > max) return `${all.slice(0, max - 1).join(', ')} and ${all.length - max + 1} more`
+  return all.slice(0, -1).join(', ') + ` ${conj} ` + all[all.length - 1]
+}
+
+/** "CJ" or "CJ +1": first name of the first person and how many more, for tight spots. */
+export function shortNames(people: readonly { name: string }[]): string {
+  if (!people.length) return ''
+  return firstName(people[0].name) + (people.length > 1 ? ` +${people.length - 1}` : '')
+}
+
+/** "the head", "the heads", "the main contact", "a project manager", "project managers". */
+export function groupRole(people: readonly AskPerson[], unitName?: string): string {
+  const many = people.length > 1, role = people[0]?.role
+  const of = unitName ? ` of ${unitName}` : ''
+  if (role === 'pm') return many ? 'project managers' : 'a project manager'
+  if (role === 'contact') return (many ? 'the main contacts' : 'the main contact') + (unitName ? ` for ${unitName}` : '')
+  if (role === 'co-head') return many ? 'your co-heads' : 'your co-head'
+  return (many ? 'the heads' : 'the head') + of
+}

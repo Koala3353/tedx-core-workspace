@@ -6,7 +6,8 @@ import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/s
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { useBoard } from '../committee-pages/useBoard'
 import { findUnit, type BoardUnit } from '../committee-pages/board'
-import { askFor, askRoleLabel, firstName, messageHref, type AskAnswer, type AskPerson } from './askPerson'
+import { askFor, askRoleLabel, firstName, groupRole, joinNames, leadGroup, messageHref, type AskAnswer, type AskPerson } from './askPerson'
+import { MessageLinks } from './MessageLinks'
 import { useProjectManagers } from './useAsk'
 import { bestService, resolveNeed, type WhoToAskApi } from './api'
 import { matchTopics, needs, type Need } from './topics'
@@ -92,12 +93,13 @@ function MessageButton({ person, primary }: { person: AskPerson; primary?: boole
     <MessageCircle size={16} strokeWidth={1.75} aria-hidden="true" />Message {firstName(person.name)}</Link>
 }
 
-/** "Ask Migs, the head", or for your own committee "You lead this. Ask Kai, a project manager". */
+/** "Ask Migs or Pia, the heads of STAGEMAN", or for your own committee "You lead this. Ask Kai, a project manager". */
 function whoLine(answer: AskAnswer, unit: BoardUnit): string {
-  const lead = answer.people[0]
-  if (answer.viewerLeads) return lead ? `You lead this. ${lead.role === 'co-head' ? `${lead.name} also heads it` : `Ask ${lead.name}, a project manager`}` : 'You lead this committee'
+  const leads = leadGroup(answer), lead = leads[0]
+  const names = joinNames(leads, { conj: 'or' })
+  if (answer.viewerLeads) return lead ? `You lead this. ${lead.role === 'co-head' ? `${joinNames(leads)} ${leads.length > 1 ? 'also head' : 'also heads'} it` : `Ask ${names}, ${groupRole(leads)}`}` : 'You lead this committee'
   if (!lead) return 'No head is listed yet'
-  return lead.role === 'pm' ? `No head listed. Ask ${lead.name}, a project manager` : `Ask ${lead.name}, the ${lead.role === 'head' ? 'head' : 'main contact'} of ${unit.code || unit.name}`
+  return lead.role === 'pm' ? `No head listed. Ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads, unit.code || unit.name)}`
 }
 
 function Who({ unit, answer }: { unit: BoardUnit; answer: AskAnswer }) {
@@ -109,9 +111,10 @@ function Who({ unit, answer }: { unit: BoardUnit; answer: AskAnswer }) {
   </div>
 }
 
-function OtherContacts({ people }: { people: AskPerson[] }) {
-  if (people.length < 2) return null
-  return <ul className="who-to-ask__people">{people.slice(1, 4).map(p => <li key={p.id}>
+/** Everyone after the first group (whose buttons are already shown), e.g. PMs after the co-heads. */
+function OtherContacts({ people, skip = 1 }: { people: AskPerson[]; skip?: number }) {
+  if (people.length <= skip) return null
+  return <ul className="who-to-ask__people">{people.slice(skip, skip + 3).map(p => <li key={p.id}>
     <span><b>{p.name}</b> <span className="muted">· {askRoleLabel(p)}</span></span>
     <Link to={messageHref(p)}>Message {firstName(p.name)}</Link>
   </li>)}</ul>
@@ -124,24 +127,26 @@ function NoOne() {
 
 function NeedAnswer({ need, unit, viewerId, pms }: { need: Need; unit: BoardUnit | null; viewerId: string; pms: AskPerson[] }) {
   const answer = askFor(unit, viewerId, pms)
-  const lead = answer.people[0] ?? null
+  const leads = leadGroup(answer)
+  const lead = leads[0] ?? null
   if (!unit) return <div className="who-to-ask__card">
     <div className="who-to-ask__who"><span className="who-to-ask__mark" aria-hidden="true">?</span><div><b>No committee handles this yet</b><span>{sentence(need.label)}</span></div></div>
-    <p>{lead ? `Ask ${lead.name}, a project manager. They'll point you to the right person.` : "Ask a project manager. They'll point you to the right person."}</p>
-    {lead ? <div className="who-to-ask__actions"><MessageButton person={lead} /></div> : <NoOne />}
-    <OtherContacts people={answer.people} />
+    <p>{lead ? `Ask ${joinNames(leads, { conj: 'or' })}, ${groupRole(leads)}. They'll point you to the right person.` : "Ask a project manager. They'll point you to the right person."}</p>
+    {lead ? <div className="who-to-ask__actions"><MessageLinks people={leads} /></div> : <NoOne />}
+    <OtherContacts people={answer.people} skip={leads.length} />
   </div>
   const service = bestService(unit, need.keywords)
+  const firsts = joinNames(leads, { first: true, conj: 'or' })
   return <div className="who-to-ask__card">
     <Who unit={unit} answer={answer} />
-    {answer.viewerLeads ? <p>{unit.name} handles {need.label}, and that's your committee. {lead ? `If you need a second opinion, ask ${firstName(lead.name)}.` : 'Ask a project manager if you need help.'}</p>
-      : service ? <p>{unit.name} handles {need.label}. Send a request so it's tracked, or message {lead ? firstName(lead.name) : 'a project manager'} if it's quick.</p>
-      : <p>{unit.name} isn't taking requests in the workspace yet, so {lead ? `message ${lead.name} directly` : 'ask a project manager who to talk to'}.</p>}
+    {answer.viewerLeads ? <p>{unit.name} handles {need.label}, and that's your committee. {lead ? `If you need a second opinion, ask ${firsts}.` : 'Ask a project manager if you need help.'}</p>
+      : service ? <p>{unit.name} handles {need.label}. Send a request so it's tracked, or message {lead ? firsts : 'a project manager'} if it's quick.</p>
+      : <p>{unit.name} isn't taking requests in the workspace yet, so {lead ? `message ${joinNames(leads, { conj: 'or' })} directly` : 'ask a project manager who to talk to'}.</p>}
     <div className="who-to-ask__actions">
       {service && !answer.viewerLeads ? <Link className="button button--primary" to={'/requests/services/' + service.id + '/new'}><Send size={16} strokeWidth={1.75} aria-hidden="true" />Request from {unit.code || unit.name}</Link> : null}
-      {lead ? <MessageButton person={lead} primary={!service || answer.viewerLeads} /> : <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}><Users size={16} strokeWidth={1.75} aria-hidden="true" />{unit.name} page</Link>}
+      {lead ? <MessageLinks people={leads} primary={!service || answer.viewerLeads} /> : <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}><Users size={16} strokeWidth={1.75} aria-hidden="true" />{unit.name} page</Link>}
     </div>
-    <OtherContacts people={answer.people} />
+    <OtherContacts people={answer.people} skip={leads.length} />
   </div>
 }
 
@@ -156,12 +161,12 @@ function TopicResult({ name, hits, unit, loaded, viewerId, pms }: { name: string
     </div>
   }
   const answer = askFor(unit, viewerId, pms)
-  const lead = answer.people[0] ?? null
+  const leads = leadGroup(answer)
   return <div className="who-to-ask__result">
     <Who unit={unit} answer={answer} />
     {hits.length ? <p className="muted">Handles: {hits.join(', ')}{unit.name !== name ? ` (${name})` : ''}</p> : null}
     <div className="who-to-ask__actions">
-      {lead ? <MessageButton person={lead} /> : null}
+      <MessageLinks people={leads} />
       <Link className="button button--quiet" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page<ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" /></Link>
     </div>
   </div>

@@ -2,9 +2,9 @@ import { Link, useRouteLoaderData } from 'react-router'
 import { Check, ChevronRight } from 'lucide-react'
 import { Disclosure, ProgressBar } from '../../../components/stage'
 import type { CommitteeSetup, SetupItem } from './api'
-import { doneLine, itemCopy, ownershipLabel, progressLabel } from './items'
+import { doneLine, itemCopy, namesWithYou, notSignedInLine, ownershipLabel, progressLabel, taskPeopleLabel } from './items'
 import { isGuest, type WorkspaceContext } from '../../auth/gateway'
-import { firstName, messageHref } from '../../who-to-ask/askPerson'
+import { firstName, joinNames, messageHref, shortNames } from '../../who-to-ask/askPerson'
 import { useProjectManagers } from '../../who-to-ask/useAsk'
 import './head-setup.css'
 
@@ -30,11 +30,11 @@ export function SetupChecklist({ unit, myId, showHeader = true, doneFolded = fal
         <span className="hs-unit__count tnum" aria-hidden="true">{progressLabel(unit)}</span>
       </div>
       <ProgressBar value={unit.done} max={unit.total} label={`${unit.name}: ${progressLabel(unit)}`} />
-      {unit.mode === 'shared' ? <p className="hs-unit__heads">Shared by {unit.heads.map(h => h.id === myId ? 'you' : h.name).join(', ').replace(/, ([^,]*)$/, ' and $1')}. Any of you can do each one.</p> : null}
+      {unit.mode === 'shared' ? <p className="hs-unit__heads">Shared by {namesWithYou(unit.heads, myId)}. Any of you can do each one.{notSignedInLine(unit) ? ' ' + notSignedInLine(unit) : ''}</p> : null}
     </div> : null}
     {open.length ? <ul className="hs-list" aria-label={`Still to set up in ${unit.name}`}>
       {open.map((item, n) => <li key={item.key} style={{ ['--i' as string]: Math.min(n, 5) }}>
-        <OpenRow unit={unit} item={item} owner={owner} onNavigate={onNavigate} />
+        <OpenRow unit={unit} item={item} owner={owner} withLabel={unit.mode === 'shared' ? taskPeopleLabel(unit, item, myId) : null} onNavigate={onNavigate} />
       </li>)}
     </ul> : null}
     {open.some(item => item.key === 'members') ? <PmNote myId={myId} onNavigate={onNavigate} /> : null}
@@ -55,18 +55,19 @@ function PmNote({ myId, onNavigate }: { myId: string | null; onNavigate?: () => 
     : <>Project managers add people. <Link to="/people" onClick={onNavigate}>Find one in People</Link> and send them your list.</>}</p>
 }
 
-function OpenRow({ unit, item, owner, onNavigate }: { unit: CommitteeSetup; item: SetupItem; owner: string; onNavigate?: () => void }) {
+function OpenRow({ unit, item, owner, withLabel, onNavigate }: { unit: CommitteeSetup; item: SetupItem; owner: string; withLabel: string | null; onNavigate?: () => void }) {
   const copy = itemCopy[item.key]
   const Icon = copy.icon
   const stuck = item.taskState === 'blocked'
   return <Link className="hs-row press--row" to={copy.href(unit)} onClick={onNavigate}
-    aria-label={`${copy.title}. ${copy.todo(unit, item)} ${owner}. ${copy.action}.`}>
+    aria-label={`${copy.title}. ${copy.todo(unit, item)} ${owner}.${withLabel ? ' ' + withLabel + '.' : ''} ${copy.action}.`}>
     <span className="hs-mark" aria-hidden="true"><Icon size={18} strokeWidth={1.75} /></span>
     <span className="hs-row__text">
       <strong>{copy.title}</strong>
       <span>{copy.todo(unit, item)}</span>
       <span className="hs-row__tags">
         <span className="hs-tag" data-shared={unit.mode === 'shared' || undefined}>{owner}</span>
+        {withLabel ? <span className="hs-tag">{withLabel}</span> : null}
         {stuck ? <span className="hs-tag hs-tag--warn">Marked stuck</span> : null}
       </span>
     </span>
@@ -86,20 +87,30 @@ function DoneList({ unit, items }: { unit: CommitteeSetup; items: SetupItem[] })
   </ul>
 }
 
-/** PMs who head no committee: every committee's progress, each linking to its page. */
+/** PMs who head no committee: every committee's progress and every head, each linking to its page. */
 export function SetupOverview({ units, onNavigate }: { units: CommitteeSetup[]; onNavigate?: () => void }) {
   const sorted = [...units].sort((a, b) => (a.done / Math.max(a.total, 1)) - (b.done / Math.max(b.total, 1)) || a.name.localeCompare(b.name))
   return <ul className="hs-list" aria-label="Committee setup by committee">
-    {sorted.map((unit, n) => <li key={unit.unitId} style={{ ['--i' as string]: Math.min(n, 5) }}>
-      <Link className="hs-row hs-row--unit press--row" to={'/team/committees/' + encodeURIComponent(unit.code)} onClick={onNavigate}
-        aria-label={`${unit.name}: ${progressLabel(unit)}. ${unit.mode === 'shared' ? unit.heads.length + ' heads' : unit.heads.length ? 'One head' : 'No head signed in yet'}.`}>
-        <span className="hs-row__text">
-          <strong>{unit.name}</strong>
-          <span className="tnum">{progressLabel(unit)}{unit.heads.length ? ' · ' + unit.heads.map(h => h.name).join(', ') : ' · No head signed in yet'}</span>
-          <ProgressBar value={unit.done} max={unit.total} decorative tone={unit.done === unit.total ? 'ok' : 'ink'} />
-        </span>
-        <ChevronRight className="hs-row__chev" size={18} strokeWidth={1.75} aria-hidden="true" />
-      </Link>
-    </li>)}
+    {sorted.map((unit, n) => {
+      const waiting = unit.heads.filter(h => !h.signedIn).length
+      const heads = unit.heads.length ? joinNames(unit.heads, { max: 4 }) : 'No head signed in yet'
+      return <li key={unit.unitId} style={{ ['--i' as string]: Math.min(n, 5) }}>
+        <Link className="hs-row hs-row--unit press--row" to={'/team/committees/' + encodeURIComponent(unit.code)} onClick={onNavigate}
+          aria-label={`${unit.name}: ${progressLabel(unit)}. ${unit.heads.length ? (unit.heads.length > 1 ? 'Heads: ' : 'Head: ') + heads + (waiting ? `, ${waiting} not signed in yet` : '') : heads}. Open the committee page to message them.`}>
+          <span className="hs-row__text">
+            <strong>{unit.name}</strong>
+            <span className="tnum hs-row__heads" data-long={heads.length > 22 || undefined}>
+              <span>{progressLabel(unit)}</span>
+              <span aria-hidden="true"> · </span>
+              {unit.heads.length > 1
+                ? <><span className="hs-heads--full">{heads}</span><span className="hs-heads--short">{shortNames(unit.heads)}</span></>
+                : <span>{heads}</span>}
+            </span>
+            <ProgressBar value={unit.done} max={unit.total} decorative tone={unit.done === unit.total ? 'ok' : 'ink'} />
+          </span>
+          <ChevronRight className="hs-row__chev" size={18} strokeWidth={1.75} aria-hidden="true" />
+        </Link>
+      </li>
+    })}
   </ul>
 }
