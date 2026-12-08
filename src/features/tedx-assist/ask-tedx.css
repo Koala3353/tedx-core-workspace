@@ -95,19 +95,34 @@
 .ask-card p { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
 .ask-card .ask-card__note { color: var(--muted); font-size: var(--fs-xs); text-align: center; text-wrap: balance; }
 
-/* Floating "Ask TEDx" button, bottom right on every screen. Phones: a round icon above the tab bar;
-   wide screens: icon plus label. Hidden while the keyboard is open. */
-.ask-launcher { position: fixed; right: calc(16px + var(--safe-r, 0px)); bottom: calc(var(--tabbar-h, 70px) + var(--safe-b, 0px) + 14px); z-index: 40;
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 14px 0 12px; border: 0; border-radius: 999px;
+/* Floating "Ask TEDx" button, bottom right on every screen. Phones: a compact 48px round icon above
+   the tab bar that slides away while you scroll down (so it never sits on a row you are reading) and
+   comes back when you scroll up or reach the end of the page. Wide screens: the labelled pill.
+   Hidden while the keyboard is open. */
+.ask-launcher { position: fixed; right: calc(16px + var(--safe-r, 0px)); bottom: calc(var(--bottom-inset, 0px) + var(--dock-h, 0px) + 14px); z-index: 40;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 999px;
   font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm);
   background: var(--accent); color: #fff; box-shadow: var(--e3), 0 6px 20px rgba(230, 43, 30, .35); cursor: pointer;
-  transition: transform var(--d-snappy, .2s) var(--spring-snappy, ease), box-shadow var(--d-fast, .15s) ease; }
+  transition: transform var(--d-snappy, .2s) var(--spring-snappy, ease), opacity var(--d-fast, .15s) ease, box-shadow var(--d-fast, .15s) ease, visibility 0s linear 0s; }
 .ask-launcher svg { color: #fff; }
 .ask-launcher:active { transform: scale(.94); }
+.ask-launcher:focus-visible { outline: 2px solid var(--focus, var(--color-focus)); outline-offset: 3px; }
+/* Label kept for screen readers (the button also has an aria-label); visually hidden on phones. */
+.ask-launcher__lbl { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ask-launcher[data-hidden] { transform: translateY(calc(100% + 24px)); opacity: 0; visibility: hidden; pointer-events: none;
+  transition: transform var(--d-base, .22s) var(--ease-out, ease-out), opacity var(--d-fast, .15s) ease, visibility 0s linear var(--d-base, .22s); }
+/* Keyboard focus always shows it. */
+.ask-launcher[data-hidden]:focus-visible { transform: none; opacity: 1; visibility: visible; }
 :root[data-keyboard] .ask-launcher { display: none; }
 @media (min-width: 48rem) {
-  .ask-launcher { bottom: calc(24px + var(--safe-b, 0px)); right: calc(24px + var(--safe-r, 0px)); height: 48px; padding: 0 18px 0 16px; }
+  .ask-launcher { width: auto; height: 48px; padding: 0 18px 0 16px; right: calc(24px + var(--safe-r, 0px)); }
+  .ask-launcher__lbl { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; }
+  .ask-launcher[data-hidden] { transform: none; opacity: 1; visibility: visible; pointer-events: auto; }
   .ask-launcher:hover { box-shadow: var(--e4), 0 8px 26px rgba(230, 43, 30, .45); }
+}
+/* Desktop has no tab bar: sit in the corner. */
+@media (min-width: 60.0625rem) {
+  .ask-launcher { bottom: calc(24px + var(--dock-h, 0px) + var(--safe-b, 0px)); }
 }
 
 @keyframes askIn { from { opacity: 0; transform: translateY(6px); } }
@@ -116,6 +131,7 @@
   .ask-bubble { animation: none; }
   .ask-dots i { animation: askFade 1.4s ease-in-out infinite; transform: none; }
   .ask-chip, .ask-send, .ask-launcher { transition: background-color var(--d-fast) ease, box-shadow var(--d-fast) ease; }
+  .ask-launcher[data-hidden] { transform: none; transition: opacity var(--d-fast) ease, visibility 0s linear var(--d-fast); }
   .ask-chip:active, .ask-send:active { transform: none; }
 }
 @keyframes askFade { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }

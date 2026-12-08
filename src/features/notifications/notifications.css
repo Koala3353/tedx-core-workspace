@@ -2,6 +2,8 @@
 .notif-page { width: 100%; max-width: 44rem; margin-inline: auto; display: grid; gap: var(--sp-6); min-width: 0; }
 .notif-page__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .notif-page__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 700; letter-spacing: var(--track-head); line-height: 1.1; }
+.notif-page__head { align-items: center; }
+.notif-page__tools { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .notif-page__head p { margin: 0; color: var(--muted); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .notif-page .st-group + .st-group { margin-top: 0; }
 .notif-alert { display: grid; gap: var(--sp-2); justify-items: start; margin: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-sm); background: var(--accent-soft); color: var(--ink); font-size: var(--fs-sm); }
@@ -23,12 +25,13 @@
 .notif-row__title { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-body); line-height: 1.3; overflow-wrap: anywhere; }
 .notif-row[data-unread] .notif-row__title { font-weight: 700; }
 .notif-row:not([data-unread]) .notif-row__title { color: var(--ink-2); }
-.notif-row__ref { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+/* Work reference (TASK-006): secondary, on the meta line, like task rows elsewhere. */
+.notif-row__ref { color: var(--muted); font-size: var(--fs-xs); font-weight: 500; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .notif-row__meta { font-size: var(--fs-sm); line-height: 1.35; color: var(--muted); overflow-wrap: anywhere; }
 .notif-row__act { color: var(--ink-2); font-weight: 600; }
 .notif-row__time { align-self: start; padding-top: 2px; font-size: var(--fs-xs); color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
 .notif-row__dot { position: absolute; left: 5px; top: 27px; width: 6px; height: 6px; border-radius: 50%; background: var(--ink); }
-.notif-row__mark { flex: none; display: grid; place-items: center; width: var(--tap); border: 0; background: none; color: var(--muted); cursor: pointer; }
+.notif-row__mark { flex: none; display: grid; place-items: center; width: var(--tap); height: var(--tap); align-self: flex-start; margin: 7px 2px 0 0; border: 0; border-radius: var(--r-sm, 12px); background: none; color: var(--muted); cursor: pointer; }
 .notif-row__mark svg { width: 18px; height: 18px; }
 .notif-row__mark:hover { color: var(--ink); }
 .notif-row__mark:disabled { opacity: .4; cursor: default; }

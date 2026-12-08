@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, type KeyboardEvent, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowUp, ExternalLink, MessageCircleQuestion, RotateCcw, Sparkles, Square } from 'lucide-react'
 import { Button, CopyButton, Sheet, announce } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
@@ -212,8 +212,37 @@ export function AskTedxCard() {
 /** Floating "Ask TEDx" button, bottom right on every screen (hidden while the sheet is open). */
 export function AskTedxLauncher() {
   const { open } = useAskTedx()
+  const hidden = useHideOnScrollDown()
   if (open) return null
-  return <button type="button" className="ask-launcher press" onClick={() => openAskTedx()} aria-label="Ask TEDx, an outside AI">
-    <Sparkles size={18} strokeWidth={1.9} aria-hidden="true" /><span>Ask TEDx</span>
+  return <button type="button" className="ask-launcher press" data-hidden={hidden || undefined} onClick={() => openAskTedx()} aria-label="Ask TEDx, an outside AI">
+    <Sparkles size={20} strokeWidth={1.9} aria-hidden="true" /><span className="ask-launcher__lbl">Ask TEDx</span>
   </button>
+}
+
+/**
+ * Phones only (under 48rem): true while the page is being scrolled down, false after scrolling up,
+ * near the top, or at the end of the page (where the bottom padding leaves it clear of content).
+ */
+function useHideOnScrollDown() {
+  const [hidden, setHidden] = useState(false)
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 47.99rem)')
+    let last = window.scrollY
+    let frame = 0
+    const update = () => {
+      frame = 0
+      const y = Math.max(0, window.scrollY)
+      const end = y + window.innerHeight >= document.documentElement.scrollHeight - 24
+      const delta = y - last
+      if (!phone.matches || y < 80 || end) setHidden(false)
+      else if (delta > 6) setHidden(true)
+      else if (delta < -6) setHidden(false)
+      if (Math.abs(delta) > 6 || end || y < 80) last = y
+    }
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    phone.addEventListener('change', onScroll)
+    return () => { window.removeEventListener('scroll', onScroll); phone.removeEventListener('change', onScroll); cancelAnimationFrame(frame) }
+  }, [])
+  return hidden
 }

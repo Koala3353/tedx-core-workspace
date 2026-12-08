@@ -6,8 +6,8 @@ const failureState:Record<string,string>={failed:'failed',pending:'waiting to re
 const failureCode:Record<string,string>={dispatch_failed:'the update could not be created',lease_expired:'a run stopped before finishing'}
 import{createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
 import{Link,useLocation,useRouteLoaderData}from 'react-router'
-import{AtSign,Bell,Bug,CircleCheckBig,Clock,Code2,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
-import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField}from '../../components/stage'
+import{AtSign,Bell,Bug,CheckCheck,CircleCheckBig,Clock,Code2,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
+import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField,announce,toast}from '../../components/stage'
 import type{WorkspaceContext}from '../auth/gateway'
 import {SavedNotificationRules} from '../admin/notifications/SavedRules'
 import{useFinDecision}from '../finance/DecisionMemory'
@@ -17,7 +17,9 @@ import {DeliveryHealth} from './DeliveryHealth'
 import {syncDevice} from './push'
 import '../overview/overview.css'
 import './notifications.css'
-type Center={api:NotificationsApi;term:string;page:number;setPage:(v:number)=>void;value:NotificationPage|null;error:boolean;refresh:()=>void}
+type Center={api:NotificationsApi;term:string;page:number;setPage:(v:number)=>void;value:NotificationPage|null;error:boolean;refresh:()=>void;
+ /** Change the loaded page in place (optimistic), so the bell badge updates before the server answers. */
+ patch:(update:(value:NotificationPage)=>NotificationPage)=>void}
 const Context=createContext<Center|null>(null)
 export function NotificationCenter({api,term,identity,children}:{api?:NotificationsApi;term:string;identity:string;children:ReactNode}){return api?<CenterBody key={term+identity} api={api} term={term}>{children}</CenterBody>:children}
 function CenterBody({api,term,children}:{api:NotificationsApi;term:string;children:ReactNode}){const[page,setPage]=useState(1),[epoch,setEpoch]=useState(0),[state,setState]=useState<{key:string;value:NotificationPage|null;error:boolean}|null>(null),{pathname}=useLocation(),key=refreshKey(term+':'+page,epoch),refresh=useCallback(()=>setEpoch(n=>n+1),[]),loadedAt=useRef(0);
@@ -32,7 +34,8 @@ function CenterBody({api,term,children}:{api:NotificationsApi;term:string;childr
   const listen=(event:MessageEvent)=>{if((event.data as{type?:unknown}|null)?.type==='push-subscription-changed')sync()}
   if(!('serviceWorker' in navigator))return;navigator.serviceWorker.addEventListener('message',listen);return()=>navigator.serviceWorker.removeEventListener('message',listen)},[api,term]);
  useEffect(()=>{if(loadedAt.current&&Date.now()-loadedAt.current>15_000)refresh()},[pathname,refresh]);
- const current=settled(state,key);return <Context.Provider value={{api,term,page,setPage,value:current?.value??null,error:current?.error??false,refresh}}>{children}</Context.Provider>
+ const patch=useCallback((update:(value:NotificationPage)=>NotificationPage)=>setState(s=>s?.value?{...s,value:update(s.value)}:s),[])
+ const current=settled(state,key);return <Context.Provider value={{api,term,page,setPage,value:current?.value??null,error:current?.error??false,refresh,patch}}>{children}</Context.Provider>
 }
 /** Unread count from the already-loaded notification page; null when unavailable. No extra request. */
 export function useUnreadCount():number|null{const c=useContext(Context);return c?.value?.unread??null}
@@ -42,7 +45,9 @@ export function Notifications(){
  const c=useContext(Context),workspace=useRouteLoaderData('workspace') as WorkspaceContext|undefined
  // The notification center above already refreshes on return to the tab and on a timer.
  return <div className="notif-page">
-  <header className="notif-page__head"><h1>Notifications</h1>{c?.value?<p role="status">{c.value.unread?`${c.value.unread} unread`:'All read'}</p>:null}</header>
+  <header className="notif-page__head"><h1>Notifications</h1>
+   {c?.value?<div className="notif-page__tools"><p role="status">{c.value.unread?`${c.value.unread} unread`:'All read'}</p>{c.api.markAll?<MarkAllRead center={c}/>:null}</div>:null}
+  </header>
   {c?<>
     {c.error?<InlineError title="Couldn't load notifications" description="Check your connection and try again." onRetry={c.refresh}/>:
       !c.value?<Skeleton rows={5} label="Loading notifications"/>:
@@ -53,6 +58,39 @@ export function Notifications(){
   </RowList>
   {c?.api.rules&&workspace&&c.term===workspace.termId?<SavedNotificationRules api={c.api.rules} context={workspace}/>:null}
  </div>
+}
+/**
+ * "Mark all as read": only while something is unread. The badge and list update at once
+ * (optimistic); the server confirms, a toast offers Undo, and a failure puts everything back.
+ * The button stays a moment after success so its "Done" state is seen, then leaves.
+ */
+function MarkAllRead({center:c}:{center:Center}){
+ const[holding,setHolding]=useState(false),timer=useRef(0)
+ useEffect(()=>()=>window.clearTimeout(timer.current),[])
+ const markAll=c.api.markAll
+ if(!markAll||!c.value||(!c.value.unread&&!holding))return null
+ async function run(){
+  if(!markAll||!c.value)return false
+  const before=c.value
+  window.clearTimeout(timer.current);setHolding(true)
+  c.patch(v=>({...v,unread:0,items:v.items.map(n=>({...n,read:true}))}))
+  const result=await markAll(c.term,true,null,crypto.randomUUID())
+  if(!result.ok){
+   c.patch(()=>before);setHolding(false)
+   toast(result.error.kind==='unavailable'?"Couldn't mark them as read. Check your connection and try again.":result.error.message,{tone:'error'})
+   return false
+  }
+  announce('All notifications marked as read')
+  window.dispatchEvent(new Event('notifications-changed'))
+  const ids=result.value.ids
+  if(ids.length)toast(ids.length===1?'Marked 1 update as read.':`Marked ${ids.length} updates as read.`,{action:{label:'Undo',run:async()=>{
+   const back=await markAll(c.term,false,ids,crypto.randomUUID())
+   if(back.ok){toast('Back to unread.');announce('Notifications marked unread again')}else toast("Couldn't undo that. Try again.",{tone:'error'})
+   window.dispatchEvent(new Event('notifications-changed'))
+  }}})
+  timer.current=window.setTimeout(()=>setHolding(false),1300)
+ }
+ return <Button size="sm" variant="secondary" icon={<CheckCheck/>} pendingLabel="Marking…" successLabel="All read" onClick={run}>Mark all as read</Button>
 }
 function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const m=useFinDecision(c.api,'notifications:'+c.term,{mode:v.preference.mode,reason:''}),[failures,setFailures]=useState<Failure[]|null>(null),[failureError,setFailureError]=useState(false),[retrying,setRetrying]=useState(''),[checks,setChecks]=useState(0);
  async function run(command?:NotificationCommand){const result=await m.run(command);if(result||!m.pending)c.refresh()}
@@ -100,8 +138,8 @@ function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:bool
    return <li key={n.id} className="notif-row" data-unread={!n.read||undefined}>
     <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{if(!n.read&&!locked)read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
      <span className="notif-row__ic" aria-hidden="true"><Icon/></span>
-     <span className="notif-row__txt"><span className="notif-row__title">{n.subject??n.label}{n.reference?<span className="notif-row__ref"> {n.reference}</span>:null}</span>
-      <span className="notif-row__meta">{reason}{n.actionable?<span className="notif-row__act"> · Needs you</span>:null}</span></span>
+     <span className="notif-row__txt"><span className="notif-row__title">{n.subject??n.label}</span>
+      <span className="notif-row__meta">{reason}{n.actionable?<span className="notif-row__act"> · Needs you</span>:null}{n.reference?<span className="notif-row__ref"> · {n.reference}</span>:null}</span></span>
      <time className="notif-row__time" dateTime={n.at} title={formatDateTime(n.at)}>{when(n.at)}</time>
      {!n.read?<span className="notif-row__dot" aria-hidden="true"/>:null}
     </Link>

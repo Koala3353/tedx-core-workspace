@@ -49,31 +49,84 @@ function layoutHeight() {
   return probe.getBoundingClientRect().height || window.innerHeight
 }
 
-function measure() {
-  const vv = window.visualViewport
+/*
+ * Only a focused text field can raise a keyboard. Without that guard, iOS rubber-band overscroll
+ * (visualViewport.offsetTop goes negative for a moment) and Safari's toolbar collapsing (the
+ * layout and visual viewports disagree by ~80px mid-animation) both looked like a keyboard: the
+ * tab bar vanished and fixed things moved, and if no later event fired the page stayed that way.
+ * So: the keyboard is open only while an editable element has focus AND the visible area is more
+ * than KB_MIN px shorter than the layout viewport. Opening waits for two agreeing measurements
+ * (OPEN_DELAY apart); closing is immediate, and blur clears it at once.
+ */
+const KB_MIN = 120
+const OPEN_DELAY = 90
+let openTimer = 0
+
+function write(open: boolean, inset: number, vvh: number, top: number) {
   const root = document.documentElement
-  if (!vv) return
+  root.style.setProperty('--kb', inset + 'px')
+  root.style.setProperty('--vvh', vvh + 'px')
+  root.style.setProperty('--vv-top', top + 'px')
+  if (open) root.setAttribute('data-keyboard', 'open')
+  else root.removeAttribute('data-keyboard')
+  if (open !== state.open || inset !== state.inset || vvh !== state.height) {
+    state = { open, inset, height: vvh }
+    for (const l of listeners) l()
+  }
+}
+
+/** What the viewport says right now, without applying it. */
+function read() {
+  const vv = window.visualViewport
+  if (!vv) return null
   const full = layoutHeight()
   // Pinch zoom also shrinks the visual viewport; that is not a keyboard.
   const zoomed = vv.scale > 1.02
-  const raw = full - vv.offsetTop - vv.height
-  // Under ~40px is toolbar wobble, not a keyboard (a hardware keyboard's accessory bar is ~55px).
-  const inset = !zoomed && raw > 40 ? Math.round(raw) : 0
+  // Overscroll at the top pulls offsetTop below 0 (and past the bottom, above its maximum):
+  // clamp it to the layout viewport so a bounce never reads as a hidden strip.
+  const offsetTop = Math.min(Math.max(0, vv.offsetTop), Math.max(0, full - vv.height))
+  const height = Math.min(full, vv.height)
+  const typing = isEditable(document.activeElement)
+  const raw = full - offsetTop - height
+  const inset = typing && !zoomed && raw > KB_MIN ? Math.round(raw) : 0
   // Android Chrome (resizes-content) shrinks the page itself: --kb stays 0, but the keyboard is
   // still "open" for hiding the tab bar when the window lost a lot of height while typing.
   if (window.innerWidth !== baseWidth) { baseWidth = window.innerWidth; baseHeight = 0 }
   baseHeight = Math.max(baseHeight, window.innerHeight)
-  const resized = isEditable(document.activeElement) && window.innerHeight < baseHeight - 120
+  const resized = typing && window.innerHeight < baseHeight - KB_MIN
   const open = inset > 0 || resized
-  root.style.setProperty('--kb', inset + 'px')
-  root.style.setProperty('--vvh', Math.round(zoomed ? full : vv.height) + 'px')
-  root.style.setProperty('--vv-top', Math.round(open ? vv.offsetTop : 0) + 'px')
-  if (open) root.setAttribute('data-keyboard', 'open')
-  else root.removeAttribute('data-keyboard')
-  if (open !== state.open || inset !== state.inset || Math.round(vv.height) !== state.height) {
-    state = { open, inset, height: Math.round(vv.height) }
-    for (const l of listeners) l()
+  return { open, inset, vvh: Math.round(zoomed ? full : height), top: open ? Math.round(offsetTop) : 0 }
+}
+
+function measure() {
+  const next = read()
+  if (!next) return
+  if (next.open && !state.open) {
+    // Debounce opening: a transient overscroll or toolbar animation will not survive the wait.
+    if (!openTimer) {
+      openTimer = window.setTimeout(() => {
+        openTimer = 0
+        const again = read()
+        if (again) write(again.open, again.inset, again.vvh, again.top)
+      }, OPEN_DELAY)
+    }
+    // Keep the closed layout meanwhile, but let sheets track the visible height.
+    write(false, 0, next.vvh, 0)
+    return
   }
+  if (openTimer && !next.open) { clearTimeout(openTimer); openTimer = 0 }
+  write(next.open, next.inset, next.vvh, next.top)
+}
+
+/** Field lost focus to something that is not a field: the keyboard is going away, drop it now. */
+function onFocusOut(event: FocusEvent) {
+  if (!isEditable(event.relatedTarget as Element | null)) {
+    if (openTimer) { clearTimeout(openTimer); openTimer = 0 }
+    if (state.open) write(false, 0, state.height, 0)
+  }
+  // iOS can leave a stale inset after a field blurs and the keyboard drops without a resize.
+  window.setTimeout(schedule, 120)
+  window.setTimeout(schedule, 450)
 }
 
 let frame = 0
@@ -145,8 +198,10 @@ export function installViewportVars() {
   window.addEventListener('resize', schedule)
   window.addEventListener('orientationchange', schedule)
   document.addEventListener('focusin', onFocusIn)
-  // iOS can leave a stale inset after a field blurs and the keyboard drops without a resize.
-  document.addEventListener('focusout', () => window.setTimeout(schedule, 120))
+  document.addEventListener('focusout', onFocusOut)
+  // Back from another app or tab: the keyboard is gone whatever the last event said.
+  window.addEventListener('pageshow', schedule)
+  document.addEventListener('visibilitychange', schedule)
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', measure, { once: true })
   else measure()
 }
