@@ -160,3 +160,10 @@
   .fr-count { min-height: 56px; padding: var(--sp-2) var(--sp-3); scroll-snap-align: start; }
   .fr-filters > div:has(select) { flex: 1 1 100%; }
 }
+
+/* "Technical details included" on the request form (FeatureRequestPage TechnicalDetails). */
+.fr-tech { gap: var(--sp-4); min-width: 0; }
+.fr-tech__lead { margin: 0; }
+.fr-tech__group { display: grid; gap: var(--sp-2); min-width: 0; }
+.fr-tech__group .fr-h3 { margin: 0; }
+.fr-tech__trigger { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); font-size: var(--fs-sm); }

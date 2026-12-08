@@ -4,6 +4,7 @@ import { Toaster } from '../components/Toast'
 import { NotificationBadge } from '../features/notifications/Notifications'
 import { Bug, ChevronLeft, CircleUser, Code2, Eye, LogOut, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
 import { CONTACT_PATH, openDeveloperMessage, registerContactDeveloper } from '../features/developer-message/request'
+import { recordRoute, startDiagnostics } from '../lib/diagnostics'
 import { TedxLockup, developerContact, licenseLine } from '../components/TedxLockup'
 import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
@@ -217,6 +218,8 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const canContact = !guest && !preview && !memberPreviewPath
   const navigate = useNavigate()
   const here = location.pathname
+  // Page trail for ticket diagnostics (path only, ids hidden). startDiagnostics is a no-op after main.tsx ran it.
+  useEffect(() => { startDiagnostics(); recordRoute(location.pathname) }, [location.pathname])
   useEffect(() => canContact ? registerContactDeveloper({ path: () => here, go: (to, state) => void navigate(to, { state }) }) : undefined, [canContact, navigate, here])
   // On phones the header keeps the logo, search, bell and avatar; a header action (View as member) moves into the menu.
   const headerLink = isValidElement<{ to?: unknown; children?: unknown }>(headerAction) && typeof headerAction.props.to === 'string' && typeof headerAction.props.children === 'string'

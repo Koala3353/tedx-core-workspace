@@ -74,3 +74,38 @@
 @media (prefers-reduced-motion: reduce) {
   .dp-tile, .dp-bar > span { transition: none; }
 }
+
+/* Ticket diagnostics (Diagnostics.tsx), also used in the request form's "Technical details included". */
+.dg-card { display: grid; gap: var(--sp-3); min-width: 0; }
+.dg-card__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); }
+.dg-card__head .fr-h3 { margin: 0; }
+.dg-copy { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dg-lead { margin: 0; overflow-wrap: anywhere; }
+.dg-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.dg-chips li { display: inline-flex; align-items: center; min-height: 28px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--fill-1);
+  color: var(--ink-2); font-size: var(--fs-xs); font-weight: 600; overflow-wrap: anywhere; }
+.dg-logs { display: grid; gap: var(--sp-4); min-width: 0; }
+.dg-section { display: grid; gap: var(--sp-2); min-width: 0; }
+.dg-section__title { display: flex; align-items: center; gap: var(--sp-2); margin: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 700; }
+.dg-section__title svg { flex: none; color: var(--muted); }
+.dg-count { display: inline-grid; place-items: center; min-inline-size: 22px; block-size: 20px; padding-inline: 6px; border-radius: var(--r-pill);
+  background: var(--fill-2); color: var(--ink-2); font-size: var(--fs-min); line-height: 1; }
+.dg-empty { margin: 0; }
+.dg-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); min-width: 0; }
+.dg-item { display: grid; gap: 2px; min-width: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); font-size: var(--fs-sm); }
+.dg-item--row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.dg-item p { margin: 0; }
+.dg-item__main { color: var(--ink); overflow-wrap: anywhere; }
+.dg-item__sub { color: var(--ink-2); }
+.dg-item__meta { color: var(--muted); font-size: var(--fs-min); }
+.dg-item code { font-size: var(--fs-xs); overflow-wrap: anywhere; }
+.dg-stack { margin-top: var(--sp-1); max-block-size: 10rem; }
+.dg-level { display: inline-block; margin-inline-end: 4px; padding: 0 6px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-min); font-weight: 700; }
+.dg-trigger { display: grid; gap: var(--sp-2); }
+.dg-facts { grid-template-columns: 1fr; gap: var(--sp-2); margin: 0; }
+.dg-fact { display: grid; grid-template-columns: minmax(7.5rem, 10rem) minmax(0, 1fr); gap: var(--sp-3); }
+@media (max-width: 40rem) {
+  .dg-fact { grid-template-columns: 1fr; gap: 0; }
+  .dg-copy { inline-size: 100%; }
+  .dg-copy > * { flex: 1 1 auto; }
+}

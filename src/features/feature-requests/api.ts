@@ -1,4 +1,5 @@
 import type { createSupabaseClient } from '../../lib/supabase'
+import { parseDiagnostics, type Diagnostics } from '../../lib/diagnostics'
 
 /**
  * "Request a feature": feature requests, bug reports (with screenshots) and improvements sent to the
@@ -37,6 +38,8 @@ export type FeatureEvent = { id: string; from: FeatureStatus | null; to: Feature
 export type FeatureBugDetails = { expected: string | null; steps: string | null; device: string | null; pageUrl: string | null }
 export type FeatureRequestDetail = FeatureRequestSummary & {
   details: string; linkUrl: string | null; bug: FeatureBugDetails | null; images: FeatureImage[]
+  /** Technical details sent with it (20261208210000). Only the requester and developers can read a ticket. */
+  diagnostics: Diagnostics | null
   /** memberId: the caller, to tell their own messages apart. */
   viewer: { developer: boolean; requester: boolean; memberId: string | null }
   comments: FeatureComment[]; events: FeatureEvent[]
@@ -58,6 +61,8 @@ export type NewFeatureRequest = {
   kind: FeatureKind; title: string; details: string; area: string | null; urgency: FeatureUrgency; linkUrl: string | null
   bug: FeatureBugDetails | null
   images: UploadedImage[]
+  /** Device basics and, if the person kept them, recent logs (src/lib/diagnostics.ts). */
+  diagnostics?: Diagnostics | null
 }
 export type NewFeatureComment = { requestId: string; key: string; body: string; internal: boolean; images: UploadedImage[] }
 
@@ -146,7 +151,7 @@ export function parseDetail(v: unknown): FeatureRequestDetail | null {
   const viewer = obj(v.viewer)
     ? { developer: v.viewer.developer === true, requester: v.viewer.requester === true, memberId: id(v.viewer.memberId) ? v.viewer.memberId : null }
     : { developer: false, requester: false, memberId: null }
-  return { ...summary, details: v.details, linkUrl: maybeText(v.linkUrl), bug, images: images(v.images), viewer, comments, events }
+  return { ...summary, details: v.details, linkUrl: maybeText(v.linkUrl), bug, images: images(v.images), diagnostics: parseDiagnostics(v.diagnostics), viewer, comments, events }
 }
 
 export function parseMine(v: unknown): MyFeatureRequests | null {
@@ -201,11 +206,21 @@ export function createFeatureRequestsApi(ready: ReturnType<typeof createSupabase
   }
   return {
     mine: termId => call('read_my_feature_requests', { p_term_id: termId }, parseMine),
-    create: input => call('create_feature_request', {
-      p_term_id: input.termId, p_kind: input.kind, p_title: input.title, p_details: input.details, p_area: input.area,
-      p_urgency: input.urgency, p_link_url: input.linkUrl, p_key: input.key, p_bug: input.kind === 'bug' || input.kind === 'message' ? input.bug : null,
-      p_images: input.images,
-    }, parseDetail),
+    async create(input) {
+      const args: Record<string, unknown> = {
+        p_term_id: input.termId, p_kind: input.kind, p_title: input.title, p_details: input.details, p_area: input.area,
+        p_urgency: input.urgency, p_link_url: input.linkUrl, p_key: input.key, p_bug: input.kind === 'bug' || input.kind === 'message' ? input.bug : null,
+        p_images: input.images,
+      }
+      if (!input.diagnostics) return call('create_feature_request', args, parseDetail)
+      try {
+        return await call('create_feature_request', { ...args, p_diagnostics: input.diagnostics }, parseDetail)
+      } catch (error) {
+        // The server is older than 20261208210000 (no p_diagnostics): send without the technical details.
+        if (error instanceof FeatureRequestsUnavailable) return call('create_feature_request', args, parseDetail)
+        throw error
+      }
+    },
     read: requestId => call('read_feature_request', { p_request_id: requestId }, parseDetail),
     comment: input => call('add_feature_request_comment', {
       p_request_id: input.requestId, p_body: input.body, p_internal: input.internal, p_key: input.key, p_images: input.images,

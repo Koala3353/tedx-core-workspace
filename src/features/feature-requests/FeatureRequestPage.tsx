@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useRouteLoaderData, useSearchParams } from 'react-router'
 import { Bug, CircleCheck, Inbox, Lightbulb, Mail, MessageSquareText, Wrench } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
-import { Button, Card, ChoiceCards, Disclosure, Row, RowList, SegmentedTabs, SelectField, TextAreaField, TextField, announce, focusFirstInvalid, toast } from '../../components/stage'
+import { Button, Card, ChoiceCards, Disclosure, Row, RowList, SegmentedTabs, SelectField, SwitchRow, TextAreaField, TextField, announce, focusFirstInvalid, toast } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { developerContact } from '../../components/TedxLockup'
 import { readContactPrefill, type ContactPrefill } from '../developer-message/request'
@@ -12,6 +12,8 @@ import {
   type FeatureKind, type FeatureRequestDetail, type FeatureRequestsApi, type FeatureUrgency, type MyFeatureRequests, type UploadedImage,
 } from './api'
 import { deviceSummary } from './images'
+import { collectDiagnostics, fitDiagnostics, roleFromCapabilities, type Diagnostics } from '../../lib/diagnostics'
+import { DiagnosticsChips, DiagnosticsFacts, DiagnosticsLogs } from '../developer-portal/Diagnostics'
 import { FeatureStatusPill, ImagePicker, kindLabel, plural, shortDate, useDraftImages } from './parts'
 import './feature-requests.css'
 
@@ -62,10 +64,11 @@ export function FeatureRequestPage({ api, basePath = FEATURE_REQUESTS_PATH }: { 
   if (!context || isGuest(context)) return <div className="fr-page">{heading}<StageEmptyState framed art="noAccess" title="Email the developer instead"
     description="Guests can't send requests here. Email the developer, or ask the person who shared this workspace with you." action={emailDeveloper} /></div>
   // A new "Message the developer" (new location.key with a prefill) starts a fresh form.
-  return <FeatureRequestBody key={context.termId + (prefill ? location.key : '')} api={api} termId={context.termId} heading={heading} basePath={basePath} prefill={prefill} />
+  return <FeatureRequestBody key={context.termId + (prefill ? location.key : '')} api={api} termId={context.termId} heading={heading} basePath={basePath} prefill={prefill}
+    role={roleFromCapabilities(context.capabilities)} />
 }
 
-function FeatureRequestBody({ api, termId, heading, basePath, prefill }: { api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string; prefill: ContactPrefill | null }) {
+function FeatureRequestBody({ api, termId, heading, basePath, prefill, role }: { api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string; prefill: ContactPrefill | null; role: string }) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
   const [sent, setSent] = useState<FeatureRequestDetail | null>(null)
   const refresh = useCallback(async () => {
@@ -92,7 +95,7 @@ function FeatureRequestBody({ api, termId, heading, basePath, prefill }: { api?:
     </Card> : null}
 
     {sent ? <SentCard request={sent} developerName={developerName} basePath={basePath} onAnother={() => { setSent(null); announce('New request form') }} />
-      : data.canSubmit ? <RequestForm api={api!} termId={termId} developerName={developerName} prefill={prefill} onSent={detail => { setSent(detail); void refresh() }} />
+      : data.canSubmit ? <RequestForm api={api!} termId={termId} developerName={developerName} prefill={prefill} role={role} onSent={detail => { setSent(detail); void refresh() }} />
       : <StageEmptyState framed art="noAccess" title="Email the developer instead"
           description="Your account can't send requests here right now. Email the developer and they'll reply by email."
           action={emailDeveloper} />}
@@ -117,7 +120,7 @@ function SentCard({ request, developerName, basePath, onAnother }: { request: Fe
 
 type Errors = Partial<Record<'kind' | 'title' | 'details' | 'link', string>>
 
-function RequestForm({ api, termId, developerName, prefill, onSent }: { api: FeatureRequestsApi; termId: string; developerName: string; prefill: ContactPrefill | null; onSent: (d: FeatureRequestDetail) => void }) {
+function RequestForm({ api, termId, developerName, prefill, role, onSent }: { api: FeatureRequestsApi; termId: string; developerName: string; prefill: ContactPrefill | null; role: string; onSent: (d: FeatureRequestDetail) => void }) {
   const [params] = useSearchParams()
   const from = params.get('from')
   const form = useRef<HTMLFormElement>(null)
@@ -132,7 +135,11 @@ function RequestForm({ api, termId, developerName, prefill, onSent }: { api: Fea
   const [urgency, setUrgency] = useState<FeatureUrgency>('normal')
   const [link, setLink] = useState('')
   const [pageUrl, setPageUrl] = useState(() => prefill?.pageUrl || (from ? `${window.location.origin}${from.startsWith('/') ? from : '/' + from}` : ''))
-  const [device, setDevice] = useState(() => deviceSummary())
+  // Free-text device line kept for older readers of bug.device; the structured details are in diagnostics.
+  const [device] = useState(() => deviceSummary())
+  const [includeLogs, setIncludeLogs] = useState(true)
+  const snapshot = useCallback(() => collectDiagnostics({ includeLogs: true, role, trigger: prefill?.error ?? null }), [role, prefill])
+  const [preview, setPreview] = useState<Diagnostics>(snapshot)
   const [errors, setErrors] = useState<Errors>({})
   const picker = useDraftImages()
   const key = useRef(newKey())
@@ -169,6 +176,7 @@ function RequestForm({ api, termId, developerName, prefill, onSent }: { api: Fea
       const detail = await api.create({
         termId, key: key.current, kind: kind!, title: title.trim(), details: details.trim(), area: area || null, urgency,
         linkUrl: link.trim() || null, images,
+        diagnostics: fitDiagnostics(collectDiagnostics({ includeLogs, role, trigger: prefill?.error ?? null })),
         bug: bug || message ? { expected: bug ? expected.trim() || null : null, steps: bug ? steps.trim() || null : null, device: device.trim() || null, pageUrl: pageUrl.trim() || null } : null,
       })
       form.current?.dispatchEvent(new CustomEvent('workspace-edit-saved', { bubbles: true }))
@@ -225,21 +233,49 @@ function RequestForm({ api, termId, developerName, prefill, onSent }: { api: Fea
         <p className="fr-hint">{urgency === 'high' ? 'High: it blocks your committee\'s work right now.' : urgency === 'low' ? 'Low: nice to have, no rush.' : 'Normal: it matters, but people can work around it.'}</p>
       </div>
 
-      {bug || message ? <Disclosure title="Page and device details" meta="Filled in for you">
+      {bug || message ? <Disclosure title="Page address" meta="Filled in for you">
         <div className="fr-stack">
           <TextField id="fr-page" label="Page address" value={pageUrl} maxLength={500} onChange={e => setPageUrl(e.currentTarget.value)}
             hint="The page where it happened. Change it if it was somewhere else." placeholder="https://" />
-          <TextAreaField id="fr-device" label="Device and browser" rows={3} maxLength={500} value={device} onChange={e => setDevice(e.currentTarget.value)}
-            hint="Helps the developer try it on the same kind of device." />
         </div>
       </Disclosure> : <TextField id="fr-link" label="Link (optional)" type="url" inputMode="url" value={link} maxLength={500} placeholder="https://"
         hint="A Drive file, sheet or example that shows what you mean." onChange={e => setLink(e.currentTarget.value)} error={errors.link} />}
+
+      <TechnicalDetails d={preview} includeLogs={includeLogs} developerName={developerName}
+        onOpen={() => setPreview(snapshot())} onIncludeLogs={next => { setIncludeLogs(next); setPreview(snapshot()); announce(next ? 'Recent logs will be included' : 'Recent logs will not be included') }} />
 
       <div className="fr-submit">
         <Button ref={sendButton} block onClick={() => submit()} pendingLabel="Sending…" successLabel="Sent">Send to {developerName}</Button>
       </div>
     </form>
   </Card>
+}
+
+/** "Technical details included": exactly what goes with the request, with a switch for the logs. */
+function TechnicalDetails({ d, includeLogs, developerName, onOpen, onIncludeLogs }: {
+  d: Diagnostics; includeLogs: boolean; developerName: string; onOpen: () => void; onIncludeLogs: (next: boolean) => void
+}) {
+  const parts = [[d.errors.length, 'error', 'errors'], [d.calls.length, 'failed call', 'failed calls'], [d.routes.length, 'page', 'pages'],
+    [d.console.length, 'console message', 'console messages']] as const
+  const counts = parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(', ') || 'nothing logged yet'
+  return <Disclosure title="Technical details included" meta={includeLogs ? 'Device and recent logs' : 'Device only'} onOpenChange={open => { if (open) onOpen() }}>
+    <div className="fr-stack fr-tech">
+      <p className="fr-hint fr-tech__lead">These help {developerName} see what you saw. Your name and email are not included. In the logs, anything that looks
+        like an email, a password or token, or a long id is removed before sending.</p>
+      <div className="fr-tech__group">
+        <h3 className="fr-h3">Device basics (always sent)</h3>
+        <DiagnosticsChips d={d} />
+        <DiagnosticsFacts d={d} />
+      </div>
+      {d.trigger ? <div className="fr-tech__group">
+        <h3 className="fr-h3">The error that opened this form</h3>
+        <p className="fr-pre fr-wrap fr-tech__trigger">{d.trigger.message}</p>
+      </div> : null}
+      <SwitchRow title="Include recent logs" checked={includeLogs} onChange={onIncludeLogs}
+        onText={`Sending ${counts} from this visit`} offText="Not sending logs. Device basics are still sent." />
+      {includeLogs ? <DiagnosticsLogs d={d} /> : null}
+    </div>
+  </Disclosure>
 }
 
 function MyRequests({ items, basePath }: { items: MyFeatureRequests['items']; basePath: string }) {

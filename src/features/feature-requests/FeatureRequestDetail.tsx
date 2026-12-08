@@ -12,6 +12,7 @@ import {
   FeatureStatusPill, ImageGallery, ImagePicker, UrgencyTag, dateTime, kindLabel, shortDate, statusLabel, statusLabelForDeveloper,
   useDraftImages, useSignedUrls,
 } from './parts'
+import { TicketDiagnostics } from '../developer-portal/Diagnostics'
 import './feature-requests.css'
 
 /*
@@ -90,6 +91,8 @@ function DetailBody({ api, data, back, onChange, onReload }: { api: FeatureReque
             </dl>
           </Disclosure> : null}
         </Card>
+
+        {data.diagnostics ? <TicketDiagnostics d={data.diagnostics} requester={data.viewer.requester && !developer} /> : null}
 
         <section className="fr-section" aria-labelledby="fr-thread">
           <h2 id="fr-thread" className="fr-h2">Conversation</h2>

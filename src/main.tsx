@@ -6,6 +6,7 @@ import { UpdateToast } from './components/UpdateToast'
 import { BootHandoff } from './components/BrandLoader'
 import { watchForStaleBuild } from './lib/appUpdate'
 import { installErrorReporting } from './lib/errorReport'
+import { startDiagnostics } from './lib/diagnostics'
 import { stripBase } from './lib/basePath'
 import './lib/fonts.css'
 import './styles/tokens.css'
@@ -18,6 +19,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}workspace-sw.js`, { updateViaCache: 'none' }).catch(() => {})
 }
 
+startDiagnostics()
 watchForStaleBuild()
 installViewportVars()
 installErrorReporting()

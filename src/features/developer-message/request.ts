@@ -1,6 +1,7 @@
 import { developerContact } from '../../components/TedxLockup'
 import { appPath } from '../../lib/basePath'
 import { browserFamily, scrub } from '../../lib/errorReport'
+import { cleanPath, currentRoute, redact, shortStack, type DiagnosticError } from '../../lib/diagnostics'
 
 /*
  * "Message the developer" from anywhere: error pages, inline errors, the offline page, Help, the sidebar.
@@ -39,6 +40,8 @@ export type ContactPrefill = {
   title: string
   details: string
   pageUrl: string
+  /** The error that opened the form, attached to the ticket's technical details (redacted). */
+  error: DiagnosticError | null
 }
 
 /** Key of the prefill in react-router's location.state. */
@@ -73,7 +76,7 @@ export function errorText(error: unknown): string {
 
 /** The prefill for a contact from this page, optionally about an error. */
 export function contactPrefill({ details, choose = false, pageUrl }: { details?: DeveloperMessageDetails; choose?: boolean; pageUrl: string }): ContactPrefill {
-  if (!details) return { kind: choose ? null : 'message', title: '', details: '', pageUrl }
+  if (!details) return { kind: choose ? null : 'message', title: '', details: '', pageUrl, error: null }
   const where = pageTitle()
   const error = [errorText(details.error), details.code ? `(code ${details.code})` : ''].filter(Boolean).join(' ')
   const doing = details.doing ? details.doing.charAt(0).toLowerCase() + details.doing.slice(1) : ''
@@ -87,6 +90,19 @@ export function contactPrefill({ details, choose = false, pageUrl }: { details?:
     title: (details.title || (where ? `Error on ${where}` : 'Error page')).slice(0, 140),
     details: lines.join('\n').slice(0, 4000),
     pageUrl,
+    error: triggerError(details),
+  }
+}
+
+/** The error behind an error page, in the diagnostics shape. Null when there is no error text. */
+function triggerError(details: DeveloperMessageDetails): DiagnosticError | null {
+  const message = [errorText(details.error), details.code ? `(code ${details.code})` : ''].filter(Boolean).join(' ')
+  if (!message) return null
+  const kind = details.error instanceof Error ? details.error.name : details.code ? 'error page' : 'error'
+  return {
+    at: new Date().toISOString(), kind: redact(kind, 40) || 'error', message: redact(message, 300),
+    stack: details.error instanceof Error ? redact(shortStack(details.error), 800) || null : null,
+    route: details.route ? redact(details.route, 200) : contact ? cleanPath(contact.path()) : currentRoute(),
   }
 }
 
@@ -139,5 +155,9 @@ export function readContactPrefill(state: unknown): ContactPrefill | null {
   const p = v as Record<string, unknown>
   const kind = p.kind === 'bug' || p.kind === 'message' ? p.kind : null
   const str = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '')
-  return { kind, title: str(p.title, 140), details: str(p.details, 4000), pageUrl: str(p.pageUrl, 500) }
+  const e = p.error && typeof p.error === 'object' ? p.error as Record<string, unknown> : null
+  const error: DiagnosticError | null = e && typeof e.message === 'string' && e.message
+    ? { at: str(e.at, 40), kind: str(e.kind, 40) || 'error', message: str(e.message, 300), stack: str(e.stack, 1200) || null, route: str(e.route, 200) }
+    : null
+  return { kind, title: str(p.title, 140), details: str(p.details, 4000), pageUrl: str(p.pageUrl, 500), error }
 }

@@ -1,5 +1,6 @@
 import type { createSupabaseClient } from './supabase'
 import { stripBase } from './basePath'
+import { recordError, recordFailedCall } from './diagnostics'
 
 /**
  * Reports app errors (uncaught errors, failed promises, page render errors, unexpected command
@@ -64,9 +65,12 @@ export function attachErrorReporter(client: Promise<Client>): void { ready = cli
 
 export function reportError(kind: ErrorKind, error: unknown): void {
   try {
-    if (typeof window === 'undefined' || !ready || sent >= PER_PAGE_LOAD) return
+    if (typeof window === 'undefined') return
     const { message: raw, stack: rawStack } = describe(error)
     if (!raw || IGNORED.test(raw) || IGNORED.test(rawStack)) return
+    // Kept in memory for the "Technical details" of a ticket (diagnostics.ts); commands are kept as failed calls.
+    if (kind !== 'command') recordError(kind, raw, rawStack)
+    if (!ready || sent >= PER_PAGE_LOAD) return
     const message = scrub(raw, 300), stack = scrub(rawStack, 1200)
     const route = stripBase(window.location.pathname).slice(0, 200) || '/'
     const key = `${kind}\n${message}\n${route}`, now = Date.now()
@@ -86,6 +90,7 @@ export function reportError(kind: ErrorKind, error: unknown): void {
 
 /** Unexpected or unavailable command results (mapCommandError). Plain network loss is not a bug. */
 export function reportCommandError(kind: string, code: string, message: unknown): void {
+  recordFailedCall(`command (${kind})`, 0, code || null, typeof message === 'string' ? message : null)
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return
   if (kind === 'unavailable' && (!code || code === 'COMMAND_UNAVAILABLE')) return
   reportError('command', `${kind}: ${code || 'no code'}${typeof message === 'string' && message ? ' ' + message.slice(0, 160) : ''}`)
