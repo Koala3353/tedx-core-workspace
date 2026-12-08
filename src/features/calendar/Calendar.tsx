@@ -56,7 +56,7 @@ function BookingEvent({api,term,booking,browse}:{api:CalendarApi;term:string;boo
       .catch(()=>{if(active)setState({version,event:null,failed:true})})
     return()=>{active=false}
   },[api,term,booking,version])
-  useAutoRefresh(()=>refresh(v=>v+1),{intervalMs:30_000})
+  useAutoRefresh(()=>refresh(v=>v+1),{intervalMs:60_000})
   const current=state?.version===version?state:null
   return <div className="mcal">
     <header className="mcal-head"><div><h1>Room booking</h1><p className="mcal-sub">Manila time.</p></div><Link className="button button--secondary" to={browse}>Open calendar</Link></header>
@@ -77,7 +77,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  const identity='memberId'in c?c.memberId:c.guestAccessId,member='memberId'in c,scope=JSON.stringify([c.termId,identity,month,unit,page]),key=refreshKey(scope,epoch)
  const[state,setState]=useState<{key:string;scope:string;value:CalendarResult|null;error:boolean}|null>(null),[good,setGood]=useState<{scope:string;value:CalendarResult}|null>(null)
  useEffect(()=>{if(inputError)return;let live=true;void api.read(c.termId,from,to,unit||null,page).then(value=>{if(live){setState({key,scope,value,error:false});setGood({scope,value})}}).catch(()=>{if(live)setState({key,scope,value:null,error:true})});return()=>{live=false}},[api,c.termId,from,to,unit,page,key,scope,inputError])
- useAutoRefresh(()=>setEpoch(n=>n+1),{intervalMs:30_000})
+ useAutoRefresh(()=>setEpoch(n=>n+1),{intervalMs:60_000})
  const current=settled(state,key),v=current?.value,{hash}=useLocation()
  const days=useMemo(()=>inputError?[]:monthDays(month),[month,inputError])
  const defaultDay=todayKey.startsWith(month)?todayKey:month+'-01'

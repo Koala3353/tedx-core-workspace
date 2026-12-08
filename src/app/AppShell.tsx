@@ -10,7 +10,7 @@ import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon, tabIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
-import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { Suspense, isValidElement, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { useDeveloperBadge } from '../features/developer-portal/status'
 import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type TabId } from './navigation'
@@ -18,12 +18,18 @@ import { pageTitleFor } from './pageTitle'
 import { useShellServices, useTheme } from './shellServices'
 import { appPath } from '../lib/basePath'
 import { useDelayedFlag } from '../lib/useDelayedFlag'
-import { CommandPalette, openPalette } from '../features/palette/Palette'
-import { Tutorial } from '../features/tutorial/Tutorial'
-import { FirstRunWelcome, useWelcomeSettled } from '../features/welcome/FirstRun'
-import { SetupWizard } from '../features/setup-wizard/SetupWizard'
-import { HeadSetupOnboarding } from '../features/onboarding/head-setup'
-import { AskTedxHost, AskTedxLauncher } from '../features/tedx-assist/AskTedx'
+import { openPalette } from '../features/palette/events'
+import { useWelcomeSettled } from '../features/welcome/settled'
+
+// Speed: overlays that are closed (or shown once) load in their own files just after the first
+// paint, instead of making every visit download and parse them before anything shows.
+const CommandPalette = lazy(() => import('../features/palette/Palette').then(m => ({ default: m.CommandPalette })))
+const Tutorial = lazy(() => import('../features/tutorial/Tutorial').then(m => ({ default: m.Tutorial })))
+const FirstRunWelcome = lazy(() => import('../features/welcome/FirstRun').then(m => ({ default: m.FirstRunWelcome })))
+const SetupWizard = lazy(() => import('../features/setup-wizard/SetupWizard').then(m => ({ default: m.SetupWizard })))
+const HeadSetupOnboarding = lazy(() => import('../features/onboarding/head-setup').then(m => ({ default: m.HeadSetupOnboarding })))
+const AskTedxHost = lazy(() => import('../features/tedx-assist/AskTedx').then(m => ({ default: m.AskTedxHost })))
+const AskTedxLauncher = lazy(() => import('../features/tedx-assist/AskTedx').then(m => ({ default: m.AskTedxLauncher })))
 import { countVisit, useInstalledReport } from '../features/install/InstallBanner'
 
 type AppShellProps = {
@@ -340,12 +346,12 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
           : tabs.map(tab => ({ key: tab.id, href: destination(tab.href), label: tab.label, tab: tab.id, tour: 'tab-' + tab.id }))}
         active={guest ? guestActive(guestItems, location.pathname) : tabs.findIndex(tab => tab.id === activeTab)} />
       {!memberPreviewPath ? <CommandPalette items={items.filter(item => item.href !== '/account' || !guest)} /> : null}
-      {live && !guest ? <FirstRunWelcome /> : null}
-      {live && !guest && welcomeSettled ? <Tutorial /> : null}
-      {live ? <SetupWizard /> : preview && import.meta.env.DEV ? <SetupWizard preview /> : null}
-      {live && !guest ? <HeadSetupOnboarding /> : null}
-      {!guest ? <AskTedxHost api={gateway?.tedxAssist} /> : null}
-      {!guest ? <AskTedxLauncher /> : null}
+      {live && !guest ? <Suspense fallback={null}><FirstRunWelcome /></Suspense> : null}
+      {live && !guest && welcomeSettled ? <Suspense fallback={null}><Tutorial /></Suspense> : null}
+      {live ? <Suspense fallback={null}><SetupWizard /></Suspense> : preview && import.meta.env.DEV ? <Suspense fallback={null}><SetupWizard preview /></Suspense> : null}
+      {live && !guest ? <Suspense fallback={null}><HeadSetupOnboarding /></Suspense> : null}
+      {!guest ? <Suspense fallback={null}><AskTedxHost api={gateway?.tedxAssist} /></Suspense> : null}
+      {!guest ? <Suspense fallback={null}><AskTedxLauncher /></Suspense> : null}
       <Toaster />
     </div>
   )

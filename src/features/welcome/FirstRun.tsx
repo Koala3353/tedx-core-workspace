@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
+import { replayEvent, settle } from './settled'
 import { useRouteLoaderData } from 'react-router'
 import { useShellServices } from '../../app/shellServices'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
@@ -11,18 +12,7 @@ import { useWelcomeSeen } from './useWelcomeSeen'
  * as returning and never see it unless they choose "Watch the welcome again" in Settings.
  * The tour waits for `useWelcomeSettled()` so the two never overlap.
  */
-const replayEvent = 'tedx:welcome-replay'
-let settled = false
-const listeners = new Set<() => void>()
-const settle = (value: boolean) => { if (settled === value) return; settled = value; for (const l of listeners) l() }
-const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
-const snapshot = () => settled
-
-/** True once the welcome has played, been skipped, or isn't needed. */
-export function useWelcomeSettled(): boolean { return useSyncExternalStore(subscribe, snapshot, snapshot) }
-
-/** Plays the welcome again (Settings > Getting started). */
-export function replayWelcome(): void { window.dispatchEvent(new Event(replayEvent)) }
+export { replayWelcome, useWelcomeSettled } from './settled'
 
 export function FirstRunWelcome() {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined

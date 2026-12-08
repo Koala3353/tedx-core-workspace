@@ -20,10 +20,8 @@ import { PersonPicker, personOptions } from '../../components/list'
 import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
 import './palette.css'
 
-/** Opens the palette from anywhere (header button, menus, other features). */
-export const paletteEvent = 'workspace-palette-open'
-type PaletteMode = 'find' | 'add'
-export function openPalette(text = '', mode: PaletteMode = 'find'): void { window.dispatchEvent(new CustomEvent(paletteEvent, { detail: { text, mode } })) }
+import { paletteEvent, type PaletteMode } from './events'
+export { openPalette, paletteEvent } from './events'
 
 type Option = {
   id: string; group: string; label: string; detail?: string; hint?: string; late?: boolean

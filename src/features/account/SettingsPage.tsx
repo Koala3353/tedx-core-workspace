@@ -11,7 +11,7 @@ import { isGuest, type AuthGateway, type WorkspaceContext } from '../auth/gatewa
 import { AlertSettings, alertSummary } from '../notifications/AlertSettings'
 import { useAlertChannels } from '../notifications/channels'
 import { DriveConnection } from '../integrations/drive/DriveSource'
-import { replayWelcome } from '../welcome/FirstRun'
+import { replayWelcome } from '../welcome/settled'
 import { replayTour } from '../tutorial/events'
 import { openSetup } from '../setup-wizard/gate'
 import { openDeveloperMessage } from '../developer-message/request'

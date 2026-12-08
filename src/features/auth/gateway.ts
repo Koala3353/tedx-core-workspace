@@ -76,6 +76,11 @@ import { createTasksApi, type TasksApi } from '../tasks/api'
 import { cachedTaskDetail } from '../today/reads'
 import { clearReadCache } from '../../lib/readCache'
 
+// Set by the background checker (timer, sign-in change, reconnect) so the next readContext skips a
+// recent result and checks in full. Other revalidations (tab return, after a save) may reuse one.
+let forceFullCheck = false
+export function forceNextAccessCheck(): void { forceFullCheck = true }
+
 export type MemberContext = {
   state: 'authorized'; memberId: string; displayName: string; organizationId: string
   termId: string; termMembershipId: string; expiresAt: string; capabilities: string[]
@@ -297,24 +302,32 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       if (sessionError || !session.session) return { state: 'signed_out' }
       const resolve = () => { const bootstrap = client.rpc('resolve_auth_context'); return signal ? bootstrap.abortSignal(signal) : bootstrap }
       // The user check (auth server) and the workspace context (database) are independent round
-      // trips, so they run together; the context is only used once the user check has passed.
+      // trips; only the database one runs now (see below).
       const start = () => { const call = Promise.resolve(resolve()); call.catch(() => undefined); return call }
-      let pending = start()
-      let { data: identity, error: identityError } = await client.auth.getUser()
-      if ((identityError || !identity.user) && await refreshOnce()) {
-        ({ data: identity, error: identityError } = await client.auth.getUser())
-        pending = start()
-      }
-      // A network failure is not a sign-out: keep the person signed in and report the check failed.
-      if (identityError && transientAuthError(identityError)) return { state: 'error' }
-      if (identityError || !identity.user) return { state: 'signed_out' }
+      // Speed: the session's own user (no auth-server round trip). The database verifies the
+      // token's signature and expiry on resolve_auth_context and on every page call, and checks
+      // the person's account there, so a second "who am I" call to the auth server added a
+      // network round trip to every access check without deciding anything the database doesn't.
+      // Only when the database rejects the token do we ask the auth server (after one refresh).
+      const pending = start()
+      let identity = { user: session.session.user }
       signal?.throwIfAborted()
-      const provider = identity.user.app_metadata?.provider
-      const deny = (): DeniedResult => ({ state: 'denied', email: identity.user?.email || undefined, method: provider === 'google' ? 'google' : provider === 'email' ? 'email' : undefined })
+      const deny = (): DeniedResult => { const provider = identity.user.app_metadata?.provider; return { state: 'denied', email: identity.user.email || undefined, method: provider === 'google' ? 'google' : provider === 'email' ? 'email' : undefined } }
       const first = await pending
       let { data, error } = first
       // An access token that expired between the checks above and this call: refresh and retry once.
-      if (error && (first.status === 401 || error.code === 'PGRST301' || error.code === 'PGRST303') && await refreshOnce()) ({ data, error } = await resolve())
+      if (error && (first.status === 401 || error.code === 'PGRST301' || error.code === 'PGRST303')) {
+        if (!await refreshOnce()) {
+          const { error: identityError } = await client.auth.getUser()
+          // A network failure is not a sign-out: keep the person signed in and report the check failed.
+          if (!identityError || transientAuthError(identityError)) return { state: 'error' }
+          return { state: 'signed_out' }
+        }
+        const refreshedSession = (await client.auth.getSession()).data.session
+        if (!refreshedSession) return { state: 'signed_out' }
+        identity = { user: refreshedSession.user }
+        ;({ data, error } = await resolve())
+      }
       if (error) return { state: 'error' }
       if(termId){
         const initial=parseContext(data);if(!initial)return deny()
@@ -404,7 +417,9 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       // Every access check settles: a superseded navigation aborts it, and a check that hangs
       // (an auth lock held by a sleeping tab, a stalled token refresh, a dropped connection)
       // gives up after contextTimeoutMs, so "Checking access" can never stay on screen.
-      const maxAgeMs = options?.maxAgeMs ?? 0
+      const forced = forceFullCheck
+      forceFullCheck = false
+      const maxAgeMs = forced ? 0 : options?.maxAgeMs ?? 0
       const check = maxAgeMs > 0
         ? reuseContext(termId, maxAgeMs).then(kept => kept ?? readContextOnce(signal, termId))
         : readContextOnce(signal,termId)

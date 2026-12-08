@@ -10,7 +10,7 @@ import { useProjectManagers, useViewerIsPm } from '../../features/who-to-ask/use
 import { bestService, resolveNeed } from '../../features/who-to-ask/api'
 import { needs, type Need } from '../../features/who-to-ask/topics'
 import type { RequestList, RequestState } from '../../features/requests/api'
-import { openPalette } from '../../features/palette/Palette'
+import { openPalette } from '../../features/palette/events'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { useShellServices } from '../shellServices'
 import { usePeopleOptions } from '../../features/people/peopleOptions'

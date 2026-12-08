@@ -3,6 +3,7 @@ import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
 import {CalendarRange,ChevronDown,Handshake,Info,ListChecks,Package,SlidersHorizontal} from 'lucide-react'
 import {PersonPicker} from '../../components/list'
 import {refreshKey,settled} from '../shared/settled'
+import {useAutoRefresh} from '../shared/useAutoRefresh'
 import {PageHeading} from '../../components/Page'
 import {EmptyState,ErrorState,LoadingState} from '../../components/FeedbackState'
 import {Button,Checkbox,RadioGroup,Row,RowList,SegmentedTabs,Sheet,SheetActions,StatusPill,SwitchRow} from '../../components/stage'
@@ -105,7 +106,9 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  void load().then(result=>{if(live)setState({key,result,error:false})}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}
  // The canonical URL is the dependency for every validated filter and calendar field.
  },[api,termId,key,waitingForDefault,plan&&!term])
- useEffect(()=>{const visible=()=>{if(document.visibilityState==='visible')refresh()};globalThis.window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',visible);const timer=setInterval(visible,30000);return()=>{globalThis.window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',visible);clearInterval(timer)}},[])
+ // Teammates' changes show up on return to the tab and about once a minute while visible (slower
+ // when idle, jittered so 70 open charts don't reload together). Each reload reads every page.
+ useAutoRefresh(refresh,{intervalMs:60_000})
  const current=waitingForDefault?null:settled(state,key),result=current?.result,options=result?.options
  // Planning fields (Notes, Progress) and who may plan each row, for the rows on screen.
  const[planFields,setPlanFields]=useState<{key:string;read:PlanRead|null}|null>(null)

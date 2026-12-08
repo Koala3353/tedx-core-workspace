@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { daysUntilEvent } from '../welcome/WelcomeCinematic'
+import { daysUntilEvent } from '../welcome/eventDate'
 
 /*
  * The sign-in countdown. The day count is the app's one helper (daysUntilEvent), so the stage and

@@ -9,21 +9,22 @@
  *
  * Safety rules:
  *  - only reads are shared: GET on the REST API, and POST to RPCs whose names are reads
- *    (read_*, list_*, search_*, *_options, *_status, resolve_auth_context, explain_access);
+ *    (read_*, list_*, search_*, *_options, *_status, resolve_auth_context, explain_access,
+ *    telegram_bot_name, mention_candidates, resolve_work_reference);
  *  - the key includes the method, URL, body, and the auth/profile headers, so two people or two
  *    sessions never share a response;
  *  - any other request (a write) clears everything, so a read after a save always goes to the
  *    server and never joins a read that started before the save;
  *  - requests with an AbortSignal, and non-2xx responses, are never cached;
- *  - record_work_view only logs that a record was opened (usage reporting); it changes nothing a
+ *  - log_client_error only stores an error report, and record_work_view only logs that a record was opened (usage reporting); it changes nothing a
  *    read returns, so it doesn't clear reads (the task page used to re-read the task after it).
  */
 type Snapshot = { status: number; statusText: string; headers: [string, string][]; body: ArrayBuffer }
 type Entry = { at: number; result: Promise<Snapshot> }
 
 // Writes that change nothing any read returns: they don't invalidate cached reads.
-const NEUTRAL_WRITE = /\/rest\/v1\/rpc\/record_work_view$/
-const READ_RPC = /\/rest\/v1\/rpc\/(read_[a-z0-9_]+|list_[a-z0-9_]+|search_[a-z0-9_]+|[a-z0-9_]+_options|[a-z0-9_]+_status|resolve_auth_context|explain_access)$/
+const NEUTRAL_WRITE = /\/rest\/v1\/rpc\/(record_work_view|log_client_error)$/
+const READ_RPC = /\/rest\/v1\/rpc\/(read_[a-z0-9_]+|list_[a-z0-9_]+|search_[a-z0-9_]+|[a-z0-9_]+_options|[a-z0-9_]+_status|resolve_auth_context|explain_access|telegram_bot_name|mention_candidates|resolve_work_reference)$/
 
 export function isSharedRead(method: string, url: string): boolean {
   let path: string

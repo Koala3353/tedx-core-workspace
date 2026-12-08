@@ -74,8 +74,11 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(name&&await rpc('telegram_bot_seen',{p_username:name})===true)botState='ok'
         else if(!name)botState='token_rejected_or_unreachable'
       } catch {botState='unavailable'}
+      // Drain the queue within a time budget (the scheduler calls every 15 minutes; a fixed 6 per run
+      // fell hours behind once 60 people had alerts). Sends are sequential, far under Telegram's limits.
+      const started=Date.now(),alertBudget=45_000,dailyBudget=75_000
       let checked=0,sent=0,deferred=0,tests=0
-      while(checked<6) {
+      while(checked<300&&Date.now()-started<alertBudget) {
         const job=await rpc('telegram_delivery',{p_action:'prepare'}) as Delivery|{skipped:true}|null
         if(job===null)break
         checked++
@@ -104,7 +107,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
       }
       // Daily "Your day" message (08:00-12:00 Manila; the database decides who is due).
       let daily=0
-      for(let attempt=0;attempt<6;attempt++) {
+      for(let attempt=0;attempt<120&&Date.now()-started<dailyBudget;attempt++) {
         const job=await rpc('telegram_daily',{p_action:'prepare'}) as Daily|{skipped:true}|null
         if(job===null)break
         if('skipped'in job)continue

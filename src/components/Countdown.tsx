@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarCheck } from 'lucide-react'
 import { eventDay } from '../features/timeline/dates'
-import { daysUntilEvent } from '../features/welcome/WelcomeCinematic'
+import { daysUntilEvent } from '../features/welcome/eventDate'
 import { eventName } from './TedxLockup'
 import './countdown.css'
 

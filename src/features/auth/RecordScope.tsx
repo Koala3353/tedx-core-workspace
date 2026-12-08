@@ -43,11 +43,11 @@ export function RecordScope({id,read,children,denied,onView}:{id:string;read:()=
    try{const signature=await latest.current();if(live&&attempt===sequence){observe(signature);setOpened(signature!==null);setState(signature===null?'denied':'allowed')}}
    catch{if(live&&attempt===sequence&&!background)setState('error')}
   }
-  // Re-check on return to the tab (focus and visibility deduped) and every ~30 s while visible,
+  // Re-check on return to the tab (focus and visibility deduped) and every ~2 min while visible,
   // slower when idle and jittered so many open records don't re-check in lockstep.
   const stopReturn=onPageReturn(()=>void check(true),{minGapMs:5_000})
-  const tick=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)void check(true);timer=window.setTimeout(tick,pollDelay(30_000))}
-  void check(false);timer=window.setTimeout(tick,pollDelay(30_000))
+  const tick=()=>{if(document.visibilityState==='visible'&&navigator.onLine!==false)void check(true);timer=window.setTimeout(tick,pollDelay(120_000))}
+  void check(false);timer=window.setTimeout(tick,pollDelay(120_000))
   return()=>{live=false;window.clearTimeout(timer);stopReturn()}
  },[id,observe,reload])
  return <><WorkView allowed={state==='allowed'} record={onView}/>{state==='checking'?<p role="status">Checking current record access. Your edits stay here while actions are paused.</p>:null}{state==='denied'?<>{denied}<p role="alert">This record is unavailable to your current account. Its private drafts have been cleared.</p></>:null}{state==='error'?<p role="alert">Record access could not be checked. Your inputs are kept; reconnect and check again.</p>:null}{state==='error'||state==='denied'?<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Check record access again</button>:null}{opened?<div key={epoch} inert={state!=='allowed'} hidden={state==='error'}>{children}</div>:null}</>

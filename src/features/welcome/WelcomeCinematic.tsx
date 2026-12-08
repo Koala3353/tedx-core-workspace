@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { EVENT_LABEL, daysUntilEvent } from './eventDate'
 import { ArrowRight } from 'lucide-react'
 import './welcome.css'
 
@@ -28,17 +29,10 @@ import './welcome.css'
  * pauses while the tab is hidden, so nobody comes back to the end of it.
  */
 
-const EVENT_DAY = { year: 2027, month: 4, day: 17 }
-const EVENT_LABEL = 'April 17, 2027'
 const FULL_MS = 8000
 const REDUCED_MS = 3000
 
-/** Whole days from the local calendar day of `today` to April 17, 2027 (negative after the event). */
-export function daysUntilEvent(today: Date = new Date()): number {
-  const from = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate())
-  const to = Date.UTC(EVENT_DAY.year, EVENT_DAY.month - 1, EVENT_DAY.day)
-  return Math.round((to - from) / 86_400_000)
-}
+export { daysUntilEvent } from './eventDate'
 
 /** Where the superscript x sits in the official artwork (2087x322), as fractions of the logo box. */
 const ARTWORK_X = { left: 418 / 2087, top: 31 / 322, width: 87 / 2087, height: 85 / 322 }

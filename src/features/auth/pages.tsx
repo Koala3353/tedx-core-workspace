@@ -2,14 +2,12 @@ import { EmailCodeSignIn } from './EmailCodeSignIn'
 import { AccessDenied } from './AccessDenied'
 import '../shared/shared.css'
 import { appPath } from '../../lib/basePath'
-import { SettingsPage } from '../account/SettingsPage'
 import { eventName, licenseLine } from '../../components/TedxLockup'
 import { Button, OfflinePage, StageLight, toast } from '../../components/stage'
 import { createPortal } from 'react-dom'
 import { GoogleG, SignInCountdown } from './SignInCountdown'
 import './signin.css'
 import {SiteLogo} from '../admin/site/SiteLogo'
-import {SiteEditMode} from '../admin/site/SiteEditMode'
 import {usePublishedSite} from '../admin/site/usePublishedSite'
 import {CurrentRecordScope} from './RecordScope'
 import {EditSafety} from '../../components/EditSafety'
@@ -21,7 +19,10 @@ import {ReviewMemory} from '../approvals/Memory'
 import {RequestMemory} from '../requests/Memory'
 import {FormDrafts} from '../forms/Drafts'
 import {HandoffDrafts} from '../handoffs/Drafts'
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+// The site editor loads just after the first paint instead of in everyone's first download.
+const SettingsPage = lazy(() => import('../account/SettingsPage').then(m => ({ default: m.SettingsPage })))
+const SiteEditMode = lazy(() => import('../admin/site/SiteEditMode').then(m => ({ default: m.SiteEditMode })))
 import { Link, Outlet, useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { onPageReturn } from '../../lib/pageReturn'
 import { pollDelay } from '../shared/useAutoRefresh'
@@ -31,7 +32,7 @@ import { AppShell } from '../../app/AppShell'
 import { canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from '../../app/MemberPreview'
 import type { NavigationCapability } from '../../app/navigation'
 import type { AuthGateway, AuthResult, WorkspaceContext } from './gateway'
-import { consumeReturnPath, isGuest } from './gateway'
+import { consumeReturnPath, forceNextAccessCheck, isGuest } from './gateway'
 import { readCallback, safeReturnPath } from './redirects'
 import {ScheduleDrafts} from '../timeline/ScheduleDrafts'
 
@@ -63,13 +64,15 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
       lastCheck.current = now
       void revalidate()
     }
-    const stop = gateway.onChange(refresh)
+    const full = () => { forceNextAccessCheck(); refresh() }
+    const stop = gateway.onChange(full)
     const stopReturn = onPageReturn(refresh, { minGapMs: 10_000 })
-    // About once a minute while in use; jittered so 60+ open tabs don't check in lockstep, and
-    // slower while the person is idle (see pollDelay).
+    // A full check about every 5 minutes while in use; jittered so 70 open tabs don't check in
+    // lockstep, and slower while the person is idle (see pollDelay). Every page call is checked
+    // by the server anyway; this only keeps the menus and badges current.
     let timer = 0
-    const tick = () => { refresh(); timer = window.setTimeout(tick, pollDelay(60_000)) }
-    timer = window.setTimeout(tick, pollDelay(60_000))
+    const tick = () => { full(); timer = window.setTimeout(tick, pollDelay(300_000)) }
+    timer = window.setTimeout(tick, pollDelay(300_000))
     return () => { stop(); stopReturn(); clearTimeout(timer) }
   }, [gateway, revalidate])
   // Only a check that takes a noticeable time pauses the page; quick ones stay invisible, so
@@ -77,7 +80,7 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
   const slowCheck = useDelayedFlag(state === 'loading', 800)
   useEffect(() => {
     const disconnected = () => setOffline(true)
-    const reconnected = () => { void revalidate().then(() => setOffline(!navigator.onLine)) }
+    const reconnected = () => { forceNextAccessCheck(); void revalidate().then(() => setOffline(!navigator.onLine)) }
     const hide = () => { document.documentElement.classList.add('leaving-workspace') }
     // Back/forward cache restore (common on phones): keep the page hidden until access is
     // re-checked in place, instead of reloading the whole app.
@@ -162,7 +165,7 @@ export function ProtectedShell({notifications,gateway}:{notifications?:Notificat
     return () => clearTimeout(timer)
   }, [member.expiresAt, revalidate])
   if (memberPreview) return <Outlet />
-  return <NotificationCenter api={notifications} term={member.termId} identity={'memberId'in member?member.memberId:member.guestAccessId}><AppShell context={{ audience: isGuest(member) ? 'guest' : 'core', capabilities: member.capabilities as NavigationCapability[], connected: [...(gateway?.growth ? ['mentoring'] : []), ...(gateway?.inventory ? ['inventory'] : [])] }} identity={{ displayName: member.displayName }} preview={false} headerAction={canPreviewAsMember(member)?<Link className="button button--secondary" to={memberPreviewPath}>View as member</Link>:undefined} sitePresentation={site.presentation} siteUnavailable={site.unavailable} siteLogo={gateway?.site&&site.presentation?.logo?<SiteLogo api={gateway.site} term={member.termId} scope={siteScope} asset={site.presentation.logo.assetId} approval={site.presentation.logo.approvalId}/>:undefined} siteEditor={gateway?.siteWording?<SiteEditMode api={gateway.siteWording} context={member} onPublished={()=>setSiteEpoch(n=>n+1)}/>:undefined} content={gateway?<CurrentRecordScope gateway={gateway}><Outlet /></CurrentRecordScope>:undefined} /></NotificationCenter>
+  return <NotificationCenter api={notifications} term={member.termId} identity={'memberId'in member?member.memberId:member.guestAccessId}><AppShell context={{ audience: isGuest(member) ? 'guest' : 'core', capabilities: member.capabilities as NavigationCapability[], connected: [...(gateway?.growth ? ['mentoring'] : []), ...(gateway?.inventory ? ['inventory'] : [])] }} identity={{ displayName: member.displayName }} preview={false} headerAction={canPreviewAsMember(member)?<Link className="button button--secondary" to={memberPreviewPath}>View as member</Link>:undefined} sitePresentation={site.presentation} siteUnavailable={site.unavailable} siteLogo={gateway?.site&&site.presentation?.logo?<SiteLogo api={gateway.site} term={member.termId} scope={siteScope} asset={site.presentation.logo.assetId} approval={site.presentation.logo.approvalId}/>:undefined} siteEditor={gateway?.siteWording?<Suspense fallback={null}><SiteEditMode api={gateway.siteWording} context={member} onPublished={()=>setSiteEpoch(n=>n+1)}/></Suspense>:undefined} content={gateway?<CurrentRecordScope gateway={gateway}><Outlet /></CurrentRecordScope>:undefined} /></NotificationCenter>
 }
 
 const LOGO_ON_DARK = `${import.meta.env.BASE_URL}brand/tedx-logo-on-dark.png`
@@ -255,5 +258,5 @@ export function CallbackPage({ gateway }: { gateway: AuthGateway }) {
 
 /** Settings (/account). The page itself lives in features/account. */
 export function AccountPage({ gateway }: { gateway: AuthGateway }) {
-  return <SettingsPage gateway={gateway} />
+  return <Suspense fallback={<LoadingState />}><SettingsPage gateway={gateway} /></Suspense>
 }

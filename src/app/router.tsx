@@ -9,7 +9,7 @@ import { PageHeading, Panel } from '../components/Page'
 import { EmptyState, LoadingState } from '../components/FeedbackState'
 import { ErrorPage, NotFoundPage as StageNotFound } from '../components/stage/states'
 import type { FinanceApi } from '../features/finance/api'
-import { openPalette } from '../features/palette/Palette'
+import { openPalette } from '../features/palette/events'
 import { AppShell } from './AppShell'
 import { NoAccessPage } from './NoAccessPage'
 import { SampleToday, canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from './MemberPreview'
@@ -376,7 +376,6 @@ function shouldRevalidateWorkspace({ currentUrl, nextUrl }: { currentUrl: URL; n
 
 export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGateway = createAuthGateway(environment, window.location.origin)): RouteObject[] {
   let lastContext: WorkspaceContext | null = null
-  let lastPath = ''
   return [
     { element: <ShellServicesProvider gateway={gateway}><AuthRevalidator gateway={gateway} /></ShellServicesProvider>, errorElement: <RouteErrorPage />, hydrateFallbackElement: <BootScreen />, children: [
       { path: '/login', loader: async ({ request }) => {
@@ -399,13 +398,11 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         const term=new URL(request.url).searchParams.get('term')??undefined
         const pagePath=stripBase(new URL(request.url).pathname)
         warmRoute(pagePath)
-        // Moving to another page reuses an access check from the last minute (same signed-in
-        // user and term, not expired), which the background check already re-runs about once a
-        // minute. Staying on the page (a revalidation: tab return, timer, sign-in change, save)
-        // always checks in full. Every page RPC still checks access on the server.
-        const navigated=lastPath!==''&&pagePath!==lastPath
-        lastPath=pagePath
-        let result = await gateway.readContext(request.signal,term,navigated?{maxAgeMs:60_000}:undefined)
+        // Speed: page moves, tab returns and the refresh after a save reuse an access check from the
+        // last two minutes (same signed-in user and term, not expired). The background checker
+        // forces a full check every few minutes and on any sign-in change (forceNextAccessCheck).
+        // Every page RPC still checks access on the server, so reuse only affects what is shown.
+        let result = await gateway.readContext(request.signal,term,lastContext?{maxAgeMs:120_000}:undefined)
         // A check that failed or timed out (weak signal, waking tab) keeps the person on the page
         // with the access they already had. Every page RPC still checks access on the server.
         if (result.state === 'error' && lastContext && (!term || lastContext.termId === term) && Date.parse(lastContext.expiresAt) > Date.now()) result = lastContext

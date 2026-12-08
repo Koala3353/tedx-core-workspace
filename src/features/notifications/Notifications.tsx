@@ -4,12 +4,11 @@ import {formatDateTime,formatDay,formatDue} from '../shared/dates'
 import {useListEnter} from '../../components/useListEnter'
 const failureState:Record<string,string>={failed:'failed',pending:'waiting to retry',claimed:'sending now'}
 const failureCode:Record<string,string>={dispatch_failed:'the update could not be created',lease_expired:'a run stopped before finishing'}
-import{createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
+import{Suspense,createContext,lazy,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
 import{Link,useLocation,useRouteLoaderData}from 'react-router'
 import{AtSign,Bell,Bug,CheckCheck,CircleCheckBig,Clock,Code2,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
 import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField,announce,toast}from '../../components/stage'
 import type{WorkspaceContext}from '../auth/gateway'
-import {SavedNotificationRules} from '../admin/notifications/SavedRules'
 import{useFinDecision}from '../finance/DecisionMemory'
 import type{NotificationsApi,NotificationPage,NotificationCommand,NotificationRow,Failure}from './api'
 import {ProposalEditor} from '../admin/notifications/ProposalEditor'
@@ -17,6 +16,8 @@ import {DeliveryHealth} from './DeliveryHealth'
 import {syncDevice} from './push'
 import '../overview/overview.css'
 import './notifications.css'
+// Admin-made alert rules load only where they are shown.
+const SavedNotificationRules=lazy(()=>import('../admin/notifications/SavedRules').then(m=>({default:m.SavedNotificationRules})))
 type Center={api:NotificationsApi;term:string;page:number;setPage:(v:number)=>void;value:NotificationPage|null;error:boolean;refresh:()=>void;
  /** Change the loaded page in place (optimistic), so the bell badge updates before the server answers. */
  patch:(update:(value:NotificationPage)=>NotificationPage)=>void}
@@ -56,7 +57,7 @@ export function Notifications(){
   <RowList label="Alert settings">
    <Row icon={<SlidersHorizontal/>} title="Alert settings" meta="Email, this device, Telegram and timing" to="/account#alerts"/>
   </RowList>
-  {c?.api.rules&&workspace&&c.term===workspace.termId?<SavedNotificationRules api={c.api.rules} context={workspace}/>:null}
+  {c?.api.rules&&workspace&&c.term===workspace.termId?<Suspense fallback={null}><SavedNotificationRules api={c.api.rules} context={workspace}/></Suspense>:null}
  </div>
 }
 /**
