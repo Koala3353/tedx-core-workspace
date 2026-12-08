@@ -3,16 +3,20 @@ import { validateTelegramOrigin,type TelegramButton,type TelegramEntity,type Tel
 // Every message the bot sends is built here, so the whole bot reads as one system:
 //   line 1  one leading symbol + a bold headline that says what happened
 //   line 2  the item's name (member content, always HTML-escaped)
-//   line 3  a short italic context line: why, committee, due date (Manila)
+//   line 3  a short italic context line: who, committee, request code, status, due date (Manila)
+//   line 4  for replies, comments, mentions, reports and announcements: a short excerpt (quote)
 // Several items go into one numbered message, never one message each. Messages use parse_mode HTML.
 
 // Reminder items returned by telegram_job_items / telegram_daily. Each callback button carries one
 // single-use token ('a:' + 32 hex); the database stores only its SHA-256. Approve and return stay in
 // the app, so approvals only get an Open link. reason, committee and due are optional context added by
 // migration 20261207100000; without them the message falls back to the "when" label.
-export type TelegramReason='assigned'|'due'|'overdue'|'review'|'sent_back'|'accepted'|'updated'
-// 'update' items (migration 20261208120000) are any other workspace update: a request, a reply from the
-// developer, a review waiting for your OK, a handover, an announcement. They carry their own headline.
+export type TelegramReason='assigned'|'due'|'overdue'|'review'|'sent_back'|'accepted'|'updated'|'comment'|'mention'
+// 'update' items (migrations 20261208120000, 20261208180000) are every other workspace update: a request, a
+// reply from the developer, a review waiting for your OK, a handover, an announcement, a mention, a task that
+// was marked done. They carry their own headline and an 'event' key (app_private.notification_detail) that
+// picks the symbol and the button. Every kind of notification renders as one of these, so an alert is never
+// contentless; the generic text below is only for jobs whose items are no longer visible to the member.
 export type TelegramItem={
   kind:'task'|'deliverable'|'approval'|'announcement'|'update'
   title:string|null
@@ -25,6 +29,11 @@ export type TelegramItem={
   reason?:TelegramReason
   committee?:string
   due?:string
+  event?:string
+  excerpt?:string
+  who?:string
+  code?:string
+  status?:string
 }
 export type TelegramLink={origin:string;basePath:string}
 export type TelegramMessage={text:string;keyboard:TelegramKeyboard}
@@ -35,7 +44,9 @@ const route=new RegExp('^(?:(?:tasks|deliverables|announcements)/'+uuid+'|(?:rev
 const updateRoute=/^[a-z0-9][a-z0-9/_-]{0,180}(?:\?view=[a-z-]{1,30})?$/
 const token=/^[a-f0-9]{32}$/
 const isoDate=/^\d{4}-\d{2}-\d{2}$/
-const reasons=new Set<TelegramReason>(['assigned','due','overdue','review','sent_back','accepted','updated'])
+const reasons=new Set<TelegramReason>(['assigned','due','overdue','review','sent_back','accepted','updated','comment','mention'])
+const eventKey=/^[a-z_]{2,20}(?:\.[a-z_]{2,30})?$/
+export const MAX_ITEMS=5
 export const callbackData=/^a:([a-f0-9]{32})$/
 const CONTROL=new RegExp('[\\x00-\\x1f\\x7f'+String.fromCharCode(0x2028,0x2029)+']+','g')
 
@@ -51,6 +62,15 @@ function text(value:unknown,limit:number):string|null {
   return clean?clean.slice(0,limit):null
 }
 
+// Like text(), but cuts at a word and marks the cut, for excerpts.
+function excerpt(value:unknown,limit:number):string|null {
+  const clean=text(value,10000)
+  if(!clean||clean.length<=limit)return clean
+  const cut=clean.slice(0,limit-1)
+  const space=cut.lastIndexOf(' ')
+  return (space>limit*0.6?cut.slice(0,space):cut).replace(/[\s.,;:!?-]+$/,'')+String.fromCharCode(0x2026)
+}
+
 // HTML-escape for Telegram's parse_mode HTML. Every piece of member or content text goes through this.
 export function html(value:string):string {
   return value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')
@@ -62,28 +82,38 @@ function optionalToken(value:unknown):string|undefined {
   return value
 }
 
-// Strict parse: anything unexpected throws, so a malformed reply never reaches a chat. The optional
-// context fields are dropped (not rejected) when they look wrong, since they only decorate the text.
+// Strict parse: a malformed reply throws, and a malformed item is dropped, so neither reaches a chat (and one
+// odd item does not turn the whole alert into the generic text). The optional context fields are dropped
+// (not rejected) when they look wrong, since they only decorate the text.
 export function parseTelegramItems(value:unknown):TelegramItem[] {
-  if(!Array.isArray(value)||value.length>3)throw Error('Invalid Telegram items')
-  return value.map(raw=>{
-    if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid Telegram item')
-    const item=raw as Record<string,unknown>
-    const kind=item.kind
-    if(kind!=='task'&&kind!=='deliverable'&&kind!=='approval'&&kind!=='announcement'&&kind!=='update')throw Error('Invalid Telegram item')
-    if(typeof item.path!=='string'||!(kind==='update'?updateRoute:route).test(item.path))throw Error('Invalid Telegram item')
-    if(kind==='update'&&(item.done!=null||item.snooze!=null||item.ack!=null))throw Error('Invalid Telegram item')
-    const parsed:TelegramItem={kind,title:text(item.title,120),when:text(item.when,60),path:item.path,
-      done:optionalToken(item.done),snooze:optionalToken(item.snooze),ack:optionalToken(item.ack)}
-    if((parsed.done&&kind!=='task')||(parsed.ack&&kind!=='announcement')||(parsed.snooze&&kind!=='task'&&kind!=='deliverable'))
-      throw Error('Invalid Telegram item')
-    if(kind==='update')parsed.headline=text(item.headline,80)??'Workspace update'
-    if(typeof item.reason==='string'&&reasons.has(item.reason as TelegramReason))parsed.reason=item.reason as TelegramReason
-    const committee=text(item.committee,60)
-    if(committee)parsed.committee=committee
-    if(typeof item.due==='string'&&isoDate.test(item.due)&&!Number.isNaN(Date.parse(item.due+'T00:00:00Z')))parsed.due=item.due
-    return parsed
-  })
+  if(!Array.isArray(value)||value.length>MAX_ITEMS)throw Error('Invalid Telegram items')
+  return value.flatMap(raw=>{try {return [parseItem(raw)]} catch {return []}})
+}
+
+function parseItem(raw:unknown):TelegramItem {
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid Telegram item')
+  const item=raw as Record<string,unknown>
+  const kind=item.kind
+  if(kind!=='task'&&kind!=='deliverable'&&kind!=='approval'&&kind!=='announcement'&&kind!=='update')throw Error('Invalid Telegram item')
+  if(typeof item.path!=='string'||!(kind==='update'?updateRoute:route).test(item.path))throw Error('Invalid Telegram item')
+  if(kind==='update'&&(item.done!=null||item.snooze!=null||item.ack!=null))throw Error('Invalid Telegram item')
+  const parsed:TelegramItem={kind,title:text(item.title,120),when:text(item.when,60),path:item.path,
+    done:optionalToken(item.done),snooze:optionalToken(item.snooze),ack:optionalToken(item.ack)}
+  if((parsed.done&&kind!=='task')||(parsed.ack&&kind!=='announcement')||(parsed.snooze&&kind!=='task'&&kind!=='deliverable'))
+    throw Error('Invalid Telegram item')
+  if(kind==='update')parsed.headline=text(item.headline,80)??'Workspace update'
+  if(typeof item.reason==='string'&&reasons.has(item.reason as TelegramReason))parsed.reason=item.reason as TelegramReason
+  const committee=text(item.committee,60)
+  if(committee)parsed.committee=committee
+  if(typeof item.due==='string'&&isoDate.test(item.due)&&!Number.isNaN(Date.parse(item.due+'T00:00:00Z')))parsed.due=item.due
+  if(kind==='update'&&typeof item.event==='string'&&eventKey.test(item.event))parsed.event=item.event
+  const quote=excerpt(item.excerpt,200)
+  if(quote)parsed.excerpt=quote
+  const who=text(item.who,60),code=text(item.code,40),status=text(item.status,40)
+  if(who)parsed.who=who
+  if(code&&kind==='update')parsed.code=code
+  if(status&&kind==='update')parsed.status=status
+  return parsed
 }
 
 // ---------- Dates (always Asia/Manila, UTC+8, no daylight saving) ----------
@@ -129,9 +159,11 @@ function look(item:TelegramItem,today:string):Look {
   switch(item.kind) {
     case 'approval':return {symbol:'📝',headline:'A request needs your review',short:'Needs your review'}
     case 'announcement':return {symbol:'📣',headline:'Please confirm you read this',short:'Announcement to confirm'}
-    case 'update':return {symbol:'🔔',headline:html(item.headline??'Workspace update'),short:item.headline??'Update'}
+    case 'update':return {symbol:updateSymbol(item),headline:html(item.headline??'Workspace update'),short:item.headline??'Update'}
     default:
   }
+  if(item.reason==='mention')return {symbol:'💬',headline:'You were mentioned',short:'Mentioned'}
+  if(item.reason==='comment')return {symbol:'💬',headline:'New comment on your '+noun,short:'New comment'}
   if(overdue(item,today))return {symbol:'⚠️',headline:noun==='task'?'Task overdue':'Deliverable overdue',short:'Overdue'}
   switch(item.reason) {
     case 'assigned':return {symbol:'📌',headline:'New '+noun+' for you',short:'New '+noun}
@@ -143,33 +175,87 @@ function look(item:TelegramItem,today:string):Look {
   }
 }
 
-function itemName(item:TelegramItem):string {
+// One symbol per kind of update (the event key from app_private.notification_detail).
+const UPDATE_SYMBOLS:[RegExp,string][]=[
+  [/^(?:mention|comment|developer\.reply|feature\.reply)$/,'💬'],
+  [/^developer\.report$/,'🐞'],
+  [/^developer\.message$/,'✉️'],
+  [/^developer\.error$/,'⚠️'],
+  [/^feature\.status$/,'🔄'],
+  [/^announcement$/,'📣'],
+  [/^(?:review\.|(?:task|deliverable)\.review$)/,'📝'],
+  [/^(?:handoff\.|agreement$)/,'🤝'],
+  [/^task\.shared$/,'👥'],
+  [/^request$/,'📨'],
+  [/\.done$|\.accepted$/,'✅'],
+  [/\.cancelled$/,'🚫'],
+  [/\.overdue$/,'⚠️'],
+  [/\.due$/,'⏰'],
+  [/\.assigned$/,'📌'],
+  [/\.sent_back$/,'↩️'],
+]
+function updateSymbol(item:TelegramItem):string {
+  if(item.event==='request'&&/needs your review/i.test(item.headline??''))return '📝'
+  return UPDATE_SYMBOLS.find(([pattern])=>pattern.test(item.event??''))?.[1]??'🔔'
+}
+
+function itemName(item:TelegramItem):string|null {
   if(item.title)return html(item.title)
   switch(item.kind) {
     case 'task':return 'Private task'
     case 'deliverable':return 'Private deliverable'
     case 'approval':return 'Open it to approve it or send it back.'
     case 'announcement':return 'Announcement'
-    case 'update':return 'Open it in the workspace.'
+    case 'update':return null
   }
 }
 
+function whoLabel(item:TelegramItem):string|null {
+  if(!item.who)return null
+  if(item.event?.startsWith('handoff.'))return 'With '+item.who
+  if(item.event==='feature.reply')return 'From the developer'
+  // "Keene replied" already names the person.
+  if(item.headline&&item.headline.startsWith(item.who))return null
+  return 'From '+item.who
+}
+
 function context(item:TelegramItem,today:string,lead?:string):string|null {
-  const due=item.kind==='task'||item.kind==='deliverable'?dueLabel(item,today):null
+  const due=item.kind!=='approval'&&item.kind!=='announcement'?dueLabel(item,today):null
+  // The status only when the headline does not already say it ("Task marked done" · "Done").
+  const status=item.status&&!(item.headline??'').toLowerCase().includes(item.status.toLowerCase())
+    &&!(lead??'').toLowerCase().includes(item.status.toLowerCase())?item.status:null
   // "Overdue · Overdue since ..." says the same thing twice: drop the lead when the date already says it.
-  const parts=[lead&&!(due&&/^overdue/i.test(due)&&/^overdue/i.test(lead))?lead:null,item.committee??null,due]
+  const parts=[lead&&!(due&&/^overdue/i.test(due)&&/^overdue/i.test(lead))?lead:null,whoLabel(item),item.committee??null,
+    item.code??null,status,due]
     .filter((part):part is string=>!!part)
   return parts.length?'<i>'+html(parts.join(' · '))+'</i>':null
 }
 
+function quote(item:TelegramItem,limit=200):string|null {
+  const value=item.excerpt?excerpt(item.excerpt,limit):null
+  return value?'<blockquote>'+html(value)+'</blockquote>':null
+}
+
+// The button names the exact item it opens.
 function openLabel(item:TelegramItem):string {
   switch(item.kind) {
     case 'task':return 'Open task'
     case 'deliverable':return 'Open deliverable'
     case 'approval':return 'Review'
     case 'announcement':return 'Open announcement'
-    case 'update':return 'Open'
+    case 'update':
   }
+  const path=item.path
+  if(/^(?:reviews|finance\/reviews)\//.test(path)||(/^publicity\//.test(path)&&/review/i.test(item.headline??'')))return 'Review'
+  if(/^(?:requests|finance|publicity)\//.test(path))return 'Open request'
+  if(/^(?:developer\/requests|feature-requests)\//.test(path))return 'Open ticket'
+  if(/^developer(?:\?|$)/.test(path))return 'Open errors'
+  if(/^tasks\//.test(path))return item.event==='review.waiting'?'Review task':'Open task'
+  if(/^deliverables\//.test(path))return 'Open deliverable'
+  if(/^announcements\//.test(path))return 'Open announcement'
+  if(/^working-together\/handoffs\//.test(path))return 'Open handover'
+  if(/^working-together\//.test(path))return 'Open agreement'
+  return 'Open'
 }
 
 function url(link:TelegramLink,path:string) {return link.origin+link.basePath+path}
@@ -185,7 +271,7 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
     // A single alert leads with what happened to the item, not with a generic heading.
     const item=items[0]
     const {symbol,headline}=look(item,today)
-    lines=[symbol+' <b>'+headline+'</b>',itemName(item),context(item,today)].filter((line):line is string=>!!line)
+    lines=[symbol+' <b>'+headline+'</b>',itemName(item),context(item,today),quote(item)].filter((line):line is string=>!!line)
     const actions:TelegramButton[]=[]
     if(item.done)actions.push({text:'Mark done',callback_data:'a:'+item.done})
     if(item.snooze)actions.push({text:'Snooze 1 day',callback_data:'a:'+item.snooze})
@@ -200,13 +286,16 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
       const n=numbered?(index+1)+' · ':''
       const review=item.kind==='approval'&&!item.title
       lines.push('',(numbered?(index+1)+'. ':'')+(item.title?'<b>'+html(item.title)+'</b>':review?'<b>A request needs your review</b>':item.kind==='update'?'<b>'+html(item.headline??'Workspace update')+'</b>':itemName(item)))
-      const line=review?null:context(item,today,look(item,today).short)
+      // An update with a title leads with the title, so its headline becomes the context lead.
+      const line=review?null:context(item,today,item.kind==='update'&&!item.title?undefined:look(item,today).short)
       if(line)lines.push(line)
+      const excerptLine=quote(item,120)
+      if(excerptLine)lines.push(excerptLine)
       const row:TelegramButton[]=[]
       if(item.done)row.push({text:n+(numbered?'Done':'Mark done'),callback_data:'a:'+item.done})
       if(item.snooze)row.push({text:n+(numbered?'Snooze':'Snooze 1 day'),callback_data:'a:'+item.snooze})
       if(item.ack)row.push({text:n+(numbered?'Read it':"I've read it"),callback_data:'a:'+item.ack})
-      row.push({text:numbered?n+(item.kind==='approval'?'Review':'Open'):openLabel(item),url:url(link,item.path)})
+      row.push({text:numbered?n+(openLabel(item)==='Review'?'Review':'Open'):openLabel(item),url:url(link,item.path)})
       keyboard.push(row)
     })
   }
@@ -235,8 +324,9 @@ export function workspaceButton(link:TelegramLink,path='',label=OPEN_LABEL):Tele
   return [[{text:label,url:url(link,path)}]]
 }
 
-// Fallback when an alert has no current item to show (for example the work is restricted, a mention,
-// a request, or already done). Still useful: it says where to look.
+// Fallback when none of the alert's items can be shown anymore (the member lost access, the item was
+// removed, or the database could not be reached). Every visible notification kind renders as an item above,
+// with its own headline, title, context and link, so this is rare. It still says where to look.
 export function telegramAlertMessage(link:TelegramLink,mode:'immediate'|'digest'):TelegramMessage {
   return {text:mode==='digest'
     ?'🔔 <b>You have new updates</b>\nThey are waiting in your notifications in the workspace.'

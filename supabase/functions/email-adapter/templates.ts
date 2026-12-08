@@ -52,6 +52,20 @@ function compose(type:ReminderType,subject:string,lines:string[],link:string,htm
   return {type,subject,text,...htmlPart({...html,subject,reason:footer,button:{label:html.button,href:link}})}
 }
 
+// The button names the exact item it opens (same wording as the Telegram bot).
+function updateButton(path:string,headline:string):string {
+  if(/^(?:reviews|finance\/reviews)\//.test(path))return 'Review'
+  if(/^(?:requests|finance|publicity)\//.test(path))return 'Open request'
+  if(/^(?:developer\/requests|feature-requests)\//.test(path))return 'Open ticket'
+  if(/^developer(?:\?|$)/.test(path))return 'Open errors'
+  if(/^tasks\//.test(path))return /waiting for your ok/i.test(headline)?'Review task':'Open task'
+  if(/^deliverables\//.test(path))return 'Open deliverable'
+  if(/^announcements\//.test(path))return 'Open announcement'
+  if(/^working-together\/handoffs\//.test(path))return 'Open handover'
+  if(/^working-together\//.test(path))return 'Open agreement'
+  return 'Open in the workspace'
+}
+
 export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
   if(!content||typeof content!=='object'||Array.isArray(content))return null
   const c=content as Record<string,unknown>
@@ -103,15 +117,27 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
           after:['Open it to see the details and get started.'],button})
     }
     case 'portal_update': {
-      // Any other workspace update: a request, a developer reply, a review, a handover, an announcement.
-      const headline=clean(c.headline,120),title=clean(c.title,160)
+      // Every other workspace update (app_private.notification_detail, migration 20261208180000): a request,
+      // a developer reply, a review, a handover, an announcement. Says what happened, about which item, who and
+      // when, with a short excerpt for replies and announcements, and a button to the exact item.
+      const headline=clean(c.headline,120),title=clean(c.title,160),quote=clean(c.excerpt,200)
       if(!headline)return null
-      const lines=title?[`Hi, ${headline.charAt(0).toLowerCase()+headline.slice(1)}: "${title}".`,'Open it in the workspace to see the details.']
-        :[`Hi, ${headline.charAt(0).toLowerCase()+headline.slice(1)}.`,'Open it in the workspace to see the details.']
+      const facts:[string,string][]=[]
+      const who=clean(c.who,60),committee=clean(c.committee,60),code=clean(c.code,40),status=clean(c.status,40)
+      const due=typeof c.due==='string'?day(c.due):null
+      if(who&&!headline.startsWith(who))facts.push([typeof c.event==='string'&&c.event.startsWith('handoff.')?'With':'From',who])
+      if(committee)facts.push(['Committee',committee])
+      if(code)facts.push(['Request',code])
+      if(status&&!headline.toLowerCase().includes(status.toLowerCase()))facts.push(['Status',status])
+      if(due)facts.push(['Due',due])
+      const lower=headline.charAt(0).toLowerCase()+headline.slice(1)
+      const lines=[title?`Hi, ${lower}: "${title}".`:`Hi, ${lower}.`,...facts.map(([k,v])=>`${k}: ${v}`),
+        ...(quote?['',`"${quote}"`]:[])]
       return compose(type as ReminderType,title?headline+': '+clean(title,80):headline,lines,link,
-        {preheader:title?`"${clean(title,80)}"`:'Open it in the workspace to see the details.',heading:headline,
+        {preheader:quote?`"${clean(quote,90)}"`:title?`"${clean(title,80)}"`:'Open it in the workspace to see the details.',heading:headline,
           body:title?[['Hi, ',{strong:title},'.']]:['Hi, there is an update for you.'],
-          after:['Open it in the workspace to see the details.'],button:'Open in the workspace'})
+          ...(facts.length?{detail:{kind:'facts' as const,rows:facts}}:{}),
+          after:quote?[`"${quote}"`]:[],button:updateButton(c.path as string,headline)})
     }
     case 'approval_waiting':
       return compose(type as ReminderType,'A request is waiting for your review',
