@@ -2,17 +2,15 @@ import '../styles/motion.css'
 import '../styles/shell.css'
 import { Toaster } from '../components/Toast'
 import { NotificationBadge } from '../features/notifications/Notifications'
-import { Bug, ChevronLeft, CircleUser, Code2, Eye, LogOut, MessageSquareText, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
-import { DeveloperMessageHost } from '../features/developer-message/DeveloperMessageDialog'
-import { openDeveloperMessage } from '../features/developer-message/request'
-import { DeveloperMessageError, type DeveloperMessageApi } from '../features/developer-message/api'
+import { Bug, ChevronLeft, CircleUser, Code2, Eye, LogOut, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
+import { CONTACT_PATH, openDeveloperMessage, registerContactDeveloper } from '../features/developer-message/request'
 import { TedxLockup, developerContact, licenseLine } from '../components/TedxLockup'
 import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon, tabIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
 import { isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { useDeveloperBadge } from '../features/developer-portal/status'
 import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type TabId } from './navigation'
 import { pageTitleFor } from './pageTitle'
@@ -38,17 +36,6 @@ type AppShellProps = {
   siteUnavailable?: boolean
   memberPreviewPath?: string
   headerAction?: ReactNode
-}
-
-// Local development preview only (no Supabase): lets the dialog and its error states be tried without sending.
-// Put "limit", "busy" or "offline" in the subject to see those outcomes.
-const previewDeveloperApi: DeveloperMessageApi = {
-  async send(message) {
-    await new Promise(resolve => window.setTimeout(resolve, 700))
-    if (/limit/i.test(message.subject)) throw new DeveloperMessageError('limited', 1800)
-    if (/busy/i.test(message.subject)) throw new DeveloperMessageError('busy', 60)
-    if (/offline/i.test(message.subject)) throw new DeveloperMessageError('offline')
-  },
 }
 
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
@@ -225,9 +212,12 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const guestItems = guest ? getGuestNavigation(context).map(item => items.find(x => x.id === item.id) ?? item) : []
   const title = pageTitleFor(path, worded, tabSetFor(context))
   const admin = context.capabilities.includes('admin.configure')
-  // Every signed-in person (members, admins and guests) can message the developer.
-  // The development preview and the persona harness have no developer-message API: they send to a local stand-in.
-  const developerApi = (live ? gateway?.developerMessage : undefined) ?? (import.meta.env.DEV ? previewDeveloperApi : undefined)
+  // Contacting the developer happens on Request a feature (/feature-requests) for every core member. Guests, the
+  // development shell preview and "View as member" cannot open it, so "Contact the developer" opens an email there.
+  const canContact = !guest && !preview && !memberPreviewPath
+  const navigate = useNavigate()
+  const here = location.pathname
+  useEffect(() => canContact ? registerContactDeveloper({ path: () => here, go: (to, state) => void navigate(to, { state }) }) : undefined, [canContact, navigate, here])
   // On phones the header keeps the logo, search, bell and avatar; a header action (View as member) moves into the menu.
   const headerLink = isValidElement<{ to?: unknown; children?: unknown }>(headerAction) && typeof headerAction.props.to === 'string' && typeof headerAction.props.children === 'string'
     ? { to: headerAction.props.to, label: headerAction.props.children } : null
@@ -265,8 +255,9 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
     { kind: 'action', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />, onSelect: () => setThemeChoice(theme === 'dark' ? 'light' : 'dark') },
     ...(phone && headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
     ...(developerBadge.developer ? [{ kind: 'link' as const, label: developerBadge.attention ? `Developer portal (${developerBadge.attention} need you)` : 'Developer portal', to: '/developer', icon: <Code2 size={16} strokeWidth={1.75} /> }] : []),
-    ...(live && (['committee.manage', 'admin.configure', 'roles.manage'] as const).some(c => context.capabilities.includes(c)) ? [{ kind: 'link' as const, label: 'Request a feature or report a bug', to: `/feature-requests?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }] : []),
-    ...(developerApi ? [{ kind: 'action' as const, label: 'Message the developer', icon: <MessageSquareText size={16} strokeWidth={1.75} />, onSelect: () => openDeveloperMessage() }] : []),
+    // One way to reach the developer: bugs, ideas and questions all go to Request a feature (an email for guests).
+    ...(canContact ? [{ kind: 'link' as const, label: 'Report a bug or request a feature', to: `${CONTACT_PATH}?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }]
+      : !memberPreviewPath ? [{ kind: 'action' as const, label: 'Email the developer', icon: <Bug size={16} strokeWidth={1.75} />, onSelect: () => openDeveloperMessage() }] : []),
     ...(admin && siteEditor && live ? [{ kind: 'action' as const, label: 'Edit site wording', icon: <PenLine size={16} strokeWidth={1.75} />, onSelect: () => setSiteEditing(true) }] : []),
     ...(live && gateway ? [{ kind: 'separator' as const }, { kind: 'action' as const, label: 'Sign out', quiet: true, icon: <LogOut size={16} strokeWidth={1.75} />, onSelect: () => void signOut() }] : []),
   ]
@@ -297,8 +288,8 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
           </nav>
           <div className="sidebar-footer">
             <div className="dev-contact">
-              <p>Something not working? Tell {developerContact.name}, our {developerContact.role}.{developerApi ? null : <> Email the address below.</>}</p>
-              {developerApi ? <button type="button" className="dev-contact__btn" onClick={() => openDeveloperMessage()}>Message the developer</button> : null}
+              <p>Something not working, or a question? Tell {developerContact.name}, our {developerContact.role}.{canContact ? null : <> Email the address below.</>}</p>
+              {canContact ? <button type="button" className="dev-contact__btn" onClick={() => openDeveloperMessage()}>Contact the developer</button> : null}
               <a className="dev-contact__mail" href={`mailto:${developerContact.email}`}>{developerContact.email.split('@')[0]}<wbr />@{developerContact.email.split('@').slice(1).join('@')}</a>
             </div>
             <p className="license-line">{licenseLine}</p>
@@ -348,7 +339,6 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
       {!memberPreviewPath ? <CommandPalette items={items.filter(item => item.href !== '/account' || !guest)} /> : null}
       {live && !guest ? <FirstRunWelcome /> : null}
       {live && !guest && welcomeSettled ? <Tutorial /> : null}
-      <DeveloperMessageHost api={developerApi} />
       {live ? <SetupWizard /> : preview && import.meta.env.DEV ? <SetupWizard preview /> : null}
       {live && !guest ? <HeadSetupOnboarding /> : null}
       {!guest ? <AskTedxHost api={gateway?.tedxAssist} /> : null}

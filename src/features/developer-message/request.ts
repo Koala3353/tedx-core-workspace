@@ -1,14 +1,21 @@
-import { useSyncExternalStore } from 'react'
+import { developerContact } from '../../components/TedxLockup'
+import { appPath } from '../../lib/basePath'
 import { browserFamily, scrub } from '../../lib/errorReport'
 
 /*
- * Open the "Message the developer" sheet from anywhere: error pages, inline errors, the account
- * menu. The shell mounts <DeveloperMessageHost> once; this module only holds what to open.
+ * "Message the developer" from anywhere: error pages, inline errors, the offline page, Help, the sidebar.
+ * There is one place to contact the developer: the Request a feature page (/feature-requests). This module
+ * opens it prefilled:
  *
- *   openDeveloperMessage({ topic: 'broken', details: { error, doing: 'Opening a task' } })
+ *   openDeveloperMessage({ details: { error, code: 'E-TASK-LOAD', doing: 'Opening a task' } })
  *
- * With details, the sheet opens in "Something is broken" mode with the page address, route,
- * error, time, app version and device filled in, shown and editable before anything is sent.
+ * With details (an error) the page opens as "Something is broken" with the summary, what happened (the
+ * error text and code) and the page address filled in. Without details it opens as "A question or message".
+ * Everything stays visible and editable before it is sent.
+ *
+ * The signed-in shell registers how to get there (registerContactDeveloper). Where the workspace cannot
+ * open the page (signed out, access denied, guests, the start-up error page, offline), it opens an email
+ * to the developer instead, with the same details in the body.
  */
 
 export type DeveloperTopicChoice = 'broken' | 'confusing' | 'idea'
@@ -22,56 +29,36 @@ export type DeveloperMessageDetails = {
   code?: string
   /** Overrides the route pattern worked out from the address. */
   route?: string
-  /** Short title for the email subject, e.g. "Tasks didn't load". */
+  /** Short title, e.g. "Tasks didn't load". */
   title?: string
 }
 
-export type DeveloperMessageRequest = {
-  id: number
-  topic: DeveloperTopicChoice
-  details: DeveloperMessageDetails | null
-  /** Element to return focus to on close. */
-  opener: HTMLElement | null
+/** What the Request a feature page fills in. Carried in the navigation state, never in the address. */
+export type ContactPrefill = {
+  kind: 'bug' | 'message' | null
+  title: string
+  details: string
+  pageUrl: string
 }
 
-let current: DeveloperMessageRequest | null = null
-let nextId = 1
-const listeners = new Set<() => void>()
-const emit = () => { for (const listener of listeners) listener() }
+/** Key of the prefill in react-router's location.state. */
+export const CONTACT_STATE_KEY = 'contactDeveloper'
+export const CONTACT_PATH = '/feature-requests'
 
-export function openDeveloperMessage({ topic, details }: { topic?: DeveloperTopicChoice; details?: DeveloperMessageDetails } = {}): void {
-  const opener = typeof document !== 'undefined' && document.activeElement instanceof HTMLElement ? document.activeElement : null
-  current = { id: nextId++, topic: topic ?? 'broken', details: details ?? null, opener }
-  emit()
+type ContactNavigator = {
+  /** The current app path (router pathname), e.g. "/tasks/123". */
+  path(): string
+  go(to: string, state: Record<string, unknown>): void
+}
+let contact: ContactNavigator | null = null
+
+/** The signed-in shell (core members only) registers navigation to the page. Returns the unregister. */
+export function registerContactDeveloper(navigator: ContactNavigator): () => void {
+  contact = navigator
+  return () => { if (contact === navigator) contact = null }
 }
 
-export function closeDeveloperMessage(): void {
-  const opener = current?.opener
-  current = null
-  emit()
-  if (opener?.isConnected) window.setTimeout(() => opener.focus({ preventScroll: true }), 0)
-}
-
-const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener) } }
-export function useDeveloperMessageRequest(): DeveloperMessageRequest | null {
-  return useSyncExternalStore(subscribe, () => current, () => null)
-}
-
-/* ── Technical details ────────────────────────────────────────────────────────── */
-
-export type TechRow = { key: 'page' | 'route' | 'doing' | 'error' | 'time' | 'version' | 'device'; label: string; value: string }
-
-/** Production chunks carry a content hash in their name; the dev server does not. */
-export function appVersion(): string {
-  const hash = /-([A-Za-z0-9_-]{8})\.js$/.exec(import.meta.url)?.[1]
-  return hash ? `Build ${hash}` : 'Development build'
-}
-
-function deviceName(agent: string): string {
-  const os = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? 'Android phone'
-    : /Mac/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows PC' : /Linux|CrOS/.test(agent) ? 'Computer' : 'Unknown device'
-  return `${os}, ${browserFamily(agent).replace(' mobile', '')}, ${window.innerWidth}×${window.innerHeight}`
-}
+const pageTitle = () => (typeof document === 'undefined' ? '' : document.title.split(' · ')[0] || 'the workspace').trim()
 
 export function errorText(error: unknown): string {
   if (error == null) return ''
@@ -84,32 +71,73 @@ export function errorText(error: unknown): string {
   try { return scrub(JSON.stringify(error) ?? String(error), 300) } catch { return scrub(String(error), 300) }
 }
 
-/** "/tasks/:id" from "/tasks/0b7…" and the route params. */
-export function routePattern(pathname: string, params: Record<string, string | undefined>): string {
-  let pattern = pathname
-  for (const [name, value] of Object.entries(params)) {
-    if (!value || name === '*') continue
-    pattern = pattern.split('/').map(part => part === value || part === encodeURIComponent(value) ? ':' + name : part).join('/')
+/** The prefill for a contact from this page, optionally about an error. */
+export function contactPrefill({ details, choose = false, pageUrl }: { details?: DeveloperMessageDetails; choose?: boolean; pageUrl: string }): ContactPrefill {
+  if (!details) return { kind: choose ? null : 'message', title: '', details: '', pageUrl }
+  const where = pageTitle()
+  const error = [errorText(details.error), details.code ? `(code ${details.code})` : ''].filter(Boolean).join(' ')
+  const doing = details.doing ? details.doing.charAt(0).toLowerCase() + details.doing.slice(1) : ''
+  const lines = [
+    doing ? `I was ${doing} when an error page showed up.` : 'An error page showed up.',
+    error ? `Error shown: ${error}` : '',
+    details.route ? `Route: ${details.route}` : '',
+  ].filter(Boolean)
+  return {
+    kind: 'bug',
+    title: (details.title || (where ? `Error on ${where}` : 'Error page')).slice(0, 140),
+    details: lines.join('\n').slice(0, 4000),
+    pageUrl,
   }
-  // Anything still id-shaped is a parameter too.
-  return pattern.replace(/\/[0-9a-f]{8}-[0-9a-f-]{27}(?=\/|$)/gi, '/:id')
 }
 
-export function collectTechRows({ pageAddress, pathname, params, details }: {
-  pageAddress: string; pathname: string; params: Record<string, string | undefined>; details: DeveloperMessageDetails | null
-}): TechRow[] {
-  const when = new Date().toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
-  const error = details ? [errorText(details.error), details.code ? `(${details.code})` : ''].filter(Boolean).join(' ') : ''
-  const rows: TechRow[] = [
-    { key: 'page', label: 'Page', value: scrub(pageAddress, 300) },
-    { key: 'route', label: 'Route', value: details?.route ?? routePattern(pathname, params) },
-  ]
-  if (details?.doing) rows.push({ key: 'doing', label: 'Doing', value: details.doing })
-  if (error) rows.push({ key: 'error', label: 'Error', value: error })
-  rows.push(
-    { key: 'time', label: 'Time', value: `${when}, Manila` },
-    { key: 'version', label: 'Version', value: appVersion() },
-    { key: 'device', label: 'Device', value: deviceName(navigator.userAgent) },
-  )
-  return rows
+function deviceLine(): string {
+  if (typeof navigator === 'undefined') return ''
+  const agent = navigator.userAgent
+  const os = /iPhone/.test(agent) ? 'iPhone' : /iPad/.test(agent) ? 'iPad' : /Android/.test(agent) ? 'Android phone'
+    : /Mac/.test(agent) ? 'Mac' : /Windows/.test(agent) ? 'Windows PC' : /Linux|CrOS/.test(agent) ? 'Computer' : 'Unknown device'
+  return `${os}, ${browserFamily(agent).replace(' mobile', '')}, ${window.innerWidth}x${window.innerHeight}`
+}
+
+/** An email to the developer with the same details, for people who cannot open the page. */
+export function developerMessageMailto(prefill: ContactPrefill): string {
+  const time = new Date().toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+  const subject = prefill.title || (prefill.kind === 'bug' ? 'Something is broken in the TEDx workspace' : 'A question about the TEDx workspace')
+  const body = [
+    `Hi ${developerContact.name.split(' ')[0]},`,
+    '',
+    prefill.details || '',
+    '',
+    `Page: ${prefill.pageUrl}`,
+    `Time: ${time}, Manila`,
+    `Device: ${deviceLine()}`,
+  ].join('\n')
+  return `mailto:${developerContact.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`
+}
+
+/**
+ * Open the Request a feature page prefilled (a bug when there are error details, a question or message
+ * otherwise). `choose: true` leaves the kind for the person to pick. Falls back to an email when the page
+ * cannot be opened here.
+ */
+export function openDeveloperMessage({ details, choose }: { topic?: DeveloperTopicChoice; details?: DeveloperMessageDetails; choose?: boolean } = {}): void {
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false
+  const from = contact?.path() ?? ''
+  const pageUrl = scrub(typeof window === 'undefined' ? from : contact ? window.location.origin + appPath(from) : window.location.href, 500)
+  const prefill = contactPrefill({ details, choose, pageUrl })
+  if (contact && !offline) {
+    contact.go(`${CONTACT_PATH}?from=${encodeURIComponent(from)}`, { [CONTACT_STATE_KEY]: prefill })
+    return
+  }
+  window.location.href = developerMessageMailto(prefill)
+}
+
+/** Reads a prefill from react-router's location.state, if it is one. */
+export function readContactPrefill(state: unknown): ContactPrefill | null {
+  if (!state || typeof state !== 'object' || !(CONTACT_STATE_KEY in state)) return null
+  const v = (state as Record<string, unknown>)[CONTACT_STATE_KEY]
+  if (!v || typeof v !== 'object') return null
+  const p = v as Record<string, unknown>
+  const kind = p.kind === 'bug' || p.kind === 'message' ? p.kind : null
+  const str = (x: unknown, max: number) => (typeof x === 'string' ? x.slice(0, max) : '')
+  return { kind, title: str(p.title, 140), details: str(p.details, 4000), pageUrl: str(p.pageUrl, 500) }
 }

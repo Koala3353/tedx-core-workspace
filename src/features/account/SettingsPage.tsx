@@ -155,8 +155,8 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     {/* Help */}
     <Sheet open={open === 'help'} onClose={close} title="Help" description="Tell the developer what happened, or find who to ask.">
       <RowList label="Help" plain>
-        {canMessage ? <Row icon={<MessageSquareText />} title="Message the developer" meta="Something broken, confusing or an idea. A screenshot helps."
-          onClick={() => { close(); window.setTimeout(() => openDeveloperMessage({ topic: 'confusing' }), 260) }} /> : null}
+        {canMessage ? <Row icon={<MessageSquareText />} title="Message the developer" meta="Something broken, a question or an idea. A screenshot helps."
+          onClick={() => { close(); window.setTimeout(() => openDeveloperMessage(), 260) }} /> : null}
         {!guest ? <Row icon={<Users />} title="Who do I ask?" meta="Find the right committee and person" to="/help" /> : null}
         <Row icon={<Shield />} title="Privacy and your data" meta="Read the notice or ask for a copy" to="/privacy" />
       </RowList>

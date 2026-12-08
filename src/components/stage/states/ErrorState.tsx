@@ -14,10 +14,11 @@ import { StageEmptyState } from './EmptyState'
  *  - NotFoundPage: the 404. An empty stage where a spotlight keeps looking for the page.
  *  - InlineError: one section failed; the rest of the page still works.
  *  - OfflineState and NoAccessState: the smaller versions.
- * "Message the developer" opens the prefilled sheet via openDeveloperMessage().
+ * "Message the developer" opens Request a feature prefilled as a bug report via openDeveloperMessage()
+ * (an email where the workspace cannot open it: before sign-in, guests, offline).
  */
 
-/** The tertiary "Message the developer" button. Pass details to prefill the sheet. */
+/** The tertiary "Message the developer" button. Pass details to prefill the bug report. */
 export function MessageDeveloperButton({ details, label = 'Message the developer', className = 'st-tert' }: { details?: DeveloperMessageDetails; label?: string; className?: string }) {
   return <button type="button" className={className} onClick={() => openDeveloperMessage({ topic: 'broken', details })}>
     <MessageSquareText size={16} strokeWidth={1.75} aria-hidden="true" />{label}

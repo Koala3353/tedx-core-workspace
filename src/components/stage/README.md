@@ -186,10 +186,11 @@ so pages that use it already look right; use the kit directly when you need more
 - `<MessageDeveloperButton details={…} />` the tertiary button on its own.
 
 **Message the developer**
-`openDeveloperMessage({ topic: 'broken' | 'confusing' | 'idea', details: { error, doing, code, title, route } })`
-opens the sheet from anywhere (the shell mounts `<DeveloperMessageHost>` once). With `details` it opens in
-"Something is broken" mode with page address, route, error, time, app version and device shown and editable,
-an "Include technical details" switch (on), and an optional "Anything else?" field. Without details it is the
-general sheet ("What's going on?", required). Source: `features/developer-message/request.ts`.
+`openDeveloperMessage({ details: { error, doing, code, title, route } })` opens Request a feature
+(`/feature-requests`), the one place to contact the developer. With `details` it opens as "Something is broken"
+with the summary, what happened (error text and code) and the page address filled in; without, as "A question
+or message". The prefill travels in the navigation state, never the address. The signed-in shell registers the
+navigation for core members; guests, the start-up error page, signed-out pages and offline get an email to the
+developer with the same details. Source: `features/developer-message/request.ts`.
 
 Dev only: `/__error-preview` always throws, to look at the error page in the real shell.

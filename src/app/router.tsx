@@ -8,8 +8,6 @@ import { readClientEnvironment, type ClientEnvironment } from '../lib/env'
 import { PageHeading, Panel } from '../components/Page'
 import { EmptyState, LoadingState } from '../components/FeedbackState'
 import { ErrorPage, NotFoundPage as StageNotFound } from '../components/stage/states'
-import { DeveloperMessageHost } from '../features/developer-message/DeveloperMessageDialog'
-import type { DeveloperMessageApi } from '../features/developer-message/api'
 import type { FinanceApi } from '../features/finance/api'
 import { openPalette } from '../features/palette/Palette'
 import { AppShell } from './AppShell'
@@ -293,15 +291,17 @@ function ShellNotFound() {
   return <StageNotFound address={location.pathname} onSearch={() => openPalette()} />
 }
 
-/** Errors before the shell exists (the sign-in check itself failed). No shell to keep, so a plain page. */
-function RouteErrorPage({ developerApi }: { developerApi?: DeveloperMessageApi }) {
+/**
+ * Errors before the shell exists (the sign-in check itself failed). No shell to keep, so a plain page.
+ * "Message the developer" opens an email here: the Request a feature page needs the workspace.
+ */
+function RouteErrorPage() {
   const error = useRouteError()
   return (
     <main className="standalone-page standalone-page--error">
       <ReportRouteError />
       {isRouteErrorResponse(error) && error.status === 404 ? <StageNotFound address={window.location.pathname} />
         : <ErrorPage error={error} code="E-START-LOAD" doing="Opening the workspace" onRetry={() => window.location.reload()} />}
-      <DeveloperMessageHost api={developerApi} />
     </main>
   )
 }
@@ -378,7 +378,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
   let lastContext: WorkspaceContext | null = null
   let lastPath = ''
   return [
-    { element: <ShellServicesProvider gateway={gateway}><AuthRevalidator gateway={gateway} /></ShellServicesProvider>, errorElement: <RouteErrorPage developerApi={gateway.developerMessage} />, hydrateFallbackElement: <BootScreen />, children: [
+    { element: <ShellServicesProvider gateway={gateway}><AuthRevalidator gateway={gateway} /></ShellServicesProvider>, errorElement: <RouteErrorPage />, hydrateFallbackElement: <BootScreen />, children: [
       { path: '/login', loader: async ({ request }) => {
         const returnTo=safeReturnPath(new URL(request.url).searchParams.get('returnTo'))
         const result = await gateway.readContext(request.signal,new URL(returnTo,request.url).searchParams.get('term')??undefined)

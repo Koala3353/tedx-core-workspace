@@ -7,12 +7,12 @@ import type { createSupabaseClient } from '../../lib/supabase'
  * read_feature_request_inbox) and the private Storage bucket feature-request-images. Every permission is
  * checked on the server; the UI only hides what a person cannot do.
  */
-/** 'message' tickets come from Message the developer (migration 20261208110000); they are never created here. */
+/** 'message': a question or message (picked here since 20261208160000; older ones came from the developer-message email). */
 export type FeatureKind = 'feature' | 'bug' | 'improvement' | 'message'
 export type FeatureUrgency = 'low' | 'normal' | 'high'
 export type FeatureStatus = 'new' | 'planned' | 'in_progress' | 'done' | 'declined' | 'needs_info'
 /** Kinds a person picks when sending a request. */
-export const featureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement']
+export const featureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement', 'message']
 /** Every kind a ticket can have, for the developer's filters. */
 export const allFeatureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement', 'message']
 export const featureUrgencies: readonly FeatureUrgency[] = ['low', 'normal', 'high']
@@ -78,7 +78,7 @@ export interface FeatureRequestsApi {
 
 /** The server functions are not deployed yet. */
 export class FeatureRequestsUnavailable extends Error {}
-/** Not allowed (not a head, PM or admin; not the requester; not a developer). */
+/** Not allowed (not a core member of the term; not the requester; not a developer). */
 export class FeatureRequestsDenied extends Error {}
 /** Someone changed it first. */
 export class FeatureRequestsConflict extends Error {}
@@ -203,7 +203,7 @@ export function createFeatureRequestsApi(ready: ReturnType<typeof createSupabase
     mine: termId => call('read_my_feature_requests', { p_term_id: termId }, parseMine),
     create: input => call('create_feature_request', {
       p_term_id: input.termId, p_kind: input.kind, p_title: input.title, p_details: input.details, p_area: input.area,
-      p_urgency: input.urgency, p_link_url: input.linkUrl, p_key: input.key, p_bug: input.kind === 'bug' ? input.bug : null,
+      p_urgency: input.urgency, p_link_url: input.linkUrl, p_key: input.key, p_bug: input.kind === 'bug' || input.kind === 'message' ? input.bug : null,
       p_images: input.images,
     }, parseDetail),
     read: requestId => call('read_feature_request', { p_request_id: requestId }, parseDetail),
