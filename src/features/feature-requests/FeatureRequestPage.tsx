@@ -212,8 +212,8 @@ function RequestForm({ api, termId, developerName, prefill, role, onSent }: { ap
       <TextField id="fr-title" label={bug ? 'Short summary of the bug' : message ? 'Subject' : 'Title'} value={title} maxLength={140} required
         placeholder={bug ? 'Example: Save button does nothing on the budget form' : message ? 'Example: Where is the stage plot?' : 'Example: Let heads copy a task to another committee'}
         onChange={e => setTitle(e.currentTarget.value)} error={errors.title} />
-      <TextAreaField id="fr-details" label={bug ? 'What happened?' : message ? 'Your question or message' : 'What would help, and why?'} rows={4} maxLength={4000} required value={details}
-        hint={bug ? 'Include any error message you saw.' : message ? 'Say what you were trying to do. Replies come here.' : 'Say who it helps and what you do today instead.'}
+      <TextAreaField id="fr-details" label={bug ? 'What happened?' : message ? 'Your question or message' : 'What would you like?'} rows={4} maxLength={4000} required value={details}
+        hint={bug ? 'Include any error message you saw.' : message ? 'Say what you were trying to do. Replies come here.' : 'Describe it however you like. Add as much detail as you want, every bit helps.'}
         onChange={e => setDetails(e.currentTarget.value)} error={errors.details} />
 
       {bug ? <>

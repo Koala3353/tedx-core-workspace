@@ -109,3 +109,11 @@
   .dg-copy { inline-size: 100%; }
   .dg-copy > * { flex: 1 1 auto; }
 }
+
+/* Facts list: each row is its own label/value pair (the shared .fr-dl grid expects bare dt/dd,
+   so the wrapper divs were squeezed into a second, very narrow column). */
+.fr-dl.dg-facts { grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+.dg-facts .dg-fact { display: grid; grid-template-columns: minmax(7rem, 9rem) minmax(0, 1fr); gap: var(--sp-1) var(--sp-3); min-width: 0; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.dg-facts .dg-fact:first-child { border-top: 0; }
+.dg-facts .dg-fact dd { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 36rem) { .dg-facts .dg-fact { grid-template-columns: minmax(0, 1fr); } }
