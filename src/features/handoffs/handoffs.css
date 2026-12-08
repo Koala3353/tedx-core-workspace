@@ -32,3 +32,9 @@
 .handoff-history p { margin: 0; }
 .handoff-history .muted { font-size: var(--fs-sm); }
 .handoff-page > .st-group { margin-top: var(--sp-2); }
+.handoff-embed { display: grid; gap: var(--sp-3); min-width: 0; }
+.handoff-embed .handoff-send { margin-top: 0; }
+.handoff-check { display: flex; align-items: flex-start; gap: var(--sp-3); min-height: var(--tap); }
+.handoff-check > span { display: grid; gap: 2px; }
+.handoff-check .field-hint { margin: 0; }
+.handoff-why { margin: var(--sp-2) 0 0; font-size: var(--fs-sm); }

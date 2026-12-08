@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useRouteLoaderData } from 'react-router'
-import { AlertTriangle, CalendarDays, Clock3, FileText, Info, Layers, Link2, ListChecks, Pencil, ShieldCheck, User, UserRoundX, Users, Waypoints } from 'lucide-react'
+import { CalendarDays, Clock3, FileText, History, Info, Layers, Link2, ListChecks, Pencil, ShieldCheck, UserRoundX } from 'lucide-react'
 import { Button, Checklist, CopyButton, Disclosure, StatusPill, toast } from '../../components/stage'
 import { ErrorState, EmptyState, LoadingState } from '../../components/FeedbackState'
 import { NoAccess } from '../../components/illustrations'
@@ -12,7 +12,6 @@ import { PublicityGate } from '../publicity/Publicity'
 import type { PublicityApi } from '../publicity/api'
 import { FinanceGate } from '../finance/FinanceDesk'
 import type { FinanceApi } from '../finance/api'
-import { TaskHandoffs } from '../handoffs/HandoffScreens'
 import type { HandoffsApi } from '../handoffs/api'
 import type { TimelineApi } from '../timeline/api'
 import { ContributionTerms } from '../synergies/ContributionTerms'
@@ -23,13 +22,14 @@ import { Comments } from '../comments/Comments'
 import type { CommentsApi } from '../comments/api'
 import { WorkReference } from '../work-references/WorkReference'
 import { RefreshButton } from '../shared/RefreshButton'
-import { formatDay, formatDue, isManilaToday } from '../shared/dates'
+import { formatDue, isManilaToday } from '../shared/dates'
 import { refreshKey, settled } from '../shared/settled'
 import { dateLabel } from '../deliverables/DeliverableFacts'
-import { Dependencies } from './Dependencies'
 import type { DependenciesApi } from './dependenciesApi'
 import { TaskEditor } from './TaskEditor'
 import { TaskDock, movesFor, type TaskPeople } from './TaskDock'
+import { DueSheet, DuplicateButton, NextStep, TaskHistory, TaskPeopleRow, type TaskSpot } from './TaskGuide'
+import { WorkingTogether } from './WorkingTogether'
 import { firstName, joinFirstNames } from '../who-to-ask/askPerson'
 import { BoardField, boardSummary, useBoardsApi, useItemBoards } from './BoardField'
 import type { TaskItem, TaskOptions, TaskState, TasksApi, TaskInput } from './api'
@@ -50,7 +50,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
   const [reload, setReload] = useState(0)
   const [mode, setMode] = useState<{ edit: boolean; assign?: boolean }>({ edit: false })
   const [handoffPending, setHandoffPending] = useState(false)
-  const [dependencyPending, setDependencyPending] = useState(false)
+  const [filesEpoch, setFilesEpoch] = useState(0)
   const [dependencyEpoch, setDependencyEpoch] = useState(0)
   const [conflict, setConflict] = useState(false)
   const key = refreshKey(taskId + ':' + me, reload)
@@ -145,30 +145,31 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
       if (to === 'done' && from !== 'ready_for_review' && item.assigneeId === me) findNextTask(item.id); else setNextTask(null)
       refresh()
     }}
+    onSavedQuiet={message => { toast(message); refresh() }}
     nextReview={nextReview?.forId === item.id && item.state === 'done' ? nextReview : null}
     nextTask={nextTask?.forId === item.id && item.state === 'done' ? nextTask.next : undefined}
+    files={files ? <Files api={files} workId={taskId} allowDrive bare onFinalized={() => setFilesEpoch(n => n + 1)} /> : null}
+    together={(open, onOpen, onGo) => <WorkingTogether item={item} me={'memberId' in context ? context.memberId : null} options={options} termId={context.termId} guest={guest}
+        handoffs={handoffs} synergies={synergies} dependencies={dependencies} files={files} open={open} onOpen={onOpen} onGo={onGo} filesEpoch={filesEpoch}
+        onPendingChange={setHandoffPending} onSaved={() => { setDependencyEpoch(n => n + 1); refresh() }} />}
     more={<>
       <Disclosure title="Details" icon={<Info aria-hidden="true" />}>
         <TaskFacts item={item} options={options} me={'memberId' in context ? context.memberId : null} />
         <PublishedStatus api={process} kind="task" state={item.state} />
         <WorkReference reference={item.reference} id={item.id} kind="task" />
       </Disclosure>
-      {dependencies ? <Disclosure title="Needs first" icon={<Waypoints aria-hidden="true" />} meta={item.dependencyBlocked ? 'Waiting' : undefined}>
-        <div inert={handoffPending || undefined}><Dependencies key={shown} api={dependencies} id={taskId} onPendingChange={setDependencyPending} onSaved={() => { setDependencyEpoch(n => n + 1); refresh() }} /></div>
-      </Disclosure> : null}
-      {handoffs && !guest ? <Disclosure title="Requests to other committees" icon={<Users aria-hidden="true" />}>
-        <TaskHandoffs api={handoffs} termId={context.termId} id={taskId} canStart={item.state === 'done' && item.ownerId === me} onPendingChange={setHandoffPending} />
-      </Disclosure> : null}
       {synergies && item.contributionId ? <Disclosure title="Agreement with another committee" icon={<Layers aria-hidden="true" />}>
         <ContributionTerms key={shown + dependencyEpoch} api={synergies} id={item.contributionId} />
       </Disclosure> : null}
-      {files ? <Disclosure title="Files and links" icon={<FileText aria-hidden="true" />}><Files api={files} workId={taskId} allowDrive bare /></Disclosure> : null}
       <SignOffs item={item} publicity={publicity} finance={finance} termId={context.termId} />
       {!guest && boards && boards.available.length ? <Disclosure title="Show on board" icon={<CalendarDays aria-hidden="true" />} meta={boardSummary(boards)}>
         <BoardField id={item.id} loaded={boards} onReload={() => setBoardEpoch(n => n + 1)} onSaved={() => setBoardEpoch(n => n + 1)} idPrefix={'task-boards-' + item.id} />
       </Disclosure> : null}
+      {!guest && api.history ? <Disclosure title="History" icon={<History aria-hidden="true" />}>
+        <TaskHistory api={api} id={item.id} epoch={item.version} />
+      </Disclosure> : null}
       <div className="td-more__foot"><span className="muted">Updated {dateLabel(item.updatedAt, null)}</span>
-        <span data-discard-edits><RefreshButton disabled={dependencyPending || handoffPending} onRefresh={refresh} /></span></div>
+        <span data-discard-edits><RefreshButton disabled={handoffPending} onRefresh={refresh} /></span></div>
     </>}
     comments={comments} onTicked={refresh} />
 }
@@ -238,10 +239,12 @@ function TaskFacts({ item, options, me }: { item: TaskItem; options: TaskOptions
   </dl>
 }
 
-function TaskView({ item, shown, options, api, context, guest, conflict, onConflict, onReload, onEdit, onChanged, more, comments, onTicked, nextReview, nextTask }: {
+function TaskView({ item, shown, options, api, context, guest, conflict, onConflict, onReload, onEdit, onChanged, onSavedQuiet, more, files, together, comments, onTicked, nextReview, nextTask }: {
   item: TaskItem; shown: string; options: TaskOptions | null; api: TasksApi; context: WorkspaceContext; guest: boolean; conflict: boolean
   onConflict: () => void; onReload: () => void; onEdit: (assign?: boolean) => void; onChanged: (from: TaskState, message: string, to?: TaskState) => void
-  more: ReactNode; comments?: CommentsApi; onTicked: () => void
+  onSavedQuiet: (message: string) => void
+  more: ReactNode; files: ReactNode; comments?: CommentsApi; onTicked: () => void
+  together: (open: TogetherOpen, onOpen: (o: TogetherOpen) => void, onGo: (to: TaskSpot) => void) => ReactNode
   nextReview?: { href: string; count: number } | null
   nextTask?: { href: string; title: string; when: string } | null
 }) {
@@ -254,6 +257,11 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
   const version = useRef(item.version)
   const queue = useRef<Promise<unknown>>(Promise.resolve())
   const checklistRef = useRef<HTMLElement>(null)
+  const updatesRef = useRef<HTMLDivElement>(null)
+  const filesRef = useRef<HTMLElement>(null)
+  const togetherRef = useRef<HTMLDivElement>(null)
+  const [togetherOpen, setTogetherOpen] = useState<TogetherOpen>(null)
+  const [dueOpen, setDueOpen] = useState(false)
   // Keep the shown ticks in step with the server copy whenever no tick is in flight.
   useEffect(() => { version.current = item.version; if (!saving.current) setChecks(item.checklist) }, [item.version, item.checklist])
 
@@ -279,12 +287,27 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
   const parent = item.parentId ? options?.parents?.find(p => p.id === item.parentId) : null
   const due = item.dueAt ?? item.dueOn
   const dueTone = item.overdue ? 'danger' : due && isManilaToday(due) ? 'warn' : 'neutral'
-  const mine = !!me && item.assigneeId === me
   const description = item.summary || item.body
   const [readMore, setReadMore] = useState(false)
   const long = description.length > 240
   const link = new URL(appPath('/tasks/' + item.id), window.location.origin).href
   const done = checks.filter(c => c.done).length
+  const people = taskPeople(item, me)
+  const head = !guest && item.canManage && item.canEdit && !item.archivedAt && !!api.execute
+  const canMoveDue = head && !terminal
+
+  /** "What to do next" links: scroll the section into view and put focus on it. */
+  function go(to: TaskSpot) {
+    const smooth = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+    if (to === 'needs' || to === 'together') setTogetherOpen(to === 'needs' ? 'needs' : 'handoff')
+    const el = to === 'checklist' ? checklistRef.current : to === 'files' ? filesRef.current : to === 'updates' ? updatesRef.current : togetherRef.current?.querySelector<HTMLElement>('.tw')
+    if (!el) return
+    window.requestAnimationFrame(() => {
+      el.scrollIntoView({ block: 'start', behavior: smooth })
+      const field = to === 'updates' ? el.querySelector<HTMLElement>('textarea, input, button[aria-label="Add an update"]') : null
+      ;(field ?? el).focus({ preventScroll: true })
+    })
+  }
 
   return <div className="td">
     {item.needsReassignment && item.canManage ? <div className="td-banner" role="status">
@@ -308,20 +331,15 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
             </div>
           </div>
           <h1 className="td-title">{item.title}</h1>
-          <p className="td-meta">
-            <span><User aria-hidden="true" />{mine ? 'You' : item.assigneeName ?? 'No one yet'}</span>
-            {due ? <span><CalendarDays aria-hidden="true" />{formatDay(due)}</span> : null}
-            {item.ownerName && item.ownerId !== item.assigneeId ? <span><Users aria-hidden="true" />Set by {item.ownerId === me ? 'you' : item.ownerName}</span> : null}
-          </p>
           {description ? <>
             <p className="td-desc record-text" data-clamped={long && !readMore ? '' : undefined}>{description}</p>
             {long ? <button type="button" className="td-link" aria-expanded={readMore} onClick={() => setReadMore(!readMore)}>{readMore ? 'Show less' : 'Read more'}</button> : null}
           </> : null}
           {item.parentId ? <p className="td-part"><Link2 aria-hidden="true" /><Link to={'/deliverables/' + item.parentId}>Part of {parent ? parent.name : 'a deliverable'}</Link></p> : null}
+          <TaskPeopleRow item={item} me={me} people={people} done={done} total={checks.length} onChangeDue={canMoveDue ? () => setDueOpen(true) : undefined} />
         </header>
 
-        {item.state === 'blocked' && item.blockedReason ? <div className="td-note td-note--warn"><AlertTriangle aria-hidden="true" /><p><b>What's in the way:</b> {item.blockedReason}</p></div>
-          : item.dependencyBlocked ? <div className="td-note"><Waypoints aria-hidden="true" /><p>Another task has to finish first. Open <b>Needs first</b> below to see which.</p></div> : null}
+        <NextStep item={item} me={me} people={people} done={done} total={checks.length} onGo={go} onAssign={() => onEdit(true)} />
 
         {checks.length ? <section className="td-block" ref={checklistRef} aria-labelledby={'cl-' + item.id} tabIndex={-1}>
           <div className="td-block__head"><h2 id={'cl-' + item.id}><ListChecks aria-hidden="true" />Checklist</h2></div>
@@ -329,18 +347,32 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
           {!canTick && !terminal && locked ? <p className="muted td-block__note">The checklist is locked while it's being reviewed.</p> : null}
         </section> : null}
 
-        {comments ? <Comments api={comments} workId={item.id} quickUpdate /> : null}
+        {comments ? <div className="td-updates" ref={updatesRef} tabIndex={-1}><Comments api={comments} workId={item.id} quickUpdate /></div> : null}
 
-        <section className="td-more" aria-label="More about this task">
-          <h2 className="td-more__h">More</h2>
+        {files ? <section className="td-block" ref={filesRef} aria-labelledby={'fl-' + item.id} tabIndex={-1}>
+          <div className="td-block__head"><h2 id={'fl-' + item.id}><FileText aria-hidden="true" />Files and links</h2></div>
+          {files}
+        </section> : null}
+
+        <div ref={togetherRef}>{together(togetherOpen, setTogetherOpen, go)}</div>
+
+        <section className="td-more" aria-labelledby={'more-' + item.id}>
+          <div className="td-more__head">
+            <h2 className="td-more__h" id={'more-' + item.id}>About this task</h2>
+            {head ? <DuplicateButton item={item} api={api} termId={context.termId} /> : null}
+          </div>
           <div className="card card--flush td-more__list">{more}</div>
         </section>
       </div>
       <aside className="td-rail" aria-label="Task status and next step">
         <TaskDock key={shown + ':' + item.version} item={item} api={api} termId={context.termId} done={done} total={checks.length} guest={guest}
-          people={taskPeople(item, me)} conflict={conflict} onReload={onReload} onChanged={onChanged} onConflict={onConflict} nextReview={nextReview} nextTask={nextTask}
-          onShowChecklist={() => { const el = checklistRef.current; if (!el) return; el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); el.focus({ preventScroll: true }) }} />
+          people={people} conflict={conflict} onReload={onReload} onChanged={onChanged} onConflict={onConflict} nextReview={nextReview} nextTask={nextTask}
+          onShowChecklist={() => go('checklist')} />
       </aside>
     </div>
+    {canMoveDue ? <DueSheet open={dueOpen} item={item} api={api} termId={context.termId} onClose={() => setDueOpen(false)} onConflict={onConflict}
+      onSaved={message => { setDueOpen(false); onSavedQuiet(message) }} /> : null}
   </div>
 }
+
+type TogetherOpen = 'ask' | 'handoff' | 'needs' | null

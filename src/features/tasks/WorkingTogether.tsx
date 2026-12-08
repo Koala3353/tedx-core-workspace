@@ -1,0 +1,133 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { ArrowRight, Check, Circle, Handshake, PackageCheck, Users, Waypoints } from 'lucide-react'
+import { Button, Disclosure, Sheet } from '../../components/stage'
+import { InlineError, Skeleton } from '../../components/stage/states'
+import { HandoffSubmission, TaskHandoffs } from '../handoffs/HandoffScreens'
+import type { HandoffsApi } from '../handoffs/api'
+import { SynergyForm } from '../synergies/SynergyForm'
+import type { SynergiesApi, SynergyOptions } from '../synergies/api'
+import type { FilesApi } from '../files/api'
+import { firstName, joinFirstNames } from '../who-to-ask/askPerson'
+import { Dependencies } from './Dependencies'
+import type { DependenciesApi } from './dependenciesApi'
+import type { TaskItem, TaskOptions } from './api'
+import type { TaskSpot } from './TaskGuide'
+
+type Need = { ok: boolean | null; text: ReactNode; fix?: ReactNode }
+
+/** A short "what you need" list: a tick for what's in place, an open circle and how to sort it for what isn't. */
+function Needs({ items, label }: { items: Need[]; label: string }) {
+  return <ul className="tw-needs" aria-label={label}>{items.map((n, i) => <li key={i} data-ok={n.ok === true || undefined} data-unknown={n.ok === null || undefined}>
+    {n.ok ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
+    <span><span className="visually-hidden">{n.ok ? 'Done: ' : n.ok === null ? '' : 'Not yet: '}</span>{n.text}{!n.ok && n.fix ? <span className="tw-needs__fix">{n.fix}</span> : null}</span>
+  </li>)}</ul>
+}
+
+const dayOf = (item: TaskItem) => (item.dueOn ?? item.dueAt ?? '').slice(0, 10)
+
+/**
+ * "Working with other committees": the three ways one task touches another committee, each saying in
+ * plain words what it does, what it needs, and how to sort what's missing. The server still decides.
+ */
+export function WorkingTogether({ item, me, options, termId, guest, handoffs, synergies, dependencies, files, open, onOpen, onGo, onPendingChange, onSaved, filesEpoch }: {
+  item: TaskItem; me: string | null; options: TaskOptions | null; termId: string; guest: boolean
+  handoffs?: HandoffsApi; synergies?: SynergiesApi; dependencies?: DependenciesApi; files?: FilesApi
+  /** Which option is open (so "What to do next" can open one). */
+  open: 'ask' | 'handoff' | 'needs' | null; onOpen: (which: 'ask' | 'handoff' | 'needs' | null) => void
+  onGo: (to: TaskSpot) => void; onPendingChange: (pending: boolean) => void; onSaved: () => void; filesEpoch: number
+}) {
+  const heads = (item.reviewers ?? []).filter(r => r.id !== me)
+  const headName = heads.length ? joinFirstNames(heads) : 'your committee head'
+  return <section className="td-block tw" aria-labelledby={'tw-' + item.id} tabIndex={-1} id={'together-' + item.id}>
+    <div className="td-block__head"><h2 id={'tw-' + item.id}><Users aria-hidden="true" />Working with other committees</h2></div>
+    <p className="tw-lead">Three ways this task can involve another committee. Open one to see what it does and what you need.</p>
+    <div className="tw-list">
+      {synergies && !guest ? <Disclosure title="Ask another committee for something" icon={<Handshake aria-hidden="true" />} open={open === 'ask'} onOpenChange={o => onOpen(o ? 'ask' : null)}>
+        <AskOption item={item} termId={termId} api={synergies} headName={headName} canManage={item.canManage} />
+      </Disclosure> : null}
+      {handoffs && !guest ? <Disclosure title="Hand this off to another committee" icon={<PackageCheck aria-hidden="true" />} open={open === 'handoff'} onOpenChange={o => onOpen(o ? 'handoff' : null)}>
+        <HandoffOption item={item} me={me} termId={termId} api={handoffs} files={files} onGo={onGo} onPendingChange={onPendingChange} filesEpoch={filesEpoch} />
+      </Disclosure> : null}
+      {dependencies ? <Disclosure title="This needs something first" icon={<Waypoints aria-hidden="true" />} open={open === 'needs'} onOpenChange={o => onOpen(o ? 'needs' : null)}
+        meta={item.dependencyBlocked ? 'Waiting' : undefined}>
+        <p className="tw-what">Link a task that has to finish before this one, for example work you're waiting on from another committee. While it's open, this task can't be finished.</p>
+        {!item.canManage ? <p className="tw-who">Only heads can add or remove these links. Tell {headName} which task you're waiting on.</p> : null}
+        <Dependencies api={dependencies} id={item.id} onPendingChange={onPendingChange} onSaved={onSaved} />
+      </Disclosure> : null}
+    </div>
+    {options && !guest ? <p className="tw-foot"><Link to="/working-together">All requests between committees<ArrowRight aria-hidden="true" /></Link></p> : null}
+  </section>
+}
+
+/** Requests ("synergies") start from a deliverable, and only its lead committee's heads can send one. */
+function AskOption({ item, termId, api, headName, canManage }: { item: TaskItem; termId: string; api: SynergiesApi; headName: string; canManage: boolean }) {
+  const navigate = useNavigate()
+  const parentId = item.parentId
+  const [state, setState] = useState<{ key: string; options: SynergyOptions | null; error: boolean }>()
+  const [reload, setReload] = useState(0)
+  const [sheet, setSheet] = useState(false)
+  const key = (parentId ?? '') + ':' + reload
+  useEffect(() => {
+    if (!parentId) return
+    let live = true
+    void api.options(termId, parentId).then(o => { if (live) setState({ key, options: o, error: false }) }, () => { if (live) setState({ key, options: null, error: true }) })
+    return () => { live = false }
+  }, [api, termId, parentId, key])
+  const current = state?.key === key ? state : undefined
+  const ready = !!current?.options
+  return <div className="tw-opt">
+    <p className="tw-what">They agree to do a piece of work for you. When their head accepts, it becomes a task on their side with a person on it, and you can follow it here.</p>
+    <Needs label="What you need to ask" items={[
+      { ok: !!parentId, text: 'This task is part of a deliverable', fix: <>Requests are sent from a deliverable, and this task isn't part of one. {canManage ? 'Start the request from the deliverable it belongs to.' : `Ask ${headName} to send it from the deliverable.`}</> },
+      { ok: !parentId ? false : current ? ready : null, text: 'You head the committee that leads it', fix: parentId ? <>Only heads of the lead committee can send requests. Ask {headName} to send it for you.</> : undefined },
+    ]} />
+    {parentId && !current ? <Skeleton rows={1} variant="lines" label="Checking if you can send a request" /> : null}
+    {current?.error ? <InlineError title="Couldn't check this" description="Try again. Nothing was sent." onRetry={() => setReload(n => n + 1)} noDeveloper /> : null}
+    <div className="tw-acts">
+      {ready ? <Button variant="secondary" icon={<Handshake aria-hidden="true" />} onClick={() => setSheet(true)}>Ask a committee</Button> : null}
+      {parentId ? <Link className="button button--quiet button--sm" to={'/deliverables/' + parentId}>Open the deliverable</Link> : null}
+    </div>
+    {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Ask another committee" description="Their head accepts, declines or suggests changes. You'll get a note either way.">
+      <SynergyForm api={api} options={current!.options!} parentId={parentId!} initial={{ output: item.title, dueOn: dayOf(item), reason: `For the task "${item.title}".` }}
+        onRefresh={() => setReload(n => n + 1)} onSaved={r => { setSheet(false); void navigate('/working-together/' + r.agreementId) }} />
+    </Sheet> : null}
+  </div>
+}
+
+/** Hand-offs: finished files from the person who set the task to someone in another committee. */
+function HandoffOption({ item, me, termId, api, files, onGo, onPendingChange, filesEpoch }: {
+  item: TaskItem; me: string | null; termId: string; api: HandoffsApi; files?: FilesApi; onGo: (to: TaskSpot) => void; onPendingChange: (pending: boolean) => void; filesEpoch: number
+}) {
+  const owner = !!me && item.ownerId === me
+  const done = item.state === 'done'
+  const [finalized, setFinalized] = useState<number | null>(null)
+  const [sheet, setSheet] = useState(false)
+  useEffect(() => {
+    if (!files) return
+    let live = true
+    void files.read(item.id).then(page => { if (live) setFinalized(page ? page.manifests.length : null) }, () => { if (live) setFinalized(null) })
+    return () => { live = false }
+  }, [files, item.id, filesEpoch])
+  const ownerFirst = item.ownerName ? firstName(item.ownerName) : 'the person who set it'
+  const ready = owner && done && finalized !== 0
+  return <div className="tw-opt">
+    <p className="tw-what">When this task is done, send its finished files to someone in another committee so they can carry on. It stays yours until they accept.</p>
+    <Needs label="What you need to hand it off" items={[
+      { ok: owner, text: owner ? 'You set this task' : <>Hand-offs come from the person who set the task: {item.ownerName ?? 'its owner'}</>,
+        fix: <>{item.assigneeId === me ? `When you're done, ${ownerFirst} can hand it off.` : `${ownerFirst.charAt(0).toUpperCase() + ownerFirst.slice(1)} can hand it off once it's done.`} <button type="button" className="td-link" onClick={() => onGo('updates')}>Post an update</button> to ask.</> },
+      { ok: done, text: 'The task is marked done', fix: <>Finish it first. Hand-offs open once it's done.</> },
+      { ok: finalized === null ? null : finalized > 0, text: finalized === null ? 'Finished files are attached and finalized' : finalized > 0 ? `Finalized files attached (${finalized} ${finalized === 1 ? 'set' : 'sets'})` : 'Finished files are attached and finalized',
+        fix: <>Upload the files, then press Finalize. Drive links can't be handed off. <button type="button" className="td-link" onClick={() => onGo('files')}>Go to Files</button></> },
+      { ok: true, text: <>Someone to receive it: any head of another committee, or the person whose task waits for this one. If they have no task yet, you can create one for them as you send it.</> },
+    ]} />
+    <TaskHandoffs bare api={api} termId={termId} id={item.id} canStart={false} />
+    <div className="tw-acts">
+      <Button variant="secondary" icon={<PackageCheck aria-hidden="true" />} disabled={!ready} aria-describedby={ready ? undefined : 'handoff-why-' + item.id} onClick={() => setSheet(true)}>Start a hand-off</Button>
+    </div>
+    {!ready ? <p className="tw-why" id={'handoff-why-' + item.id}>{!owner ? `Only ${ownerFirst} can start a hand-off for this task.` : !done ? 'You can start once the task is marked done.' : 'Add finalized files first.'}</p> : null}
+    {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Hand this off" description="Pick the finished files and who gets them. They accept it, ask for changes or decline. It stays yours until they accept.">
+      <HandoffSubmission heading={false} api={api} sourceId={item.id} prefill={{ output: item.title, dueOn: dayOf(item) }} onPendingChange={onPendingChange} />
+    </Sheet> : null}
+  </div>
+}

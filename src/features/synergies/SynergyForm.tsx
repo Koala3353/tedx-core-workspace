@@ -6,9 +6,9 @@ import {mapCommandError} from '../../lib/commands'
 import {RefreshButton} from '../shared/RefreshButton'
 import type {AgreementReceipt,AgreementView,EffortBand,ProposeSynergy,RespondToSynergy,SynergiesApi,SynergyOptions} from './api'
 
-export function SynergyForm({api,parentId,options,agreement,amend=false,onSaved,onRefresh,blocked=false,onPendingChange}:{api:SynergiesApi;parentId?:string;options?:SynergyOptions;agreement?:AgreementView;amend?:boolean;onSaved:(receipt:AgreementReceipt)=>void;onRefresh:()=>void;blocked?:boolean;onPendingChange?:(pending:boolean)=>void}){
+export function SynergyForm({api,parentId,options,agreement,amend=false,onSaved,onRefresh,blocked=false,onPendingChange,initial}:{initial?:{output?:string;dueOn?:string;reason?:string};api:SynergiesApi;parentId?:string;options?:SynergyOptions;agreement?:AgreementView;amend?:boolean;onSaved:(receipt:AgreementReceipt)=>void;onRefresh:()=>void;blocked?:boolean;onPendingChange?:(pending:boolean)=>void}){
  const prefix=useId()
- const [draft,setDraft]=useState({output:agreement?.terms.output??'',criteria:agreement?.terms.criteria??'',effort:agreement?.terms.effort??'medium',dueOn:agreement?.terms.dueOn??'',reason:'',ownerId:'',receiverUnitId:agreement?.receiverUnitId??'',sources:agreement?.sources.join('\n')??''})
+ const [draft,setDraft]=useState({output:agreement?.terms.output??initial?.output??'',criteria:agreement?.terms.criteria??'',effort:agreement?.terms.effort??'medium',dueOn:agreement?.terms.dueOn??initial?.dueOn??'',reason:agreement?'':initial?.reason??'',ownerId:'',receiverUnitId:agreement?.receiverUnitId??'',sources:agreement?.sources.join('\n')??''})
  const formRef=useRef<HTMLFormElement>(null),[tried,setTried]=useState(false),[action,setAction]=useState<'accept'|'decline'|'counter'>('accept'),[confirmedRevision,setConfirmedRevision]=useState<number|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false)
  const pending=useRef<{kind:'propose';input:ProposeSynergy}|{kind:'respond';input:RespondToSynergy}|null>(null)
  const proposing=!agreement||amend,ui=agreement?.interface,owners=ui?.owners??[]

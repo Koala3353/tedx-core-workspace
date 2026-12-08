@@ -178,3 +178,71 @@
 .td-dock__conflict b { color: var(--ink); }
 .tl-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; }
 .tl-meta .status { min-height: 22px; }
+
+/* ── Task page guidance (round 10 task page) ───────────── */
+/* Who does it, who checks it, when it's due, progress. */
+.td-who { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 16px; margin: 16px 0 0; padding: 14px 16px; border-radius: var(--r-md); background: var(--fill-1); }
+.td-who > div { display: grid; gap: 2px; min-width: 0; align-content: start; }
+.td-who dt { font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.td-who dd { margin: 0; color: var(--ink); font-size: var(--fs-sm); line-height: 1.4; overflow-wrap: anywhere; }
+.td-who__late { color: var(--accent-ink) !important; }
+.td-who__change { min-height: 0; margin: 2px 0 0; font-size: var(--fs-sm); }
+.td-who__change::before { content: ''; position: absolute; inset: -12px -8px; }
+.td-who__change { position: relative; }
+.td-who__wide { grid-column: 1 / -1; }
+.td-who__sub { display: block; font-size: var(--fs-xs); }
+@media (min-width: 40rem) { .td-who { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.td-who__progress { display: flex; align-items: center; gap: 10px; }
+.td-who__progress .st-bar { flex: 1; max-width: 14rem; }
+
+/* What to do next: plain words, never a red button (that stays in the dock). */
+.td-next { display: flex; gap: 12px; padding: 16px; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); border-left: 3px solid var(--line-strong); min-width: 0; }
+.td-next[data-tone='warn'] { border-left-color: var(--warn); background: color-mix(in srgb, var(--warn-soft) 55%, var(--s1)); }
+.td-next[data-tone='info'] { border-left-color: var(--info); }
+.td-next[data-tone='ok'] { border-left-color: var(--ok); }
+.td-next__icon { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--fill-2); color: var(--ink-2); }
+.td-next[data-tone='warn'] .td-next__icon { color: var(--warn); }
+.td-next[data-tone='info'] .td-next__icon { color: var(--info); }
+.td-next[data-tone='ok'] .td-next__icon { color: var(--ok-ink, var(--ok)); }
+.td-next__icon svg { width: 20px; height: 20px; }
+.td-next__txt { display: grid; gap: 4px; min-width: 0; }
+.td-next__eyebrow { margin: 0; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+.td-next__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h3, 1.125rem); letter-spacing: -0.01em; line-height: 1.25; overflow-wrap: anywhere; }
+.td-next__body { color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; max-width: 60ch; }
+.td-next__body p { margin: 0; }
+.td-next__body p + p { margin-top: 4px; }
+.td-next__body b { color: var(--ink); }
+.td-next__quote { padding-left: 10px; border-left: 2px solid var(--line-strong); margin-bottom: 6px !important; }
+.td-next__go { justify-self: start; margin: 4px 0 0 -10px; }
+
+.td-updates { min-width: 0; border-radius: var(--r-lg); }
+.td-updates:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.td-more__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 2px 10px; }
+.td-more__head .td-more__h { margin: 0; }
+.td-history { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: var(--fs-sm); }
+.td-history p { margin: 0; overflow-wrap: anywhere; }
+
+/* Working with other committees */
+.tw-lead { margin: 0 4px 8px; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; max-width: 60ch; }
+.tw-list { margin-inline: -14px; }
+.tw-list .st-xp { box-shadow: 0 -1px 0 var(--line); }
+.tw-opt { display: grid; gap: var(--sp-3); min-width: 0; }
+.tw-what { margin: 0; color: var(--ink-2); line-height: 1.45; max-width: 60ch; }
+.tw-who { margin: 0 0 var(--sp-2); padding: 10px 12px; border-radius: var(--r-sm); background: var(--fill-1); font-size: var(--fs-sm); color: var(--ink-2); }
+.tw-needs { display: grid; gap: 10px; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-1); list-style: none; }
+.tw-needs li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; font-size: var(--fs-sm); line-height: 1.4; color: var(--ink); }
+.tw-needs li > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--muted); }
+.tw-needs li[data-ok] > svg { color: var(--ok-ink, var(--ok)); }
+.tw-needs li > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.tw-needs__fix { color: var(--ink-2); }
+.tw-needs__fix .td-link { min-height: 0; font-size: inherit; }
+.tw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.tw-why { margin: -4px 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.tw-foot { margin: 8px 4px 4px; font-size: var(--fs-sm); }
+.tw-foot a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--ink); font-weight: 600; }
+.tw-foot svg { width: 16px; height: 16px; }
+.tw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Phones: leave room so the last section scrolls clear of the Ask TEDx button above the dock. */
+@media (max-width: 59.99rem) { .td-main { padding-bottom: 56px; } }
+.td-block, .td-updates, .tw { scroll-margin-top: calc(var(--safe-t, 0px) + 80px); }
