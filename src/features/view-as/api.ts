@@ -13,6 +13,8 @@ export type DirectoryMember = {
   position: string | null
   signedIn: boolean
   isSelf: boolean
+  /** A committee head (their preview uses the head's tabs). */
+  isHead: boolean
 }
 
 type PreviewData = { today: OverviewResult; work: { items: OwnedTask[]; total: number; page: number }; notifications: NotificationPage }
@@ -54,7 +56,7 @@ function directoryMember(value: unknown): DirectoryMember | null {
     || !isNullableString(value.position) || typeof value.signedIn !== 'boolean') return null
   return {
     membershipId: value.membershipId, name: value.name || 'Unnamed member', committee: value.committee ?? null,
-    committeeCode: value.committeeCode ?? null, position: value.position ?? null, signedIn: value.signedIn, isSelf: value.isSelf === true,
+    committeeCode: value.committeeCode ?? null, position: value.position ?? null, signedIn: value.signedIn, isSelf: value.isSelf === true, isHead: value.isHead === true,
   }
 }
 
@@ -66,7 +68,7 @@ function validData(view: PreviewView, data: unknown): boolean {
   return Number.isSafeInteger(data.unread) && data.items.every(i => isRecord(i) && typeof i.id === 'string' && typeof i.label === 'string')
 }
 
-/** Read-only "view as a member" for full administrators. Every preview call is audited server side. */
+/** Read-only "view as a member" for full admins (anyone) and committee heads (their own committee's members). Every preview call is audited server side. */
 export function createViewAsApi(ready: ReturnType<typeof createSupabaseClient>): ViewAsApi {
   async function call(name: string, args: Record<string, unknown>): Promise<ViewAsOutcome<unknown>> {
     try {

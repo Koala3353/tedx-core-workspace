@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useRouteLoaderData } from 'react-router'
 import { Eye, LogOut } from 'lucide-react'
 import { AppShell } from '../../app/AppShell'
-import { SamplePreviewContent, canPreviewAsHead, canViewRealMember, headNavigation, memberNavigation, memberPreviewPath } from '../../app/MemberPreview'
+import { SamplePreviewContent, canPreviewAsHead, canViewRealMember, headNavigation, isFullAdmin, memberNavigation, memberPreviewPath } from '../../app/MemberPreview'
 import { PageHeading } from '../../components/Page'
 import { Button, InlineError, Skeleton, StageEmptyState, StatusPill } from '../../components/stage'
 import { dueState, formatDayLabel, relativeDue, timeAgo } from '../../lib/format'
@@ -43,6 +43,7 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   const navigate = useNavigate()
   const path = location.pathname.toLowerCase().slice(memberPreviewPath.length).replace(/\/$/, '') || '/'
   const live = !!api && !!context && canViewRealMember(context)
+  const admin = !!context && isFullAdmin(context)
   const termId = context?.termId
   const query = new URLSearchParams(location.search)
   const urlMember = query.get(memberParam)
@@ -95,15 +96,18 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   let hint: ReactNode
   if (!context) hint = null
   else if (asHead) hint = 'Sample data. This is what a committee head’s tabs look like. Nothing here is real.'
-  else if (!canViewRealMember(context)) hint = <>Sample data. Only admins who can also manage roles can preview a real member.{requestedId ? ' The member in this link is not shown.' : null}</>
+  else if (!canViewRealMember(context)) hint = <>Sample data. Committee heads can preview their own members; admins who can also manage roles can preview anyone.{requestedId ? ' The member in this link is not shown.' : null}</>
   else if (!api) hint = 'Sample data. Real members are not available in this build.'
   else if (!roster) hint = 'Loading the member list.'
   else if (!roster.ok) hint = roster.reason === 'not_deployed' ? 'Sample data. Previewing a real member is not set up yet.'
-    : roster.reason === 'denied' ? 'Sample data. Only admins who can also manage roles can preview a real member.'
+    : roster.reason === 'denied' ? 'Sample data. Committee heads can preview their own members; admins who can also manage roles can preview anyone.'
       : 'The member list did not load. Showing sample data.'
-  else if (notFound) hint = 'That link does not match anyone on this term’s roster. Showing sample data.'
-  else if (member) hint = `Read-only. Nothing you do here changes ${member.name}’s work. Today and Tasks show their real data; other tabs show samples.`
-  else hint = 'Sample data. Pick a person to see their real Today and Tasks, read-only.'
+  else if (notFound) hint = admin ? 'That link does not match anyone on this term’s roster. Showing sample data.' : 'That person is not a member of your committee, so they are not shown. Showing sample data.'
+  else if (member) hint = admin
+    ? `Read-only. Nothing you do here changes ${member.name}’s work. Today and Tasks show their real data; other tabs show samples.`
+    : `Read-only. Nothing you do here changes ${member.name}’s work. Today and Tasks show their real data; anything from outside your committee is hidden.`
+  else if (!admin && roster.value.length === 0) hint = 'Sample data. Your committee has no regular members yet. Once members join, you can preview their real Today and Tasks here.'
+  else hint = admin ? 'Sample data. Pick a person to see their real Today and Tasks, read-only.' : 'Sample data. Pick someone from your committee to see their real Today and Tasks, read-only.'
   const retry = live && roster && !roster.ok && roster.reason === 'unavailable'
 
   let content: ReactNode
@@ -121,12 +125,12 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
       <p className="visually-hidden" role="status">{loadingMember ? '' : `Viewing as ${name}, ${member ? 'read-only' : 'sample data'}`}</p>
     </section>
     {loadingMember ? <Skeleton rows={3} label="Loading the member list" />
-      : member && api ? <MemberContent key={member.membershipId} api={api} termId={context.termId} member={member} path={path} onSample={toSample} />
+      : member && api ? <MemberContent key={member.membershipId} api={api} termId={context.termId} member={member} path={path} onSample={toSample} admin={admin} />
         : <SamplePreviewContent path={path} role={asHead ? 'head' : 'member'} />}
   </>
 
   return <AppShell
-    context={asHead ? headNavigation : memberNavigation}
+    context={asHead || member?.isHead ? headNavigation : memberNavigation}
     identity={{ displayName: name, unitName: unit || undefined }}
     preview={false}
     memberPreviewPath={memberPreviewPath}
@@ -151,12 +155,14 @@ function usePreview<V extends PreviewView>(api: ViewAsApi, termId: string, membe
   return state?.key === key ? state.outcome : null
 }
 
-type Shared = { api: ViewAsApi; termId: string; member: DirectoryMember; onSample: () => void }
+type Shared = { api: ViewAsApi; termId: string; member: DirectoryMember; onSample: () => void; admin?: boolean }
 
 function MemberContent({ path, ...shared }: Shared & { path: string }) {
   if (path === '/') return <PreviewToday {...shared} />
   if (path === '/work' || path === '/tasks') return <PreviewWork {...shared} title={path === '/tasks' ? 'Tasks' : 'Work'} />
-  if (path === '/notifications') return <PreviewNotifications {...shared} />
+  // Notifications are private to each member: heads see a labelled sample there.
+  if (path === '/notifications') return shared.admin ? <PreviewNotifications {...shared} />
+    : <SamplePreviewContent path={path} note={`Notifications are private to ${shared.member.name}, so this shows sample data.`} />
   // The preview API covers Today, Tasks and notifications. Other tabs show labelled samples.
   return <SamplePreviewContent path={path} note={`${shared.member.name}’s real data is not part of this tab’s preview yet, so it shows sample data.`} />
 }
@@ -169,7 +175,7 @@ function Gate<V extends PreviewView>({ outcome, member, onRetry, onSample, child
   if (!outcome.ok) {
     if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet. Use the sample member for now."
       action={<Button variant="secondary" onClick={onSample}>Use the sample member</Button>} />
-    if (outcome.reason === 'denied') return <StageEmptyState art="noAccess" title="Only full admins can view a real member" description="Ask an admin who can manage roles to open this page." />
+    if (outcome.reason === 'denied') return <StageEmptyState art="noAccess" title="You can't preview this person" description="Heads can preview the regular members of their own committee. Admins who can also manage roles can preview anyone." />
     return <InlineError title="This view did not load" description="Check your connection, then try again." onRetry={onRetry} />
   }
   const result = outcome.value

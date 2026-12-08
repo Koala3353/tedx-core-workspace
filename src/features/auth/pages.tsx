@@ -218,6 +218,7 @@ export function LoginPage({ gateway }: { gateway: AuthGateway }) {
               {busy ? <span className="si-spin" aria-hidden="true" /> : <span className="si-g"><GoogleG /></span>}
               {busy ? 'Opening Google…' : denied ? 'Use another Google account' : 'Continue with Google'}
             </button>
+            {!guestEntry ? <p className="si-note">If Google says <strong>Access blocked</strong> for your school account, use an email code below instead. It signs you in to the same workspace.</p> : null}
             {!guestEntry ? <EmailCodeSignIn requestCode={email => gateway.requestEmailCode(email)} verifyCode={(email, code) => gateway.verifyEmailCode(email, code)}
               onSignedIn={() => window.location.replace(appPath(returnTo))} /> : null}
           </>}
