@@ -10435,6 +10435,7 @@ export type Database = {
           p_request_id: string
           p_handoff_id?: string | null
           p_expected_handoff_version?: number | null
+          p_link_asset_ids?: string[] | null
         }
         Returns: Json | null
       }

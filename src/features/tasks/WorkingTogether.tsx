@@ -95,38 +95,40 @@ function AskOption({ item, termId, api, headName, canManage }: { item: TaskItem;
   </div>
 }
 
-/** Hand-offs: finished files from the person who set the task to someone in another committee. */
+/** Hand-offs: finished files or working links from the person who set the task to someone in another committee. */
 function HandoffOption({ item, me, termId, api, files, onGo, onPendingChange, filesEpoch }: {
   item: TaskItem; me: string | null; termId: string; api: HandoffsApi; files?: FilesApi; onGo: (to: TaskSpot) => void; onPendingChange: (pending: boolean) => void; filesEpoch: number
 }) {
   const owner = !!me && item.ownerId === me
   const done = item.state === 'done'
-  const [finalized, setFinalized] = useState<number | null>(null)
+  const [attached, setAttached] = useState<{ sets: number; links: number } | null>(null)
   const [sheet, setSheet] = useState(false)
   useEffect(() => {
     if (!files) return
     let live = true
-    void files.read(item.id).then(page => { if (live) setFinalized(page ? page.manifests.length : null) }, () => { if (live) setFinalized(null) })
+    void files.read(item.id).then(page => { if (live) setAttached(page ? { sets: page.manifests.length, links: page.assets.filter(a => a.kind === 'working_link' && a.state === 'working').length } : null) }, () => { if (live) setAttached(null) })
     return () => { live = false }
   }, [files, item.id, filesEpoch])
   const ownerFirst = item.ownerName ? firstName(item.ownerName) : 'the person who set it'
-  const ready = owner && done && finalized !== 0
+  const count = attached ? attached.sets + attached.links : null
+  const ready = owner && done && count !== 0
+  const attachedText = !attached || !count ? 'Files or links attached' : `Files or links attached (${[attached.sets ? `${attached.sets} finalized ${attached.sets === 1 ? 'set' : 'sets'}` : '', attached.links ? `${attached.links} ${attached.links === 1 ? 'link' : 'links'}` : ''].filter(Boolean).join(', ')})`
   return <div className="tw-opt">
-    <p className="tw-what">When this task is done, send its finished files to someone in another committee so they can carry on. It stays yours until they accept.</p>
+    <p className="tw-what">When this task is done, send its finished files or links to someone in another committee so they can carry on. It stays yours until they accept.</p>
     <Needs label="What you need to hand it off" items={[
       { ok: owner, text: owner ? 'You set this task' : <>Hand-offs come from the person who set the task: {item.ownerName ?? 'its owner'}</>,
         fix: <>{item.assigneeId === me ? `When you're done, ${ownerFirst} can hand it off.` : `${ownerFirst.charAt(0).toUpperCase() + ownerFirst.slice(1)} can hand it off once it's done.`} <button type="button" className="td-link" onClick={() => onGo('updates')}>Post an update</button> to ask.</> },
-      { ok: done, text: 'The task is marked done', fix: <>Finish it first. Hand-offs open once it's done.</> },
-      { ok: finalized === null ? null : finalized > 0, text: finalized === null ? 'Finished files are attached and finalized' : finalized > 0 ? `Finalized files attached (${finalized} ${finalized === 1 ? 'set' : 'sets'})` : 'Finished files are attached and finalized',
-        fix: <>Upload the files, then press Finalize. Drive links can't be handed off. <button type="button" className="td-link" onClick={() => onGo('files')}>Go to Files</button></> },
+      { ok: done, text: 'Done', fix: <>Mark the task done first. Hand-offs open once it's done.</> },
+      { ok: count === null ? null : count > 0, text: attachedText,
+        fix: <>Upload files and press Finalize, or add a Drive, Docs or Sheets link. <button type="button" className="td-link" onClick={() => onGo('files')}>Go to Files</button></> },
       { ok: true, text: <>Someone to receive it: any head of another committee, or the person whose task waits for this one. If they have no task yet, you can create one for them as you send it.</> },
     ]} />
     <TaskHandoffs bare api={api} termId={termId} id={item.id} canStart={false} />
     <div className="tw-acts">
       <Button variant="secondary" icon={<PackageCheck aria-hidden="true" />} disabled={!ready} aria-describedby={ready ? undefined : 'handoff-why-' + item.id} onClick={() => setSheet(true)}>Start a hand-off</Button>
     </div>
-    {!ready ? <p className="tw-why" id={'handoff-why-' + item.id}>{!owner ? `Only ${ownerFirst} can start a hand-off for this task.` : !done ? 'You can start once the task is marked done.' : 'Add finalized files first.'}</p> : null}
-    {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Hand this off" description="Pick the finished files and who gets them. They accept it, ask for changes or decline. It stays yours until they accept.">
+    {!ready ? <p className="tw-why" id={'handoff-why-' + item.id}>{!owner ? `Only ${ownerFirst} can start a hand-off for this task.` : !done ? 'You can start once the task is marked done.' : 'Add files or a link first.'}</p> : null}
+    {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Hand this off" description="Pick the finished files or links and who gets them. They accept it, ask for changes or decline. It stays yours until they accept.">
       <HandoffSubmission heading={false} api={api} sourceId={item.id} prefill={{ output: item.title, dueOn: dayOf(item) }} onPendingChange={onPendingChange} />
     </Sheet> : null}
   </div>
