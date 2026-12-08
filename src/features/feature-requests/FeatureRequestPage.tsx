@@ -47,8 +47,8 @@ const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? 
 
 const kindOptions = [
   { value: 'bug' as const, label: <span className="fr-kind"><Bug size={16} aria-hidden="true" />Something is broken</span>, hint: 'A bug: an error, a wrong number, a button that does nothing.' },
-  { value: 'feature' as const, label: <span className="fr-kind"><Lightbulb size={16} aria-hidden="true" />A new feature</span>, hint: 'Something the workspace cannot do yet.' },
-  { value: 'improvement' as const, label: <span className="fr-kind"><Wrench size={16} aria-hidden="true" />Make something better</span>, hint: 'Something that works but is slow, confusing or missing a step.' },
+  { value: 'feature' as const, label: <span className="fr-kind"><Lightbulb size={16} aria-hidden="true" />A new feature</span>, hint: 'Something the workspace cannot do yet. Allow up to 7 days.' },
+  { value: 'improvement' as const, label: <span className="fr-kind"><Wrench size={16} aria-hidden="true" />Make something better</span>, hint: 'Something that works but is slow, confusing or missing a step. Allow up to 7 days.' },
   { value: 'message' as const, label: <span className="fr-kind"><MessageSquareText size={16} aria-hidden="true" />A question or message</span>, hint: 'Ask how something works, or tell the developer anything else.' },
 ]
 
@@ -205,6 +205,9 @@ function RequestForm({ api, termId, developerName, prefill, role, onSent }: { ap
         <ChoiceCards label="What is this about?" value={kind} onChange={v => { setKind(v); setErrors(x => ({ ...x, kind: undefined })) }} options={kindOptions} />
         {errors.kind ? <p className="fr-error" role="alert">{errors.kind}</p> : null}
       </div>
+      {kind === 'feature' || kind === 'improvement' ? <p className="fr-lead" role="note">
+        <strong>Allow 7 days.</strong> New features and improvements need up to a 7-day lead time. Many are done well before that, and you will get a reply here when it is ready.
+      </p> : null}
 
       <TextField id="fr-title" label={bug ? 'Short summary of the bug' : message ? 'Subject' : 'Title'} value={title} maxLength={140} required
         placeholder={bug ? 'Example: Save button does nothing on the budget form' : message ? 'Example: Where is the stage plot?' : 'Example: Let heads copy a task to another committee'}

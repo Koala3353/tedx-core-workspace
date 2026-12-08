@@ -167,3 +167,7 @@
 .fr-tech__group { display: grid; gap: var(--sp-2); min-width: 0; }
 .fr-tech__group .fr-h3 { margin: 0; }
 .fr-tech__trigger { margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); font-size: var(--fs-sm); }
+
+/* Lead-time note for features and improvements. */
+.fr-lead { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--r-md, 12px); background: var(--s2, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px var(--line, rgba(255,255,255,.08)); color: var(--ink-2, inherit); font-size: var(--fs-sm, .875rem); line-height: 1.5; }
+.fr-lead strong { color: var(--ink, inherit); }
