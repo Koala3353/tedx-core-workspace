@@ -1,0 +1,58 @@
+/* Project progress (Event view "Progress" and the adviser's read-only page). Stage tokens only. */
+
+.pg-page { display: grid; gap: var(--sp-4); min-width: 0; }
+.pg-form { display: grid; gap: var(--sp-3); }
+.pg-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.pg-empty { margin: 0; color: var(--muted); }
+
+.pg-summary { display: grid; gap: 8px; }
+.pg-summary p { margin: 0; color: var(--ink-2); }
+.pg-summary strong { color: var(--ink); font-family: var(--font-display); }
+.pg-bar { height: 6px; border-radius: var(--r-pill); background: var(--fill-2); overflow: hidden; }
+.pg-bar > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--d-fast) ease; }
+
+.pg-track { display: grid; gap: var(--sp-4); }
+.pg-group { display: grid; gap: var(--sp-2); min-width: 0; }
+.pg-group__title { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); color: var(--muted); }
+.pg-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+
+.pg-step { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: var(--sp-3); padding-bottom: var(--sp-4); }
+.pg-step:last-child { padding-bottom: 0; }
+/* The rail between dots. */
+.pg-step:not(:last-child)::before { content: ''; position: absolute; left: 13px; top: 30px; bottom: 2px; width: 2px; background: var(--line); }
+.pg-step[data-status='done']:not(:last-child)::before { background: var(--ok); }
+.pg-step__dot {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%;
+  font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm);
+  background: var(--fill-1); color: var(--ink-2); box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+.pg-step[data-status='in_progress'] .pg-step__dot { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 2px var(--accent); }
+.pg-step[data-status='done'] .pg-step__dot { background: var(--ok); color: var(--bg); box-shadow: none; }
+.pg-step__body { display: grid; gap: 4px; min-width: 0; padding-top: 2px; }
+.pg-step__row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px var(--sp-2); min-height: 28px; }
+.pg-step__name { font-family: var(--font-display); font-weight: 700; color: var(--ink); }
+.pg-step__act { margin-left: auto; margin-block: -8px; }
+.pg-step__hint, .pg-step__note, .pg-step__meta { margin: 0; overflow-wrap: anywhere; }
+.pg-step__hint { color: var(--ink-2); font-size: var(--fs-sm); }
+.pg-step__note { color: var(--ink); white-space: pre-line; padding: 8px 12px; border-radius: var(--r-sm); background: var(--fill-1); }
+.pg-step__meta { color: var(--muted); font-size: var(--fs-xs); }
+
+.pg-updates { list-style: none; margin: 0; padding: 0; display: grid; }
+.pg-updates > li { display: grid; gap: 4px; padding: var(--sp-3) 0; min-width: 0; }
+.pg-updates > li + li { border-top: 1px solid var(--line); }
+.pg-updates > li:first-child { padding-top: 0; }
+.pg-update__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--sp-2); min-height: 28px; }
+.pg-update__meta strong { font-family: var(--font-display); color: var(--ink); }
+.pg-update__meta span { color: var(--muted); font-size: var(--fs-sm); }
+.pg-update__meta .ev-icon { margin-left: auto; margin-block: -8px; }
+.pg-update__body { margin: 0; color: var(--ink); white-space: pre-line; overflow-wrap: anywhere; line-height: 1.55; }
+
+/* Adviser page: standalone, no app shell. */
+.pg-shared-page { min-height: 100dvh; background: var(--bg); color: var(--ink); }
+.pg-shared { box-sizing: border-box; width: min(100%, 60rem); margin: 0 auto; padding: var(--sp-6) var(--sp-4) calc(var(--sp-6) * 2); display: grid; gap: var(--sp-4); }
+.pg-shared__head { display: grid; gap: 6px; }
+.pg-shared__head h1 { margin: 0; }
+.pg-shared__head p { margin: 0; color: var(--ink-2); max-width: 60ch; line-height: 1.5; }
+.pg-shared__head .pg-shared__eyebrow { color: var(--accent-ink); font-family: var(--font-display); font-weight: 700; font-size: var(--fs-sm); }
+.pg-shared__card { display: grid; gap: var(--sp-4); padding: var(--card-pad); }
+.pg-shared__h2 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-h3); }

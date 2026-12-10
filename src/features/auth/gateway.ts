@@ -57,6 +57,7 @@ import type { DeveloperMessageApi } from '../developer-message/api'
 import type { AdminDataApi } from '../admin/data/api'
 import type { CommitteePagesApi } from '../committee-pages/api'
 import type { SpeakerPortalApi } from '../speaker-portal/api'
+import type { ProgressApi } from '../progress/api'
 import type { EventBoardsApi } from '../event-boards/api'
 import type { RunOfShowApi } from '../run-of-show/api'
 import type { EventQrApi } from '../event-qr/api'
@@ -111,6 +112,7 @@ export interface AuthGateway {
   adminData?: AdminDataApi
   committeePages?: CommitteePagesApi
   speakerPortal?: SpeakerPortalApi
+  progress?: ProgressApi
   eventBoards?: EventBoardsApi
   runOfShow?: RunOfShowApi
   eventQr?: EventQrApi
@@ -354,6 +356,7 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     adminData: lazyApi(() => import('../admin/data/api').then(m => m.createAdminDataApi(clientReady))),
     committeePages: lazyApi(() => import('../committee-pages/api').then(m => m.createCommitteePagesApi(clientReady))),
     speakerPortal: lazyApi(() => import('../speaker-portal/api').then(m => m.createSpeakerPortalApi(clientReady))),
+    progress: lazyApi(() => import('../progress/api').then(m => m.createProgressApi(clientReady))),
     eventBoards: lazyApi(() => import('../event-boards/api').then(m => m.createEventBoardsApi(clientReady))),
     runOfShow: lazyApi(() => import('../run-of-show/api').then(m => m.createRunOfShowApi(clientReady))),
     eventQr: lazyApi(() => import('../event-qr/api').then(m => m.createEventQrApi(clientReady))),

@@ -130,6 +130,8 @@ const CommitteeIndexPage = lazyPage(() => import('../features/committee-pages/Co
 const CommitteeOnePage = lazyPage(() => import('../features/committee-pages/CommitteePages').then(m => m.CommitteePage))
 const MyPartPage = lazyPage(() => import('../features/speaker-portal/MyPartPage').then(m => m.MyPartPage))
 const SpeakerTrackerPage = lazyPage(() => import('../features/speaker-portal/SpeakerTrackerPage').then(m => m.SpeakerTrackerPage))
+const ProgressPage = lazyPage(() => import('../features/progress/ProgressPage').then(m => m.ProgressPage))
+const SharedProgressPage = lazyPage(() => import('../features/progress/SharedProgressPage').then(m => m.SharedProgressPage))
 const ContestBoardPage = lazyPage(() => import('../features/event-boards/EventBoard').then(m => m.ContestBoardPage))
 const TedifyBoardPage = lazyPage(() => import('../features/event-boards/EventBoard').then(m => m.TedifyBoardPage))
 const RunOfShowPage = lazyPage(() => import('../features/run-of-show/RunOfShowPage').then(m => m.RunOfShowPage))
@@ -387,6 +389,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: '/auth/callback', element: <CallbackPage gateway={gateway} /> },
       ...(gateway.files?.drive ? [{path:'/integrations/drive/callback',element:<DriveCallback api={gateway.files.drive}/>}]:[]),
       ...(gateway.calendar?.sync ? [{path:calendarCallback,element:<CalendarSyncCallback api={gateway.calendar.sync}/>}]:[]),
+      // The adviser's read-only project progress (token after #). No sign-in.
+      { path: '/adviser', element: <SharedProgressPage api={gateway.progress} /> },
       { path: '/guest/redeem', loader:({request})=>gateway.readContext(request.signal), element: <RedeemPage gateway={gateway} /> },
       ...(import.meta.env.DEV ? [{ path: '/preview', element: <AppShell />, children: [
         { index: true, element: <FoundationPage environment={environment} /> },
@@ -463,6 +467,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'calendar', element: <SchedulePage gateway={gateway}/> },
       { path: 'event', element: <EventHub
         runOfShow={gateway.runOfShow?()=><RunOfShowPage api={gateway.runOfShow!}/>:undefined}
+        progress={()=><ProgressPage api={gateway.progress}/>}
         warRoom={scope=><WarRoomPage api={gateway.warRoom} scope={scope}/>}
         inventory={gateway.inventory?()=><InventoryPage api={gateway.inventory!} requests={gateway.requests} catalog={gateway.catalog}/>:undefined}
         qr={()=><EventQrPage api={gateway.eventQr} inventory={gateway.inventory}/>}/> },
