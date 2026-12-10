@@ -179,6 +179,9 @@
 .st-group__act { margin-left: auto; }
 .st-list { margin: 0; padding: 0; list-style: none; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
 .st-list > li { position: relative; }
+/* A row's open menu must not be clipped by the rounded list. */
+.st-list:has(.overflow-menu[open]) { overflow: visible; }
+.st-list > li:has(.overflow-menu[open]) { z-index: 7; } /* above the sticky list toolbar (6) */
 .st-list > li + li::before { content: ''; position: absolute; top: 0; left: 62px; right: 0; height: 1px; background: var(--line); z-index: 1; }
 .st-list--plain > li + li::before { left: 14px; }
 .st-row { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 10px 14px; border: 0; background: transparent; color: var(--ink); font: inherit; text-align: left; text-decoration: none; transition: background-color var(--d-fast) ease, transform var(--d-snappy) var(--spring-snappy); }

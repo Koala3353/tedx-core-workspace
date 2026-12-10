@@ -30,8 +30,12 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
   }, [])
 
   function opened() {
-    if (!ref.current?.open || !api.detail) return
-    setLoaded({ state: 'loading' })
+    const menu = ref.current
+    if (!menu?.open || !api.detail) return
+    // Open upward when there isn't room below (the last rows of a long list).
+    menu.classList.toggle('overflow-menu--up', window.innerHeight - menu.getBoundingClientRect().bottom < 280)
+    // Reopening shows what we already know straight away and refreshes it quietly.
+    if (loaded.state !== 'ready') setLoaded({ state: 'loading' })
     api.detail(id).then(task => setLoaded(task ? { state: 'ready', task } : { state: 'none' }), () => setLoaded({ state: 'error' }))
   }
 

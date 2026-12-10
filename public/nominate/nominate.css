@@ -40,3 +40,8 @@
 .nf-you-field input:focus { outline: none; background: var(--glass-hi); box-shadow: inset 0 -2px 0 var(--ember); }
 .nf-you-field input[aria-invalid="true"] { box-shadow: inset 0 -2px 0 var(--err); }
 .nf-you-field input:-webkit-autofill { -webkit-text-fill-color: var(--cream); box-shadow: 0 0 0 100px #1a1010 inset, inset 0 -1.5px 0 var(--line-strong); }
+
+/* Spacing: start the form just under the masthead (its padding twice plus the logo), not a screen below it,
+   and keep the progress bar close to the heading it belongs to. */
+.flow { padding-top: calc(2 * clamp(20px, 3.4vw, 34px) + clamp(32px, 3.6vw, 44px) + 12px); }
+.nf-head { padding-top: clamp(20px, 3vw, 32px); }
