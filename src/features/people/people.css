@@ -24,3 +24,7 @@
 .people-facts dt { color: var(--muted); font-size: var(--fs-xs); }
 .people-facts dd { margin: 0; overflow-wrap: anywhere; }
 @media (min-width: 768px) { .people-chips { margin: 0; padding: 0; } }
+
+.people-rename { margin: 0 0 var(--sp-4); }
+.people-rename--open { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: var(--s2); }
+.people-rename__actions { display: flex; gap: var(--sp-2); }

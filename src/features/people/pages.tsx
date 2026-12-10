@@ -4,7 +4,8 @@ import { Search, Settings2 } from 'lucide-react'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { PageHeading } from '../../components/Page'
 import { matchesWords } from '../../components/list'
-import { Avatar, Disclosure, InlineError, Row, RowList, SegmentedTabs, Sheet, Skeleton, StageEmptyState, announce } from '../../components/stage'
+import { Avatar, Button, Disclosure, InlineError, Row, RowList, SegmentedTabs, Sheet, Skeleton, StageEmptyState, announce, toast } from '../../components/stage'
+import { TextField } from '../../components/TextField'
 import type { PeopleGateway, Person } from './gateway'
 import { ContactLinks } from './ContactLinks'
 import { HiddenField } from '../admin/visibility/HiddenField'
@@ -50,6 +51,11 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const selfIds = [context && 'memberId' in context ? context.memberId : null, context && 'termMembershipId' in context ? (context as { termMembershipId?: string }).termMembershipId : null].filter((id): id is string => !!id)
   const manager = !!context && !isGuest(context) && ['roles.manage', 'admin.configure'].some(c => context.capabilities.includes(c))
+  // PMs (both capabilities, like the server's full_admin) can rename anyone, e.g. to the nickname people use.
+  const pm = !!context && !isGuest(context) && ['roles.manage', 'admin.configure'].every(c => context.capabilities.includes(c))
+  function renamed(id: string, name: string) {
+    setData(d => d ? { ...d, people: d.people.map(p => p.id === id ? { ...p, name } : p) } : d)
+  }
 
   const people = useMemo(() => [...(data?.people ?? [])].sort((a, b) => a.name.localeCompare(b.name)), [data])
   const mine = people.find(p => selfIds.includes(p.id))?.units[0]
@@ -110,9 +116,39 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
         {person.hidden?.length ? <div><dt>{hiddenLabel(person.hidden)}</dt><dd><HiddenField by={person.hiddenBy ?? 'org'} label={hiddenLabel(person.hidden)} /></dd></div>
           : !person.contact && !person.messenger && !person.telegram ? <div><dt>Contact</dt><dd>Nothing shared yet. Ask their committee head.</dd></div> : null}
       </dl>
+      {pm && api.setName ? <NameEditor key={person.id} person={person} save={(name, requestId) => api.setName!(termId, person.id, name, requestId)} onSaved={name => renamed(person.id, name)} /> : null}
       {manager ? <RowList label="Admin" plain>
         <Row icon={<Settings2 />} title="Manage in Team setup" meta="Position, nudges, remove from the team" to={`/team/setup?person=${encodeURIComponent(person.id)}`} />
       </RowList> : null}
     </Sheet> : null}
   </div>
+}
+
+/** PM-only: change how a member's name shows across the workspace. Old records keep the name used then. */
+function NameEditor({ person, save, onSaved }: { person: Person; save: (name: string, requestId: string) => Promise<string>; onSaved: (name: string) => void }) {
+  const [editing, setEditing] = useState(false)
+  const [value, setValue] = useState(person.name)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [requestId, setRequestId] = useState(() => crypto.randomUUID())
+  if (!editing) return <div className="people-rename"><Button variant="secondary" size="sm" onClick={() => { setValue(person.name); setError(''); setEditing(true) }}>Edit name</Button></div>
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    const clean = value.trim()
+    if (!clean || clean.length > 120) { setError('Use 1 to 120 characters.'); return }
+    setBusy(true)
+    try {
+      const saved = await save(clean, requestId)
+      onSaved(saved); setEditing(false); setRequestId(crypto.randomUUID())
+      toast(`Name changed to ${saved}.`)
+    } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save.") } finally { setBusy(false) }
+  }
+  return <form className="people-rename people-rename--open" onSubmit={e => void submit(e)}>
+    <TextField id="people-rename" label="Name shown in the workspace" hint="Use the name or nickname people know them by. Past records keep the old name." value={value} maxLength={120} autoFocus
+      error={error || undefined} onChange={e => { setValue(e.target.value); setError(''); setRequestId(crypto.randomUUID()) }} />
+    <div className="people-rename__actions">
+      <Button variant="primary" size="sm" type="submit" pending={busy} pendingLabel="Saving">Save name</Button>
+      <Button variant="quiet" size="sm" onClick={() => setEditing(false)} disabled={busy}>Cancel</Button>
+    </div>
+  </form>
 }
