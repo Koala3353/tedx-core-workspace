@@ -4,10 +4,10 @@ import { RouterProvider } from 'react-router'
 import { createAppRouter } from './app/router'
 import { UpdateToast } from './components/UpdateToast'
 import { BootHandoff } from './components/BrandLoader'
-import { watchForStaleBuild } from './lib/appUpdate'
+import { isStaleBuild, watchForNewBuilds, watchForStaleBuild } from './lib/appUpdate'
 import { installErrorReporting } from './lib/errorReport'
 import { startDiagnostics } from './lib/diagnostics'
-import { stripBase } from './lib/basePath'
+import { appPath, stripBase } from './lib/basePath'
 import './lib/fonts.css'
 import './styles/tokens.css'
 import './styles/global.css'
@@ -21,6 +21,7 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
 
 startDiagnostics()
 watchForStaleBuild()
+watchForNewBuilds()
 installViewportVars()
 installErrorReporting()
 
@@ -34,6 +35,17 @@ const root = document.getElementById('root')
 if (!root) throw new Error('The application root is missing from index.html.')
 
 const router = createAppRouter()
+
+// When a newer build is live, the next page change loads the destination fresh instead of
+// running this tab's outdated code (whose page files no longer exist on the host).
+let shownPath = router.state.location.pathname
+router.subscribe(state => {
+  // A page with data to load reports where it is going first; one without data changes location directly.
+  const next = state.navigation.state !== 'idle' ? state.navigation.location : state.location.pathname !== shownPath ? state.location : null
+  shownPath = state.location.pathname
+  if (!isStaleBuild() || !next) return
+  window.location.assign(appPath(next.pathname) + next.search + next.hash)
+})
 
 // A tapped device notification focuses an open window and asks it to show the linked page.
 if ('serviceWorker' in navigator) {

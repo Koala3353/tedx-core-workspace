@@ -73,3 +73,38 @@ export function lazyExport<M, K extends keyof M>(load: () => Promise<M>, name: K
   })
 }
 function Missing() { return null }
+
+/*
+ * Every deploy renames the code files, so a tab left open across a deploy asks for files that are
+ * gone the next time it opens a page it hasn't loaded yet. Instead of waiting for that to fail,
+ * check now and then whether the site has a newer build; if it does, the next page change does a
+ * full load of the destination, so the person lands on the new version without an error.
+ */
+let stale = false
+
+/** True once a newer build than this tab's is live. */
+export function isStaleBuild(): boolean { return stale }
+
+function entryName(html: string | null): string | null {
+  return html ? /assets\/(index-[\w-]+\.js)/.exec(html)?.[1] ?? null : null
+}
+
+async function checkForNewBuild(): Promise<void> {
+  if (stale) return
+  const mine = entryName(document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src ?? null)
+  if (!mine) return // The dev server has no hashed entry.
+  try {
+    // The query string keeps the service worker and the HTTP cache out of the way.
+    const response = await fetch(`${import.meta.env.BASE_URL}index.html?build=${Date.now()}`, { cache: 'no-store', credentials: 'omit' })
+    if (!response.ok) return
+    const live = entryName(await response.text())
+    if (live && live !== mine) { stale = true; announceUpdate() }
+  } catch { /* Offline or blocked: try again later. */ }
+}
+
+/** Check on start, every 5 minutes while visible, and whenever the tab comes back into view. */
+export function watchForNewBuilds(): void {
+  void checkForNewBuild()
+  window.setInterval(() => { if (document.visibilityState === 'visible') void checkForNewBuild() }, 5 * 60 * 1000)
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') void checkForNewBuild() })
+}
