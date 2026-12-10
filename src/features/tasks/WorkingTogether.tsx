@@ -30,12 +30,12 @@ const dayOf = (item: TaskItem) => (item.dueOn ?? item.dueAt ?? '').slice(0, 10)
  * "Working with other committees": the three ways one task touches another committee, each saying in
  * plain words what it does, what it needs, and how to sort what's missing. The server still decides.
  */
-export function WorkingTogether({ item, me, options, termId, guest, handoffs, synergies, dependencies, files, open, onOpen, onGo, onPendingChange, onSaved, filesEpoch }: {
+export function WorkingTogether({ item, me, options, termId, guest, handoffs, synergies, dependencies, files, open, onOpen, onGo, onEdit, onPendingChange, onSaved, filesEpoch }: {
   item: TaskItem; me: string | null; options: TaskOptions | null; termId: string; guest: boolean
   handoffs?: HandoffsApi; synergies?: SynergiesApi; dependencies?: DependenciesApi; files?: FilesApi
   /** Which option is open (so "What to do next" can open one). */
   open: 'ask' | 'handoff' | 'needs' | null; onOpen: (which: 'ask' | 'handoff' | 'needs' | null) => void
-  onGo: (to: TaskSpot) => void; onPendingChange: (pending: boolean) => void; onSaved: () => void; filesEpoch: number
+  onGo: (to: TaskSpot) => void; onEdit?: () => void; onPendingChange: (pending: boolean) => void; onSaved: () => void; filesEpoch: number
 }) {
   const heads = (item.reviewers ?? []).filter(r => r.id !== me)
   const headName = heads.length ? joinFirstNames(heads) : 'your committee head'
@@ -44,7 +44,7 @@ export function WorkingTogether({ item, me, options, termId, guest, handoffs, sy
     <p className="tw-lead">Three ways this task can involve another committee. Open one to see what it does and what you need.</p>
     <div className="tw-list">
       {synergies && !guest ? <Disclosure title="Ask another committee for something" icon={<Handshake aria-hidden="true" />} open={open === 'ask'} onOpenChange={o => onOpen(o ? 'ask' : null)}>
-        <AskOption item={item} termId={termId} api={synergies} headName={headName} canManage={item.canManage} onGo={onGo} />
+        <AskOption item={item} termId={termId} api={synergies} headName={headName} canManage={item.canManage} onGo={onGo} onEdit={onEdit} />
       </Disclosure> : null}
       {handoffs && !guest ? <Disclosure title="Hand this off to another committee" icon={<PackageCheck aria-hidden="true" />} open={open === 'handoff'} onOpenChange={o => onOpen(o ? 'handoff' : null)}>
         <HandoffOption item={item} me={me} termId={termId} api={handoffs} files={files} onGo={onGo} onPendingChange={onPendingChange} filesEpoch={filesEpoch} />
@@ -63,11 +63,10 @@ export function WorkingTogether({ item, me, options, termId, guest, handoffs, sy
 /**
  * Requests ("synergies") start from a deliverable, and only its lead committee's heads can send one.
  * Instead of a checklist of rules, each person sees one plain sentence and the one step that moves
- * them forward: a head goes to a deliverable, a member tells their head, a ready head asks. A task's
- * deliverable is fixed once it's made (it decides who can see the task), so nothing here offers to move it.
+ * them forward: a head puts the task in a deliverable, a member tells their head, a ready head asks.
  */
-function AskOption({ item, termId, api, headName, canManage, onGo }: {
-  item: TaskItem; termId: string; api: SynergiesApi; headName: string; canManage: boolean; onGo: (to: TaskSpot) => void
+function AskOption({ item, termId, api, headName, canManage, onGo, onEdit }: {
+  item: TaskItem; termId: string; api: SynergiesApi; headName: string; canManage: boolean; onGo: (to: TaskSpot) => void; onEdit?: () => void
 }) {
   const navigate = useNavigate()
   const parentId = item.parentId
@@ -88,10 +87,11 @@ function AskOption({ item, termId, api, headName, canManage, onGo }: {
 
   if (!parentId) return <div className="tw-opt">
     {canManage ? <>
-      <p className="tw-what">This task isn't part of a deliverable, so it can't send requests. Open the deliverable this work belongs to and use Ask another committee there.</p>
-      <p className="tw-hint">A deliverable is a bigger piece of work your committee owns, like an event booth or a video. Tasks are the steps inside it. Next time, pick the deliverable when you create the task.</p>
+      <p className="tw-what">Ask another committee to do part of this work. Requests go out from a deliverable, so put this task in one first.</p>
+      <p className="tw-hint">A deliverable is a bigger piece of work your committee owns, like an event booth or a video. Tasks are the steps inside it.</p>
       <div className="tw-acts">
-        <Link className="button button--secondary" to="/deliverables">Go to deliverables</Link>
+        {onEdit ? <Button variant="secondary" onClick={onEdit}>Put it in a deliverable</Button> : null}
+        <Link className="button button--quiet button--sm" to="/deliverables">See deliverables</Link>
       </div>
     </> : <>
       <p className="tw-what">Need something from another committee? Heads send those requests. Post an update saying what you need, and {headName} can send it.</p>

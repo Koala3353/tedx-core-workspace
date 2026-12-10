@@ -151,6 +151,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
     files={files ? <Files api={files} workId={taskId} allowDrive bare onFinalized={() => setFilesEpoch(n => n + 1)} /> : null}
     together={(open, onOpen, onGo) => <WorkingTogether item={item} me={'memberId' in context ? context.memberId : null} options={options} termId={context.termId} guest={guest}
         handoffs={handoffs} synergies={synergies} dependencies={dependencies} files={files} open={open} onOpen={onOpen} onGo={onGo} filesEpoch={filesEpoch}
+        onEdit={item.canManage && item.canEdit && !item.archivedAt && !item.contributionId ? () => setMode({ edit: true }) : undefined}
         onPendingChange={setHandoffPending} onSaved={() => { setDependencyEpoch(n => n + 1); refresh() }} />}
     more={<>
       <Disclosure title="Details" icon={<Info aria-hidden="true" />}>

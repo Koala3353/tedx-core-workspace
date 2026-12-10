@@ -210,6 +210,8 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
   const members = labelPeople(options.members, people, 'memberId')
   const { send, busy } = useSend(api)
   const manager = item.canManage && !item.contributionId
+  // A task outside a deliverable can be put into one (one-way; the server refuses moving out or between).
+  const canMoveIn = manager && !item.parentId && !!options?.parents?.length
   const terminal = item.state === 'done' || item.state === 'cancelled'
   const locked = item.state === 'ready_for_review'
   const frozen = terminal || !!item.archivedAt
@@ -235,7 +237,7 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
     const f = new FormData(form)
     const v = (k: string, fallback: string) => f.has(k) ? String(f.get(k) ?? '') : fallback
     const fields = v('title', item.title) !== item.title || v('summary', item.summary) !== item.summary || v('body', item.body) !== item.body
-      || !item.dueAt && v('dueOn', item.dueOn ?? '') !== (item.dueOn ?? '') || !!v('reason', '').trim()
+      || !item.dueAt && v('dueOn', item.dueOn ?? '') !== (item.dueOn ?? '') || !!v('reason', '').trim() || !!v('parentId', '')
     const listChanged = JSON.stringify(nextChecks) !== JSON.stringify(item.checklist)
     const boardChange = !!boards && !!nextBoards && JSON.stringify([...nextBoards].sort()) !== JSON.stringify([...boards.boards].sort())
     setDirty(fields || listChanged || boardChange)
@@ -256,10 +258,12 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
     const list = checks.filter(c => c.text.trim())
     const taskChanged = title !== item.title || value('summary', item.summary) !== item.summary || value('body', item.body) !== item.body
       || !item.dueAt && value('dueOn', item.dueOn ?? '') !== (item.dueOn ?? '') || JSON.stringify(list) !== JSON.stringify(item.checklist)
+      || !!value('parentId', '')
     if (taskChanged) {
       const data = { title, summary: value('summary', item.summary), body: value('body', item.body), leadUnitId: item.leadUnitId, dueOn: item.dueAt ? null : value('dueOn', item.dueOn ?? '') || null,
         dueAt: item.dueAt, classification: item.classification, taskType: item.taskType, assigneeId: item.assigneeId, assignedUnitId: item.assignedUnitId,
-        collaborators: item.collaborators, checklist: list, reason: value('reason', '').trim() || 'Edited' }
+        collaborators: item.collaborators, checklist: list, reason: value('reason', '').trim() || 'Edited',
+        ...(value('parentId', '') ? { parentId: value('parentId', '') } : {}) }
       const result = await send({ command: 'update', termId, id: item.id, version: item.version, data })
       if (!result) return
       if (!result.ok) {
@@ -308,6 +312,10 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
         <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} defaultValue={item.body} />
         <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" defaultValue={item.dueOn ?? ''} disabled={!manager || !!item.dueAt}
           hint={item.dueAt ? 'This task has an exact due time, which stays as it is.' : 'Any time that day, up to 11:59 PM Manila time.'} />
+        {canMoveIn ? <div className="form-field"><label htmlFor="task-parent">Put it in a deliverable?</label>
+          <SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" onChange={() => window.setTimeout(() => recompute())}
+            hint="A deliverable is the bigger piece of work this task is a step in. Once it's in, it stays there, takes on the deliverable's sign-offs, and can ask other committees for help."
+            options={parentOptions(options?.parents, 'Leave it on its own')} /></div> : null}
         {manager ? <ChecklistEditor checks={checks} onChange={next => { setChecks(next); recompute(next) }} /> : null}
         {boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label" id={formId + '-boards'}>Show on board</p>
           <p className="field-hint">Puts this task on an event board with its date and status.</p>
