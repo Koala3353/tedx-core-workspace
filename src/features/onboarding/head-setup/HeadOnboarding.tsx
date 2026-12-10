@@ -76,7 +76,8 @@ function Gate({ api, termId, memberId, name }: { api: CommitteeSetupApi; termId:
   useEffect(() => {
     if (seen || !ready || data !== undefined) return
     let live = true
-    void loadSetup(api, termId, { ensure: true }).then(result => { if (live) setData(result) })
+    // ensure: false since 2026-12-10: the setup checklist is off, so opening no longer creates setup tasks.
+    void loadSetup(api, termId, { ensure: false }).then(result => { if (live) setData(result) })
     return () => { live = false }
   }, [api, termId, seen, ready, data])
 
@@ -91,7 +92,8 @@ function Gate({ api, termId, memberId, name }: { api: CommitteeSetupApi; termId:
 }
 
 type StepId = 'assign' | 'review' | 'desk' | 'setup'
-const steps: readonly StepId[] = ['assign', 'review', 'desk', 'setup']
+// 'setup' (the committee setup checklist) is off since 2026-12-10 (PM request). Add it back here to restore it.
+const steps: readonly StepId[] = ['assign', 'review', 'desk']
 
 function listNames(names: string[]): string {
   return names.length <= 1 ? names[0] ?? 'your committee' : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
@@ -109,7 +111,7 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
   const returnFocus = useRef<Element | null>(null)
   const headingId = useId()
   const step = steps[index]
-  const last = step === 'setup'
+  const last = index === steps.length - 1
 
   useEffect(() => {
     returnFocus.current = document.activeElement
@@ -148,7 +150,7 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
           <span className="hs-count" aria-hidden="true">Step <b>{index + 1}</b> of {steps.length}</span>
           <ProgressBar value={index + 1} max={steps.length} tone="ink" label={`Step ${index + 1} of ${steps.length}`} />
         </div>
-        {!last ? <button type="button" className="hs-skip" onClick={() => go(steps.length - 1)}>Skip to setup</button> : null}
+        {!last ? <button type="button" className="hs-skip" onClick={() => go(steps.length - 1)}>Skip</button> : null}
       </header>
       <div className="hs-body">
         <section key={step} className="hs-step" data-direction={direction} aria-labelledby={headingId}>

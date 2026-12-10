@@ -19,7 +19,6 @@ import { onPageReturn } from '../../lib/pageReturn'
 import { buildSections, type TodayItem, type TodaySections } from './model'
 import { announcementsRead, comingUpRead, overviewRead, usePageRead, type PageRead } from './reads'
 import { TodaySection } from './TodayList'
-import { CommitteeSetupCard } from './CommitteeSetupCard'
 import { LayoutSections } from '../overview/widgets'
 import { CustomizeSheet } from '../overview/CustomizeSheet'
 import { useMyLayout } from '../overview/useMyLayout'
@@ -250,7 +249,7 @@ function TodayBody({ context }: { context: MemberContext }) {
           : <>
             {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight /> : null}
             <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
-            <CommitteeSetupCard />
+            {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
             <ToRead items={sections.toRead} onRead={acknowledge} />
             {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
               description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'New work, approvals and announcements will show up here.'}
