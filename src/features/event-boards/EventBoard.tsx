@@ -151,7 +151,7 @@ function Sessions({ api, termId, sessions, canManage, onChanged }: { api: EventB
       ? <section className="board-section" aria-labelledby="tedify-sessions">
         <h2 className="board-h" id="tedify-sessions">Breakout sessions</h2>
         <EmptyState level={3} illustration={<EmptyStage />} title="No breakout sessions yet"
-          description={canManage ? 'Add each session with its speaker, room and time. Everyone in the core team can see this list.' : 'ProgAct and TalRec heads add sessions here with the speaker, room and time.'} action={add} />
+          description={canManage ? 'Add each session with its speaker, room and time. Everyone in the core team can see this list.' : 'ProgAct and Talent Management heads add sessions here with the speaker, room and time.'} action={add} />
       </section>
       : <RowList title="Breakout sessions" count={sessions.length} action={add}>
         {sessions.map(s => <Row key={s.id} onClick={canManage ? () => setEditing(s.id) : undefined}
@@ -192,7 +192,7 @@ function SessionForm({ api, termId, session, onDone }: { api: EventBoardsApi; te
     setBusy(false)
     if (result.ok) { r.clear(); onDone(true, message); return true }
     setError(result.error.kind === 'stale_version' ? 'Someone else just changed this session. Close this and open it again to see the latest.'
-      : result.error.kind === 'permission_denied' ? 'Only ProgAct and TalRec heads can change sessions.'
+      : result.error.kind === 'permission_denied' ? 'Only ProgAct and Talent Management heads can change sessions.'
       : result.error.kind === 'validation_failed' ? 'Check the times: the end must be after the start.' : 'Couldn\'t save. Try again.')
     throw new Error('not saved')
   }

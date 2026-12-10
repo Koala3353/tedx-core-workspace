@@ -71,7 +71,7 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
 
   if (load.state === 'loading') return <div className="nm-page">{link}<LoadingState title="Loading nominations" /></div>
   if (load.state === 'missing') return <EmptyState illustration={<NotSwitchedOn />} title="Nominations aren't switched on yet" description="Ask WebDev to finish setting them up." />
-  if (load.state === 'denied') return <div className="nm-page">{link}<p className="nm-note">Only the TalRec and ProgAct heads and PMs can read the nominations.</p></div>
+  if (load.state === 'denied') return <div className="nm-page">{link}<p className="nm-note">Only the Talent Management and ProgAct heads and PMs can read the nominations.</p></div>
   if (load.state === 'error') return <div className="nm-page">{link}<ErrorState title="Couldn't load nominations" description="Check your connection, then try again." action={<Button variant="secondary" onClick={() => { setLoad({ state: 'loading' }); setRevision(r => r + 1) }}>Try again</Button>} /></div>
 
   return <div className="nm-page">

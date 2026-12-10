@@ -31,7 +31,7 @@ export const topicGroups: TopicGroup[] = [
   { codes: ['RECSEC'], name: 'RecSec', keywords: ['registration', 'email blasts', 'participant comms', 'onsite registration', 'attendees', 'tickets'] },
   { codes: ['WEBDEV', 'RECSEC'], name: 'WebDev', keywords: ['website', 'payment integration', 'online payment', 'web page'] },
   { codes: ['PROGACT'], name: 'ProgAct', keywords: ['tedify', 'intermission', 'online contest', 'activations', 'games', 'booths'] },
-  { codes: ['TALREC'], name: 'TalRec', keywords: ['speakers', 'nominations', 'scripts', 'speaker outreach', 'rehearsals'] },
+  { codes: ['TALREC'], name: 'Talent Management', keywords: ['speakers', 'nominations', 'scripts', 'speaker outreach', 'rehearsals'] },
   { codes: ['LOG', 'LOGISTICS'], name: 'Logistics', keywords: ['venue', 'floorplan', 'procurement', 'ushers', 'first aid', 'rooms', 'equipment', 'led wall', 'food'] },
   { codes: ['STAGEMAN'], name: 'StageMan', keywords: ['lights and sound', 'hosts', 'slides', 'opsched', 'run of show', 'cues'] },
   { codes: ['FIN', 'FINANCE'], name: 'Finance', keywords: ['budget', 'reimbursements', 'fin review', 'mea', 'liquidation', 'receipts'] },

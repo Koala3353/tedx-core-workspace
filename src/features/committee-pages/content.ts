@@ -66,7 +66,7 @@ export const committeeContent: CommitteeContent[] = [
     skills: ['Event design', 'Facilitation', 'Hosting games', 'Logistics planning'],
   },
   {
-    key: 'talrec', codes: ['TALREC', 'TALENT'], name: 'Talent Recruitment', short: 'TalRec',
+    key: 'talrec', codes: ['TALREC', 'TALENT'], name: 'Talent Management', short: 'Talent Mgmt',
     description: 'Finds and supports the speakers: nominations, outreach, and scripts from first draft to rehearsal.',
     deliverables: ['Speaker nominations and shortlist', 'Speaker outreach', 'Scripts and rehearsals'],
     skills: ['Research', 'Professional emails', 'Coaching and feedback', 'Editing'],

@@ -16,12 +16,12 @@ type Load = { state: 'loading' } | { state: 'ready'; data: SpeakerTracker } | { 
 
 const description = 'Who\'s speaking, what they\'ve sent, and what\'s still missing.'
 
-/** TalRec view of every speaker and what they still owe. Route "/event/speakers". */
+/** Talent Management view of every speaker and what they still owe. Route "/event/speakers". */
 export function SpeakerTrackerPage({ api }: { api?: SpeakerPortalApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
   if (!api) return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} />
-    <EmptyState illustration={<NotSwitchedOn />} title="Speaker tracking isn't switched on yet" description="Ask WebDev to finish setting it up. Until then, keep the speaker list where TalRec already tracks it." /></div>
+    <EmptyState illustration={<NotSwitchedOn />} title="Speaker tracking isn't switched on yet" description="Ask WebDev to finish setting it up. Until then, keep the speaker list where Talent Management already tracks it." /></div>
   return <TrackerContent key={context.termId} api={api} termId={context.termId} />
 }
 
@@ -42,9 +42,9 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
 
   if (load.state === 'loading') return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} /><LoadingState title="Loading speakers" /></div>
   if (load.state === 'missing') return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} />
-    <EmptyState illustration={<NotSwitchedOn />} title="Speaker tracking isn't switched on yet" description="Ask WebDev to apply the speaker update. Until then, keep the speaker list where TalRec already tracks it." /></div>
+    <EmptyState illustration={<NotSwitchedOn />} title="Speaker tracking isn't switched on yet" description="Ask WebDev to apply the speaker update. Until then, keep the speaker list where Talent Management already tracks it." /></div>
   if (load.state === 'error') return <div className="speaker-page speaker-page--wide ev-page"><EventHead title="Speakers" description={description} />
-    <ErrorState title="Couldn't load speakers" description="Only TalRec and admins can see this list. If you're one of them, try again."
+    <ErrorState title="Couldn't load speakers" description="Only Talent Management and admins can see this list. If you're one of them, try again."
       action={<Button variant="secondary" onClick={refresh}>Try again</Button>} /></div>
 
   const { data } = load
@@ -65,7 +65,7 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
     ]} /> : null}
     {!data.speakers.length ? <EmptyState illustration={<EmptyStage />} title="No speakers yet"
       description={data.canManage ? 'Add a speaker with the email they\'ll sign in with. They get a checklist (bio, headshot, outline, script, slides, rehearsal RSVP) with dates before the event. Then invite them on the guest page so they can open My part.'
-        : 'TalRec heads add speakers here. Each speaker gets a checklist with due dates.'}
+        : 'Talent Management heads add speakers here. Each speaker gets a checklist with due dates.'}
       action={data.canManage ? <Button variant="secondary" icon={<Plus />} onClick={() => setAdding(true)}>Add speaker</Button> : undefined} />
       : <>
         <Glance speakers={data.speakers} today={today} />
@@ -129,7 +129,7 @@ function failure(result: CommandResult<unknown>): string {
   if (result.ok) return ''
   if (result.error.kind === 'stale_version') return 'Someone else just changed this. Refresh to see the latest.'
   if (result.error.kind === 'conflict') return 'A speaker with this email is already on the list.'
-  if (result.error.kind === 'permission_denied') return 'Only TalRec heads and admins can change this.'
+  if (result.error.kind === 'permission_denied') return 'Only Talent Management heads and admins can change this.'
   if (result.error.kind === 'validation_failed') return 'Check the fields. Links must start with https://.'
   return 'Couldn\'t save. Check your connection and try again.'
 }
@@ -161,7 +161,7 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
     <TextField id={id + '-email'} label="Email they'll sign in with" type="email" required maxLength={254} autoComplete="off" value={email}
       error={missing.email ? 'Enter an email like name@example.com.' : undefined} onChange={e => setEmail(e.target.value)} />
     <TextField id={id + '-talk'} label="Talk title" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
-    <SelectField id={id + '-contact'} label="Their contact from TalRec" value={contact} onChange={e => setContact(e.target.value)}>
+    <SelectField id={id + '-contact'} label="Their contact from Talent Management" value={contact} onChange={e => setContact(e.target.value)}>
       <option value="">Whoever sent the invite</option>
       {data.contacts.map(c => <option key={c.membershipId} value={c.membershipId}>{c.name}</option>)}
     </SelectField>

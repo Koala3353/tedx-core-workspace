@@ -57,7 +57,7 @@ export const boards: Record<BoardId, BoardConfig> = {
     keyword: 'TEDify',
     committees: [
       { name: 'Programs & Activities', role: 'Runs the day: venue, flow, hosts' },
-      { name: 'Talent Recruitment', role: 'Brings the speakers and looks after them' },
+      { name: 'Talent Management', role: 'Brings the speakers and looks after them' },
     ],
     dates: [
       { day: '2027-03-06', label: 'Breakout speakers confirmed', suggested: true },
@@ -66,11 +66,11 @@ export const boards: Record<BoardId, BoardConfig> = {
     ],
     checklist: [
       { id: 'rooms', text: 'Venue and breakout rooms booked', owner: 'ProgAct' },
-      { id: 'speakers', text: 'Every breakout speaker confirmed with a time and room', owner: 'TalRec' },
+      { id: 'speakers', text: 'Every breakout speaker confirmed with a time and room', owner: 'Talent Management' },
       { id: 'list', text: 'Session list shared with hosts and speakers', owner: 'ProgAct' },
       { id: 'tech', text: 'Mic, projector and slides checked in each room', owner: 'ProgAct' },
       { id: 'hosts', text: 'Hosts briefed on intros, timing and Q&A', owner: 'ProgAct' },
-      { id: 'thanks', text: 'Thank-you notes sent to speakers the day after', owner: 'TalRec' },
+      { id: 'thanks', text: 'Thank-you notes sent to speakers the day after', owner: 'Talent Management' },
     ],
   },
 }

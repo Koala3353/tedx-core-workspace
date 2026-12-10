@@ -50,7 +50,7 @@ function ProgressContent({ api, termId }: { api: ProgressApi; termId: string }) 
 
   return <div className="pg-page">
     <SectionCard title="Topic and speakers">
-      <p>Where the event stands, for the adviser and the team. {data.canEdit ? 'Edit a stage when it moves.' : 'Admins and the TalRec and ProgAct heads keep this up to date.'}</p>
+      <p>Where the event stands, for the adviser and the team. {data.canEdit ? 'Edit a stage when it moves.' : 'Admins and the Talent Management and ProgAct heads keep this up to date.'}</p>
       <StageSummary stages={data.stages} />
       <StageTrack stages={data.stages} action={data.canEdit
         ? stage => <IconButton label={`Edit ${stageLabel[stage.stage].toLowerCase()}`} icon={<Pencil />} onClick={() => setEditing(stage)} />
