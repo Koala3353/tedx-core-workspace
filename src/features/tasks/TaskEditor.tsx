@@ -148,7 +148,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
       classification: value('classification') || 'restricted', taskType: value('taskType') || 'ordinary', checklist: list }
     if (value('leadUnitId') === coreTeam) { void sendToCore({ ...shared, leadUnitId: null, assigneeId: null, assignedUnitId: null, collaborators: [], reason: 'Created' }, button); return }
     const result = await send({ command: 'create', termId, data: { ...shared, leadUnitId: value('leadUnitId') || null, assigneeId: value('assigneeId') || options.actorId,
-      assignedUnitId: value('leadUnitId') || null, collaborators: form.getAll('collaborators').map(String).sort(), reason: 'Created' } })
+      assignedUnitId: value('leadUnitId') || null, collaborators: extraPeople(form, value('assigneeId') || options.actorId), reason: 'Created' } })
     if (!result) return
     if (!result.ok) { setError(result.error.message); toast(result.error.message, { tone: 'error' }); return }
     void celebrate(button, 'create')
@@ -177,6 +177,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
       </SelectField>
       {audience !== coreTeam ? <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label><p className="field-hint">{assigneeHelp}</p>
         <PersonPicker id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members, { selfId: options.actorId })} /></div> : null}
+      {options.units.some(u => u.id === audience && u.canManage) ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
       <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
       <div className="te-more">
         <Disclosure title="More options" flush>
@@ -187,7 +188,6 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
               <SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" options={parentOptions(options.parents, 'Not part of one')} /></div>
             <SelectField id="task-type" name="taskType" label="How does it get finished?">{finishOptions}</SelectField>
             <SelectField id="task-visibility" name="classification" label="Who can see it?" hint={visibilityHint}>{visibilityOptions}</SelectField>
-            {audience !== coreTeam ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
             <ChecklistEditor checks={checks} onChange={setChecks} />
           </div>
         </Disclosure>
@@ -344,7 +344,7 @@ function AssignForm({ api, termId, item, options, members, disabled, dirty, onSa
     const f = new FormData(form.current)
     const result = await send({ command: 'assign', termId, id: item.id, version: item.version, data: {
       assigneeId: String(f.get('assigneeId') ?? ''), assignedUnitId: String(f.get('assignedUnitId') ?? '') || null,
-      collaborators: f.getAll('collaborators').map(String).sort(), reason: 'Assignment updated' } })
+      collaborators: extraPeople(f, String(f.get('assigneeId') ?? '')), reason: 'Assignment updated' } })
     if (!result) return false
     if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') onConflict(); else toast(result.error.message, { tone: 'error' }); return false }
     window.setTimeout(() => { toast('Assignment saved.'); onSaved() }, 600)
@@ -404,19 +404,33 @@ function ChecklistEditor({ checks, onChange }: { checks: Check[]; onChange: (nex
   </fieldset>
 }
 
-/** Helpers as checkboxes, grouped like the person pickers, inside a disclosure (no scroll inside a scroll). */
+/** Most people a task can have besides the main person (4 in all); the server enforces it too. */
+const maxExtraPeople = 3
+/** The extra people picked, without the main person, sorted. */
+function extraPeople(form: FormData, assigneeId: string) {
+  return [...new Set(form.getAll('collaborators').map(String))].filter(id => id && id !== assigneeId).sort()
+}
+
+/** Extra people on the task as checkboxes, grouped like the person pickers, inside a disclosure (no scroll inside a scroll).
+ * Everyone picked sees the task in My tasks and on Today, and can update and finish it. */
 function CollaboratorPicker({ members, actorId, selected = [], disabled = false }: { members: PickerPerson[]; actorId: string; selected?: string[]; disabled?: boolean }) {
   const others = members.filter(m => m.id !== actorId || selected.includes(m.id))
   const groups: { label: string | undefined; people: PickerPerson[] }[] = []
   for (const o of personOptions(others)) { const p = others.find(m => m.id === o.value)!; const last = groups[groups.length - 1]; if (last && last.label === o.group) last.people.push(p); else groups.push({ label: o.group, people: [p] }) }
-  const [count, setCount] = useState(selected.length)
-  return <fieldset className="collaborator-picker te-helpers" disabled={disabled} onChange={e => { const root = e.currentTarget; setCount(root.querySelectorAll('input[name="collaborators"]:checked').length) }}>
-    <legend className="visually-hidden">Helpers</legend>
-    <Disclosure title="Who's helping?" icon={<Users aria-hidden="true" />} meta={count ? `${count} picked` : 'No one'}>
+  const [picked, setPicked] = useState<Set<string>>(() => new Set(selected))
+  const full = picked.size >= maxExtraPeople
+  return <fieldset className="collaborator-picker te-helpers" disabled={disabled} onChange={e => {
+    setPicked(new Set([...e.currentTarget.querySelectorAll<HTMLInputElement>('input[name="collaborators"]:checked')].map(i => i.value)))
+  }}>
+    <legend className="visually-hidden">Anyone else doing it?</legend>
+    <Disclosure title="Anyone else doing it?" icon={<Users aria-hidden="true" />} meta={picked.size ? `${picked.size} more` : `Up to ${maxExtraPeople} more`}>
+      <p className="field-hint">Everyone you add sees it in My tasks and can update and finish it. Up to {maxExtraPeople} more people, so 4 in all.</p>
       {others.length ? groups.map((g, i) => <div key={(g.label ?? 'all') + i} className="te-helpers__group" role="group" aria-label={g.label}>
         {g.label ? <p className="te-helpers__heading" aria-hidden="true">{g.label}</p> : null}
-        {g.people.map(m => <Checkbox key={m.id} name="collaborators" value={m.id} defaultChecked={selected.includes(m.id)} label={m.name} hint={m.position || undefined} />)}
+        {g.people.map(m => <Checkbox key={m.id} name="collaborators" value={m.id} defaultChecked={selected.includes(m.id)} label={m.name} hint={m.position || undefined}
+          disabled={full && !picked.has(m.id)} />)}
       </div>) : <p className="muted">No one else to add yet.</p>}
+      {full ? <p className="field-hint" role="status">That's the most. Untick someone to pick a different person.</p> : null}
     </Disclosure>
   </fieldset>
 }

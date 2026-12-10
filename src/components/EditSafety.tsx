@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useBlocker } from 'react-router'
 import { Button } from './stage/Button'
 import { Sheet, SheetActions } from './stage/Sheet'
@@ -19,12 +19,20 @@ export function EditSafety({ children }: { children: ReactNode }) {
   const dirty = useRef(new WeakSet<Element>())
   const confirmed = useRef(false)
   const [saving, setSaving] = useState(false)
-  const pending = () => !!root.current?.querySelector('[data-pending-command="true"]')
+  // A form that just said it saved still shows data-pending-command="true" until React re-renders,
+  // and editors usually navigate in that same tick. Without this the guard blocked the move to the
+  // new item, the form stayed filled in, and people pressed Create again (duplicate deliverables).
+  const justSaved = useRef(new WeakSet<Element>())
+  const pending = () => Array.from(root.current?.querySelectorAll('[data-pending-command="true"]') ?? [])
+    .some(el => !justSaved.current.has(el.closest('[data-edit-form]') ?? el))
   const dirtyForms = () => Array.from(root.current?.querySelectorAll('[data-edit-form]') ?? []).filter(form => dirty.current.has(form))
   const unsaved = () => dirtyForms().length > 0 || !!root.current?.querySelector('[data-unsaved-changes="true"]')
   const blocker = useBlocker(() => unsaved() || pending())
   const blocked = blocker.state === 'blocked'
   const commandPending = blocked && pending()
+  // Safety net: blocked, but by the time the screen redraws nothing is unsaved or saving any more
+  // (a save finished in the same tick). Let the move through before the sheet paints.
+  useLayoutEffect(() => { if (blocked && !saving && !unsaved() && !pending()) blocker.proceed?.() })
 
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => { if (unsaved() || pending()) { event.preventDefault(); event.returnValue = '' } }
@@ -33,7 +41,13 @@ export function EditSafety({ children }: { children: ReactNode }) {
   })
   useEffect(() => {
     const container = root.current
-    const saved = (event: Event) => { if (event.target instanceof Element) dirty.current.delete(event.target) }
+    const saved = (event: Event) => {
+      if (!(event.target instanceof Element)) return
+      const form = event.target
+      dirty.current.delete(form)
+      justSaved.current.add(form)
+      window.setTimeout(() => justSaved.current.delete(form), 1000)
+    }
     container?.addEventListener('workspace-edit-saved', saved)
     return () => container?.removeEventListener('workspace-edit-saved', saved)
   }, [])

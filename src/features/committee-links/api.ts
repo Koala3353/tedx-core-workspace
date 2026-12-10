@@ -46,7 +46,8 @@ const saved = (v: unknown): v is SavedLink => link(v) && typeof (v as SavedLink)
 
 type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>
 const missing = (error: { code?: string } | null) => !!error && ['PGRST202', '42883'].includes(error.code ?? '')
-const unavailable = { ok: false as const, error: mapCommandError({ code: 'COMMAND_UNAVAILABLE' }) }
+// Built on use: mapCommandError records the failure, so a module-level constant logged one on every load.
+const unavailable = () => ({ ok: false as const, error: mapCommandError({ code: 'COMMAND_UNAVAILABLE' }) })
 
 export function createCommitteeLinksApi(ready: ReturnType<typeof createSupabaseClient>): CommitteeLinksApi {
   async function rpc(name: string, args: Record<string, unknown>) {
@@ -75,15 +76,15 @@ export function createCommitteeLinksApi(ready: ReturnType<typeof createSupabaseC
           p_expected_version: current?.version ?? null, p_request_id: requestId,
         })
         if (error) return { ok: false, error: mapCommandError(error) }
-        return saved(data) ? { ok: true, value: data } : unavailable
-      } catch { return unavailable }
+        return saved(data) ? { ok: true, value: data } : unavailable()
+      } catch { return unavailable() }
     },
     async reorderLinks(termId, unitId, order, requestId) {
       try {
         const { data, error } = await rpc('reorder_committee_links', { p_term_id: termId, p_unit_id: unitId, p_order: order, p_request_id: requestId })
         if (error) return { ok: false, error: mapCommandError(error) }
-        return list(data) ? { ok: true, value: data } : unavailable
-      } catch { return unavailable }
+        return list(data) ? { ok: true, value: data } : unavailable()
+      } catch { return unavailable() }
     },
   }
 }

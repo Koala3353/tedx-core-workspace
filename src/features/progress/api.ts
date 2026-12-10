@@ -60,7 +60,9 @@ function shared(v: unknown): v is SharedProgress {
 
 type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>
 const missing = (error: { code?: string } | null) => !!error && ['PGRST202', '42883'].includes(error.code ?? '')
-const unexpected = { ok: false as const, error: mapCommandError({ code: 'COMMAND_UNEXPECTED' }) }
+// Built on use, not at import: mapCommandError also reports the failure, so a module-level
+// constant logged a false error every time this file loaded.
+const unexpected = () => ({ ok: false as const, error: mapCommandError({ code: 'COMMAND_UNEXPECTED' }) })
 
 export function createProgressApi(ready: ReturnType<typeof createSupabaseClient>): ProgressApi {
   async function rpc(name: string, args: Record<string, unknown>) {
@@ -72,7 +74,7 @@ export function createProgressApi(ready: ReturnType<typeof createSupabaseClient>
     try {
       const { data, error } = await rpc(name, args)
       if (error) return { ok: false, error: mapCommandError(error) }
-      return valid(data) ? { ok: true, value: data } : unexpected
+      return valid(data) ? { ok: true, value: data } : unexpected()
     } catch (error) { return { ok: false, error: mapCommandError(error) } }
   }
   return {

@@ -224,7 +224,7 @@ function TaskFacts({ item, options, me }: { item: TaskItem; options: TaskOptions
   const people = (ids: string[]) => ids.map(id => options?.members.find(m => m.id === id)?.name).filter(Boolean).join(', ')
   return <dl className="td-facts">
     <div><dt>Assigned to</dt><dd>{item.assigneeName ?? 'No one yet'}</dd></div>
-    {item.collaborators.length ? <div><dt>Helping</dt><dd>{people(item.collaborators) || `${item.collaborators.length} people`}</dd></div> : null}
+    {item.collaborators.length ? <div><dt>Also doing it</dt><dd>{people(item.collaborators) || `${item.collaborators.length} people`}</dd></div> : null}
     <div><dt>Set by</dt><dd>{item.createdByName ?? item.ownerName}</dd></div>
     {unit(item.leadUnitId) ? <div><dt>Committee</dt><dd>{unit(item.leadUnitId)}</dd></div> : null}
     <div><dt>Aim to finish by</dt><dd>{dateLabel(item.dueAt, item.dueOn)}{item.overdue ? ' (late)' : ''}</dd></div>
