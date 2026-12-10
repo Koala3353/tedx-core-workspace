@@ -238,6 +238,7 @@
 .tw-needs__fix .td-link { min-height: 0; font-size: inherit; }
 .tw-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tw-why { margin: -4px 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.tw-hint { margin: 0; max-width: 60ch; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
 .tw-foot { margin: 8px 4px 4px; font-size: var(--fs-sm); }
 .tw-foot a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--ink); font-weight: 600; }
 .tw-foot svg { width: 16px; height: 16px; }

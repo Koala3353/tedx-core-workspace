@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { ArrowRight, Check, Circle, Handshake, PackageCheck, Users, Waypoints } from 'lucide-react'
+import { ArrowRight, Check, CircleDashed, Handshake, MessageSquare, PackageCheck, Users, Waypoints } from 'lucide-react'
 import { Button, Disclosure, Sheet } from '../../components/stage'
 import { InlineError, Skeleton } from '../../components/stage/states'
 import { HandoffSubmission, TaskHandoffs } from '../handoffs/HandoffScreens'
@@ -19,7 +19,7 @@ type Need = { ok: boolean | null; text: ReactNode; fix?: ReactNode }
 /** A short "what you need" list: a tick for what's in place, an open circle and how to sort it for what isn't. */
 function Needs({ items, label }: { items: Need[]; label: string }) {
   return <ul className="tw-needs" aria-label={label}>{items.map((n, i) => <li key={i} data-ok={n.ok === true || undefined} data-unknown={n.ok === null || undefined}>
-    {n.ok ? <Check aria-hidden="true" /> : <Circle aria-hidden="true" />}
+    {n.ok ? <Check aria-hidden="true" /> : <CircleDashed aria-hidden="true" />}
     <span><span className="visually-hidden">{n.ok ? 'Done: ' : n.ok === null ? '' : 'Not yet: '}</span>{n.text}{!n.ok && n.fix ? <span className="tw-needs__fix">{n.fix}</span> : null}</span>
   </li>)}</ul>
 }
@@ -44,7 +44,7 @@ export function WorkingTogether({ item, me, options, termId, guest, handoffs, sy
     <p className="tw-lead">Three ways this task can involve another committee. Open one to see what it does and what you need.</p>
     <div className="tw-list">
       {synergies && !guest ? <Disclosure title="Ask another committee for something" icon={<Handshake aria-hidden="true" />} open={open === 'ask'} onOpenChange={o => onOpen(o ? 'ask' : null)}>
-        <AskOption item={item} termId={termId} api={synergies} headName={headName} canManage={item.canManage} />
+        <AskOption item={item} termId={termId} api={synergies} headName={headName} canManage={item.canManage} onGo={onGo} />
       </Disclosure> : null}
       {handoffs && !guest ? <Disclosure title="Hand this off to another committee" icon={<PackageCheck aria-hidden="true" />} open={open === 'handoff'} onOpenChange={o => onOpen(o ? 'handoff' : null)}>
         <HandoffOption item={item} me={me} termId={termId} api={handoffs} files={files} onGo={onGo} onPendingChange={onPendingChange} filesEpoch={filesEpoch} />
@@ -60,8 +60,15 @@ export function WorkingTogether({ item, me, options, termId, guest, handoffs, sy
   </section>
 }
 
-/** Requests ("synergies") start from a deliverable, and only its lead committee's heads can send one. */
-function AskOption({ item, termId, api, headName, canManage }: { item: TaskItem; termId: string; api: SynergiesApi; headName: string; canManage: boolean }) {
+/**
+ * Requests ("synergies") start from a deliverable, and only its lead committee's heads can send one.
+ * Instead of a checklist of rules, each person sees one plain sentence and the one step that moves
+ * them forward: a head goes to a deliverable, a member tells their head, a ready head asks. A task's
+ * deliverable is fixed once it's made (it decides who can see the task), so nothing here offers to move it.
+ */
+function AskOption({ item, termId, api, headName, canManage, onGo }: {
+  item: TaskItem; termId: string; api: SynergiesApi; headName: string; canManage: boolean; onGo: (to: TaskSpot) => void
+}) {
   const navigate = useNavigate()
   const parentId = item.parentId
   const [state, setState] = useState<{ key: string; options: SynergyOptions | null; error: boolean }>()
@@ -76,20 +83,34 @@ function AskOption({ item, termId, api, headName, canManage }: { item: TaskItem;
   }, [api, termId, parentId, key])
   const current = state?.key === key ? state : undefined
   const ready = !!current?.options
+  const tell = <Button variant="secondary" icon={<MessageSquare aria-hidden="true" />} onClick={() => onGo('updates')}>Tell {headName}</Button>
+  const openDeliverable = parentId ? <Link className="button button--quiet button--sm" to={'/deliverables/' + parentId}>Open the deliverable</Link> : null
+
+  if (!parentId) return <div className="tw-opt">
+    {canManage ? <>
+      <p className="tw-what">This task isn't part of a deliverable, so it can't send requests. Open the deliverable this work belongs to and use Ask another committee there.</p>
+      <p className="tw-hint">A deliverable is a bigger piece of work your committee owns, like an event booth or a video. Tasks are the steps inside it. Next time, pick the deliverable when you create the task.</p>
+      <div className="tw-acts">
+        <Link className="button button--secondary" to="/deliverables">Go to deliverables</Link>
+      </div>
+    </> : <>
+      <p className="tw-what">Need something from another committee? Heads send those requests. Post an update saying what you need, and {headName} can send it.</p>
+      <div className="tw-acts">{tell}</div>
+    </>}
+  </div>
+
   return <div className="tw-opt">
-    <p className="tw-what">They agree to do a piece of work for you. When their head accepts, it becomes a task on their side with a person on it, and you can follow it here.</p>
-    <Needs label="What you need to ask" items={[
-      { ok: !!parentId, text: 'This task is part of a deliverable', fix: <>Requests are sent from a deliverable, and this task isn't part of one. {canManage ? 'Start the request from the deliverable it belongs to.' : `Ask ${headName} to send it from the deliverable.`}</> },
-      { ok: !parentId ? false : current ? ready : null, text: 'You head the committee that leads it', fix: parentId ? <>Only heads of the lead committee can send requests. Ask {headName} to send it for you.</> : undefined },
-    ]} />
-    {parentId && !current ? <Skeleton rows={1} variant="lines" label="Checking if you can send a request" /> : null}
+    {!current ? <Skeleton rows={1} variant="lines" label="Checking if you can send a request" /> : null}
     {current?.error ? <InlineError title="Couldn't check this" description="Try again. Nothing was sent." onRetry={() => setReload(n => n + 1)} noDeveloper /> : null}
+    {ready ? <p className="tw-what">They agree to do a piece of work for you. When their head accepts, it becomes a task on their side with a person on it, and you can follow it here.</p> : null}
+    {current && !current.error && !ready ? <p className="tw-what">Only heads of the committee leading this deliverable can send requests. Post an update saying what you need, and {headName} can send it.</p> : null}
     <div className="tw-acts">
       {ready ? <Button variant="secondary" icon={<Handshake aria-hidden="true" />} onClick={() => setSheet(true)}>Ask a committee</Button> : null}
-      {parentId ? <Link className="button button--quiet button--sm" to={'/deliverables/' + parentId}>Open the deliverable</Link> : null}
+      {current && !current.error && !ready ? tell : null}
+      {openDeliverable}
     </div>
     {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Ask another committee" description="Their head accepts, declines or suggests changes. You'll get a note either way.">
-      <SynergyForm api={api} options={current!.options!} parentId={parentId!} initial={{ output: item.title, dueOn: dayOf(item), reason: `For the task "${item.title}".` }}
+      <SynergyForm api={api} options={current!.options!} parentId={parentId} initial={{ output: item.title, dueOn: dayOf(item), reason: `For the task "${item.title}".` }}
         onRefresh={() => setReload(n => n + 1)} onSaved={r => { setSheet(false); void navigate('/working-together/' + r.agreementId) }} />
     </Sheet> : null}
   </div>
