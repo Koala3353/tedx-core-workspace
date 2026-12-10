@@ -11,7 +11,8 @@ import { useShellServices } from '../../app/shellServices'
 import { formatDay, formatDue } from '../shared/dates'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 import { refreshKey, settled } from '../shared/settled'
-import { committeeChips, resolveUnits, stateChips, toolbarState, useMyUnits, useServerFilters, type ServerFilters } from '../shared/serverList'
+import { committeeChips, compactFilters, resolveUnits, stateChips, toolbarState, useMyUnits, useServerFilters, type ServerFilters } from '../shared/serverList'
+import { peekRead } from '../../lib/readCache'
 import { Pager } from '../shared/Pager'
 import { OverflowMenu } from '../shared/OverflowMenu'
 import { TaskEditor } from './TaskEditor'
@@ -58,8 +59,15 @@ export function TasksPage({ api, exportCsv }: { api: TasksApi; exportCsv?: Opera
   const member = 'memberId' in context
   const canCreate = !!api.execute && member
   const key = refreshKey(context.termId + ':' + (member ? context.memberId : context.guestAccessId) + ':' + page + ':' + view + ':' + filterSignature, reload)
-  const [state, setState] = useState<Loaded | null>(null)
-  const [counts, setCounts] = useState<Partial<Record<TaskView, number>>>({})
+  // Coming back to the list shows what it showed last time straight away; the reads below refresh it quietly.
+  const [state, setState] = useState<Loaded | null>(() => {
+    const last = api.list ? peekRead<Omit<Loaded, 'key' | 'error'>>('task.list', [context.termId, page, view, compactFilters(filters)]) : undefined
+    return last ? { key, ...last, error: false } as Loaded : null
+  })
+  const [counts, setCounts] = useState<Partial<Record<TaskView, number>>>(() => Object.fromEntries(taskViews.flatMap(([v]) => {
+    const last = peekRead<{ total: number }>('task.list', [context.termId, 1, v, compactFilters(filters)])
+    return last ? [[v, last.total]] : []
+  })))
   useAutoRefresh(() => setReload(n => n + 1), { paused: creating })
   const waiting = filter.values.unit !== '' && !myUnits.ready
   useEffect(() => {

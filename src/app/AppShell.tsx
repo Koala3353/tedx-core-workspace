@@ -45,11 +45,27 @@ type AppShellProps = {
   headerAction?: ReactNode
 }
 
+// Sidebar memory: a section link reopens the tab you last used there (for this browser tab's session),
+// e.g. Work goes back to Tasks > Committee tasks instead of the default tab. One-off params are dropped.
+const transientParams = ['new', 'compose', 'title', 'due', 'committee', 'person', 'focus', 'page']
+function rememberSection(pathname: string, search: string) {
+  try {
+    const params = new URLSearchParams(search)
+    for (const k of transientParams) params.delete(k)
+    const kept = params.toString()
+    sessionStorage.setItem('nav-memory:' + pathname, kept ? '?' + kept : '')
+  } catch { /* storage off: links keep their defaults */ }
+}
+function remembered(href: string): string {
+  if (href.includes('?')) return href
+  try { return href + (sessionStorage.getItem('nav-memory:' + href) ?? '') } catch { return href }
+}
+
 const shortcut = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘K' : 'Ctrl K'
 
 function SubLink({ item, count }: { item: NavigationItem; count?: number }) {
   const Icon = navIcon(item.id)
-  return <NavLink className="nav-link nav-link--sub" to={item.href} end={item.href === '/' || item.href === '/publicity'}
+  return <NavLink className="nav-link nav-link--sub" to={remembered(item.href)} end={item.href === '/' || item.href === '/publicity'}
     aria-label={count ? `${item.label}, ${count} need you` : undefined}>
     <Icon className="icon" size={16} strokeWidth={1.5} aria-hidden="true" />
     <span className="nav-link__label">{item.label}</span>
@@ -59,7 +75,7 @@ function SubLink({ item, count }: { item: NavigationItem; count?: number }) {
 
 function TabLink({ id, label, href, active, compact = false }: { id: TabId; label: string; href: string; active: boolean; compact?: boolean }) {
   const Icon = tabIcon(id)
-  return <Link className={`nav-link nav-link--tab${active ? ' active' : ''}`} to={href} aria-current={active ? 'page' : undefined} data-tour={'tab-' + id}>
+  return <Link className={`nav-link nav-link--tab${active ? ' active' : ''}`} to={remembered(href)} aria-current={active ? 'page' : undefined} data-tour={'tab-' + id}>
     <Icon className="icon" size={compact ? 22 : 18} strokeWidth={active ? 2 : 1.5} aria-hidden="true" />
     <span className="nav-link__label">{label}</span>
   </Link>
@@ -67,7 +83,7 @@ function TabLink({ id, label, href, active, compact = false }: { id: TabId; labe
 
 function PlainLink({ item, compact = false }: { item: NavigationItem; compact?: boolean }) {
   const Icon = navIcon(item.id)
-  return <NavLink className="nav-link" to={item.href} end={item.href === '/' || item.href === '/my-part'}>
+  return <NavLink className="nav-link" to={remembered(item.href)} end={item.href === '/' || item.href === '/my-part'}>
     <Icon className="icon" size={compact ? 22 : 18} strokeWidth={1.5} aria-hidden="true" />
     <span className="nav-link__label">{item.label}</span>
   </NavLink>
@@ -181,6 +197,7 @@ function SpotlightBar({ entries, active, guest }: { entries: { key: string; href
 
 export function AppShell({ context: baseContext = setupNavigation, identity, content, preview = true, sitePresentation, siteUnavailable = false, siteEditor, siteLogo, memberPreviewPath, headerAction }: AppShellProps) {
   const location = useLocation()
+  rememberSection(location.pathname, location.search)
   const navigation = useNavigation()
   const { state: revalidation } = useRevalidator()
   // Quick background checks stay invisible; the chip only shows for one that takes a while.
