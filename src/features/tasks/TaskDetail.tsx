@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useRouteLoaderData } from 'react-router'
-import { CalendarDays, Clock3, FileText, History, Info, Layers, Link2, ListChecks, Pencil, ShieldCheck, UserRoundX } from 'lucide-react'
-import { Button, Checklist, CopyButton, Disclosure, StatusPill, toast } from '../../components/stage'
+import { CalendarDays, Clock3, FileText, History, Info, Layers, Link2, ListChecks, Pencil, ShieldCheck, Trash2, UserRoundX } from 'lucide-react'
+import { Button, Checklist, CopyButton, Disclosure, StatusPill, confirmSheet, toast } from '../../components/stage'
 import { ErrorState, EmptyState, LoadingState } from '../../components/FeedbackState'
 import { NoAccess } from '../../components/illustrations'
 import { appPath } from '../../lib/basePath'
@@ -295,6 +295,20 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
   const people = taskPeople(item, me)
   const head = !guest && item.canManage && item.canEdit && !item.archivedAt && !!api.execute
   const canMoveDue = head && !terminal
+  // Heads (their committee) and PMs can delete a task straight from its page. "Delete" cancels it:
+  // it leaves every list, the record and history stay, and a head can reopen it.
+  const canDelete = !guest && item.canManage && !item.archivedAt && !!api.execute && (item.progressActions ?? []).includes('cancelled')
+  const [deleting, setDeleting] = useState(false)
+  async function remove() {
+    if (!api.execute || deleting) return
+    const ok = await confirmSheet({ title: 'Delete this task?', body: 'It leaves everyone\'s list. The history stays, and a head can bring it back later.', confirmLabel: 'Delete task', cancelLabel: 'Keep it', tone: 'danger' })
+    if (!ok) return
+    setDeleting(true)
+    const result = await api.execute({ command: 'transition', termId: context.termId, id: item.id, version: item.version, data: { state: 'cancelled', reason: 'Deleted', evidence: item.evidence ?? '' } }, crypto.randomUUID())
+    setDeleting(false)
+    if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') onConflict(); else toast(result.error.message, { tone: 'error' }); return }
+    onChanged(item.state, 'Task deleted.', 'cancelled')
+  }
 
   /** "What to do next" links: scroll the section into view and put focus on it. */
   function go(to: TaskSpot) {
@@ -327,6 +341,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
             </div>
             <div className="td-hero__tools">
               {!guest && item.canEdit && !item.archivedAt ? <button type="button" className="icon-button td-icon" aria-label="Edit task" onClick={() => onEdit()}><Pencil aria-hidden="true" /></button> : null}
+              {canDelete ? <button type="button" className="icon-button td-icon" aria-label="Delete task" disabled={deleting} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button> : null}
               <CopyButton value={link} label="Link" ariaLabel="Copy task link" />
             </div>
           </div>

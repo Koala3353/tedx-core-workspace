@@ -27,7 +27,7 @@ const visibilityOptions = <>
   <option value="restricted">Only the people on this task</option>
   <option value="ordinary">Everyone in the committee</option>
 </>
-const visibilityHint = 'People on the task are the person doing it, helpers, and whoever set it. Heads can always see their committee\'s tasks.'
+const visibilityHint = 'People on the task are the person doing it, helpers, and whoever set it. Heads can always see their committee\'s tasks, and PMs can see every task.'
 
 /**
  * Three editors in one:
