@@ -109,7 +109,8 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  const unitName=unit?v?.units.find(u=>u.id===unit)?.name??'One committee':''
  const agendaId=useId()
  // Only what touches this month (the server pages by window; this also guards against stray rows).
- const monthItems=useMemo(()=>v?v.items.filter(e=>eventDay(e)<to&&lastDay(e)>=from):[],[v,from,to])
+ // Cancelled items are left off the calendar entirely (owner request, 2026-12-10).
+ const monthItems=useMemo(()=>v?v.items.filter(e=>e.state!=='cancelled'&&eventDay(e)<to&&lastDay(e)>=from):[],[v,from,to])
  const counts=useMemo(()=>{const m=new Map<string,number>();for(const d of days)m.set(d,monthItems.filter(e=>e.state!=='cancelled'&&onDay(e,d)).length);return m},[days,monthItems])
  const canCreate=!!v?.canCreate
  const total=v?(v.hasMore||page>1?v.total:monthItems.length):0
@@ -141,6 +142,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
      <div className="mcal-main">
       <DayStrip days={days} selected={day} todayKey={todayKey} counts={counts} onSelect={pick} controls={agendaId}/>
       <MonthGrid month={month} items={monthItems} selected={day} canCreate={canCreate} onCreate={openNew} onSelect={pick} onOpen={k=>setOpen({kind:'event',key:k})}/>
+      {sync&&v.canPublishCore?<div className="mcal-sync"><CalendarSyncSettings key={c.termId+identity} api={sync} term={c.termId}/></div>:null}
      </div>
      <div className="mcal-side">
       <Agenda id={agendaId} items={monthItems} days={days} day={day} todayKey={todayKey} canCreate={canCreate} unit={!!unit} onCreate={openNew} onOpen={k=>setOpen({kind:'event',key:k})}/>
@@ -152,7 +154,6 @@ function CalendarBrowse({api}:{api:CalendarApi}){
        <Row icon={<ListOrdered/>} title="Run of show" meta="Event day, minute by minute" to="/event/run-of-show"/>
        <Row icon={<Radio/>} title="War room" meta="Live updates on event day" to="/event/war-room"/>
       </RowList></div>:null}
-      {sync&&v.canPublishCore?<div className="mcal-sync"><CalendarSyncSettings key={c.termId+identity} api={sync} term={c.termId}/></div>:null}
      </div>
     </div>
    </>:null}
@@ -217,6 +218,10 @@ function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:
  const headingId=useId()
  const list=items.filter(e=>onDay(e,day)).sort(byStart)
  const later=days.filter(d=>d>day).map(d=>({d,items:items.filter(e=>eventDay(e)===d).sort(byStart)})).filter(g=>g.items.length)
+ // Later this month starts short: the next few days, then a button for the rest.
+ const [all,setAll]=useState(false)
+ useEffect(()=>setAll(false),[day])
+ const shownLater=all?later:later.slice(0,LATER_DAYS),hiddenDays=later.length-shownLater.length
  if(!items.length)return <section className="mcal-agenda" id={id} aria-label="Agenda"><StageEmptyState art="nothingOnDay" framed title={unit?'Nothing for this committee this month':'Nothing this month yet'}
   description={canCreate?'Meetings, deadlines and event dates show up here. Use Add event to put one on the calendar.':'Meetings, deadlines and event dates show up here. Try another month, or ask your committee head what is planned.'}/></section>
  return <section className="mcal-agenda" id={id} aria-labelledby={headingId}>
@@ -226,12 +231,13 @@ function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:
     :<StageEmptyState level={3} compact framed icon={<CalendarDays strokeWidth={1.75}/>} title="Nothing on this day" description={later.length?'The rest of the month is below.':'Nothing else is planned this month.'}
      action={canCreate?<button type="button" className="button button--secondary button--sm" onClick={()=>onCreate(day)}>Add event on this day</button>:undefined}/>}
   </div>
-  {later.length?<div className="mcal-later"><p className="mcal-later__h">Later this month</p>{later.map(g=><div className="mcal-group" key={g.d}>
+  {later.length?<div className="mcal-later"><p className="mcal-later__h">Later this month</p>{shownLater.map(g=><div className="mcal-group" key={g.d}>
    <h3 className="mcal-group__h">{dayHeading(g.d,todayKey)}<span className="mcal-group__n">{g.items.length}</span></h3>
    <ul className="mcal-evs">{g.items.map(e=><EventCard key={e.key} event={e} day={g.d} todayKey={todayKey} onOpen={onOpen}/>)}</ul>
-  </div>)}</div>:null}
+  </div>)}{hiddenDays?<button type="button" className="button button--secondary button--sm mcal-later__more" onClick={()=>setAll(true)}>Show {hiddenDays} more {hiddenDays===1?'day':'days'}</button>:null}</div>:null}
  </section>
 }
+const LATER_DAYS=3
 
 function EventCard({event:e,day,todayKey,onOpen}:{event:CalendarEvent;day:string;todayKey:string;onOpen:(key:string)=>void}){
  const going=continuing(e,day,todayKey),cancelled=e.state==='cancelled'

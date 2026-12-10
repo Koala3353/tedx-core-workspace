@@ -82,9 +82,9 @@
 .mcal-group__n { color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
 .mcal-later { margin-top: var(--sp-6); }
 .mcal-later__h { margin: 0 2px var(--sp-3); color: var(--muted); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; }
-.mcal-evs { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.mcal-evs { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .mcal-evs > li { scroll-margin-top: 96px; }
-.mcal-ev { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; width: 100%; padding: 16px; border: 0; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform var(--d-press) var(--ease-out), background-color var(--d-fast) ease; }
+.mcal-ev { display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 12px; width: 100%; padding: 12px 14px; border: 0; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform var(--d-press) var(--ease-out), background-color var(--d-fast) ease; }
 .mcal-ev:active { transform: scale(0.985); }
 @media (hover: hover) and (pointer: fine) { .mcal-ev:hover { background: var(--s2); } }
 .mcal-ev:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -136,7 +136,8 @@
 /* The agenda moves beside the grid only when the grid still has room for readable titles. */
 @media (min-width: 80rem) {
   .mcal-layout { grid-template-columns: minmax(0, 1fr) minmax(16rem, 20rem); align-items: start; gap: var(--sp-6); }
-  .mcal-side { position: sticky; top: calc(var(--sp-5) + var(--safe-t, 0px)); }
+  /* The side column scrolls on its own, so a busy month never makes the page run long. */
+  .mcal-side { position: sticky; top: calc(var(--sp-5) + var(--safe-t, 0px)); max-height: calc(100dvh - 2 * var(--sp-5) - 64px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 2px 4px 2px 2px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -146,3 +147,6 @@
 /* Another committee's event shared as "Busy only" (visibility settings). */
 .mcal-ev--busy { background: repeating-linear-gradient(135deg, var(--s1) 0 10px, var(--fill-1) 10px 20px); }
 .mcal-ev--busy .mcal-ev__ttl { color: var(--ink-2); }
+
+.mcal-later__more { margin-top: var(--sp-4); width: 100%; }
+.mcal-main > .mcal-sync { margin-top: var(--sp-6); }
