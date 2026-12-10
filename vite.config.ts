@@ -79,9 +79,27 @@ export default defineConfig(({ command, mode }) => {
   const injectPolicy = (html: string) => html.replace(/<meta charset="utf-8"\s*\/?>/i, match => `${match}\n    ${metaTag}`)
   let outDir = 'dist'
 
+  // The public speaker nomination page (public/nominate/) is plain static files with no build
+  // step, so it gets the public Supabase URL and publishable key from a generated config.js.
+  const nominateConfig = environment.state === 'configured'
+    ? `window.NOMINATE_CONFIG = ${JSON.stringify({ url: environment.supabaseUrl, key: environment.supabasePublishableKey })};\n`
+    : 'window.NOMINATE_CONFIG = {};\n'
+
   return {
     base,
     plugins: [react(), {
+      name: 'nominate-config',
+      configureServer(server) {
+        server.middlewares.use(base + 'nominate/config.js', (_request, response) => {
+          response.setHeader('Content-Type', 'text/javascript; charset=utf-8')
+          response.setHeader('Cache-Control', 'no-store')
+          response.end(nominateConfig)
+        })
+      },
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'nominate/config.js', source: nominateConfig })
+      },
+    }, {
       name: 'workspace-host-headers',
       apply: 'build',
       generateBundle() {

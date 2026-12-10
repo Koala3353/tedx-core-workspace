@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; base-uri 'none'; form-action 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co">
+  <title>TEDxAteneodeManilaU Speaker Nominations</title>
+  <meta name="description" content="Know someone whose ideas changed how you see things? Nominate them to speak at TEDxAteneodeManilaU.">
+  <meta property="og:title" content="TEDxAteneodeManilaU Speaker Nominations">
+  <meta property="og:description" content="Every great talk begins with someone noticing something that others haven't. Nominate them to speak.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://koala3353.github.io/tedx-core-workspace/nominate/">
+  <meta property="og:image" content="https://koala3353.github.io/tedx-core-workspace/nominate/assets/share.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="TEDxAteneodeManilaU Speaker Nominations">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0b0606">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Plus+Jakarta+Sans:wght@300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=20261210">
+  <link rel="stylesheet" href="nominate.css?v=20261210">
+
+  <!-- Hides the page from the first instant while the opening plays (stage.js shows it again). -->
+  <script src="boot.js?v=20261210"></script>
+  <script src="config.js?v=20261210" defer></script>
+  <script src="stage.js?v=20261210" defer></script>
+  <script src="app.js?v=20261210" defer></script>
+</head>
+<body>
+  <!-- The stage: one canvas behind everything (haze, sunburst, striped circle), with film grain on top -->
+  <canvas class="field" id="field" aria-hidden="true"></canvas>
+  <div class="grain" aria-hidden="true"></div>
+
+  <!-- Entrance: drawn on the stage canvas, then straight into the form. Any key, click or tap skips it. -->
+  <div class="opening" id="opening" aria-hidden="true">
+    <img class="opening-logo" src="assets/tedx-logo.png" alt="" width="1200" height="175">
+    <p class="opening-skip">Tap or press any key to skip</p>
+  </div>
+
+  <header class="masthead">
+    <a class="brand" href="./">
+      <img src="assets/tedx-logo.png" alt="TEDxAteneodeManilaU, x = independently organized TED event" width="1200" height="175">
+    </a>
+    <p class="masthead-meta" data-deadline hidden></p>
+  </header>
+
+  <main id="main">
+    <div class="flow">
+
+      <section class="scene status" id="loading" aria-live="polite">
+        <span class="pulse" aria-hidden="true"></span>
+        <span id="loadingText">Setting the stage...</span>
+      </section>
+
+      <section class="scene sheet" id="fatal" hidden>
+        <h2>The form didn&rsquo;t load</h2>
+        <p id="fatalText"></p>
+      </section>
+
+      <section class="scene sheet" id="closed" hidden>
+        <h2>Nominations are closed</h2>
+        <p id="closedMessage"></p>
+      </section>
+
+      <section class="scene sheet" id="limitNotice" hidden>
+        <h2 id="limitTitle"></h2>
+        <p id="limitText"></p>
+      </section>
+
+      <!-- All questions on one page -->
+      <form class="scene nf" id="nomForm" novalidate hidden>
+        <div class="nf-sentinel" id="barSentinel" aria-hidden="true"></div>
+        <div class="nf-bar" id="nfBar">
+          <div class="nf-track" role="progressbar" aria-label="Questions answered" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress">
+            <span class="nf-fill" id="progressFill"></span>
+          </div>
+          <span class="nf-count" id="progressText"></span>
+          <span class="nf-save" id="saveState" role="status" aria-live="polite" hidden>
+            <span class="nf-save-dot" aria-hidden="true"></span><span id="saveText"></span>
+          </span>
+        </div>
+
+        <header class="nf-head">
+          <p class="nf-kicker">Speaker nominations</p>
+          <h1 class="nf-title">Who should we hear from?</h1>
+          <p class="nf-intro" id="formIntro"></p>
+          <p class="nf-intro nf-intro-small">Questions marked <span class="req">*</span> are required. Your answers save on this device as you type, so you can close the page and finish later.</p>
+          <p class="nf-deadline" id="deadline" hidden></p>
+        </header>
+
+        <div class="notice" id="restoreNotice" hidden>
+          <p><strong>Welcome back.</strong> <span id="restoreText"></span></p>
+          <button type="button" class="link" id="restoreDismiss">Got it</button>
+        </div>
+
+        <div class="nf-fields" id="fields"></div>
+
+        <section class="nf-you" aria-labelledby="youTitle">
+          <h2 class="nf-you-title" id="youTitle">About you <span class="nf-optional">(optional)</span></h2>
+          <p class="q-desc">Leave these blank to nominate anonymously. If you add them, the speaker committee may contact you about this nomination.</p>
+          <div class="nf-you-row">
+            <label class="nf-you-field">
+              <span class="nf-you-label">Your name</span>
+              <input type="text" name="nominatorName" id="nominatorName" maxlength="200" autocomplete="name">
+            </label>
+            <label class="nf-you-field">
+              <span class="nf-you-label">Your email</span>
+              <input type="email" name="nominatorEmail" id="nominatorEmail" maxlength="320" autocomplete="email" inputmode="email" aria-describedby="nominatorEmail-err">
+              <span class="field-error" id="nominatorEmail-err"></span>
+            </label>
+          </div>
+        </section>
+
+        <!-- Spam trap: hidden from people and screen readers. Anything typed here marks a bot. -->
+        <div class="hp" aria-hidden="true">
+          <label>Leave this empty <input type="text" name="website" id="website" tabindex="-1" autocomplete="off"></label>
+        </div>
+
+        <div class="nf-submit">
+          <button type="submit" class="btn btn-paper" id="reviewBtn">Review nomination</button>
+          <span class="nf-clear" id="clearWrap">
+            <button type="button" class="link" id="clearBtn">Clear form</button>
+            <span class="nf-clear-ask" id="clearAsk" hidden>
+              Erase every answer?
+              <button type="button" class="link" id="clearYes">Yes, clear it</button>
+              <button type="button" class="link" id="clearNo">Keep my answers</button>
+            </span>
+          </span>
+        </div>
+        <p class="form-error" id="formError" role="alert"></p>
+      </form>
+
+      <!-- A last look before sending -->
+      <section class="scene review" id="review" hidden tabindex="-1" aria-labelledby="reviewTitle">
+        <p class="nf-kicker">One last look</p>
+        <h2 class="nf-title" id="reviewTitle">Check your nomination</h2>
+        <p class="nf-intro">Nothing is sent until you press Submit.</p>
+        <dl class="review-list" id="reviewList"></dl>
+
+        <div class="nf-submit">
+          <button type="button" class="btn btn-paper" id="submitBtn">Submit nomination</button>
+          <button type="button" class="link" id="editBtn">Edit answers</button>
+        </div>
+        <p class="form-error" id="reviewError" role="alert"></p>
+      </section>
+
+      <section class="scene sheet done" id="done" hidden tabindex="-1">
+        <p class="sheet-kicker">Nomination received</p>
+        <h2 id="doneHeading"></h2>
+        <p id="doneMessage"></p>
+        <p class="ref">Reference number <strong id="doneRef"></strong></p>
+        <button type="button" class="btn btn-ink" id="anotherBtn">Nominate another speaker</button>
+      </section>
+
+      <section class="scene mine" id="mine" hidden>
+        <h3>Sent from this device</h3>
+        <ul id="mineList"></ul>
+      </section>
+
+      <noscript>
+        <section class="sheet">
+          <h2>Turn on JavaScript</h2>
+          <p>This form needs JavaScript. Turn it on, then reload the page.</p>
+        </section>
+      </noscript>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p>This independent TEDx event is operated under license from TED. <a href="privacy.html">Privacy policy</a></p>
+  </footer>
+</body>
+</html>

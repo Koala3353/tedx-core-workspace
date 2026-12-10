@@ -134,6 +134,7 @@ const MyPartPage = lazyPage(() => import('../features/speaker-portal/MyPartPage'
 const SpeakerTrackerPage = lazyPage(() => import('../features/speaker-portal/SpeakerTrackerPage').then(m => m.SpeakerTrackerPage))
 const ProgressPage = lazyPage(() => import('../features/progress/ProgressPage').then(m => m.ProgressPage))
 const SharedProgressPage = lazyPage(() => import('../features/progress/SharedProgressPage').then(m => m.SharedProgressPage))
+const NominationsPage = lazyPage(() => import('../features/nominations/NominationsPage').then(m => m.NominationsPage))
 const ContestBoardPage = lazyPage(() => import('../features/event-boards/EventBoard').then(m => m.ContestBoardPage))
 const TedifyBoardPage = lazyPage(() => import('../features/event-boards/EventBoard').then(m => m.TedifyBoardPage))
 const RunOfShowPage = lazyPage(() => import('../features/run-of-show/RunOfShowPage').then(m => m.RunOfShowPage))
@@ -470,6 +471,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'event', element: <EventHub
         runOfShow={gateway.runOfShow?()=><RunOfShowPage api={gateway.runOfShow!}/>:undefined}
         progress={()=><ProgressPage api={gateway.progress}/>}
+        nominations={()=><NominationsPage api={gateway.nominations}/>}
         warRoom={scope=><WarRoomPage api={gateway.warRoom} scope={scope}/>}
         inventory={gateway.inventory?()=><InventoryPage api={gateway.inventory!} requests={gateway.requests} catalog={gateway.catalog}/>:undefined}
         qr={()=><EventQrPage api={gateway.eventQr} inventory={gateway.inventory}/>}/> },

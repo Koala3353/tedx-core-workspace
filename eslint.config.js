@@ -8,6 +8,8 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { files: ['src/**/*.{ts,tsx}'], languageOptions: { globals: globals.browser } },
   { files: ['*.{js,ts}', 'scripts/*.ts'], languageOptions: { globals: globals.node } },
+  // The public speaker nomination page: plain browser scripts (classic scripts, not modules).
+  { files: ['public/nominate/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
   {
     files: ['scripts/*.cjs', 'scripts/{privacy,backup,restore,archive}/*.cjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

@@ -176,7 +176,7 @@ type EventRender = () => ReactNode
  * QR codes are tucked under event-day tools. Speakers and guest invitations live with Talent
  * Relations under Team. The online contest board shows only for RecSec, MarkStrat and Programs.
  */
-export function EventHub({ runOfShow, warRoom, inventory, qr, progress }: { runOfShow?: EventRender; warRoom?: (scope: WarRoomScopeInput) => ReactNode; inventory?: EventRender; qr?: EventRender; progress?: EventRender }) {
+export function EventHub({ runOfShow, warRoom, inventory, qr, progress, nominations }: { runOfShow?: EventRender; warRoom?: (scope: WarRoomScopeInput) => ReactNode; inventory?: EventRender; qr?: EventRender; progress?: EventRender; nominations?: EventRender }) {
   const member = useMember()
   const caps = member?.capabilities ?? []
   const mine = useMyCommittees(member?.termId)
@@ -186,6 +186,7 @@ export function EventHub({ runOfShow, warRoom, inventory, qr, progress }: { runO
   const views: ViewDef[] = [
     { value: 'overview', label: 'Overview', render: () => <EventOverview caps={caps} mine={mine} inventory={!!inventory && !logistics} qr={!!qr} /> },
     ...(progress ? [{ value: 'progress', label: 'Progress', render: progress }] : []),
+    ...(nominations ? [{ value: 'nominations', label: 'Nominations', render: nominations }] : []),
     ...(runOfShow ? [{ value: 'run-of-show', label: 'Run of show', render: runOfShow }] : []),
     ...(warRoom && (pm || head) ? [{ value: 'war-room', label: 'War room', render: () => warRoom({ units: (mine ?? []).map(u => u.unitId), all: pm }) }] : []),
     ...(inventory ? [{ value: 'inventory', label: 'Inventory', render: inventory, tucked: !logistics }] : []),
@@ -204,6 +205,7 @@ function EventOverview({ caps, mine, inventory, qr }: { caps: readonly string[];
       { id: 'calendar', to: '/calendar', label: 'Schedule', description: 'Meetings, deadlines and the planning chart' },
       { id: 'timeline', to: '/calendar?view=gantt', label: 'Planning chart', description: 'Committee work laid out over the weeks' },
       { id: 'progress', to: '/event?view=progress', label: 'Project progress', description: 'Topic and speaker stages, and updates for the adviser' },
+      { id: 'nominations', icon: 'speakers', to: '/event?view=nominations', label: 'Speaker nominations', description: 'The public nomination link, and what people have sent' },
     ]} />
     <Slots names={contest ? ['event.tedifyBoard', 'event.contestBoard'] : ['event.tedifyBoard']} capabilities={caps} />
     <HubLinks title="Event-day tools" capabilities={caps} links={[
