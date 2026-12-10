@@ -7,7 +7,7 @@ import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../compo
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import {
   FeatureRequestsDenied, FeatureRequestsUnavailable, allFeatureKinds,
-  type FeatureInbox, type FeatureKind, type FeatureRequestsApi, type FeatureStatus,
+  type FeatureInbox, type FeatureKind, type FeatureRequestsApi, type FeatureStatus, type FeatureStatusGroup,
 } from './api'
 import { FEATURE_REQUESTS_PATH } from './FeatureRequestPage'
 import { FeatureStatusPill, kindLabel, plural, shortDate, statusLabelForDeveloper } from './parts'
@@ -19,7 +19,11 @@ import './feature-requests.css'
  * refuses anyone who is not in app_private.developer_members.
  */
 
-const filters: Array<FeatureStatus | 'all'> = ['all', 'new', 'needs_info', 'planned', 'in_progress', 'done', 'declined']
+type Filter = FeatureStatus | FeatureStatusGroup | 'all'
+// Open first (with each open status), then Old requests (done or declined) and their two parts, then everything.
+const openFilters: Filter[] = ['open', 'new', 'needs_info', 'planned', 'in_progress', 'on_hold']
+const closedFilters: Filter[] = ['closed', 'done', 'declined', 'all']
+const filterLabel = (f: Filter) => f === 'all' ? 'All' : f === 'open' ? 'Open' : f === 'closed' ? 'Old requests' : statusLabelForDeveloper[f]
 const kindIcon = { bug: Bug, feature: Lightbulb, improvement: Wrench, message: MessageSquareText } as const
 
 type Load = { state: 'loading' } | { state: 'ready'; data: FeatureInbox; refreshing: boolean } | { state: 'error'; error: unknown }
@@ -28,8 +32,8 @@ type Load = { state: 'loading' } | { state: 'ready'; data: FeatureInbox; refresh
  * embedded: shown inside the developer portal, which has its own heading. detailPath: where a ticket opens
  * (`${detailPath}/<id>`), the request pages by default.
  */
-export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH, detailPath = basePath, embedded = false, initialStatus = 'new' }: {
-  api?: FeatureRequestsApi; basePath?: string; detailPath?: string; embedded?: boolean; initialStatus?: FeatureStatus | 'all'
+export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH, detailPath = basePath, embedded = false, initialStatus = 'open' }: {
+  api?: FeatureRequestsApi; basePath?: string; detailPath?: string; embedded?: boolean; initialStatus?: Filter
 }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const heading = embedded ? <></> : <PageHeading title="Request inbox" description="Feature requests, bug reports and messages for the developer." />
@@ -38,9 +42,9 @@ export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH, detailPa
 }
 
 function InboxBody({ api, termId, heading, basePath, detailPath, embedded, initialStatus }: {
-  api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string; detailPath: string; embedded: boolean; initialStatus: FeatureStatus | 'all'
+  api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string; detailPath: string; embedded: boolean; initialStatus: Filter
 }) {
-  const [status, setStatus] = useState<FeatureStatus | 'all'>(initialStatus)
+  const [status, setStatus] = useState<Filter>(initialStatus)
   const [kind, setKind] = useState<FeatureKind | ''>('')
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
@@ -75,8 +79,9 @@ function InboxBody({ api, termId, heading, basePath, detailPath, embedded, initi
     {back}
     {heading}
     <div className="fr-counts" role="group" aria-label="Filter by status">
-      {filters.map(f => <button key={f} type="button" className="fr-count press" aria-pressed={status === f} onClick={() => setStatus(f)}>
-        <b className="tnum">{data.counts[f]}</b><span>{f === 'all' ? 'All' : statusLabelForDeveloper[f]}</span>
+      {[...openFilters, 'sep' as const, ...closedFilters].map(f => f === 'sep' ? <span key="sep" className="fr-counts__sep" aria-hidden="true" />
+        : <button key={f} type="button" className="fr-count press" data-status={f === 'all' ? undefined : f} aria-pressed={status === f} onClick={() => setStatus(f)}>
+        <b className="tnum">{data.counts[f]}</b><span>{filterLabel(f)}</span>
       </button>)}
     </div>
 
@@ -94,10 +99,10 @@ function InboxBody({ api, termId, heading, basePath, detailPath, embedded, initi
     </div>
 
     {data.items.length === 0
-      ? <StageEmptyState framed art={filtered ? 'noMatches' : 'allDone'} title={filtered ? 'Nothing matches' : status === 'all' ? 'No requests yet' : `Nothing in ${status === 'needs_info' ? 'Waiting on them' : statusLabelForDeveloper[status]}`}
+      ? <StageEmptyState framed art={filtered ? 'noMatches' : 'allDone'} title={filtered ? 'Nothing matches' : status === 'all' ? 'No requests yet' : `Nothing in ${filterLabel(status)}`}
           description={filtered ? 'Try another word or kind.' : 'New requests show up here as soon as they are sent.'}
           action={filtered ? <button type="button" className="button button--secondary" onClick={() => { setQuery(''); setKind('') }}>Clear search</button> : undefined} />
-      : <RowList title={status === 'all' ? 'All requests' : statusLabelForDeveloper[status]} count={data.items.length}>
+      : <RowList title={status === 'all' ? 'All requests' : filterLabel(status)} count={data.items.length}>
         {data.items.map(item => {
           const Icon = kindIcon[item.kind]
           const meta = [item.requester.name, item.committee, kindLabel[item.kind], item.urgency === 'high' ? 'High urgency' : item.urgency === 'low' ? 'Low urgency' : null,

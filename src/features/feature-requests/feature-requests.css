@@ -123,10 +123,7 @@
 .fr-timeline { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-4); }
 .fr-timeline li { display: grid; grid-template-columns: 12px minmax(0, 1fr); gap: var(--sp-3); font-size: var(--fs-sm); position: relative; }
 .fr-timeline li:not(:last-child)::after { content: ''; position: absolute; left: 5px; top: 18px; bottom: calc(var(--sp-4) * -1); width: 2px; background: var(--line); }
-.fr-timeline__dot { inline-size: 12px; block-size: 12px; margin-top: 4px; border-radius: 50%; background: var(--info); }
-.fr-timeline__dot[data-status='done'] { background: var(--ok); }
-.fr-timeline__dot[data-status='needs_info'] { background: var(--warn); }
-.fr-timeline__dot[data-status='declined'] { background: var(--muted); }
+.fr-timeline__dot { inline-size: 12px; block-size: 12px; margin-top: 4px; border-radius: 50%; background: var(--st, var(--info)); }
 .fr-timeline__note { margin-top: var(--sp-1); color: var(--ink-2); }
 
 /* Inbox */
@@ -171,3 +168,22 @@
 /* Lead-time note for features and improvements. */
 .fr-lead { margin: 4px 0 0; padding: 12px 14px; border-radius: var(--r-md, 12px); background: var(--s2, rgba(255,255,255,.04)); box-shadow: inset 0 0 0 1px var(--line, rgba(255,255,255,.08)); color: var(--ink-2, inherit); font-size: var(--fs-sm, .875rem); line-height: 1.5; }
 .fr-lead strong { color: var(--ink, inherit); }
+
+/* Status colours (owner request, 2026-12-10): one hue per status, shared by pills, timeline dots, counts and bars.
+   In queue blue, Accepted teal, In progress yellow, Waiting on them orange, On hold slate, Done green, Rejected red. */
+[data-status='new'] { --st: #5b9cff; }
+[data-status='planned'] { --st: #2ec4ad; }
+[data-status='in_progress'] { --st: #e8c547; }
+[data-status='needs_info'] { --st: #f2923c; }
+[data-status='on_hold'] { --st: #9aa5b8; }
+[data-status='done'] { --st: #4cc46b; }
+[data-status='declined'] { --st: #f0605d; }
+[data-status='open'] { --st: var(--ink-2); }
+[data-status='closed'] { --st: var(--muted); }
+.fr-status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: var(--r-pill);
+  background: color-mix(in oklab, var(--st) 16%, transparent); color: color-mix(in oklab, var(--st) 72%, var(--ink));
+  font-size: var(--fs-min); font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.fr-status__dot { inline-size: 7px; block-size: 7px; border-radius: 50%; background: var(--st); flex: none; }
+.fr-count[data-status] b { color: var(--st); }
+.fr-count[data-status][aria-pressed='true'] { box-shadow: inset 0 0 0 1.5px var(--st); }
+.fr-counts__sep { inline-size: 1px; align-self: stretch; margin-inline: 2px; background: var(--line); }

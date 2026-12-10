@@ -117,3 +117,7 @@
 .dg-facts .dg-fact:first-child { border-top: 0; }
 .dg-facts .dg-fact dd { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 36rem) { .dg-facts .dg-fact { grid-template-columns: minmax(0, 1fr); } }
+
+/* Status bars take their status colour (--st, feature-requests.css). */
+.dp-bars li[data-status] .dp-bar > span { background: var(--st); }
+.dp-bars li[data-status] > span:first-child::before { content: ""; display: inline-block; inline-size: 8px; block-size: 8px; margin-inline-end: 8px; border-radius: 50%; background: var(--st); }

@@ -14,7 +14,7 @@ import {
 import { deviceSummary } from './images'
 import { collectDiagnostics, fitDiagnostics, roleFromCapabilities, type Diagnostics } from '../../lib/diagnostics'
 import { DiagnosticsChips, DiagnosticsFacts, DiagnosticsLogs } from '../developer-portal/Diagnostics'
-import { FeatureStatusPill, ImagePicker, kindLabel, plural, shortDate, useDraftImages } from './parts'
+import { FeatureStatusPill, ImagePicker, kindLabel, plural, shortDate, statusLabel, useDraftImages } from './parts'
 import './feature-requests.css'
 
 /*
@@ -286,14 +286,18 @@ function MyRequests({ items, basePath }: { items: MyFeatureRequests['items']; ba
     <h2 id="fr-mine" className="fr-h2">Your requests</h2>
     <StageEmptyState compact title="Nothing sent yet" description="Requests you send show up here with their status and replies." />
   </section>
-  const sorted = [...items].sort((a, b) => Number(b.status === 'needs_info') - Number(a.status === 'needs_info'))
+  // Open requests first (the ones needing a reply on top); done and declined ones fold into Old requests.
+  const closed = (s: string) => s === 'done' || s === 'declined'
+  const open = items.filter(i => !closed(i.status)).sort((a, b) => Number(b.status === 'needs_info') - Number(a.status === 'needs_info'))
+  const old = items.filter(i => closed(i.status))
+  const row = (item: MyFeatureRequests['items'][number]) => <Row key={item.id} to={`${basePath}/${item.id}`}
+    title={item.title}
+    meta={[kindLabel[item.kind], `Sent ${shortDate(item.createdAt)}`, item.commentCount ? plural(item.commentCount, 'reply', 'replies') : null].filter(Boolean).join(' · ')}
+    value={<FeatureStatusPill status={item.status} />}
+    label={`${item.title}, ${kindLabel[item.kind]}, ${statusLabel[item.status]}`} />
   return <div className="fr-section">
-    <RowList title="Your requests" count={items.length}>
-      {sorted.map(item => <Row key={item.id} to={`${basePath}/${item.id}`}
-        title={item.title}
-        meta={[kindLabel[item.kind], `Sent ${shortDate(item.createdAt)}`, item.commentCount ? plural(item.commentCount, 'reply', 'replies') : null].filter(Boolean).join(' · ')}
-        value={<FeatureStatusPill status={item.status} />}
-        label={`${item.title}, ${kindLabel[item.kind]}, ${item.status === 'needs_info' ? 'needs your reply' : item.status.replace('_', ' ')}`} />)}
-    </RowList>
+    {open.length ? <RowList title="Your requests" count={open.length}>{open.map(row)}</RowList>
+      : <StageEmptyState compact title="Nothing open" description="Everything you sent is done or closed. Old requests are below." />}
+    {old.length ? <Disclosure title="Old requests" meta={`${old.length} done or declined`}><RowList title="Old requests" count={old.length}>{old.map(row)}</RowList></Disclosure> : null}
   </div>
 }

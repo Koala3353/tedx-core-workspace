@@ -11,13 +11,15 @@ import { parseDiagnostics, type Diagnostics } from '../../lib/diagnostics'
 /** 'message': a question or message (picked here since 20261208160000; older ones came from the developer-message email). */
 export type FeatureKind = 'feature' | 'bug' | 'improvement' | 'message'
 export type FeatureUrgency = 'low' | 'normal' | 'high'
-export type FeatureStatus = 'new' | 'planned' | 'in_progress' | 'done' | 'declined' | 'needs_info'
+export type FeatureStatus = 'new' | 'planned' | 'in_progress' | 'done' | 'declined' | 'needs_info' | 'on_hold'
 /** Kinds a person picks when sending a request. */
 export const featureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement', 'message']
 /** Every kind a ticket can have, for the developer's filters. */
 export const allFeatureKinds: readonly FeatureKind[] = ['bug', 'feature', 'improvement', 'message']
 export const featureUrgencies: readonly FeatureUrgency[] = ['low', 'normal', 'high']
-export const featureStatuses: readonly FeatureStatus[] = ['new', 'needs_info', 'planned', 'in_progress', 'done', 'declined']
+export const featureStatuses: readonly FeatureStatus[] = ['new', 'needs_info', 'planned', 'in_progress', 'on_hold', 'done', 'declined']
+/** Groups: open is anything not done or declined; closed (old requests) is done or declined. */
+export type FeatureStatusGroup = 'open' | 'closed'
 
 export type FeaturePerson = { id: string; name: string; developer: boolean }
 export type FeatureImage = { id: string; path: string; mimeType: string; sizeBytes: number; width: number | null; height: number | null; createdAt: string }
@@ -45,9 +47,9 @@ export type FeatureRequestDetail = FeatureRequestSummary & {
   comments: FeatureComment[]; events: FeatureEvent[]
 }
 export type MyFeatureRequests = { canSubmit: boolean; developer: boolean; developerName: string | null; items: FeatureRequestSummary[] }
-export type FeatureInboxCounts = Record<FeatureStatus | 'all', number>
+export type FeatureInboxCounts = Record<FeatureStatus | FeatureStatusGroup | 'all', number>
 export type FeatureInbox = { counts: FeatureInboxCounts; items: FeatureRequestSummary[] }
-export type FeatureInboxFilters = { status?: FeatureStatus | null; kind?: FeatureKind | null; search?: string | null }
+export type FeatureInboxFilters = { status?: FeatureStatus | FeatureStatusGroup | null; kind?: FeatureKind | null; search?: string | null }
 
 /** An image already in Storage, ready to attach. */
 export type UploadedImage = { path: string; width: number | null; height: number | null }
@@ -168,6 +170,7 @@ export function parseInbox(v: unknown): FeatureInbox | null {
   const c = v.counts
   const counts = { all: count(c.all) } as FeatureInboxCounts
   for (const s of featureStatuses) counts[s] = count(c[s])
+  counts.open = count(c.open); counts.closed = count(c.closed)
   return { counts, items: items as FeatureRequestSummary[] }
 }
 

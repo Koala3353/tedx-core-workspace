@@ -6,7 +6,8 @@ import { Button, Card, Disclosure, Row, RowList, SegmentedTabs, Sheet, SheetActi
 import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { DeveloperInbox } from '../feature-requests/DeveloperInbox'
-import { FeatureRequestsDenied, FeatureRequestsUnavailable, type FeatureRequestsApi } from '../feature-requests/api'
+type InboxStart = FeatureStatus | FeatureStatusGroup | 'all'
+import { FeatureRequestsDenied, FeatureRequestsUnavailable, featureStatuses, type FeatureRequestsApi, type FeatureStatus, type FeatureStatusGroup } from '../feature-requests/api'
 import { FeatureStatusPill, kindLabel, plural, shortDate, statusLabelForDeveloper } from '../feature-requests/parts'
 import type { DeveloperOverview, DeveloperPortalApi, ErrorFilter, ErrorGroup, ErrorGroups, ErrorWindow } from './api'
 import { refreshDeveloperBadge } from './status'
@@ -54,7 +55,10 @@ function PortalBody({ api, requests, termId, heading }: { api?: DeveloperPortalA
   // Coming back to the portal (for example from a ticket) shows fresh counts.
   useEffect(() => { const again = () => void refresh(); window.addEventListener('developer-changed', again); return () => window.removeEventListener('developer-changed', again) }, [refresh])
 
-  const go = (next: View) => setParams(p => { const q = new URLSearchParams(p); if (next === 'overview') q.delete('view'); else q.set('view', next); return q }, { replace: true })
+  // status: which inbox filter to open with (for example closed, the old requests), kept in the address.
+  const start = params.get('status')
+  const inboxStart = start && (['open', 'closed', 'all'] as string[]).concat(featureStatuses).includes(start) ? start as InboxStart : undefined
+  const go = (next: View, status?: InboxStart) => setParams(p => { const q = new URLSearchParams(p); if (next === 'overview') q.delete('view'); else q.set('view', next); if (status) q.set('status', status); else q.delete('status'); return q }, { replace: true })
 
   if (load.state === 'loading') return <div className="dp-page">{heading}<Skeleton rows={6} label="Loading the developer portal" /></div>
   if (load.state === 'error') {
@@ -72,26 +76,27 @@ function PortalBody({ api, requests, termId, heading }: { api?: DeveloperPortalA
   ]
   return <div className="dp-page">
     {heading}
-    <SegmentedTabs label="Developer views" value={view} onChange={go} options={tabs} idPrefix="dp" />
+    <SegmentedTabs label="Developer views" value={view} onChange={v => go(v)} options={tabs} idPrefix="dp" />
     <div role="tabpanel" id={`dp-panel-${view}`} aria-labelledby={`dp-tab-${view}`} className="dp-panel">
       {view === 'overview' ? <OverviewPanel data={o} refreshing={load.refreshing} go={go} />
-        : view === 'inbox' ? <DeveloperInbox api={requests} embedded detailPath={DEVELOPER_TICKETS_PATH} initialStatus={o.counts.new ? 'new' : 'all'} />
+        : view === 'inbox' ? <DeveloperInbox key={inboxStart ?? ''} api={requests} embedded detailPath={DEVELOPER_TICKETS_PATH} initialStatus={inboxStart ?? (o.counts.new ? 'new' : 'open')} />
           : <ErrorsPanel api={api!} termId={termId} onChanged={refresh} />}
     </div>
   </div>
 }
 
-function OverviewPanel({ data: o, refreshing, go }: { data: DeveloperOverview; refreshing: boolean; go: (v: View) => void }) {
-  const tiles: { label: string; value: number; hint: string; view: View; tone?: 'warn' }[] = [
+function OverviewPanel({ data: o, refreshing, go }: { data: DeveloperOverview; refreshing: boolean; go: (v: View, status?: InboxStart) => void }) {
+  const tiles: { label: string; value: number; hint: string; view: View; status?: InboxStart; tone?: 'warn' }[] = [
     { label: 'New', value: o.counts.new, hint: 'Not looked at yet', view: 'inbox', tone: o.counts.new ? 'warn' : undefined },
     { label: 'Waiting for your reply', value: o.awaitingReply, hint: 'They wrote last', view: 'inbox', tone: o.awaitingReply ? 'warn' : undefined },
     { label: 'New this week', value: o.newThisWeek, hint: 'Tickets sent in 7 days', view: 'inbox' },
+    { label: 'Old requests', value: o.counts.done + o.counts.declined, hint: `${o.counts.done} done, ${o.counts.declined} rejected`, view: 'inbox', status: 'closed' },
     { label: 'New errors this week', value: o.errors.newThisWeek, hint: plural(o.errors.hitsThisWeek, 'hit') + ' in 7 days' + (o.errors.fixed ? `, ${o.errors.fixed} fixed` : ''), view: 'errors', tone: o.errors.newThisWeek ? 'warn' : undefined },
   ]
-  const statusOrder = ['new', 'needs_info', 'planned', 'in_progress', 'done', 'declined'] as const
+  const statusOrder = ['new', 'needs_info', 'planned', 'in_progress', 'on_hold', 'done', 'declined'] as const
   return <div className="dp-overview">
     <div className="dp-tiles">
-      {tiles.map(t => <button key={t.label} type="button" className="dp-tile press" data-tone={t.tone} onClick={() => go(t.view)}
+      {tiles.map(t => <button key={t.label} type="button" className="dp-tile press" data-tone={t.tone} onClick={() => go(t.view, t.status)}
         aria-label={`${t.label}: ${t.value}. ${t.hint}. Open ${t.view === 'errors' ? 'errors' : 'the inbox'}`}>
         <b className="dp-tile__n tnum">{t.value}</b><span className="dp-tile__label">{t.label}</span><span className="dp-tile__hint">{t.hint}</span>
       </button>)}
@@ -99,7 +104,7 @@ function OverviewPanel({ data: o, refreshing, go }: { data: DeveloperOverview; r
     <Card className="dp-breakdown" aria-label="Tickets by status and kind">
       <div className="dp-breakdown__head"><h2 className="fr-h3">By status</h2><RefreshChip updating={refreshing} /></div>
       <ul className="dp-bars">
-        {statusOrder.map(s => <li key={s}><span>{statusLabelForDeveloper[s]}</span><span className="dp-bar" aria-hidden="true"><span style={{ inlineSize: `${o.counts.all ? Math.max(4, Math.round(o.counts[s] / o.counts.all * 100)) : 0}%` }} /></span><b className="tnum">{o.counts[s]}</b></li>)}
+        {statusOrder.map(s => <li key={s} data-status={s}><span>{statusLabelForDeveloper[s]}</span><span className="dp-bar" aria-hidden="true"><span style={{ inlineSize: `${o.counts.all ? Math.max(4, Math.round(o.counts[s] / o.counts.all * 100)) : 0}%` }} /></span><b className="tnum">{o.counts[s]}</b></li>)}
       </ul>
       <h2 className="fr-h3">By kind</h2>
       <ul className="dp-kinds">

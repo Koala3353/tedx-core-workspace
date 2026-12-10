@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, ImagePlus, ImageOff, X, ZoomIn, ZoomOut } from 'lucide-react'
-import { Sheet, StatusPill, announce, toast } from '../../components/stage'
+import { Sheet, announce, toast } from '../../components/stage'
 import type { FeatureImage, FeatureKind, FeatureRequestsApi, FeatureStatus, FeatureUrgency } from './api'
 import { IMAGE_ACCEPT, ImageProblem, MAX_IMAGES, formatBytes, imageFiles, prepareImage, type DraftImage } from './images'
 
@@ -9,19 +9,14 @@ import { IMAGE_ACCEPT, ImageProblem, MAX_IMAGES, formatBytes, imageFiles, prepar
 export const kindLabel: Record<FeatureKind, string> = { bug: 'Bug', feature: 'New feature', improvement: 'Improvement', message: 'Message' }
 export const urgencyLabel: Record<FeatureUrgency, string> = { low: 'Low', normal: 'Normal', high: 'High' }
 export const statusLabel: Record<FeatureStatus, string> = {
-  new: 'New', planned: 'Planned', in_progress: 'In progress', done: 'Done', declined: 'Declined', needs_info: 'Needs your reply',
+  new: 'In queue', planned: 'Accepted', in_progress: 'In progress', on_hold: 'On hold', done: 'Done', declined: 'Declined', needs_info: 'Needs your reply',
 }
-/** The developer's own wording for needs_info. */
-export const statusLabelForDeveloper: Record<FeatureStatus, string> = { ...statusLabel, needs_info: 'Waiting on them' }
-const statusTones: Record<FeatureStatus, 'ok' | 'warn' | 'info' | 'neutral'> = {
-  new: 'info', planned: 'info', in_progress: 'info', done: 'ok', declined: 'neutral', needs_info: 'warn',
-}
-const statusStates: Record<FeatureStatus, string> = {
-  new: 'open', planned: 'scheduled', in_progress: 'in_progress', done: 'done', declined: 'declined', needs_info: 'pending',
-}
+/** The developer's own wording: needs_info is waiting on the requester, declined reads as rejected. */
+export const statusLabelForDeveloper: Record<FeatureStatus, string> = { ...statusLabel, needs_info: 'Waiting on them', declined: 'Rejected' }
 
+/** One colour per status (feature-requests.css, .fr-status[data-status]), with the label always shown. */
 export function FeatureStatusPill({ status, developer }: { status: FeatureStatus; developer?: boolean }) {
-  return <StatusPill state={statusStates[status]} tone={statusTones[status]} label={(developer ? statusLabelForDeveloper : statusLabel)[status]} />
+  return <span className="fr-status" data-status={status}><span className="fr-status__dot" aria-hidden="true" />{(developer ? statusLabelForDeveloper : statusLabel)[status]}</span>
 }
 
 export function UrgencyTag({ urgency }: { urgency: FeatureUrgency }) {

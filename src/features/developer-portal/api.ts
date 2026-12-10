@@ -50,7 +50,7 @@ export interface DeveloperPortalApi {
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const n = (v: unknown) => (Number.isSafeInteger(v) && (v as number) >= 0 ? v as number : 0)
 const str = (v: unknown): string | null => (typeof v === 'string' && v.length > 0 ? v : null)
-const statuses: readonly FeatureStatus[] = ['new', 'planned', 'in_progress', 'done', 'declined', 'needs_info']
+const statuses: readonly FeatureStatus[] = ['new', 'planned', 'in_progress', 'done', 'declined', 'needs_info', 'on_hold']
 const errorKinds = ['error', 'rejection', 'render', 'command'] as const
 const errorStatuses: readonly ErrorStatus[] = ['open', 'fixed', 'reopened']
 
