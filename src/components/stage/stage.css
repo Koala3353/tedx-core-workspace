@@ -265,3 +265,8 @@ a.st-row:active, button.st-row:active:not(:disabled) { background: var(--fill-2)
   .st-check-row[aria-checked='true'] .st-check-row__strike { transform: scaleX(1) !important; }
   .st-switch { transition: background-color 120ms ease !important; }
 }
+
+/* A row with a quick-actions menu beside its link. */
+.st-row-wrap { display: flex; align-items: center; }
+.st-row-wrap > .st-row { flex: 1; min-width: 0; }
+.st-row__actions { flex: none; padding-right: 8px; }

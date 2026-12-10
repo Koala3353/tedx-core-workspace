@@ -43,6 +43,8 @@ function lazyPage<C extends (props: never) => ReactNode>(load: () => Promise<C>)
   const Lazy = lazy(async () => {
     try {
       const component = await fetchPage()
+      // An old tab can load a newer chunk whose export moved: treat a missing component like a missing chunk.
+      if (typeof component !== 'function' && (typeof component !== 'object' || component === null)) throw new Error('Page chunk is out of date')
       chunkLoaded()
       return { default: component as unknown as ComponentType<Record<string, unknown>> }
     } catch (error) {

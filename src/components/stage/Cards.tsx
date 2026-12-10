@@ -55,10 +55,12 @@ export type RowProps = {
   /** Accessible name when the visible text is not enough ("Open Core Dashboard, due Saturday"). */
   label?: string
   disabled?: boolean
+  /** Small controls beside the row (a quick-actions menu). Kept outside the link so they don't open it. */
+  actions?: ReactNode
 }
 
 /** One row in a RowList: whole row is the target, 60px tall, icon, title, meta, value, chevron. */
-export function Row({ title, meta, icon, value, to, href, onClick, chevron, label, disabled }: RowProps) {
+export function Row({ title, meta, icon, value, to, href, onClick, chevron, label, disabled, actions }: RowProps) {
   const interactive = !!(to || href || onClick)
   const showChevron = chevron ?? interactive
   const body = <>
@@ -68,10 +70,10 @@ export function Row({ title, meta, icon, value, to, href, onClick, chevron, labe
     {showChevron ? <ChevronRight className="st-row__chev" aria-hidden="true" /> : null}
   </>
   const cls = `st-row${interactive ? ' press press--row' : ''}`
-  return <li>{to ? <Link className={cls} to={to} aria-label={label}>{body}</Link>
+  return <li className={actions ? 'st-row-wrap' : undefined}>{to ? <Link className={cls} to={to} aria-label={label}>{body}</Link>
     : href ? <a className={cls} href={href} aria-label={label}>{body}</a>
     : onClick ? <button type="button" className={cls} onClick={onClick} aria-label={label} disabled={disabled}>{body}</button>
-    : <div className={cls}>{body}</div>}</li>
+    : <div className={cls}>{body}</div>}{actions ? <span className="st-row__actions">{actions}</span> : null}</li>
 }
 
 /* ── Status, progress, people ─────────────────────────── */

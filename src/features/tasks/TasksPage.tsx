@@ -15,6 +15,7 @@ import { committeeChips, resolveUnits, stateChips, toolbarState, useMyUnits, use
 import { Pager } from '../shared/Pager'
 import { OverflowMenu } from '../shared/OverflowMenu'
 import { TaskEditor } from './TaskEditor'
+import { TaskQuickMenu } from './TaskQuickMenu'
 import type { TasksApi, OwnedTask, TaskPage } from './api'
 import { WorkCsvDownload } from '../exports/WorkCsvDownload'
 import type { OperationalExport } from '../exports/operational'
@@ -101,7 +102,7 @@ export function TasksPage({ api, exportCsv }: { api: TasksApi; exportCsv?: Opera
     {!current ? <LoadingState title="Loading tasks" rows={4} />
       : current.error ? <ErrorState title="Couldn't load tasks" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <>
-        {current.items.length ? <RowList label="Tasks">{current.items.map(t => <TaskRow key={t.id} task={t} />)}</RowList>
+        {current.items.length ? <RowList label="Tasks">{current.items.map(t => <TaskRow key={t.id} task={t} api={api} termId={context.termId} onChanged={() => setReload(n => n + 1)} />)}</RowList>
           : current.total ? <EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The list changed while you were browsing." action={<Button variant="secondary" onClick={() => move(1)}>Go to the first page</Button>} />
           : filter.active ? <EmptyResults query={filter.query} noun="tasks" onClear={() => filter.clear()} />
           : <EmptyState illustration={view === 'overdue' ? <AllDone /> : view === 'watching' ? <NothingShared /> : <EmptyTasks />} title={emptyTitle(view)} description={emptyText(view, !member)}
@@ -112,7 +113,7 @@ export function TasksPage({ api, exportCsv }: { api: TasksApi; exportCsv?: Opera
   </div>
 }
 
-function TaskRow({ task: t }: { task: TaskPage['items'][number] | OwnedTask }) {
+function TaskRow({ task: t, api, termId, onChanged }: { task: TaskPage['items'][number] | OwnedTask; api: TasksApi; termId: string; onChanged: () => void }) {
   const state = 'state' in t ? t.state : 'category' in t ? t.category : 'todo'
   const closed = ['done', 'cancelled', 'completed', 'approved'].includes(state)
   const due = t.dueAt ?? t.dueOn
@@ -121,6 +122,7 @@ function TaskRow({ task: t }: { task: TaskPage['items'][number] | OwnedTask }) {
   const late = t.overdue && !closed
   // The status sits in the meta line, not trailing, so long titles keep their width on small phones.
   return <Row to={'/tasks/' + t.id} title={t.title} label={`Open ${t.title}, ${dueText}, ${stateLabel(state)}`}
+    actions={!closed && api.detail && api.execute ? <TaskQuickMenu id={t.id} title={t.title} api={api} termId={termId} onChanged={onChanged} /> : undefined}
     meta={<span className="tl-meta"><StatusPill state={state} /><span className={late ? 'tl-row-due--late' : undefined}>{dueText}</span>{who ? <span>{who}</span> : null}{t.reference?.value ? <span>{t.reference.value}</span> : null}</span>} />
 }
 
