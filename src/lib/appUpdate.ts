@@ -1,3 +1,5 @@
+import { lazy, type ComponentType, type LazyExoticComponent } from 'react'
+
 /**
  * New-build handling for a static host. GitHub Pages serves index.html with max-age=600 and
  * every deploy renames the hashed chunks, so a tab opened before a deploy can ask for a chunk
@@ -46,3 +48,28 @@ export function chunkLoaded(): void {
 export function watchForStaleBuild(): void {
   window.addEventListener('vite:preloadError', event => { event.preventDefault(); announceUpdate() })
 }
+
+/**
+ * React.lazy for one named export, safe across deploys. Because watchForStaleBuild cancels Vite's
+ * preload error, a missing chunk resolves to undefined instead of failing; plain lazy() then crashes
+ * with "_result is undefined" (seen on /notifications from tabs older than a deploy). Here a missing
+ * module or export shows the "new version" notice and renders nothing, or, with reload, reloads once
+ * per build like a page chunk.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function lazyExport<M, K extends keyof M>(load: () => Promise<M>, name: K, options: { reload?: boolean } = {}): LazyExoticComponent<M[K] & ComponentType<any>> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  type C = M[K] & ComponentType<any>
+  return lazy(async () => {
+    const module = await load().catch(() => undefined) as M | undefined
+    const component = module?.[name]
+    if (typeof component === 'function' || (typeof component === 'object' && component !== null)) {
+      chunkLoaded()
+      return { default: component as C }
+    }
+    if (options.reload && reloadOnceForMissingChunk()) return new Promise<never>(() => {})
+    announceUpdate()
+    return { default: Missing as unknown as C }
+  })
+}
+function Missing() { return null }

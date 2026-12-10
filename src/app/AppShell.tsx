@@ -1,3 +1,4 @@
+import { lazyExport } from '../lib/appUpdate'
 import '../styles/motion.css'
 import '../styles/shell.css'
 import { Toaster } from '../components/Toast'
@@ -10,7 +11,7 @@ import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon, tabIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
-import { Suspense, isValidElement, lazy, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { Suspense, isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { useDeveloperBadge } from '../features/developer-portal/status'
 import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type TabId } from './navigation'
@@ -23,13 +24,13 @@ import { useWelcomeSettled } from '../features/welcome/settled'
 
 // Speed: overlays that are closed (or shown once) load in their own files just after the first
 // paint, instead of making every visit download and parse them before anything shows.
-const CommandPalette = lazy(() => import('../features/palette/Palette').then(m => ({ default: m.CommandPalette })))
-const Tutorial = lazy(() => import('../features/tutorial/Tutorial').then(m => ({ default: m.Tutorial })))
-const FirstRunWelcome = lazy(() => import('../features/welcome/FirstRun').then(m => ({ default: m.FirstRunWelcome })))
-const SetupWizard = lazy(() => import('../features/setup-wizard/SetupWizard').then(m => ({ default: m.SetupWizard })))
-const HeadSetupOnboarding = lazy(() => import('../features/onboarding/head-setup').then(m => ({ default: m.HeadSetupOnboarding })))
-const AskTedxHost = lazy(() => import('../features/tedx-assist/AskTedx').then(m => ({ default: m.AskTedxHost })))
-const AskTedxLauncher = lazy(() => import('../features/tedx-assist/AskTedx').then(m => ({ default: m.AskTedxLauncher })))
+const CommandPalette = lazyExport(() => import('../features/palette/Palette'), 'CommandPalette')
+const Tutorial = lazyExport(() => import('../features/tutorial/Tutorial'), 'Tutorial')
+const FirstRunWelcome = lazyExport(() => import('../features/welcome/FirstRun'), 'FirstRunWelcome')
+const SetupWizard = lazyExport(() => import('../features/setup-wizard/SetupWizard'), 'SetupWizard')
+const HeadSetupOnboarding = lazyExport(() => import('../features/onboarding/head-setup'), 'HeadSetupOnboarding')
+const AskTedxHost = lazyExport(() => import('../features/tedx-assist/AskTedx'), 'AskTedxHost')
+const AskTedxLauncher = lazyExport(() => import('../features/tedx-assist/AskTedx'), 'AskTedxLauncher')
 import { countVisit, useInstalledReport } from '../features/install/InstallBanner'
 
 type AppShellProps = {

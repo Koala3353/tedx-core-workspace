@@ -1,3 +1,4 @@
+import { lazyExport } from '../../lib/appUpdate'
 import { EmailCodeSignIn } from './EmailCodeSignIn'
 import { AccessDenied } from './AccessDenied'
 import '../shared/shared.css'
@@ -19,10 +20,10 @@ import {ReviewMemory} from '../approvals/Memory'
 import {RequestMemory} from '../requests/Memory'
 import {FormDrafts} from '../forms/Drafts'
 import {HandoffDrafts} from '../handoffs/Drafts'
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
 // The site editor loads just after the first paint instead of in everyone's first download.
-const SettingsPage = lazy(() => import('../account/SettingsPage').then(m => ({ default: m.SettingsPage })))
-const SiteEditMode = lazy(() => import('../admin/site/SiteEditMode').then(m => ({ default: m.SiteEditMode })))
+const SettingsPage = lazyExport(() => import('../account/SettingsPage'), 'SettingsPage', { reload: true })
+const SiteEditMode = lazyExport(() => import('../admin/site/SiteEditMode'), 'SiteEditMode', { reload: true })
 import { Link, Outlet, useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { onPageReturn } from '../../lib/pageReturn'
 import { pollDelay } from '../shared/useAutoRefresh'

@@ -1,10 +1,11 @@
+import { lazyExport } from '../../lib/appUpdate'
 import {useAutoRefresh} from '../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
 import {formatDateTime,formatDay,formatDue} from '../shared/dates'
 import {useListEnter} from '../../components/useListEnter'
 const failureState:Record<string,string>={failed:'failed',pending:'waiting to retry',claimed:'sending now'}
 const failureCode:Record<string,string>={dispatch_failed:'the update could not be created',lease_expired:'a run stopped before finishing'}
-import{Suspense,createContext,lazy,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
+import{Suspense,createContext,useCallback,useContext,useEffect,useRef,useState,type ReactNode}from 'react'
 import{Link,useLocation,useRouteLoaderData}from 'react-router'
 import{AtSign,Bell,Bug,CheckCheck,CircleCheckBig,Clock,Code2,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
 import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField,announce,toast}from '../../components/stage'
@@ -17,7 +18,7 @@ import {syncDevice} from './push'
 import '../overview/overview.css'
 import './notifications.css'
 // Admin-made alert rules load only where they are shown.
-const SavedNotificationRules=lazy(()=>import('../admin/notifications/SavedRules').then(m=>({default:m.SavedNotificationRules})))
+const SavedNotificationRules = lazyExport(() => import('../admin/notifications/SavedRules'), 'SavedNotificationRules', { reload: true })
 type Center={api:NotificationsApi;term:string;page:number;setPage:(v:number)=>void;value:NotificationPage|null;error:boolean;refresh:()=>void;
  /** Change the loaded page in place (optimistic), so the bell badge updates before the server answers. */
  patch:(update:(value:NotificationPage)=>NotificationPage)=>void}
