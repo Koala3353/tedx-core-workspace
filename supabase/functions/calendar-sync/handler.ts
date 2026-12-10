@@ -7,24 +7,113 @@ export type CredentialAction = 'read'|'start'|'claim'|'finish'|'cancel'|'disconn
 type Connection = { calendarId?:string; state?:string; generation?:string; sealed?:string }
 type Subject = { id:string; email:string }
 type Job = CalendarChange & { work:string; lease:string; generation:string }
-type JobAction = 'claim'|'claim_removal'|'verify'|'finish'
+type JobAction = 'claim'|'claim_removal'|'verify'|'finish'|'reconcile'
 type Outcome = 'verified'|'retry'|'reconnect'|'conflict'
 export interface CalendarBackend {
   authorize(jwt:string,term:string):Promise<Subject>
   credential(term:string,subject:string,action:CredentialAction,guard?:string,sealed?:string):Promise<Connection>
   job(term:string,action:JobAction,fields:{ generation:string; work?:string; lease?:string; version?:number; outcome?:Outcome; etag?:string|null }):Promise<Job|null>
+  workerTargets():Promise<{term:string;subject:string}[]>
 }
+export type CalendarOptions = { portal:string; dispatchSecret?:string }
 
 const codes = {invalid:400,denied:403,reconnect:409,file_unavailable:404,unavailable:503,stale:409}
 const consentErrors = ['access_denied','admin_policy_enforced','org_internal','invalid_scope']
+// One scheduled run stops claiming new entries after this long, so it ends well inside the function limit.
+const workerBudgetMs = 100_000
+
+function sameSecret(given:string,expected:string) {
+  const a=new TextEncoder().encode(given), b=new TextEncoder().encode(expected)
+  let diff=a.length^b.length
+  for (let i=0;i<Math.max(a.length,b.length);i++) diff|=(a[i]??0)^(b[i]??0)
+  return diff===0
+}
 
 export function calendarSyncHandler(backend:CalendarBackend,consent:ReturnType<typeof schoolGoogleConsent>,
-  provider:ReturnType<typeof googleCalendar>,key:CryptoKey,origin:string) {
+  provider:ReturnType<typeof googleCalendar>,key:CryptoKey,origin:string,options:CalendarOptions) {
+
+  // Publishes one claimed entry and records the outcome. Returns null when nothing is waiting.
+  async function publishNext(term:string,connection:{calendarId:string;generation:string},
+    access:()=>Promise<string>,check:()=>Promise<void>,repair=false,work?:string):Promise<Outcome|null> {
+    const {calendarId,generation}=connection
+    const job=await backend.job(term,repair?'claim_removal':'claim',{generation,work})
+    if(!job) return null
+    if(job.generation!==generation || !isDriveUuid(job.work) || !isDriveUuid(job.lease)
+      || (work!==undefined && job.work!==work) || !Number.isSafeInteger(job.version)
+      || (repair&&(!job.tombstone||job.event!==null))) throw new GoogleConsentError('stale')
+    const guard={generation,work:job.work,lease:job.lease,version:job.version}
+    let etag:string|null=null
+    let outcome:Outcome='verified'
+    try {
+      const result=await provider.apply(await access(),calendarId,job,options.portal,async()=>{
+        try {
+          await check()
+          await backend.job(term,'verify',guard)
+        } catch {
+          throw new CalendarFault('retry')
+        }
+      })
+      etag=result.etag
+    } catch(error) {
+      if(error instanceof CalendarFault) outcome=error.code
+      else if(error instanceof GoogleConsentError&&['denied','reconnect'].includes(error.code)) outcome='reconnect'
+      else outcome='retry'
+    }
+    await backend.job(term,'finish',{...guard,outcome,etag})
+    return outcome
+  }
+
+  // Opens the custodian's stored Google access once per run.
+  function accessFor(context:string,connection:{calendarId:string;sealed:string}) {
+    let token:Promise<string>|null=null
+    return ()=>token??=(async()=>{
+      const refresh=await openDriveToken(key,'refresh:'+context,connection.sealed)
+      const {access}=await consent.refresh(refresh)
+      await provider.target(access,connection.calendarId)
+      return access
+    })()
+  }
+
+  async function runWorker() {
+    const started=Date.now()
+    const report:Record<string,Record<string,number>>={}
+    for(const {term,subject} of await backend.workerTargets()) {
+      if(!isDriveUuid(term)||!isDriveUuid(subject)) continue
+      const tally:Record<string,number>={}
+      report[term]=tally
+      try {
+        const {calendarId,generation,sealed,state}=await backend.credential(term,subject,'read')
+        if(state!=='connected'||!calendarId||!generation||!sealed) { tally.skipped=1; continue }
+        await backend.job(term,'reconcile',{generation})
+        const access=accessFor('calendar:'+term+':'+subject,{calendarId,sealed})
+        while(Date.now()-started<workerBudgetMs) {
+          const outcome=await publishNext(term,{calendarId,generation},access,async()=>{})
+          if(!outcome) break
+          tally[outcome]=(tally[outcome]??0)+1
+          if(outcome==='reconnect') break
+        }
+      } catch(error) {
+        tally.failed=1
+        console.error('calendar worker',term,error instanceof Error?error.message:'error')
+      }
+    }
+    return report
+  }
+
   return async (request:Request) => {
     const headers:Record<string,string> = {
       'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Vary':'Origin',
     }
     const reply=(value:unknown,status=200)=>Response.json(value,{status,headers})
+
+    // Scheduled run (GitHub Actions): no browser origin, authenticated by the shared dispatch secret.
+    const dispatch=request.headers.get('x-calendar-dispatch-secret')
+    if(dispatch!==null) {
+      if(request.method!=='POST'||!options.dispatchSecret||!sameSecret(dispatch,options.dispatchSecret)) return reply({error:{code:'denied'}},403)
+      try { return reply({ok:true,terms:await runWorker()}) }
+      catch { return reply({error:{code:'unavailable'}},503) }
+    }
+
     if(request.headers.get('origin')!==origin) return reply({error:{code:'denied'}},403)
     headers['Access-Control-Allow-Origin']=origin
     if(request.method==='OPTIONS') return new Response(null,{status:204,headers:{
@@ -91,34 +180,10 @@ export function calendarSyncHandler(backend:CalendarBackend,consent:ReturnType<t
           if(repair&&input.work!==undefined) throw new GoogleConsentError('invalid')
           const {calendarId,generation,sealed,state}=await credential('read')
           if(state!=='connected'||!calendarId||!generation||!sealed) throw new GoogleConsentError('reconnect')
-          const job=await backend.job(term,repair?'claim_removal':'claim',{generation,work:input.work})
-          if(!job) return reply({processed:false})
-          if(job.generation!==generation || !isDriveUuid(job.work) || !isDriveUuid(job.lease)
-            || (input.work!==undefined && job.work!==input.work) || !Number.isSafeInteger(job.version)
-            || (repair&&(!job.tombstone||job.event!==null))) throw new GoogleConsentError('stale')
-          const guard={generation,work:job.work,lease:job.lease,version:job.version}
-          let etag:string|null=null
-          let outcome:Outcome='verified'
-          try {
-            const refresh=await openDriveToken(key,'refresh:'+context,sealed)
-            const token=await consent.refresh(refresh)
-            await provider.target(token.access,calendarId)
-            const result=await provider.apply(token.access,calendarId,job,async()=>{
-              try {
-                await reauthorize()
-                await backend.job(term,'verify',guard)
-              } catch {
-                throw new CalendarFault('retry')
-              }
-            })
-            etag=result.etag
-          } catch(error) {
-            if(error instanceof CalendarFault) outcome=error.code
-            else if(error instanceof GoogleConsentError&&['denied','reconnect'].includes(error.code)) outcome='reconnect'
-            else outcome='retry'
-          }
-          await backend.job(term,'finish',{...guard,outcome,etag})
-          return reply({processed:true,outcome})
+          if(!repair) await backend.job(term,'reconcile',{generation})
+          const outcome=await publishNext(term,{calendarId,generation},accessFor(context,{calendarId,sealed}),
+            reauthorize,repair,input.work)
+          return outcome?reply({processed:true,outcome}):reply({processed:false})
         }
         default:throw new GoogleConsentError('invalid')
       }

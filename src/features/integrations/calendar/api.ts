@@ -1,4 +1,5 @@
 import type { createSupabaseClient } from '../../../lib/supabase'
+import { appPath } from '../../../lib/basePath'
 
 const consentTerm='tedx.calendar.consent-term'
 export const calendarCallback='/integrations/calendar/callback'
@@ -8,7 +9,12 @@ type Outcome='verified'|'retry'|'conflict'|'reconnect'
 export type SyncStatus={
   calendar:string;connection:typeof connections[number];state:typeof states[number]|null
   canManage:boolean;tombstone:boolean;lastVerifiedAt:string|null;pausedRemoval:boolean
+  /** Admins and the custodian may pick committee colours. */
+  canColor?:boolean
+  counts?:{published:number;waiting:number;stuck:number}|null
 }
+/** Google Calendar colour per committee id, or 'core' for core-wide entries: '1'..'11'. */
+export type CalendarColors={colors:Record<string,string>;units:{id:string;code:string;name:string}[]}
 
 export class CalendarSyncError extends Error {
   constructor(readonly code:string) {super(code)}
@@ -22,6 +28,18 @@ export interface CalendarSyncApi {
   connect(term:string,popup:Window):Promise<void>
   finish(term:string,state:string,code:string|null,error:string|null):Promise<void>
   disconnect(term:string):Promise<void>
+  colors(term:string):Promise<CalendarColors|null>
+  saveColors(term:string,colors:Record<string,string>):Promise<CalendarColors>
+}
+
+const colorValue=/^([1-9]|1[01])$/
+function readColors(data:unknown):CalendarColors {
+  const value=data as CalendarColors
+  if(!value||typeof value.colors!=='object'||value.colors===null||!Array.isArray(value.units)
+    ||Object.values(value.colors).some(c=>typeof c!=='string'||!colorValue.test(c))
+    ||value.units.some(u=>typeof u?.id!=='string'||typeof u.code!=='string'||typeof u.name!=='string'))
+    throw new CalendarSyncError('unavailable')
+  return value
 }
 
 export function takeCalendarTerm() {
@@ -59,7 +77,8 @@ export function createCalendarSyncApi(ready:ReturnType<typeof createSupabaseClie
       const value=data as SyncStatus
       if(typeof value.calendar!=='string'||!value.calendar.trim()||!connections.includes(value.connection)
         ||(value.state!==null&&!states.includes(value.state))||typeof value.canManage!=='boolean'||typeof value.tombstone!=='boolean'
-        ||typeof value.pausedRemoval!=='boolean'
+        ||typeof value.pausedRemoval!=='boolean'||(value.canColor!==undefined&&typeof value.canColor!=='boolean')
+        ||(value.counts!=null&&['published','waiting','stuck'].some(k=>!Number.isInteger((value.counts as Record<string,number>)[k])))
         ||(value.lastVerifiedAt!==null&&(typeof value.lastVerifiedAt!=='string'||!Number.isFinite(Date.parse(value.lastVerifiedAt)))))
         throw new CalendarSyncError('unavailable')
       return value
@@ -75,7 +94,7 @@ export function createCalendarSyncApi(ready:ReturnType<typeof createSupabaseClie
       if(typeof url!=='string'||popup.closed) throw new CalendarSyncError('unavailable')
       const target=new URL(url)
       if(target.origin!=='https://accounts.google.com'||target.pathname!=='/o/oauth2/v2/auth'
-        ||target.searchParams.get('redirect_uri')!==origin+calendarCallback) throw new CalendarSyncError('denied')
+        ||target.searchParams.get('redirect_uri')!==origin+appPath(calendarCallback)) throw new CalendarSyncError('denied')
       popup.sessionStorage.setItem(consentTerm,term)
       popup.opener=null
       popup.location.replace(target.href)
@@ -85,6 +104,17 @@ export function createCalendarSyncApi(ready:ReturnType<typeof createSupabaseClie
     },
     async disconnect(term) {
       if((await send(term,'disconnect')).state!=='disconnected') throw new CalendarSyncError('unavailable')
+    },
+    async colors(term) {
+      const {data,error}=await (await client()).rpc('calendar_sync_colors',{p_term_id:term,p_colors:null})
+      if(error) throw new CalendarSyncError(error.code==='42501'?'denied':'unavailable')
+      return data===null?null:readColors(data)
+    },
+    async saveColors(term,colors) {
+      if(Object.values(colors).some(c=>!colorValue.test(c))) throw new CalendarSyncError('invalid')
+      const {data,error}=await (await client()).rpc('calendar_sync_colors',{p_term_id:term,p_colors:colors})
+      if(error||data===null) throw new CalendarSyncError(error?.code==='42501'?'denied':'unavailable')
+      return readColors(data)
     },
   }
 }

@@ -75,3 +75,20 @@ jobs:
             "${FUNCTIONS_URL}/dispatch-telegram")
           echo "dispatch-telegram HTTP ${status}: $(head -c 500 response.json)"
           [ "${status}" -ge 200 ] && [ "${status}" -lt 300 ]
+
+      - name: Update the Core Google Calendar
+        # Optional: skipped until CALENDAR_DISPATCH_SECRET is set (scripts/setup-calendar-sync.sh).
+        # Publishes new and changed core events, tasks and deliverables to the shared calendar.
+        env:
+          DISPATCH_SECRET: ${{ secrets.CALENDAR_DISPATCH_SECRET }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DISPATCH_SECRET}" ]; then
+            echo "CALENDAR_DISPATCH_SECRET not set; skipping Google Calendar."
+            exit 0
+          fi
+          status=$(curl --silent --show-error --max-time 150 --output response.json --write-out '%{http_code}' \
+            --request POST --header "x-calendar-dispatch-secret: ${DISPATCH_SECRET}" \
+            "${FUNCTIONS_URL}/calendar-sync")
+          echo "calendar-sync HTTP ${status}: $(head -c 500 response.json)"
+          [ "${status}" -ge 200 ] && [ "${status}" -lt 300 ]

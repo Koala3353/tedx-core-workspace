@@ -8306,6 +8306,13 @@ export type Database = {
         }
         Returns: Json | null
       }
+      calendar_sync_colors: {
+        Args: {
+          p_term_id: string
+          p_colors?: Json | null
+        }
+        Returns: Json | null
+      }
       calendar_sync_status: {
         Args: {
           p_term_id: string

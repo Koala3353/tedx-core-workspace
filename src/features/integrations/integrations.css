@@ -19,3 +19,10 @@
 .int-callback__card { width: 100%; max-width: 28rem; display: grid; gap: var(--sp-4); justify-items: start; padding: var(--sp-6); border-radius: var(--r-xl); background: var(--s2); box-shadow: var(--e2); }
 .int-callback__card h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h2); font-weight: 700; letter-spacing: var(--track-head); }
 .int-callback__card p { margin: 0; color: var(--ink-2); line-height: 1.5; }
+
+/* Shared Google Calendar: committee colour picker */
+.cal-colors { gap: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+.cal-colors h3 { margin: 0; font-size: var(--fs-body); }
+.cal-colors__grid { display: grid; gap: var(--sp-3) var(--sp-4); grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
+.cal-colors__row { display: grid; grid-template-columns: 14px minmax(0, 1fr); align-items: end; gap: var(--sp-2); }
+.cal-colors__dot { width: 14px; height: 14px; border-radius: 50%; margin-bottom: 15px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.15); }

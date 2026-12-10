@@ -434,8 +434,10 @@ enabled = true
 
 # Every deployed function is declared explicitly. Shared modules live in functions/_shared/.
 # Browser-called functions keep the platform JWT gate in front of their own session checks.
+# The handler checks the caller itself: a signed-in custodian (Supabase auth) or the scheduled
+# worker's x-calendar-dispatch-secret header, which carries no JWT.
 [functions.calendar-sync]
-verify_jwt = true
+verify_jwt = false
 
 [functions.files]
 verify_jwt = true

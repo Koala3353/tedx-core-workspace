@@ -1,5 +1,5 @@
 import { GoogleConsentError, schoolGoogleConsent } from '../google-oauth/consent.ts'
-import { importDriveKey, isDriveUuid, schoolAddress } from '../google-oauth/protocol.ts'
+import { importDriveKey, isDriveUuid } from '../google-oauth/protocol.ts'
 import { calendarSyncHandler, type CalendarBackend } from './handler.ts'
 import { googleCalendar } from './provider.ts'
 
@@ -12,16 +12,18 @@ const service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 const clientId=Deno.env.get('CALENDAR_OAUTH_CLIENT_ID')
 const clientSecret=Deno.env.get('CALENDAR_OAUTH_CLIENT_SECRET')
 const secret=Deno.env.get('CALENDAR_OAUTH_ENCRYPTION_KEY')
+const dispatchSecret=Deno.env.get('CALENDAR_DISPATCH_SECRET')
+const basePath=(Deno.env.get('APP_BASE_PATH')||'/').replace(/\/$/,'')
 
 if(Deno.env.get('CALENDAR_SYNC_ENABLED')!=='true'||!origin||!url||!anon||!service||!clientId||!clientSecret||!secret) {
   Deno.serve(async()=>Response.json({error:{code:'unavailable'}},{status:503,headers:{'Cache-Control':'no-store'}}))
 } else {
   const key=await importDriveKey(secret)
   const auth='Bearer '+service
-  const consent=schoolGoogleConsent({origin,clientId,clientSecret},'/integrations/calendar/callback',[
+  const consent=schoolGoogleConsent({origin,clientId,clientSecret},basePath+'/integrations/calendar/callback',[
     'https://www.googleapis.com/auth/calendar.events.owned',
     'https://www.googleapis.com/auth/calendar.calendarlist.readonly',
-  ])
+  ],fetch,{anyAccount:true})
   const source=url.replace(/\/$/,'')
   async function get(path:string,authorization:string,apikey:string,body?:Record<string,unknown>) {
     const response=await fetch(source+path,{
@@ -39,7 +41,7 @@ if(Deno.env.get('CALENDAR_SYNC_ENABLED')!=='true'||!origin||!url||!anon||!servic
   const backend:CalendarBackend={
     async authorize(jwt,term) {
       const current=await get('/auth/v1/user',jwt,anon!)
-      if(!isDriveUuid(current?.id)||typeof current.email!=='string'||!schoolAddress.test(current.email)
+      if(!isDriveUuid(current?.id)||typeof current.email!=='string'||!current.email.includes('@')
         ||typeof current.email_confirmed_at!=='string') throw new GoogleConsentError('denied')
       const status=await get('/rest/v1/rpc/calendar_sync_status',jwt,anon!,{p_term_id:term,p_event_id:null})
       if(status?.canManage!==true) throw new GoogleConsentError('denied')
@@ -56,6 +58,10 @@ if(Deno.env.get('CALENDAR_SYNC_ENABLED')!=='true'||!origin||!url||!anon||!servic
         p_lease:fields.lease??null,p_version:fields.version??null,p_outcome:fields.outcome??null,p_etag:fields.etag??null,
       })
     },
+    async workerTargets() {
+      const list=await get('/rest/v1/rpc/calendar_sync_worker_targets',auth,service!,{})
+      return Array.isArray(list)?list:[]
+    },
   }
-  Deno.serve(calendarSyncHandler(backend,consent,googleCalendar(),key,origin))
+  Deno.serve(calendarSyncHandler(backend,consent,googleCalendar(),key,origin,{portal:origin+basePath,dispatchSecret}))
 }

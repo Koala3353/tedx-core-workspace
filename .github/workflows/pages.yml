@@ -8,6 +8,7 @@
 #     PAGES_BASE_PATH                optional; defaults to /<repository>/. Set to / for a custom domain.
 #     VITE_VAPID_PUBLIC_KEY          optional; public key for device notifications (scripts/setup-push.sh sets it)
 #     VITE_INVENTORY_SHEET_ENABLED   optional; true reads inventory from the Logistics sheet (inventory-sheet function)
+#     VITE_CALENDAR_SYNC_ENABLED     optional; true shows the shared Google Calendar settings (scripts/setup-calendar-sync.sh)
 #   Environments -> github-pages -> Deployment branches: allow the branch below.
 # Supabase Auth must list <VITE_APP_ORIGIN><PAGES_BASE_PATH>auth/callback as a redirect URL.
 name: Deploy to GitHub Pages
@@ -57,6 +58,7 @@ jobs:
           VITE_EMAIL_DIGEST_ENABLED: ${{ vars.VITE_EMAIL_DIGEST_ENABLED }}
           VITE_VAPID_PUBLIC_KEY: ${{ vars.VITE_VAPID_PUBLIC_KEY }}
           VITE_INVENTORY_SHEET_ENABLED: ${{ vars.VITE_INVENTORY_SHEET_ENABLED }}
+          VITE_CALENDAR_SYNC_ENABLED: ${{ vars.VITE_CALENDAR_SYNC_ENABLED }}
           PAGES_BASE_PATH: ${{ vars.PAGES_BASE_PATH || format('/{0}/', github.event.repository.name) }}
         run: pnpm build:pages
 

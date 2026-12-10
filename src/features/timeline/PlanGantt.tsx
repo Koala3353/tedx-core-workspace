@@ -208,7 +208,7 @@ export function PlanGantt({rows,term,today,canEdit,deps,units,scope,committee,pl
   if(!title){toast('Give the new row a name first.',{tone:'error'});return false}
   if(!deps.tasks?.execute)return false
   const lead=scope==='committee'&&committee?committee.id:newUnit||null
-  const r=await deps.tasks.execute({command:'create',termId:deps.termId,data:{title,summary:'',body:'',leadUnitId:lead,dueOn:null,dueAt:null,classification:'restricted',taskType:'ordinary',assigneeId:options?.actorId??null,assignedUnitId:lead,collaborators:[],checklist:[],reason:'Created'}},crypto.randomUUID())
+  const r=await deps.tasks.execute({command:'create',termId:deps.termId,data:{title,summary:'',body:'',leadUnitId:lead,dueOn:null,dueAt:null,classification:'ordinary',taskType:'ordinary',assigneeId:options?.actorId??null,assignedUnitId:lead,collaborators:[],checklist:[],reason:'Created'}},crypto.randomUUID())
   if(!r.ok){toast(r.error.message,{tone:'error'});return false}
   setNewTitle('');setStatus('All changes saved')
   toast(`Added "${title}". Drag across the weeks in its row to set its dates.`)

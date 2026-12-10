@@ -7,7 +7,10 @@ export class GoogleConsentError extends Error {
   constructor(readonly code:GoogleConsentErrorCode){super(code)}
 }
 
-export function schoolGoogleConsent(config:GoogleConsentConfig,callback:string,scopes:readonly string[],fetcher:typeof fetch=fetch) {
+// anyAccount: the Google account may differ from the portal sign-in (e.g. the account that owns a shared calendar).
+// The caller must then check what that account can reach, as calendar-sync does with provider.target().
+export function schoolGoogleConsent(config:GoogleConsentConfig,callback:string,scopes:readonly string[],fetcher:typeof fetch=fetch,
+  options:{anyAccount?:boolean}={}) {
   if (new URL(config.origin).origin!==config.origin || !config.origin.startsWith('https://')
     || !/^[A-Za-z0-9-]+\.apps\.googleusercontent\.com$/.test(config.clientId) || !config.clientSecret.trim()) {
     throw Error('Google consent configuration is invalid')
@@ -49,21 +52,22 @@ export function schoolGoogleConsent(config:GoogleConsentConfig,callback:string,s
   }
   return {
     authorize(email:string,attempt:{state:string;challenge:string}){
-      if(!schoolAddress.test(email))throw new GoogleConsentError('denied')
+      if(!options.anyAccount&&!schoolAddress.test(email))throw new GoogleConsentError('denied')
       const url=new URL('https://accounts.google.com/o/oauth2/v2/auth')
       url.search=new URLSearchParams({client_id:config.clientId,redirect_uri:redirect,scope:[...scopes,'openid','email'].join(' '),
-        response_type:'code',access_type:'offline',include_granted_scopes:'false',login_hint:email,prompt:'consent',
+        response_type:'code',access_type:'offline',include_granted_scopes:'false',
+        ...(options.anyAccount?{prompt:'select_account consent'}:{login_hint:email,prompt:'consent'}),
         state:attempt.state,code_challenge_method:'S256',code_challenge:attempt.challenge}).toString()
       return url.href
     },
     async exchange(code:string,verifier:string,email:string){
-      if(!schoolAddress.test(email))throw new GoogleConsentError('denied')
+      if(!options.anyAccount&&!schoolAddress.test(email))throw new GoogleConsentError('denied')
       const token=await tokens({grant_type:'authorization_code',code,code_verifier:verifier,redirect_uri:redirect},true)
       if(!validToken(token.refresh))throw new GoogleConsentError('reconnect')
       const response=await request('https://openidconnect.googleapis.com/v1/userinfo',{headers:auth(token.access)})
       if(!response.ok)throw new GoogleConsentError(response.status===401?'reconnect':'unavailable')
       const identity=await data(response)
-      if(identity.email_verified!==true||identity.email!==email)throw new GoogleConsentError('denied')
+      if(identity.email_verified!==true||(!options.anyAccount&&identity.email!==email))throw new GoogleConsentError('denied')
       return token.refresh
     },
     refresh(refresh:string){return tokens({grant_type:'refresh_token',refresh_token:refresh},false)},
