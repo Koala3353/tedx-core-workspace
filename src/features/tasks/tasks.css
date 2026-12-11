@@ -247,3 +247,21 @@
 /* Phones: leave room so the last section scrolls clear of the Ask TEDx button above the dock. */
 @media (max-width: 59.99rem) { .td-main { padding-bottom: 56px; } }
 .td-block, .td-updates, .tw { scroll-margin-top: calc(var(--safe-t, 0px) + 80px); }
+
+/* Work view chips own their look: the Schedule page also uses .tl-chip, and its phone rules
+   (grid placement, shadow, left-aligned label) leaked in once Schedule had been opened. */
+.tl-chips > .tl-chip { max-width: none; justify-content: center; padding: 0 14px; box-shadow: none; background: var(--fill-2); color: var(--ink-2); font: 600 var(--fs-sm) var(--font-display); }
+.tl-chips > .tl-chip[aria-pressed='true'] { background: var(--inverse); color: var(--on-inverse); }
+.tl-chips > .tl-chip .tl-chip__n { padding: 0; background: none; font-size: inherit; }
+
+@media (max-width: 37.49rem) {
+  /* One swipeable row instead of a ragged stack of pills; the row bleeds to the screen edge. */
+  .tl-chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+    margin-inline: calc(-1 * var(--sp-4)); padding: 2px var(--sp-4); scroll-padding-inline: var(--sp-4); }
+  .tl-chips::-webkit-scrollbar { display: none; }
+  .tl-chips > .tl-chip { flex: none; }
+  /* "New task" spans the row from the left edge, the ... menu sits at the end. */
+  .tl-head { justify-content: flex-start; }
+  .tl-head > .st-morph { flex: 1 1 auto; }
+  .tl-head > .overflow-menu { flex: none; margin-left: 0; }
+}

@@ -109,7 +109,7 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  // Teammates' changes show up on return to the tab and about once a minute while visible (slower
  // when idle, jittered so 70 open charts don't reload together). Each reload reads every page.
  useAutoRefresh(refresh,{intervalMs:60_000})
- const current=waitingForDefault?null:settled(state,key),result=current?.result,options=result?.options
+ const current=waitingForDefault?null:settled(state,key),result=hideCancelled(current?.result),options=result?.options
  // Planning fields (Notes, Progress) and who may plan each row, for the rows on screen.
  const[planFields,setPlanFields]=useState<{key:string;read:PlanRead|null}|null>(null)
  const ids=plan&&result?result.items.map(i=>i.id).join(','):''
@@ -209,3 +209,12 @@ export function TimelinePage({api,lockedView}:{api:TimelineApi;lockedView?:Locke
  // Heads, PMs and admins get "Edit plan"; the server still decides row by row (read_work_plan canPlan).
  const canPlan=['committee.manage','admin.configure','roles.manage'].some(c=>context.capabilities.includes(c))
  return <TimelineBody key={context.termId+context.memberId} api={api} termId={context.termId} memberId={context.memberId} head={context.capabilities.includes('committee.manage')} canPlan={canPlan} lockedView={lockedView}/>}
+
+/** Deleting a task or deliverable cancels it; it then leaves the timeline, Gantt and calendar too. */
+function hideCancelled<R extends {items:{id:string;status:string}[];dependencies:{predecessorId:string;successorId:string}[];total:number}>(r:R|null|undefined):R|null|undefined{
+ if(!r)return r
+ const items=r.items.filter(i=>i.status!=='cancelled')
+ if(items.length===r.items.length)return r
+ const ids=new Set(items.map(i=>i.id))
+ return{...r,items,dependencies:r.dependencies.filter(e=>ids.has(e.predecessorId)&&ids.has(e.successorId)),total:Math.max(items.length,r.total-(r.items.length-items.length))}
+}

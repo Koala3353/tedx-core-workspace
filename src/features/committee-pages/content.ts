@@ -60,6 +60,12 @@ export const committeeContent: CommitteeContent[] = [
     skills: ['Web development', 'UI design', 'Testing'],
   },
   {
+    key: 'pm', codes: ['PM', 'PMS'], name: 'Project Managers', short: 'PMs',
+    description: 'The project managers as a team: work that belongs to all the PMs together, like core-wide plans, check-ins and the event timeline.',
+    deliverables: ['Core-wide plans', 'Event timeline', 'Check-ins with the committees'],
+    skills: ['Planning', 'Coordination', 'Follow-through'],
+  },
+  {
     key: 'progact', codes: ['PROGACT', 'PROGRAMS'], name: 'Programs & Activities', short: 'ProgAct',
     description: 'Designs what participants do outside the talks: TEDify, the intermission, the online contest and activations.',
     deliverables: ['TEDify', 'Intermission program', 'Online contest mechanics', 'Activations'],
