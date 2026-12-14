@@ -6,10 +6,10 @@ import type { FeatureRequestsApi } from '../feature-requests/api'
 import type { DeveloperPortalApi } from '../developer-portal/api'
 import type { TedxAssistApi } from '../tedx-assist/api'
 import type { TurnoverApi } from '../admin/turnover/api'
-import {createPrivacyApi,type PrivacyApi} from '../admin/privacy/api'
-import {createOperationalExport,type OperationalExport} from '../exports/operational'
+import type {PrivacyApi} from '../admin/privacy/api'
+import type {OperationalExport} from '../exports/operational'
 import {createAnnouncementsApi,type AnnouncementsApi} from '../announcements/api'
-import {createSiteWordingApi,type SiteWordingApi} from '../admin/site/wording-api'
+import type {SiteWordingApi} from '../admin/site/wording-api'
 import {createPublishedSiteApi,type PublishedSiteApi} from '../admin/site/published'
 import type { TaskImportsApi } from '../imports/task-import-api'
 import type { RosterImportsApi } from '../imports/roster-import-api'
@@ -17,9 +17,9 @@ import type { ProcessApi } from '../admin/process/api'
 import {createSearchApi,type SearchApi} from '../search/api'
 import type { ReportsApi } from '../reports/api'
 import type { LayoutAdminApi } from '../admin/layouts/api'
-import {createConfigurationApi,type ConfigurationApi} from '../admin/config/api'
+import type {ConfigurationApi} from '../admin/config/api'
 import type { AccessApi } from '../admin/access/api'
-import {createOrganizationApi,type OrganizationApi} from '../admin/organization/api'
+import type {OrganizationApi} from '../admin/organization/api'
 import type { ResourcesApi } from '../resources/api'
 import {createCalendarApi,type CalendarApi} from '../calendar/api'
 import type { RoomBookingApi } from '../rooms/api'
@@ -47,7 +47,7 @@ import type { DependenciesApi } from '../tasks/dependenciesApi'
 import type { SynergiesApi } from '../synergies/api'
 import {createOverviewApi,type OverviewApi} from '../overview/api'
 import {createFilesApi,type FilesApi} from '../files/api'
-import {createDriveApi} from '../integrations/drive/api'
+import type {DriveApi} from '../integrations/drive/api'
 import type { CommentsApi } from '../comments/api'
 import {createClientStateApi,type ClientStateApi} from '../../lib/clientState'
 import type { TeamSetupApi } from '../team-setup/api'
@@ -249,6 +249,58 @@ function lazyApi<T extends object>(load: () => Promise<T>): T {
   })
 }
 
+/*
+ * Like lazyApi, for APIs that callers probe for optional members (`api.preview?`, `api.retention?.read`)
+ * or that nest groups of methods. Only the members listed in `shape` exist, exactly as on the real
+ * object (listed from it, 2026-12-14); `true` is a method returning a promise, an object is a nested
+ * group. In development the real object is compared with the shape after it loads, so a method added
+ * to an API without updating its shape here shows up as a console error instead of a missing feature.
+ */
+type ApiShape = { readonly [member: string]: true | ApiShape }
+function shapedLazyApi<T extends object>(load: () => Promise<T>, shape: ApiShape): T {
+  let pending: Promise<T> | undefined
+  const ready = () => pending ??= load().then(api => {
+    if (import.meta.env.DEV) checkShape(api, shape, '')
+    return api
+  }, (error: unknown) => {
+    pending = undefined
+    announceUpdate()
+    throw error
+  })
+  const build = (part: ApiShape, path: string[]): Record<string, unknown> => Object.fromEntries(Object.entries(part).map(([key, value]) =>
+    [key, value === true
+      ? (...args: unknown[]) => ready().then(api => {
+          const owner = path.reduce<Record<string, unknown>>((node, step) => node[step] as Record<string, unknown>, api as Record<string, unknown>)
+          return (owner[key] as (...input: unknown[]) => Promise<unknown>).apply(owner, args)
+        })
+      : build(value, [...path, key])]))
+  return build(shape, []) as T
+}
+function checkShape(real: unknown, shape: ApiShape, at: string) {
+  const actual = Object.keys(real as object), expected = Object.keys(shape)
+  const missing = actual.filter(key => !(key in shape)), extra = expected.filter(key => !actual.includes(key))
+  if (missing.length || extra.length) console.error(`Lazy API shape out of date at "${at || 'root'}": not listed ${missing.join(', ') || '-'}; listed but absent ${extra.join(', ') || '-'}`)
+  for (const [key, value] of Object.entries(shape)) if (value !== true) checkShape((real as Record<string, unknown>)[key], value, at ? at + '.' + key : key)
+}
+function lazyFunction<F extends (...args: never[]) => Promise<unknown>>(load: () => Promise<F>): F {
+  let pending: Promise<F> | undefined
+  return ((...args: Parameters<F>) => (pending ??= load().catch((error: unknown) => { pending = undefined; announceUpdate(); throw error }))
+    .then(run => run(...args))) as F
+}
+const privacyShape: ApiShape = {
+  emergency: { read: true, plan: true, run: true }, fulfillment: { read: true, response: true, run: true }, backupHealth: true,
+  retention: { readSources: true, read: true, config: true, preview: true, run: true },
+  publicNotice: true, read: true, detail: true, inbox: true, notice: true, preview: true, run: true,
+}
+const configurationShape: ApiShape = { serviceSetup: true, setServiceOpen: true, history: true, sampleOptions: true, examples: true, formExamples: true, list: true, read: true, preview: true, run: true }
+const organizationShape: ApiShape = { saveSeat: true, read: true, preview: true, previewBatch: true, runBatch: true, run: true }
+const siteWordingShape: ApiShape = { read: true, preview: true, logos: true, run: true }
+const driveBaseShape: ApiShape = { status: true, connect: true, finish: true, disconnect: true, select: true, attach: true }
+const driveEvidenceShape: ApiShape = { ...driveBaseShape, rendition: { pick: true, save: true }, approvedCopy: { destinations: true, copy: true } }
+function driveApi(ready: ReturnType<typeof createSupabaseClient>, origin: string, evidence: boolean): DriveApi {
+  return shapedLazyApi<DriveApi>(() => import('../integrations/drive/api').then(m => m.createDriveApi(ready, origin, evidence)), evidence ? driveEvidenceShape : driveBaseShape)
+}
+
 export const returnStorageKey = 'tedx.auth.return'
 export function consumeReturnPath(): string {
   try { const path = safeReturnPath(sessionStorage.getItem(returnStorageKey)); sessionStorage.removeItem(returnStorageKey); return path } catch { return '/' }
@@ -258,7 +310,7 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
   const redirectTo = callbackUrl(origin, environment.state === 'configured' ? environment.appOrigin : undefined)
   const clientReady = redirectTo ? createSupabaseClient(environment).catch(() => null) : Promise.resolve(null)
   attachErrorReporter(clientReady)
-  const privacy = createPrivacyApi(clientReady)
+  const privacy = shapedLazyApi<PrivacyApi>(() => import('../admin/privacy/api').then(m => m.createPrivacyApi(clientReady)), privacyShape)
   let exchangeCode: string | undefined
   let exchangePromise: Promise<void> | undefined
   // The last authorized context, for navigation between pages (see readContext's maxAgeMs).
@@ -367,11 +419,11 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     turnover: lazyApi(() => import('../admin/turnover/api').then(m => m.createTurnoverApi(clientReady))),
     announcements: createAnnouncementsApi(clientReady),
     site: createPublishedSiteApi(clientReady),
-    siteWording: createSiteWordingApi(clientReady),
+    siteWording: shapedLazyApi<SiteWordingApi>(() => import('../admin/site/wording-api').then(m => m.createSiteWordingApi(clientReady)), siteWordingShape),
     process: lazyApi(() => import('../admin/process/api').then(m => m.createProcessApi(clientReady))),
-    configuration: createConfigurationApi(clientReady),
+    configuration: shapedLazyApi<ConfigurationApi>(() => import('../admin/config/api').then(m => m.createConfigurationApi(clientReady)), configurationShape),
     access: lazyApi(() => import('../admin/access/api').then(m => m.createAccessApi(clientReady))),
-    organization: createOrganizationApi(clientReady),
+    organization: shapedLazyApi<OrganizationApi>(() => import('../admin/organization/api').then(m => m.createOrganizationApi(clientReady)), organizationShape),
     resources: lazyApi(() => import('../resources/api').then(m => m.createResourcesApi(clientReady))),
     calendar: createCalendarApi(clientReady,environment.state==='configured'&&environment.calendarSync&&environment.appOrigin===origin
       ?createCalendarSyncApi(clientReady,environment.appOrigin):undefined),
@@ -404,12 +456,12 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     layouts: lazyApi(() => import('../admin/layouts/api').then(m => m.createLayoutAdminApi(clientReady))),
     search: createSearchApi(clientReady),
     reports: lazyApi(() => import('../reports/api').then(m => m.createReportsApi(clientReady))),
-    exportOperationalWork: createOperationalExport(clientReady),
+    exportOperationalWork: lazyFunction<OperationalExport>(() => import('../exports/operational').then(m => m.createOperationalExport(clientReady))),
     taskImports: lazyApi(() => import('../imports/task-import-api').then(m => m.createTaskImportsApi(clientReady))),
     rosterImports: lazyApi(() => import('../imports/roster-import-api').then(m => m.createRosterImportsApi(clientReady))),
     overview: createOverviewApi(clientReady),
     files: createFilesApi(clientReady,environment.state==='configured'&&environment.drivePicker&&environment.appOrigin===origin
-      ?createDriveApi(clientReady,environment.appOrigin,environment.driveEvidence):undefined),
+      ?driveApi(clientReady,environment.appOrigin,environment.driveEvidence===true):undefined),
     comments: lazyApi(() => import('../comments/api').then(m => m.createCommentsApi(clientReady))),
     tasks: cachedTaskDetail(createTasksApi(clientReady)),
     deliverables: lazyApi(() => import('../deliverables/api').then(m => m.createDeliverablesApi(clientReady))),

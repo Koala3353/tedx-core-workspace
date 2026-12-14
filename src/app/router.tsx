@@ -22,7 +22,6 @@ import { AccountPage, AuthRevalidator, CallbackPage, LoginPage, ProtectedShell }
 // Already in the first-load bundle through the shell (badge, hub card, account page),
 // so these stay static imports.
 import { Notifications } from '../features/notifications/Notifications'
-import { DriveCallback } from '../features/integrations/drive/DriveSource'
 import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverablePath, isTaskPath, isAnnouncementPath, isPrivacyPath } from '../features/auth/redirects'
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
@@ -76,6 +75,7 @@ const teamSetupCapabilities = ['roles.manage', 'admin.configure'] as const
 const ViewAsPage = lazyPage(() => import('../features/view-as/ViewAsPage').then(m => m.ViewAsPage))
 const ArchivePage = lazyPage(() => import('../features/admin/turnover/ArchivePage').then(m => m.ArchivePage))
 const TurnoverPage = lazyPage(() => import('../features/admin/turnover/TurnoverPage').then(m => m.TurnoverPage))
+const DriveCallback = lazyPage(() => import('../features/integrations/drive/DriveSource').then(m => m.DriveCallback))
 const PrivacyPage = lazyPage(() => import('../features/admin/privacy/Privacy').then(m => m.PrivacyPage))
 const PrivacyRequestPage = lazyPage(() => import('../features/admin/privacy/Privacy').then(m => m.PrivacyRequestPage))
 const PrivacyAdministration = lazyPage(() => import('../features/admin/privacy/Administration').then(m => m.PrivacyAdministration))
