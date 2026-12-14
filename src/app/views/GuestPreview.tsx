@@ -43,6 +43,8 @@ function sampleApi(): SpeakerPortalApi {
     readTracker: async () => null,
     saveSpeaker: async () => refused,
     saveRequirement: async () => refused,
+    readDashboard: async () => null,
+    setTaskFlag: async () => refused,
   }
 }
 

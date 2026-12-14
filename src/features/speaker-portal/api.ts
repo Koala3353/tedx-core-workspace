@@ -1,5 +1,6 @@
 import type { createSupabaseClient } from '../../lib/supabase'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
+import { isTaskItem, type TaskItem } from '../tasks/api'
 
 /** What a speaker owes us. One row per thing; several script drafts are several rows. */
 export type RequirementKind = 'bio' | 'headshot' | 'outline' | 'script' | 'slides' | 'rehearsal_rsvp' | 'other'
@@ -21,16 +22,18 @@ export type MyPart = {
 }
 export type InvitationState = 'pending' | 'accepted' | 'expired' | 'revoked'
 export type TrackedSpeaker = {
-  id: string; version: number; email: string; name: string; talkTitle: string | null; contact: Contact | null
+  id: string; version: number; email: string | null; phone: string | null; name: string; talkTitle: string | null; contact: Contact | null
   invitation: { state: InvitationState; expiresAt: string } | null; requirements: Requirement[]
 }
 export type SpeakerTracker = { canManage: boolean; speakers: TrackedSpeaker[]; contacts: Contact[] }
-export type SpeakerValues = { email: string; name: string; talkTitle?: string | null; contactMembershipId?: string | null; archived?: boolean }
+export type SpeakerValues = { email: string | null; phone?: string | null; name: string; talkTitle?: string | null; contactMembershipId?: string | null; archived?: boolean }
 export type RequirementValues = {
   speakerId?: string; kind: RequirementKind; label: string; dueOn?: string | null; status?: RequirementStatus
   linkUrl?: string | null; note?: string | null; archived?: boolean
 }
 export type SpeakerReceipt = { id: string; version: number; archived: boolean }
+export type TalentTask = TaskItem & { flagged: boolean; mine: boolean }
+export type TalentDashboard = { canManage: boolean; memberId: string | null; unitId: string | null; remindersOn: boolean; tasks: TalentTask[] }
 
 export interface SpeakerPortalApi {
   /** Null when the server functions are not deployed yet. Throws when the read fails. */
@@ -39,6 +42,10 @@ export interface SpeakerPortalApi {
   readTracker(termId: string): Promise<SpeakerTracker | null>
   saveSpeaker(termId: string, speaker: TrackedSpeaker | null, values: SpeakerValues, requestId: string): Promise<CommandResult<SpeakerReceipt>>
   saveRequirement(termId: string, item: Requirement | null, values: RequirementValues, requestId: string): Promise<CommandResult<Requirement>>
+  /** Talent Management dashboard (Work > Talent Management). Null when the server function isn't deployed. */
+  readDashboard(termId: string): Promise<TalentDashboard | null>
+  /** Heads: mark a committee task as important so members see it on the dashboard. */
+  setTaskFlag(termId: string, workItemId: string, flagged: boolean): Promise<CommandResult<{ id: string; flagged: boolean }>>
 }
 
 const kinds: readonly string[] = ['bio', 'headshot', 'outline', 'script', 'slides', 'rehearsal_rsvp', 'other']
@@ -84,7 +91,7 @@ function tracked(v: unknown): v is TrackedSpeaker {
   if (!v || typeof v !== 'object') return false
   const s = v as TrackedSpeaker
   const inv = s.invitation
-  return uuid(s.id) && Number.isSafeInteger(s.version) && text(s.email, 254) && text(s.name, 200) && optText(s.talkTitle, 240)
+  return uuid(s.id) && Number.isSafeInteger(s.version) && optText(s.email, 254) && (s.phone === undefined || optText(s.phone, 40)) && text(s.name, 200) && optText(s.talkTitle, 240)
     && (s.contact === null || contact(s.contact))
     && (inv === null || (typeof inv === 'object' && ['pending', 'accepted', 'expired', 'revoked'].includes(inv.state) && stamp(inv.expiresAt)))
     && Array.isArray(s.requirements) && s.requirements.every(requirement)
@@ -93,6 +100,12 @@ function tracker(v: unknown): v is SpeakerTracker {
   if (!v || typeof v !== 'object') return false
   const t = v as SpeakerTracker
   return typeof t.canManage === 'boolean' && Array.isArray(t.speakers) && t.speakers.every(tracked) && Array.isArray(t.contacts) && t.contacts.every(contact)
+}
+function talentDashboard(v: unknown): v is TalentDashboard {
+  if (!v || typeof v !== 'object') return false
+  const d = v as TalentDashboard
+  return typeof d.canManage === 'boolean' && typeof d.remindersOn === 'boolean' && (d.memberId === null || uuid(d.memberId)) && (d.unitId === null || uuid(d.unitId))
+    && Array.isArray(d.tasks) && d.tasks.length <= 300 && d.tasks.every(t => isTaskItem(t) && typeof t.flagged === 'boolean' && typeof t.mine === 'boolean')
 }
 function receipt(v: unknown): v is SpeakerReceipt {
   return !!v && typeof v === 'object' && uuid((v as SpeakerReceipt).id) && Number.isSafeInteger((v as SpeakerReceipt).version) && typeof (v as SpeakerReceipt).archived === 'boolean'
@@ -129,7 +142,11 @@ export function createSpeakerPortalApi(ready: ReturnType<typeof createSupabaseCl
       p_term_id: termId, p_requirement_id: item.id, p_link_url: link.trim() || null, p_note: note.trim() || null,
       p_expected_version: item.version, p_request_id: requestId,
     }, requirement),
-    readTracker: termId => read('read_speaker_tracker', { p_term_id: termId }, tracker),
+    readTracker: termId => read('read_speaker_tracker', { p_term_id: termId }, tracker)
+      .then(t => t && { ...t, speakers: t.speakers.map(x => ({ ...x, phone: x.phone ?? null })) }),
+    readDashboard: termId => read('read_talent_dashboard', { p_term_id: termId }, talentDashboard),
+    setTaskFlag: async (termId, workItemId, flagged) => command('set_task_flag', { p_term_id: termId, p_work_item_id: workItemId, p_flagged: flagged },
+      (v: unknown): v is { id: string; flagged: boolean } => !!v && typeof v === 'object' && uuid((v as { id: unknown }).id) && typeof (v as { flagged: unknown }).flagged === 'boolean'),
     saveSpeaker: (termId, speaker, values, requestId) => command('save_speaker', {
       p_term_id: termId, p_speaker_id: speaker?.id ?? null, p_values: values, p_expected_version: speaker?.version ?? null, p_request_id: requestId,
     }, receipt),

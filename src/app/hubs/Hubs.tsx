@@ -73,8 +73,9 @@ const scopeViews: Record<string, string> = { mine: '/work', committee: '/work?vi
 type Render = () => ReactNode
 
 /** Work: one page for the work itself. Views Mine, Tasks, Deliverables. Route "/work?view=". */
-export function WorkHub({ tasks, deliverables }: { tasks?: Render; deliverables?: Render }) {
+export function WorkHub({ tasks, deliverables, talent }: { tasks?: Render; deliverables?: Render; talent?: Render }) {
   const member = useMember()
+  const showTalent = useTalentAccess(member, !!talent)
   const [params] = useSearchParams()
   const scope = params.get('scope')
   if (scope && scopeViews[scope]) return <Navigate replace to={scopeViews[scope]} />
@@ -82,6 +83,7 @@ export function WorkHub({ tasks, deliverables }: { tasks?: Render; deliverables?
     { value: 'mine', label: 'Mine', render: () => member ? <MyWork termId={member.termId} /> : null },
     ...(tasks ? [{ value: 'tasks', label: 'Tasks', render: tasks }] : []),
     ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables }] : []),
+    ...(talent && showTalent ? [{ value: 'talent', label: 'Talent Management', render: talent }] : []),
   ]
   const view = params.get('view')
   return <ViewPage title="Work" description="Your tasks and deliverables, and your committee's." label="Work views" idPrefix="work" views={views}
@@ -90,6 +92,20 @@ export function WorkHub({ tasks, deliverables }: { tasks?: Render; deliverables?
       {/* Tasks and Deliverables have their own red New button; one red button per view. */}
       {view !== 'tasks' && view !== 'deliverables' ? <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button> : null}
     </>} />
+}
+
+/** The Talent Management tab is for that committee's members and for PMs (the server checks again). */
+function useTalentAccess(member: ReturnType<typeof useMember>, wanted: boolean) {
+  const myUnits = useShellServices().gateway?.tasks?.myUnits
+  const admin = !!member?.capabilities.includes('admin.configure')
+  const [inUnit, setInUnit] = useState(false)
+  useEffect(() => {
+    if (!wanted || admin || !member || !myUnits) return
+    let live = true
+    myUnits(member.termId).then(units => { if (live) setInUnit(units.some(u => /talent/i.test(u.name))) }).catch(() => undefined)
+    return () => { live = false }
+  }, [wanted, admin, member, myUnits])
+  return wanted && (admin || inUnit)
 }
 
 /** Inbox: everything asked of you or by you. Views To review, Between committees, Handovers, My requests. Route "/inbox?view=". */

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { Copy, Link2, Pencil, Plus, UserPlus } from 'lucide-react'
 import { Avatar, Button, Card, SelectField, Sheet, StatusPill, TextField, confirmSheet, prefersReducedMotion, toast } from '../../components/stage'
@@ -64,7 +64,7 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
       { label: 'Late', value: late, tone: late ? 'accent' : undefined },
     ]} /> : null}
     {!data.speakers.length ? <EmptyState illustration={<EmptyStage />} title="No speakers yet"
-      description={data.canManage ? 'Add a speaker with the email they\'ll sign in with. They get a checklist (bio, headshot, outline, script, slides, rehearsal RSVP) with dates before the event. Then invite them on the guest page so they can open My part.'
+      description={data.canManage ? 'Add each confirmed speaker with their talk topic and contact number, and assign them to someone on the team. Each speaker gets a checklist (bio, headshot, outline, script, slides, rehearsal RSVP) with dates before the event. Add their email when you want to invite them to their own speaker page.'
         : 'Talent Management heads add speakers here. Each speaker gets a checklist with due dates.'}
       action={data.canManage ? <Button variant="secondary" icon={<Plus />} onClick={() => setAdding(true)}>Add speaker</Button> : undefined} />
       : <>
@@ -76,6 +76,21 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
       {adding ? <SpeakerForm api={api} termId={termId} data={data} onDone={saved => { setAdding(false); if (saved) { refresh(); toast('Speaker added') } }} /> : null}
     </Sheet>
   </div>
+}
+
+/** One colour per assigned member, so each person's speakers are easy to spot. Same member, same colour, everywhere. */
+const assigneePalette = ['#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2', '#db2777', '#65a30d', '#ea580c']
+export function assigneeColour(membershipId: string): string {
+  let h = 0
+  for (const c of membershipId) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return assigneePalette[h % assigneePalette.length]
+}
+function assigneeStyle(contact: TrackedSpeaker['contact']): CSSProperties | undefined {
+  return contact ? { '--assignee': assigneeColour(contact.membershipId) } as CSSProperties : undefined
+}
+export function AssigneeChip({ contact }: { contact: TrackedSpeaker['contact'] }) {
+  if (!contact) return <span className="speaker-muted">Not assigned</span>
+  return <span className="assignee-chip" style={assigneeStyle(contact)}><span className="assignee-chip__dot" aria-hidden="true" />{contact.name}</span>
 }
 
 const columns: RequirementKind[] = ['bio', 'headshot', 'outline', 'script', 'slides', 'rehearsal_rsvp']
@@ -94,10 +109,10 @@ function Glance({ speakers, today }: { speakers: TrackedSpeaker[]; today: string
     <ul className="speaker-glance">
       {speakers.map(speaker => {
         const done = speaker.requirements.filter(r => r.status === 'done').length
-        return <li key={speaker.id} className="speaker-glance__row">
+        return <li key={speaker.id} className="speaker-glance__row" style={assigneeStyle(speaker.contact)}>
           <button type="button" className="speaker-glance__who press" onClick={() => jumpTo(speaker.id)} aria-label={`Go to ${speaker.name}, ${done} of ${speaker.requirements.length} done`}>
             <Avatar name={speaker.name} size="sm" />
-            <span className="speaker-glance__name">{speaker.name}<span className="speaker-glance__sub tnum">{done} of {speaker.requirements.length} done</span></span>
+            <span className="speaker-glance__name">{speaker.name}<span className="speaker-glance__sub tnum">{done} of {speaker.requirements.length} done{speaker.contact ? ' · ' + speaker.contact.name : ''}</span></span>
           </button>
           <ul className="speaker-glance__cells" aria-label={`${speaker.name}'s checklist`}>
             {columns.map(kind => {
@@ -137,19 +152,20 @@ function failure(result: CommandResult<unknown>): string {
 function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPortalApi; termId: string; data: SpeakerTracker; speaker?: TrackedSpeaker; onDone: (saved: boolean) => void }) {
   const id = useId()
   const [email, setEmail] = useState(speaker?.email ?? '')
+  const [phone, setPhone] = useState(speaker?.phone ?? '')
   const [name, setName] = useState(speaker?.name ?? '')
   const [talk, setTalk] = useState(speaker?.talkTitle ?? '')
   const [contact, setContact] = useState(speaker?.contact?.membershipId ?? '')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const [missing, setMissing] = useState<{ name?: boolean; email?: boolean }>({})
+  const [missing, setMissing] = useState<{ name?: boolean; email?: boolean; phone?: boolean }>({})
   const request = useRequest()
   async function save(event: FormEvent) {
     event.preventDefault()
-    const gaps = { name: !name.trim(), email: !/^\S+@\S+\.\S+$/.test(email.trim()) }
+    const gaps = { name: !name.trim(), email: !!email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim()), phone: !!phone.trim() && !/^[0-9+() .-]{7,30}$/.test(phone.trim()) }
     setMissing(gaps)
-    if (gaps.name || gaps.email) { document.getElementById(id + (gaps.name ? '-name' : '-email'))?.focus(); return }
-    const values = { email: email.trim(), name: name.trim(), talkTitle: talk.trim() || null, contactMembershipId: contact || null }
+    if (gaps.name || gaps.email || gaps.phone) { document.getElementById(id + (gaps.name ? '-name' : gaps.email ? '-email' : '-phone'))?.focus(); return }
+    const values = { email: email.trim() || null, phone: phone.trim() || null, name: name.trim(), talkTitle: talk.trim() || null, contactMembershipId: contact || null }
     const r = request(JSON.stringify([speaker?.id, speaker?.version, values]))
     setBusy(true); setError('')
     const result = await api.saveSpeaker(termId, speaker ?? null, values, r.id)
@@ -158,11 +174,13 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
   }
   return <form className="speaker-form speaker-form--sheet" onSubmit={event => void save(event)} noValidate>
     <TextField id={id + '-name'} label="Name" required maxLength={200} value={name} error={missing.name ? 'Enter the speaker\'s name.' : undefined} onChange={e => setName(e.target.value)} />
-    <TextField id={id + '-email'} label="Email they'll sign in with" type="email" required maxLength={254} autoComplete="off" value={email}
+    <TextField id={id + '-talk'} label="Talk topic" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
+    <TextField id={id + '-phone'} label="Contact number" hint="Only Talent Management and PMs can see this." type="tel" inputMode="tel" maxLength={30} autoComplete="off" value={phone}
+      error={missing.phone ? 'Use digits, spaces and + ( ) - only, like +63 917 123 4567.' : undefined} onChange={e => setPhone(e.target.value)} />
+    <TextField id={id + '-email'} label="Email (optional)" hint="Needed later to invite them to their speaker page." type="email" maxLength={254} autoComplete="off" value={email}
       error={missing.email ? 'Enter an email like name@example.com.' : undefined} onChange={e => setEmail(e.target.value)} />
-    <TextField id={id + '-talk'} label="Talk title" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
-    <SelectField id={id + '-contact'} label="Their contact from Talent Management" value={contact} onChange={e => setContact(e.target.value)}>
-      <option value="">Whoever sent the invite</option>
+    <SelectField id={id + '-contact'} label="Assigned to" value={contact} onChange={e => setContact(e.target.value)}>
+      <option value="">No one yet</option>
       {data.contacts.map(c => <option key={c.membershipId} value={c.membershipId}>{c.name}</option>)}
     </SelectField>
     {error ? <p className="field-error" role="alert">{error}</p> : null}
@@ -183,16 +201,17 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
   const invite = speaker.invitation ? invitationLabels[speaker.invitation.state] : { state: 'not_started', label: 'Not invited yet' }
   async function remove() {
     if (!await confirmSheet({ title: `Remove ${speaker.name}?`, body: `${speaker.name} leaves the speaker list. Their checklist is kept in the records but hidden.`, confirmLabel: `Remove ${speaker.name}`, cancelLabel: 'Cancel', tone: 'danger' })) return
-    const values = { email: speaker.email, name: speaker.name, talkTitle: speaker.talkTitle, contactMembershipId: speaker.contact?.membershipId ?? null, archived: true }
+    const values = { email: speaker.email, phone: speaker.phone, name: speaker.name, talkTitle: speaker.talkTitle, contactMembershipId: speaker.contact?.membershipId ?? null, archived: true }
     const r = request(JSON.stringify(['archive', speaker.id, speaker.version]))
     const result = await api.saveSpeaker(termId, speaker, values, r.id)
     if (result.ok) { r.clear(); onChanged(); toast(`Removed ${speaker.name}`) } else { setNotice(failure(result)); toast(failure(result), { tone: 'error' }) }
   }
   async function copyEmail() {
+    if (!speaker.email) return
     try { await navigator.clipboard.writeText(speaker.email); toast('Email copied. Paste it on the guest page to create their invite link.'); setNotice('') }
     catch { setNotice('Select the email and copy it.') }
   }
-  return <Card as="section" className="speaker-block" id={'speaker-' + speaker.id} aria-labelledby={'speaker-name-' + speaker.id}>
+  return <Card as="section" className="speaker-block" id={'speaker-' + speaker.id} aria-labelledby={'speaker-name-' + speaker.id} style={assigneeStyle(speaker.contact)}>
     <header className="speaker-block__head">
       <Avatar name={speaker.name} size="lg" />
       <div className="speaker-block__who">
@@ -200,15 +219,16 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
         <p className="speaker-muted">{speaker.talkTitle ?? 'Talk title not set'} · <span className="tnum">{done} of {speaker.requirements.length} done</span></p>
         <p className="speaker-block__facts">
           <StatusPill state={invite.state} label={invite.label} />
-          <span className="speaker-selectable">{speaker.email}</span>
-          {speaker.contact ? <span className="speaker-muted">Contact: {speaker.contact.name}</span> : null}
+          {speaker.phone ? <a className="speaker-selectable" href={'tel:' + speaker.phone.replace(/[^0-9+]/g, '')}>{speaker.phone}</a> : null}
+          {speaker.email ? <span className="speaker-selectable">{speaker.email}</span> : <span className="speaker-muted">No email yet</span>}
+          <AssigneeChip contact={speaker.contact} />
         </p>
       </div>
       {data.canManage ? <IconButton className="speaker-block__edit" label={`Edit ${speaker.name}`} icon={<Pencil />} onClick={() => setEditing(true)} /> : null}
     </header>
     <div className="speaker-block__actions">
-      <Button variant="secondary" size="sm" icon={<Copy />} onClick={() => void copyEmail()}>Copy email</Button>
-      {data.canManage ? <Link className="button button--secondary button--sm" to="/guests"><Link2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Get invite link</Link> : null}
+      {speaker.email ? <Button variant="secondary" size="sm" icon={<Copy />} onClick={() => void copyEmail()}>Copy email</Button> : null}
+      {data.canManage && speaker.email ? <Link className="button button--secondary button--sm" to="/guests"><Link2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Get invite link</Link> : null}
     </div>
     {notice ? <p className="speaker-muted" role="status">{notice}</p> : null}
     <ul className="speaker-list">{speaker.requirements.map(r => <RequirementRow key={r.id + ':' + r.version} item={r} canManage={data.canManage} today={today} onEdit={() => setItem(r)} />)}</ul>

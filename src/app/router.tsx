@@ -131,6 +131,7 @@ const WhoToAskPage = lazyPage(() => import('../features/who-to-ask/WhoToAskPage'
 const CommitteeIndexPage = lazyPage(() => import('../features/committee-pages/CommitteePages').then(m => m.CommitteeIndexPage))
 const CommitteeOnePage = lazyPage(() => import('../features/committee-pages/CommitteePages').then(m => m.CommitteePage))
 const MyPartPage = lazyPage(() => import('../features/speaker-portal/MyPartPage').then(m => m.MyPartPage))
+const TalentDashboardPage = lazyPage(() => import('../features/talent/TalentDashboard').then(m => m.TalentDashboardPage))
 const SpeakerTrackerPage = lazyPage(() => import('../features/speaker-portal/SpeakerTrackerPage').then(m => m.SpeakerTrackerPage))
 const ProgressPage = lazyPage(() => import('../features/progress/ProgressPage').then(m => m.ProgressPage))
 const SharedProgressPage = lazyPage(() => import('../features/progress/SharedProgressPage').then(m => m.SharedProgressPage))
@@ -335,6 +336,13 @@ function MovedToView({ children }: { children?: ReactNode }) {
   return to ? <Navigate replace to={to + hash} /> : <>{children}</>
 }
 
+/** Work > Talent Management (members of that committee and PMs). */
+function TalentRoute({ api, tasks }: { api: NonNullable<AuthGateway['speakerPortal']>; tasks: NonNullable<AuthGateway['tasks']> }) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  if (!context || isGuest(context)) return null
+  return <TalentDashboardPage key={context.termId} api={api} tasks={tasks} termId={context.termId} />
+}
+
 /** Schedule (/calendar): the month, the agenda and the planning Gantt. Members keep the name of their Calendar tab. */
 function SchedulePage({ gateway }: { gateway: AuthGateway }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
@@ -461,7 +469,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       // Round 10: one page per job, with views (?view=). Old addresses redirect into them (MovedToView).
       { path: 'work', element: <WorkHub
         tasks={gateway.tasks?()=><TasksPage api={gateway.tasks!} exportCsv={gateway.exportOperationalWork}/>:undefined}
-        deliverables={gateway.deliverables?()=><DeliverablesRoute api={gateway.deliverables!} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork}/>:undefined}/> },
+        deliverables={gateway.deliverables?()=><DeliverablesRoute api={gateway.deliverables!} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork}/>:undefined}
+        talent={gateway.speakerPortal&&gateway.tasks?()=><TalentRoute api={gateway.speakerPortal!} tasks={gateway.tasks!}/>:undefined}/> },
       { path: 'inbox', element: <InboxHub
         review={gateway.inbox?()=><ReviewInbox api={gateway.inbox!}/>:undefined}
         between={gateway.synergies?()=><WorkingTogetherPage api={gateway.synergies!}/>:undefined}
