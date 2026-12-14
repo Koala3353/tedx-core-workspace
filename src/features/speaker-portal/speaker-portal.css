@@ -117,5 +117,5 @@ a.speaker-row__title { text-decoration: none; }
 /* Colour per assigned member (assigneeColour). The name is always shown too; colour only helps scanning. */
 .speaker-block[style*="--assignee"] { border-left: 4px solid var(--assignee); }
 .speaker-glance__row[style*="--assignee"] { box-shadow: inset 3px 0 0 var(--assignee); }
-.assignee-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.875rem; }
+.assignee-chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-tab); }
 .assignee-chip__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--assignee); flex: none; }

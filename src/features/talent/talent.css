@@ -1,40 +1,36 @@
-/* Work > Talent Management dashboard. */
-.talent { display: grid; gap: var(--sp-5, 20px); min-width: 0; }
-.talent h2, .talent h3 { margin: 0; }
-.talent-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
-.talent-head p { margin: 4px 0 0; color: var(--muted); }
-.talent-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+/* Talent Management extras in Work > Mine and Work > Committee. Sizes come from the type ramp. */
 .talent-section { display: grid; gap: 12px; min-width: 0; }
+.talent-section h3 { margin: 0; }
 .talent-section__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.talent-muted { margin: 0; color: var(--muted); font-size: 0.9375rem; }
-.talent-create { display: grid; gap: 12px; padding: var(--card-pad, 16px); border: 1px solid var(--line); border-radius: var(--radius-panel, 12px); background: var(--surface-1); }
+.talent-muted { margin: 0; color: var(--muted); }
 
 .talent-nudge { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 16px; border-color: var(--warn-line, var(--line)); }
-.talent-nudge h3 { font-size: 1rem; }
-.talent-nudge p { margin: 2px 0 0; color: var(--muted); font-size: 0.9375rem; }
+.talent-nudge h3 { margin: 0; }
+.talent-nudge p { margin: 2px 0 0; color: var(--muted); }
 .talent-nudge__icon { color: var(--warn); }
 @media (max-width: 560px) { .talent-nudge { grid-template-columns: auto 1fr; } .talent-nudge .button { grid-column: 1 / -1; justify-self: start; } }
-
-.talent-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.talent-tiles li { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius-control, 10px); background: var(--surface-1); }
-.talent-tiles strong { font-size: 1.5rem; line-height: 1.1; }
-.talent-tiles span { color: var(--muted); font-size: 0.8125rem; }
-.talent-tiles li[data-tone="accent"] strong { color: var(--accent); }
-.talent-tiles li[data-tone="warn"] strong { color: var(--warn); }
 
 .talent-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .talent-legend li { display: inline-flex; align-items: center; gap: 6px; }
 .talent-lineup { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
 .talent-speaker { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--radius-control, 10px); background: var(--surface-1); min-width: 0; }
 .talent-speaker__main { display: grid; gap: 2px; min-width: 0; }
-.talent-speaker__main span { color: var(--muted); font-size: 0.9375rem; overflow-wrap: anywhere; }
-.talent-speaker__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: 0.875rem; }
+.talent-speaker__main span { color: var(--muted); overflow-wrap: anywhere; }
+.talent-speaker__meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; font-size: var(--fs-tab); }
 .talent-speaker__meta a { display: inline-flex; align-items: center; gap: 6px; }
 
 .talent-actions { display: inline-flex; align-items: center; gap: 4px; }
 .talent-tick, .talent-flag { display: inline-grid; place-items: center; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.talent-tick:hover { color: var(--text, inherit); border-color: currentColor; }
+.talent-tick:hover, .talent-flag:hover { border-color: currentColor; }
 .talent-flag[aria-pressed="true"] { color: var(--warn); border-color: var(--warn-line, var(--warn)); }
 .talent-tick:disabled { opacity: 0.5; cursor: progress; }
+
+.talent { display: grid; gap: 20px; min-width: 0; }
+.talent h2 { margin: 0; }
+.talent-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 16px; }
+.talent-head p { margin: 4px 0 0; color: var(--muted); }
+.talent-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.talent-create { display: grid; gap: 12px; padding: var(--card-pad, 16px); border: 1px solid var(--line); border-radius: var(--radius-panel, 12px); background: var(--surface-1); }
+.talent-create h3 { margin: 0; }
 .talent-important { color: var(--warn); font-weight: 600; }
 .talent-done summary { cursor: pointer; color: var(--muted); padding: 6px 0; }

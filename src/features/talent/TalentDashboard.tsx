@@ -1,11 +1,10 @@
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react'
+import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { BellRing, Check, Mic, Phone, Plus, Star } from 'lucide-react'
 import { Button, Card, Row, RowList, StatusPill, toast } from '../../components/stage'
 import { Skeleton } from '../../components/stage/states/Loading'
 import { EmptyState, ErrorState } from '../../components/FeedbackState'
 import { formatDay, formatDue } from '../shared/dates'
-import { manilaToday } from '../../lib/format'
 import { lazyExport } from '../../lib/appUpdate'
 import { directCompletionInput, type TasksApi } from '../tasks/api'
 import { TaskQuickMenu } from '../tasks/TaskQuickMenu'
@@ -41,7 +40,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
   }, [api, termId, revision])
 
   const head = <header className="talent-head">
-    <div><h2>Talent Management</h2><p>Your tasks, the speaker lineup, and what the committee is working on.</p></div>
+    <div><h2>Talent Management</h2><p>The speaker lineup and what the committee is working on. Your own tasks are under My Tasks.</p></div>
     {load.state === 'ready' ? <div className="talent-head__actions">
       <Link className="button button--secondary" to="/event/speakers"><Mic className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Speakers</Link>
       {tasks.execute ? <Button icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>Add task</Button> : null}
@@ -69,28 +68,9 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
       <div><h3>Get a reminder before your tasks are due</h3><p>Turn on email or Telegram reminders. It takes a minute, and you can turn them off any time.</p></div>
       <Link className="button button--secondary" to="/account#alerts">Turn on reminders</Link>
     </Card> : null}
-    <MyTasks data={data} tasks={tasks} termId={termId} onChanged={refresh} />
     <Lineup speakers={speakers} canManage={data.canManage} />
     <CommitteeTasks data={data} tasks={tasks} api={api} termId={termId} onChanged={refresh} />
   </div>
-}
-
-function MyTasks({ data, tasks, termId, onChanged }: { data: TalentDashboard; tasks: TasksApi; termId: string; onChanged: () => void }) {
-  const mine = data.tasks.filter(t => t.mine && !closed(t))
-  const today = manilaToday()
-  const weekEnd = useMemo(() => { const d = new Date(today + 'T00:00:00+08:00'); d.setUTCDate(d.getUTCDate() + 7); return d.toISOString().slice(0, 10) }, [today])
-  const overdue = mine.filter(t => t.overdue).length
-  const soon = mine.filter(t => !t.overdue && (t.dueOn ?? t.dueAt?.slice(0, 10) ?? '9999') <= weekEnd).length
-  return <section className="talent-section" aria-labelledby="talent-mine">
-    <h3 id="talent-mine">My tasks</h3>
-    <ul className="talent-tiles">
-      <li data-tone={overdue ? 'accent' : undefined}><strong className="tnum">{overdue}</strong><span>Overdue</span></li>
-      <li data-tone={soon ? 'warn' : undefined}><strong className="tnum">{soon}</strong><span>Due in the next 7 days</span></li>
-      <li><strong className="tnum">{mine.length}</strong><span>Open</span></li>
-    </ul>
-    {mine.length ? <RowList label="My Talent Management tasks">{mine.map(t => <TaskLine key={t.id} t={t} tasks={tasks} termId={termId} onChanged={onChanged} />)}</RowList>
-      : <p className="talent-muted">Nothing assigned to you right now.</p>}
-  </section>
 }
 
 function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canManage: boolean }) {

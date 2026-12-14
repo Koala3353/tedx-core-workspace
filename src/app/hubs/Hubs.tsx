@@ -68,44 +68,62 @@ function Slots({ names, capabilities }: { names: HubSlotName[]; capabilities: re
 }
 
 /** Old Work hub scopes, as views (links to /work?scope= keep working). */
-const scopeViews: Record<string, string> = { mine: '/work', committee: '/work?view=tasks&tab=unit', between: '/inbox?view=between', all: '/work?view=deliverables' }
+const scopeViews: Record<string, string> = { mine: '/work', committee: '/work?view=committee', between: '/inbox?view=between', all: '/work?view=deliverables' }
 
 type Render = () => ReactNode
 
-/** Work: one page for the work itself. Views Mine, Tasks, Deliverables. Route "/work?view=". */
-export function WorkHub({ tasks, deliverables, talent }: { tasks?: Render; deliverables?: Render; talent?: Render }) {
+/**
+ * Work: "My Tasks" (only what's assigned to you), "Committee" (your committee's tasks) and, for
+ * Talent Management and PMs, "Talent Management". Talent Management heads use that tab instead of
+ * Committee. Deliverables stays reachable (?view=deliverables, the Deliverables button) but has no tab.
+ * Older views redirect: mine to My Tasks, tasks to My Tasks or Committee. Route "/work?view=".
+ */
+export function WorkHub({ myTasks, committee, deliverables, talent }: { myTasks?: Render; committee?: Render; deliverables?: Render; talent?: Render }) {
   const member = useMember()
-  const showTalent = useTalentAccess(member, !!talent)
+  const access = useTalentAccess(member, !!talent)
   const [params] = useSearchParams()
   const scope = params.get('scope')
   if (scope && scopeViews[scope]) return <Navigate replace to={scopeViews[scope]} />
-  const views: ViewDef[] = [
-    { value: 'mine', label: 'Mine', render: () => member ? <MyWork termId={member.termId} /> : null },
-    ...(tasks ? [{ value: 'tasks', label: 'Tasks', render: tasks }] : []),
-    ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables }] : []),
-    ...(talent && showTalent ? [{ value: 'talent', label: 'Talent Management', render: talent }] : []),
-  ]
   const view = params.get('view')
-  return <ViewPage title="Work" description="Your tasks and deliverables, and your committee's." label="Work views" idPrefix="work" views={views}
+  if (view === 'mine' || view === 'tasks') {
+    const next = new URLSearchParams(params)
+    const toCommittee = view === 'tasks' && !!params.get('tab') && params.get('tab') !== 'assigned'
+    next.delete('view')
+    if (toCommittee) next.set('view', 'committee'); else next.delete('tab')
+    return <Navigate replace to={'/work' + (next.size ? '?' + next.toString() : '')} />
+  }
+  const views: ViewDef[] = [
+    myTasks ? { value: 'my-tasks', label: 'My Tasks', render: myTasks } : { value: 'my-tasks', label: 'My Tasks', render: () => member ? <MyWork termId={member.termId} /> : null },
+    ...(committee && !access.talentOnly ? [{ value: 'committee', label: 'Committee', render: committee }] : []),
+    ...(talent && access.show ? [{ value: 'talent', label: 'Talent Management', render: talent }] : []),
+    ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables, tucked: true }] : []),
+  ]
+  return <ViewPage title="Work" description="Your tasks, and your committee's." label="Work views" idPrefix="work" views={views} loading={access.loading}
     actions={<>
       <Link className="button button--secondary" to="/requests" data-tour="work-ask">Request from another committee</Link>
-      {/* Tasks and Deliverables have their own red New button; one red button per view. */}
-      {view !== 'tasks' && view !== 'deliverables' ? <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button> : null}
+      {deliverables && view !== 'deliverables' ? <Link className="button button--secondary" to="/work?view=deliverables">Deliverables</Link> : null}
+      {/* Task lists have their own red New button; one red button per view. */}
+      {view === 'talent' || view === 'deliverables' ? null : !myTasks ? <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button> : null}
     </>} />
 }
 
-/** The Talent Management tab is for that committee's members and for PMs (the server checks again). */
+/**
+ * Talent Management tab: that committee's members and PMs (the server checks again).
+ * `talentOnly`: in Talent Management and not a PM, so the Talent Management tab replaces Committee.
+ */
 function useTalentAccess(member: ReturnType<typeof useMember>, wanted: boolean) {
   const myUnits = useShellServices().gateway?.tasks?.myUnits
   const admin = !!member?.capabilities.includes('admin.configure')
-  const [inUnit, setInUnit] = useState(false)
+  const [units, setUnits] = useState<{ talent: boolean; other: boolean } | null>(null)
   useEffect(() => {
-    if (!wanted || admin || !member || !myUnits) return
+    if (!wanted || !member || !myUnits) return
     let live = true
-    myUnits(member.termId).then(units => { if (live) setInUnit(units.some(u => /talent/i.test(u.name))) }).catch(() => undefined)
+    myUnits(member.termId).then(list => { if (live) setUnits({ talent: list.some(u => /talent/i.test(u.name)), other: list.some(u => !/talent/i.test(u.name)) }) })
+      .catch(() => { if (live) setUnits({ talent: false, other: true }) })
     return () => { live = false }
-  }, [wanted, admin, member, myUnits])
-  return wanted && (admin || inUnit)
+  }, [wanted, member, myUnits])
+  const known = !wanted || !member || !myUnits || !!units
+  return { show: wanted && (admin || !!units?.talent), talentOnly: wanted && !admin && !!units?.talent && !units.other, loading: !known }
 }
 
 /** Inbox: everything asked of you or by you. Views To review, Between committees, Handovers, My requests. Route "/inbox?view=". */

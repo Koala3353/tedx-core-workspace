@@ -32,11 +32,17 @@ const filterKeys = ['unit', 'state'] as const
 type Loaded = { key: string; items: (TaskPage['items'][number] | OwnedTask)[]; total: number; unfilteredTotal?: number; facets?: TaskPage['facets']; error: boolean }
 
 /** /tasks: the member "Tasks" tab and the heads' task list. */
-export function TasksPage({ api, exportCsv }: { api: TasksApi; exportCsv?: OperationalExport }) {
+/**
+ * Inside Work: `mineOnly` is the "My Tasks" tab (only tasks assigned to you, no view chips);
+ * `committee` is the Committee tab (every view except "Assigned to me", opening on Committee tasks).
+ * Neither lists "My deliverables".
+ */
+export function TasksPage({ api, exportCsv, committee = false, mineOnly = false }: { api: TasksApi; exportCsv?: OperationalExport; committee?: boolean; mineOnly?: boolean }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const view: TaskView = taskViews.some(([v]) => v === params.get('view')) ? params.get('view') as TaskView : 'assigned'
+  const fallbackView: TaskView = committee ? 'unit' : 'assigned'
+  const view: TaskView = mineOnly ? 'assigned' : taskViews.some(([v]) => v === params.get('view')) && !(committee && params.get('view') === 'assigned') ? params.get('view') as TaskView : fallbackView
   const parsed = Number(params.get('page') ?? 1)
   const page = Number.isInteger(parsed) && parsed >= 1 && parsed <= 10000 ? parsed : 1
   const [reload, setReload] = useState(0)
@@ -89,18 +95,19 @@ export function TasksPage({ api, exportCsv }: { api: TasksApi; exportCsv?: Opera
   const move = useCallback((p: number) => setParams(prev => { const next = new URLSearchParams(prev); next.set('view', view); next.set('page', String(p)); return next }), [setParams, view])
   const showView = (v: TaskView) => setParams(prev => { const next = new URLSearchParams(prev); next.set('view', v); next.delete('page'); return next })
   const toolbar = toolbarState(filter, [committeeChips(current?.facets?.units, myUnits.units, filter.values.unit), stateChips(current?.facets?.states, taskStates, filter.values.state)])
-  const views = taskViews.filter(([value]) => member || (value !== 'created' && value !== 'unit'))
+  const views = taskViews.filter(([value]) => (member || (value !== 'created' && value !== 'unit')) && !(committee && value === 'assigned'))
+    .sort(([a], [b]) => committee ? Number(b === 'unit') - Number(a === 'unit') : 0)
 
   return <div className="tl">
     <header className="tl-head">
-      <h1>Tasks</h1>
+      <h1>{mineOnly ? 'My tasks' : committee ? 'Committee tasks' : 'Tasks'}</h1>
       {canCreate ? <Button variant={creating ? 'secondary' : 'primary'} icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>New task</Button> : null}
       {exportCsv ? <OverflowMenu><WorkCsvDownload api={exportCsv} context={context} kind="task" /></OverflowMenu> : null}
-      <p>What you're working on and what's shared with you.</p>
+      <p>{mineOnly ? 'Tasks assigned to you.' : committee ? 'Your committee\'s tasks, and what\'s shared with you or you created.' : 'What you\'re working on and what\'s shared with you.'}</p>
     </header>
     {creating && canCreate ? <section className="tl-create" aria-label="New task"><h2>New task</h2>
       <TaskEditor api={api} termId={context.termId} prefill={prefill} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} /></section> : null}
-    {api.list ? <div className="tl-chips" role="group" aria-label="Which tasks">
+    {api.list && !mineOnly ? <div className="tl-chips" role="group" aria-label="Which tasks">
       {views.map(([value, label]) => <button key={value} type="button" className="tl-chip" aria-pressed={view === value} onClick={() => showView(value)}>
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}
       </button>)}
@@ -117,7 +124,7 @@ export function TasksPage({ api, exportCsv }: { api: TasksApi; exportCsv?: Opera
             action={canCreate && !creating && view !== 'overdue' ? <Button variant="secondary" icon={<Plus aria-hidden="true" />} onClick={() => setCreating(true)}>Create a task</Button> : undefined} />}
         <Pager label="Task pages" page={page} total={current.total} onMove={move} />
       </>}
-    {member ? <MyDeliverables termId={context.termId} memberId={context.memberId} /> : null}
+    {member && !committee && !mineOnly ? <MyDeliverables termId={context.termId} memberId={context.memberId} /> : null}
   </div>
 }
 
