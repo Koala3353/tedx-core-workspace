@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import { ArrowRight, BookOpen, Clock, Contact, LayoutTemplate, ListChecks, Search, Send, Share2, Shield, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { TurnoverLinks } from '../admin/turnover/TurnoverPage'
@@ -16,7 +16,7 @@ import './overview.css'
 import './layouts-ui.css'
 import { AnnouncementHighlights } from '../announcements/Reader'
 import type { AnnouncementsApi } from '../announcements/api'
-import { TaskEditor } from '../tasks/TaskEditor'
+import { lazyExport } from '../../lib/appUpdate'
 import type { TasksApi } from '../tasks/api'
 import type { InventoryApi } from '../inventory/api'
 import { InventoryOverviewActions } from '../inventory/InventoryPage'
@@ -28,6 +28,9 @@ import type { EvaluationsApi } from '../evaluations/api'
 type Props = { api: OverviewApi; announcements?: AnnouncementsApi; canSearch?: boolean; tasks?: TasksApi; inventory?: InventoryApi; growth?: GrowthApi; evaluations?: EvaluationsApi; turnover?: TurnoverApi }
 
 /** The classic overview, route "/overview": every item with its owner, next step and status, plus shortcuts and the layout. */
+// Only opened from "Add a personal task", so it loads on demand.
+const TaskEditor = lazyExport(() => import('../tasks/TaskEditor'), 'TaskEditor')
+
 export function Overview(props: Props) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext
   const subject = isGuest(context) ? 'guest:' + context.guestAccessId : 'member:' + context.termMembershipId
@@ -118,7 +121,7 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
 
     {!guest && tasks?.execute ? <Card className="ov-add" flush>
       <Disclosure title="Add a personal task" icon={<SquarePen size={18} aria-hidden="true" />} open={addingTask} onOpenChange={setAddingTask}>
-        {addingTask ? <TaskEditor personal termId={termId} api={tasks} onSaved={id => void navigate('/tasks/' + id)} /> : null}
+        {addingTask ? <Suspense fallback={null}><TaskEditor personal termId={termId} api={tasks} onSaved={(id: string) => void navigate('/tasks/' + id)} /></Suspense> : null}
       </Disclosure>
     </Card> : null}
 

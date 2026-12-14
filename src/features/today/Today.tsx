@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import { ArrowRight, Eye, FileCheck2, Megaphone, MoreHorizontal, Package, RefreshCw, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
@@ -12,7 +12,7 @@ import type { Announcement } from '../announcements/api'
 import type { CalendarEvent } from '../calendar/api'
 import type { Deliverable, DeliverablesApi } from '../deliverables/api'
 import type { TasksApi } from '../tasks/api'
-import { TaskEditor } from '../tasks/TaskEditor'
+import { lazyExport } from '../../lib/appUpdate'
 import { InstallBanner } from '../install/InstallBanner'
 import { replayTour } from '../tutorial/events'
 import { onPageReturn } from '../../lib/pageReturn'
@@ -28,6 +28,9 @@ type Loaded = { overview: OverviewResult | null; overviewError: boolean; announc
 type MemberContext = Extract<WorkspaceContext, { memberId: string }>
 
 /** Today: what needs you now, lit by one "Next up" card. Route "/". */
+// Only opened from "Add a personal task", so it loads on demand instead of with Today.
+const TaskEditor = lazyExport(() => import('../tasks/TaskEditor'), 'TaskEditor')
+
 export function TodayPage() {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
@@ -240,7 +243,7 @@ function TodayBody({ context }: { context: MemberContext }) {
 
     {adding && gateway?.tasks?.execute ? <section className="today-add panel-reveal" aria-label="Add a personal task">
       <div className="today-add__head"><h2>Add a personal task</h2><Button variant="quiet" size="sm" onClick={() => setAdding(false)}>Cancel</Button></div>
-      <TaskEditor personal termId={termId} api={gateway.tasks} onSaved={id => void navigate('/tasks/' + id)} />
+      <Suspense fallback={<Skeleton rows={3} label="Loading the task form" />}><TaskEditor personal termId={termId} api={gateway.tasks} onSaved={(id: string) => void navigate('/tasks/' + id)} /></Suspense>
     </section> : null}
 
     <div data-tour="today-list" className="today-body">
