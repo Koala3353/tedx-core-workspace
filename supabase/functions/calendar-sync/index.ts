@@ -32,7 +32,7 @@ if(Deno.env.get('CALENDAR_SYNC_ENABLED')!=='true'||!origin||!url||!anon||!servic
     })
     const value=await response.json().catch(()=>null)
     if(!response.ok) {
-      if(value?.code==='40001') throw new GoogleConsentError('stale')
+      if(value?.code==='40001'||value?.code==='PT409') throw new GoogleConsentError('stale')
       if(value?.code==='42501'||response.status===401||response.status===403) throw new GoogleConsentError('denied')
       throw new GoogleConsentError('unavailable')
     }

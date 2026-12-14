@@ -11,7 +11,7 @@ export function driveRestBackend(url: string, publicKey: string, serviceKey: str
     const value=await response.json()
     if (!response.ok) {
       if (value?.code==='42501') throw new DriveError('denied')
-      if (value?.code==='40001') throw new DriveError('stale')
+      if (value?.code==='40001'||value?.code==='PT409') throw new DriveError('stale')
       throw new DriveError('unavailable')
     }
     return value
