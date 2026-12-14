@@ -127,8 +127,11 @@ export function useSignedUrls(api: FeatureRequestsApi | undefined, paths: string
     if (!api || !key) return
     let live = true
     const wanted = key.split('|')
-    api.imageUrls(wanted).then(found => { if (live) setUrls(prev => ({ ...prev, ...found })) }).catch(() => {})
-    return () => { live = false }
+    const sign = () => api.imageUrls(wanted).then(found => { if (live) setUrls(prev => ({ ...prev, ...found })) }).catch(() => {})
+    void sign()
+    // Signed links last an hour; renew them so a page left open keeps showing its images.
+    const timer = window.setInterval(sign, 50 * 60 * 1000)
+    return () => { live = false; window.clearInterval(timer) }
   }, [api, key])
   return urls
 }

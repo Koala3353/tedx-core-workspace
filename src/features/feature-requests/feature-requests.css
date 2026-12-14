@@ -52,7 +52,7 @@
 .fr-thumbs { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .fr-thumbs--saved { margin-top: var(--sp-4); }
 .fr-thumb { position: relative; inline-size: 88px; block-size: 88px; border-radius: var(--r-sm); overflow: hidden; background: var(--fill-2); flex: none; }
-.fr-thumb img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.fr-thumb img { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: top center; }
 .fr-thumb__none { display: grid; place-items: center; align-content: center; gap: 2px; inline-size: 100%; block-size: 100%; color: var(--muted); font-size: var(--fs-min); font-weight: 600; }
 .fr-thumb__size { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: var(--r-pill); background: var(--scrim); color: #fff; font-size: var(--fs-min); line-height: 1.5; }
 .fr-thumb__remove { position: absolute; top: 0; right: 0; display: grid; place-items: center; inline-size: var(--tap); block-size: var(--tap); padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }

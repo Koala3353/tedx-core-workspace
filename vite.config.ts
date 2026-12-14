@@ -60,7 +60,7 @@ export default defineConfig(({ command, mode }) => {
       "default-src 'none'", "base-uri 'none'", "frame-ancestors 'none'", "form-action 'self'",
       picker ? "script-src 'self' https://apis.google.com" : "script-src 'self'",
       ...(picker ? ["frame-src https://docs.google.com https://drive.google.com"] : []),
-      `style-src 'self' 'sha256-${offlineHash}'`, "img-src 'self' blob:",
+      `style-src 'self' 'sha256-${offlineHash}'`, `img-src 'self' blob: data:${apiOrigin}`,
       "font-src 'self'", `connect-src 'self'${apiOrigin}`, "manifest-src 'self'", "worker-src 'self'",
     ].join('; '),
     'Cache-Control': 'no-store',

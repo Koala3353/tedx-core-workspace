@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useRouteLoaderData } from 'react-router'
-import { Download, Search } from 'lucide-react'
+import { Download, EyeOff, Eye, Search, Trash2 } from 'lucide-react'
 import { Button, CopyLine, TextField, confirmSheet, toast } from '../../components/stage'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { NotSwitchedOn } from '../../components/illustrations'
@@ -9,7 +9,7 @@ import { appPath } from '../../lib/basePath'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { downloadCsv } from '../exports/downloadCsv'
 import { SectionCard } from '../speaker-portal/event-ui'
-import type { Nomination, NominationQuestion, Nominations, NominationsApi } from './api'
+import type { HideReason, Nomination, NominationQuestion, Nominations, NominationsApi } from './api'
 import './nominations.css'
 
 type Load = { state: 'loading' } | { state: 'ready'; data: Nominations } | { state: 'denied' } | { state: 'missing' } | { state: 'error' }
@@ -23,6 +23,8 @@ function answer(n: Nomination, key: string) {
   const value = n.answers[key] ?? ''
   return value === SELF_DESCRIBE && n.answers[key + 'Other'] ? n.answers[key + 'Other'] : value
 }
+const REASONS: Array<[HideReason, string]> = [['spam', 'Spam'], ['duplicate', 'Duplicate'], ['not_serious', 'Not serious'], ['other', 'Other']]
+const reasonLabel = (r: HideReason | null) => REASONS.find(([k]) => k === r)?.[1] ?? 'Hidden'
 const by = (n: Nomination) => [n.nominatorName, n.nominatorEmail].filter(Boolean).join(', ') || 'Anonymous'
 
 function csv(questions: NominationQuestion[], items: Nomination[]) {
@@ -52,7 +54,34 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
     return () => { active = false }
   }, [api, termId, revision])
 
-  const items = load.state === 'ready' ? load.data.items : []
+  const all = load.state === 'ready' ? load.data.items : []
+  const items = useMemo(() => all.filter(n => !n.hiddenAt), [all])
+  const hidden = useMemo(() => all.filter(n => n.hiddenAt), [all])
+  function patch(id: string, change: Partial<Nomination> | null) {
+    setLoad(current => current.state !== 'ready' ? current : { state: 'ready', data: { ...current.data,
+      items: change === null ? current.data.items.filter(n => n.id !== id) : current.data.items.map(n => n.id === id ? { ...n, ...change } : n) } })
+  }
+  async function hide(n: Nomination, reason: HideReason) {
+    const result = await api.setHidden(termId, n.id, true, reason)
+    if (!result.ok) { toast(result.error.message, { tone: 'error' }); return }
+    patch(n.id, { ...result.value, hiddenBy: 'You' })
+    toast(`Hidden: ${n.nominee}`, { action: { label: 'Undo', run: () => show(n, true) } })
+  }
+  async function show(n: Nomination, quiet = false) {
+    const result = await api.setHidden(termId, n.id, false)
+    if (!result.ok) { toast(result.error.message, { tone: 'error' }); return }
+    patch(n.id, { hiddenAt: null, hiddenReason: null, hiddenBy: null })
+    if (!quiet) toast(`${n.nominee} is back in the list`)
+  }
+  async function remove(n: Nomination) {
+    const ok = await confirmSheet({ title: `Delete ${n.nominee}'s nomination?`, tone: 'danger', confirmLabel: 'Delete for good',
+      body: 'It is removed from the workspace for good and cannot be brought back.' })
+    if (!ok) return
+    const result = await api.remove(termId, n.id)
+    if (!result.ok) { toast(result.error.message, { tone: 'error' }); return }
+    patch(n.id, null)
+    toast('Nomination deleted')
+  }
   const questions = load.state === 'ready' ? load.data.form?.questions ?? [] : []
   const shown = useMemo(() => {
     const words = query.toLowerCase().split(/\s+/).filter(Boolean)
@@ -85,10 +114,26 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
           <TextField id="nm-search" label="Search nominations" type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name, field, reason or reference" />
         </div>
         {shown.length ? <ul className="nm-list">
-          {shown.map(n => <NominationCard key={n.id} n={n} questions={questions} />)}
+          {shown.map(n => <NominationCard key={n.id} n={n} questions={questions} onHide={reason => hide(n, reason)} />)}
         </ul> : <p className="nm-note">No nominations match that search.</p>}
-      </> : <p className="nm-note">No nominations yet. Share the link above to start collecting them.</p>}
+      </> : <p className="nm-note">{hidden.length ? 'No nominations to review. Hidden ones are below.' : 'No nominations yet. Share the link above to start collecting them.'}</p>}
     </SectionCard>
+    {hidden.length ? <details className="nm-hidden">
+      <summary>Hidden ({hidden.length})</summary>
+      <p className="nm-note">Kept out of the list and the CSV. Show one again, or delete it for good.</p>
+      <ul className="nm-list">
+        {hidden.map(n => <li key={n.id} className="nm-card nm-card--hidden">
+          <div className="nm-card__head">
+            <h3>{n.nominee}</h3>
+            <span className="nm-card__meta">{n.reference}, {reasonLabel(n.hiddenReason)}{n.hiddenBy ? `, hidden by ${n.hiddenBy}` : ''}{n.hiddenAt ? `, ${formatDateTime(n.hiddenAt)}` : ''}</span>
+          </div>
+          <div className="nm-card__actions">
+            <Button variant="secondary" size="sm" icon={<Eye />} onClick={() => { void show(n) }}>Show again</Button>
+            <Button variant="quiet" size="sm" icon={<Trash2 />} onClick={() => { void remove(n) }}>Delete</Button>
+          </div>
+        </li>)}
+      </ul>
+    </details> : null}
   </div>
 }
 
@@ -115,8 +160,11 @@ function FormStatus({ api, termId, data, onChange }: { api: NominationsApi; term
   </div>
 }
 
-function NominationCard({ n, questions }: { n: Nomination; questions: NominationQuestion[] }) {
+function NominationCard({ n, questions, onHide }: { n: Nomination; questions: NominationQuestion[]; onHide: (reason: HideReason) => Promise<void> }) {
+  const [picking, setPicking] = useState(false)
+  const [busy, setBusy] = useState(false)
   const rest = questions.filter(q => q.key !== 'nomineeName')
+  async function pick(reason: HideReason) { setBusy(true); try { await onHide(reason) } finally { setBusy(false); setPicking(false) } }
   return <li className="nm-card">
     <div className="nm-card__head">
       <h3>{n.nominee}</h3>
@@ -126,5 +174,12 @@ function NominationCard({ n, questions }: { n: Nomination; questions: Nomination
       {rest.map(q => { const value = answer(n, q.key); return value ? <div key={q.key}><dt>{q.label}</dt><dd>{value}</dd></div> : null })}
       <div><dt>Nominated by</dt><dd>{by(n)}</dd></div>
     </dl>
+    {picking ? <div className="nm-card__actions" role="group" aria-label={`Why hide ${n.nominee}?`}>
+      <span className="nm-card__ask">Why hide it?</span>
+      {REASONS.map(([key, label]) => <Button key={key} variant="secondary" size="sm" disabled={busy} onClick={() => { void pick(key) }}>{label}</Button>)}
+      <Button variant="quiet" size="sm" disabled={busy} onClick={() => setPicking(false)}>Cancel</Button>
+    </div> : <div className="nm-card__actions">
+      <Button variant="quiet" size="sm" icon={<EyeOff />} onClick={() => setPicking(true)}>Hide</Button>
+    </div>}
   </li>
 }
