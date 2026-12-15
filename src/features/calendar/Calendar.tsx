@@ -7,7 +7,7 @@ import{Link,useLocation,useRouteLoaderData,useSearchParams}from 'react-router'
 import{ErrorState}from '../../components/FeedbackState'
 import{TextField}from '../../components/TextField'
 import{celebrate}from '../../components/celebrate'
-import{Button,Sheet,SheetActions,RowList,Row,Skeleton,StageEmptyState,prefersReducedMotion,toast}from '../../components/stage'
+import{Button,Sheet,SheetActions,RowList,Row,Skeleton,StageEmptyState,confirmSheet,prefersReducedMotion,toast}from '../../components/stage'
 import{formatDayLabel,formatTime}from '../../lib/format'
 import type{WorkspaceContext}from '../auth/gateway'
 import{useFinDecision}from '../finance/DecisionMemory'
@@ -157,7 +157,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
      </div>
     </div>
    </>:null}
-  <EventSheet api={api} term={c.termId} event={openItem} sync={sync} identity={identity} onEdit={openEdit} onClose={()=>setOpen(null)}/>
+  <EventSheet api={api} term={c.termId} event={openItem} sync={sync} identity={identity} onEdit={openEdit} onClose={()=>setOpen(null)} onDeleted={()=>{setOpen(null);setEpoch(n=>n+1)}}/>
   <FilterSheet open={filters} onClose={()=>setFilters(false)} month={month} unit={unit} units={v?.units??good?.value.units??[]} onMonth={m=>filter('month',m)} onUnit={u=>filter('unit',u)}/>
   {editorOpen&&draftBase?<CalendarEditor key={c.termId+identity+selected+(draftDay??'')} api={api} term={c.termId} result={draftBase} event={selectedItem} month={month} day={draftDay} onClose={closeEditor} onSaved={()=>{const edited=selected!=='new';closeEditor();setNotice('');setEpoch(n=>n+1);toast(edited?'Event updated':'Event added')}}/>:v&&selected&&selected!=='new'&&!selectedItem?<p className="mcal-muted" role="status">That event isn't on this page. Go to its month to edit it.</p>:null}
  </div>
@@ -258,7 +258,19 @@ function EventCard({event:e,day,todayKey,onOpen}:{event:CalendarEvent;day:string
  </li>
 }
 
-function EventSheet({api,term,event:e,sync,identity,onEdit,onClose}:{api:CalendarApi;term:string;event:CalendarEvent|null;sync:CalendarApi['sync'];identity:string;onEdit:(key:string)=>void;onClose:()=>void}){
+/**
+ * Delete = cancel (request da3255a0): the event leaves the calendar and the Google copy, and its
+ * history is kept, so Edit event > Status > Confirmed brings it back. Only people who can edit it see the button.
+ */
+async function deleteEvent(api:CalendarApi,term:string,e:CalendarEvent):Promise<boolean>{
+ if(!await confirmSheet({title:`Delete ${e.title}?`,body:'It disappears from the calendar for everyone, and from the shared Google Calendar. Its history is kept.',confirmLabel:'Delete event',cancelLabel:'Keep it',tone:'danger'}))return false
+ const r=await api.run({term,id:e.key.split(':')[1],version:e.version,values:{title:e.title,description:e.description,location:e.location,visibility:e.visibility,unitId:e.visibility==='unit'?e.unitId:null,allDay:e.allDay,startOn:e.allDay?e.startOn:null,endOn:e.allDay?e.endOn:null,startsAt:e.allDay?null:e.startsAt,endsAt:e.allDay?null:e.endsAt,state:'cancelled',coreSafe:e.visibility==='core',reason:'Deleted'}},crypto.randomUUID())
+ if(r.ok){toast('Event deleted');return true}
+ toast(r.error.kind==='stale_version'?'Someone just changed this event. Close it and try again.':r.error.kind==='permission_denied'?'Only whoever can edit this event can delete it.':'Couldn\'t delete it. Check your connection and try again.',{tone:'error'})
+ return false
+}
+
+function EventSheet({api,term,event:e,sync,identity,onEdit,onClose,onDeleted}:{api:CalendarApi;term:string;event:CalendarEvent|null;sync:CalendarApi['sync'];identity:string;onEdit:(key:string)=>void;onClose:()=>void;onDeleted:()=>void}){
  // Keep the last event while the sheet animates out.
  const [last,setLast]=useState<CalendarEvent|null>(e)
  if(e&&e!==last)setLast(e)
@@ -277,6 +289,7 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose}:{api:Calenda
    {shown.href||shown.canEdit?<div className="mcal-detail__links">
     {shown.href?<Link className="button button--secondary button--sm" to={shown.href}>Open the work item</Link>:null}
     {shown.canEdit?<Button variant="quiet" size="sm" onClick={()=>onEdit(shown.key)}>Edit event</Button>:null}
+    {shown.canEdit&&shown.source==='local'&&shown.state!=='cancelled'?<Button variant="danger" size="sm" onClick={async()=>{if(await deleteEvent(api,term,shown))onDeleted()}}>Delete event</Button>:null}
    </div>:null}
    {sync&&shown.source==='local'&&shown.visibility==='core'?<CalendarSyncEvent key={term+identity+shown.key+shown.version} api={sync} term={term} event={shown.key.slice(6)} version={shown.version} confirmed={shown.state==='confirmed'}/>:null}
   </div>:null}
@@ -331,7 +344,7 @@ function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{a
    {m.fields.visibility==='core'?<label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/><span>This event has only schedule details everyone can see, with nothing private from Finance, feedback or mentoring.</span></label>:null}
    <label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.allDay==='yes'} onChange={ev=>m.change({...m.fields,allDay:ev.target.checked?'yes':'no'})}/><span>All day</span></label>
    <div className="mcal-editor__pair">{m.fields.allDay==='yes'?<>{field('startOn','First day','date')}{field('lastOn','Last day','date')}</>:<>{field('startsAt','Starts','datetime-local')}{field('endsAt','Ends','datetime-local')}</>}</div>
-   {select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (keeps it on the calendar, struck through)</option></>)}
+   {select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (hidden from the calendar)</option></>)}
    {field('reason','Why are you adding or changing this?','text',2000,'Kept in the event history.')}
   </form>
  </Sheet>

@@ -9,7 +9,7 @@ import { lazyExport } from '../../lib/appUpdate'
 import { directCompletionInput, type TasksApi } from '../tasks/api'
 import { TaskQuickMenu } from '../tasks/TaskQuickMenu'
 import type { SpeakerPortalApi, SpeakerTracker, TalentDashboard, TalentTask } from '../speaker-portal/api'
-import { AssigneeChip, assigneeColour } from '../speaker-portal/SpeakerTrackerPage'
+import { AssigneeChip, AssigneeChips, assigneeColour } from '../speaker-portal/SpeakerTrackerPage'
 import '../tasks/tasks.css'
 import './talent.css'
 
@@ -75,12 +75,12 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
 
 function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canManage: boolean }) {
   const list = speakers?.speakers ?? []
-  const people = [...new Map(list.filter(s => s.contact).map(s => [s.contact!.membershipId, s.contact!])).values()]
+  const people = [...new Map(list.flatMap(s => s.assignees).map(a => [a.membershipId, a])).values()]
   return <section className="talent-section" aria-labelledby="talent-lineup">
     <div className="talent-section__head"><h3 id="talent-lineup">Speaker lineup</h3>
       {canManage ? <Link to="/event/speakers">{list.length ? 'Edit lineup' : 'Add speakers'}</Link> : null}</div>
     {people.length ? <ul className="talent-legend" aria-label="Who handles which speakers">
-      {people.map(p => <li key={p.membershipId}><AssigneeChip contact={p} /><span className="talent-muted tnum">{list.filter(s => s.contact?.membershipId === p.membershipId).length}</span></li>)}
+      {people.map(p => <li key={p.membershipId}><AssigneeChip contact={p} /><span className="talent-muted tnum">{list.filter(s => s.assignees.some(a => a.membershipId === p.membershipId)).length}</span></li>)}
     </ul> : null}
     {!speakers ? <p className="talent-muted">The speaker list didn't load. Open Speakers to see it.</p>
       : list.length ? <ul className="talent-lineup">
@@ -88,7 +88,7 @@ function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canM
           <div className="talent-speaker__main"><strong>{s.name}</strong><span>{s.talkTitle ?? 'Topic not set yet'}</span></div>
           <div className="talent-speaker__meta">
             {s.phone ? <a href={'tel:' + s.phone.replace(/[^0-9+]/g, '')}><Phone size={14} strokeWidth={1.75} aria-hidden="true" />{s.phone}</a> : <span className="talent-muted">No number yet</span>}
-            <AssigneeChip contact={s.contact} />
+            <AssigneeChips assignees={s.assignees} />
           </div>
         </li>)}
       </ul>

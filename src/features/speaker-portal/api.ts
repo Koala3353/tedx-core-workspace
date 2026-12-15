@@ -23,10 +23,12 @@ export type MyPart = {
 export type InvitationState = 'pending' | 'accepted' | 'expired' | 'revoked'
 export type TrackedSpeaker = {
   id: string; version: number; email: string | null; phone: string | null; name: string; talkTitle: string | null; contact: Contact | null
+  /** Everyone assigned, main contact first (request 97266f48). */
+  assignees: Contact[]
   invitation: { state: InvitationState; expiresAt: string } | null; requirements: Requirement[]
 }
 export type SpeakerTracker = { canManage: boolean; speakers: TrackedSpeaker[]; contacts: Contact[] }
-export type SpeakerValues = { email: string | null; phone?: string | null; name: string; talkTitle?: string | null; contactMembershipId?: string | null; archived?: boolean }
+export type SpeakerValues = { email: string | null; phone?: string | null; name: string; talkTitle?: string | null; contactMembershipId?: string | null; contactMembershipIds?: string[]; archived?: boolean }
 export type RequirementValues = {
   speakerId?: string; kind: RequirementKind; label: string; dueOn?: string | null; status?: RequirementStatus
   linkUrl?: string | null; note?: string | null; archived?: boolean
@@ -92,7 +94,7 @@ function tracked(v: unknown): v is TrackedSpeaker {
   const s = v as TrackedSpeaker
   const inv = s.invitation
   return uuid(s.id) && Number.isSafeInteger(s.version) && optText(s.email, 254) && (s.phone === undefined || optText(s.phone, 40)) && text(s.name, 200) && optText(s.talkTitle, 240)
-    && (s.contact === null || contact(s.contact))
+    && (s.contact === null || contact(s.contact)) && (s.assignees === undefined || (Array.isArray(s.assignees) && s.assignees.length <= 5 && s.assignees.every(contact)))
     && (inv === null || (typeof inv === 'object' && ['pending', 'accepted', 'expired', 'revoked'].includes(inv.state) && stamp(inv.expiresAt)))
     && Array.isArray(s.requirements) && s.requirements.every(requirement)
 }
@@ -143,7 +145,7 @@ export function createSpeakerPortalApi(ready: ReturnType<typeof createSupabaseCl
       p_expected_version: item.version, p_request_id: requestId,
     }, requirement),
     readTracker: termId => read('read_speaker_tracker', { p_term_id: termId }, tracker)
-      .then(t => t && { ...t, speakers: t.speakers.map(x => ({ ...x, phone: x.phone ?? null })) }),
+      .then(t => t && { ...t, speakers: t.speakers.map(x => ({ ...x, phone: x.phone ?? null, assignees: x.assignees ?? (x.contact ? [x.contact] : []) })) }),
     readDashboard: termId => read('read_talent_dashboard', { p_term_id: termId }, talentDashboard),
     setTaskFlag: async (termId, workItemId, flagged) => command('set_task_flag', { p_term_id: termId, p_work_item_id: workItemId, p_flagged: flagged },
       (v: unknown): v is { id: string; flagged: boolean } => !!v && typeof v === 'object' && uuid((v as { id: unknown }).id) && typeof (v as { flagged: unknown }).flagged === 'boolean'),

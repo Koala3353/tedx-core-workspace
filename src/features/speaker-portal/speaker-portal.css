@@ -119,3 +119,7 @@ a.speaker-row__title { text-decoration: none; }
 .speaker-glance__row[style*="--assignee"] { box-shadow: inset 3px 0 0 var(--assignee); }
 .assignee-chip { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-tab); }
 .assignee-chip__dot { width: 10px; height: 10px; border-radius: 50%; background: var(--assignee); flex: none; }
+.assignee-chips { display: inline-flex; flex-wrap: wrap; gap: 4px 10px; }
+.speaker-assign { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.speaker-assign legend { padding: 0; margin-bottom: 4px; font-weight: 600; }
+.speaker-assign p { margin: 0; }

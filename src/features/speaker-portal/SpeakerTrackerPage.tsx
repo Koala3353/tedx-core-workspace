@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { Copy, Link2, Pencil, Plus, UserPlus } from 'lucide-react'
-import { Avatar, Button, Card, SelectField, Sheet, StatusPill, TextField, confirmSheet, prefersReducedMotion, toast } from '../../components/stage'
+import { Avatar, Button, Card, Checkbox, SelectField, Sheet, StatusPill, TextField, confirmSheet, prefersReducedMotion, toast } from '../../components/stage'
 import { EmptyState, ErrorState, LoadingState } from '../../components/FeedbackState'
 import { manilaToday, relativeDue } from '../../lib/format'
 import type { CommandResult } from '../../lib/commands'
@@ -88,6 +88,10 @@ export function assigneeColour(membershipId: string): string {
 function assigneeStyle(contact: TrackedSpeaker['contact']): CSSProperties | undefined {
   return contact ? { '--assignee': assigneeColour(contact.membershipId) } as CSSProperties : undefined
 }
+export function AssigneeChips({ assignees }: { assignees: TrackedSpeaker['assignees'] }) {
+  if (!assignees.length) return <AssigneeChip contact={null} />
+  return <span className="assignee-chips">{assignees.map(a => <AssigneeChip key={a.membershipId} contact={a} />)}</span>
+}
 export function AssigneeChip({ contact }: { contact: TrackedSpeaker['contact'] }) {
   if (!contact) return <span className="speaker-muted">Not assigned</span>
   return <span className="assignee-chip" style={assigneeStyle(contact)}><span className="assignee-chip__dot" aria-hidden="true" />{contact.name}</span>
@@ -112,7 +116,7 @@ function Glance({ speakers, today }: { speakers: TrackedSpeaker[]; today: string
         return <li key={speaker.id} className="speaker-glance__row" style={assigneeStyle(speaker.contact)}>
           <button type="button" className="speaker-glance__who press" onClick={() => jumpTo(speaker.id)} aria-label={`Go to ${speaker.name}, ${done} of ${speaker.requirements.length} done`}>
             <Avatar name={speaker.name} size="sm" />
-            <span className="speaker-glance__name">{speaker.name}<span className="speaker-glance__sub tnum">{done} of {speaker.requirements.length} done{speaker.contact ? ' · ' + speaker.contact.name : ''}</span></span>
+            <span className="speaker-glance__name">{speaker.name}<span className="speaker-glance__sub tnum">{done} of {speaker.requirements.length} done{speaker.assignees.length ? ' · ' + speaker.assignees.map(a => a.name).join(', ') : ''}</span></span>
           </button>
           <ul className="speaker-glance__cells" aria-label={`${speaker.name}'s checklist`}>
             {columns.map(kind => {
@@ -155,7 +159,9 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
   const [phone, setPhone] = useState(speaker?.phone ?? '')
   const [name, setName] = useState(speaker?.name ?? '')
   const [talk, setTalk] = useState(speaker?.talkTitle ?? '')
-  const [contact, setContact] = useState(speaker?.contact?.membershipId ?? '')
+  // Assigned members in the order they were ticked; the first is the speaker's main contact.
+  const [assigned, setAssigned] = useState<string[]>(() => speaker?.assignees.map(a => a.membershipId) ?? [])
+  const toggle = (id: string, on: boolean) => setAssigned(list => on ? (list.includes(id) || list.length >= 5 ? list : [...list, id]) : list.filter(x => x !== id))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [missing, setMissing] = useState<{ name?: boolean; email?: boolean; phone?: boolean }>({})
@@ -165,7 +171,7 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
     const gaps = { name: !name.trim(), email: !!email.trim() && !/^\S+@\S+\.\S+$/.test(email.trim()), phone: !!phone.trim() && !/^[0-9+() .-]{7,30}$/.test(phone.trim()) }
     setMissing(gaps)
     if (gaps.name || gaps.email || gaps.phone) { document.getElementById(id + (gaps.name ? '-name' : gaps.email ? '-email' : '-phone'))?.focus(); return }
-    const values = { email: email.trim() || null, phone: phone.trim() || null, name: name.trim(), talkTitle: talk.trim() || null, contactMembershipId: contact || null }
+    const values = { email: email.trim() || null, phone: phone.trim() || null, name: name.trim(), talkTitle: talk.trim() || null, contactMembershipIds: assigned }
     const r = request(JSON.stringify([speaker?.id, speaker?.version, values]))
     setBusy(true); setError('')
     const result = await api.saveSpeaker(termId, speaker ?? null, values, r.id)
@@ -179,10 +185,14 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
       error={missing.phone ? 'Use digits, spaces and + ( ) - only, like +63 917 123 4567.' : undefined} onChange={e => setPhone(e.target.value)} />
     <TextField id={id + '-email'} label="Email (optional)" hint="Needed later to invite them to their speaker page." type="email" maxLength={254} autoComplete="off" value={email}
       error={missing.email ? 'Enter an email like name@example.com.' : undefined} onChange={e => setEmail(e.target.value)} />
-    <SelectField id={id + '-contact'} label="Assigned to" value={contact} onChange={e => setContact(e.target.value)}>
-      <option value="">No one yet</option>
-      {data.contacts.map(c => <option key={c.membershipId} value={c.membershipId}>{c.name}</option>)}
-    </SelectField>
+    <fieldset className="speaker-assign">
+      <legend>Assigned to</legend>
+      <p className="speaker-muted">Tick everyone handling this speaker, up to 5. The first one you tick is their main contact.</p>
+      {data.contacts.length ? data.contacts.map(c => <Checkbox key={c.membershipId} checked={assigned.includes(c.membershipId)} onChange={e => toggle(c.membershipId, e.target.checked)}
+        disabled={!assigned.includes(c.membershipId) && assigned.length >= 5}
+        label={<>{c.name}{assigned[0] === c.membershipId ? <span className="speaker-muted"> (main contact)</span> : null}</>} />)
+        : <p className="speaker-muted">No Talent Management members to assign yet.</p>}
+    </fieldset>
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     <div className="speaker-form__actions">
       <Button type="submit" block pending={busy} pendingLabel="Saving…">{speaker ? 'Save speaker' : 'Add speaker'}</Button>
@@ -201,7 +211,7 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
   const invite = speaker.invitation ? invitationLabels[speaker.invitation.state] : { state: 'not_started', label: 'Not invited yet' }
   async function remove() {
     if (!await confirmSheet({ title: `Remove ${speaker.name}?`, body: `${speaker.name} leaves the speaker list. Their checklist is kept in the records but hidden.`, confirmLabel: `Remove ${speaker.name}`, cancelLabel: 'Cancel', tone: 'danger' })) return
-    const values = { email: speaker.email, phone: speaker.phone, name: speaker.name, talkTitle: speaker.talkTitle, contactMembershipId: speaker.contact?.membershipId ?? null, archived: true }
+    const values = { email: speaker.email, phone: speaker.phone, name: speaker.name, talkTitle: speaker.talkTitle, contactMembershipIds: speaker.assignees.map(a => a.membershipId), archived: true }
     const r = request(JSON.stringify(['archive', speaker.id, speaker.version]))
     const result = await api.saveSpeaker(termId, speaker, values, r.id)
     if (result.ok) { r.clear(); onChanged(); toast(`Removed ${speaker.name}`) } else { setNotice(failure(result)); toast(failure(result), { tone: 'error' }) }
@@ -221,7 +231,7 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
           <StatusPill state={invite.state} label={invite.label} />
           {speaker.phone ? <a className="speaker-selectable" href={'tel:' + speaker.phone.replace(/[^0-9+]/g, '')}>{speaker.phone}</a> : null}
           {speaker.email ? <span className="speaker-selectable">{speaker.email}</span> : <span className="speaker-muted">No email yet</span>}
-          <AssigneeChip contact={speaker.contact} />
+          <AssigneeChips assignees={speaker.assignees} />
         </p>
       </div>
       {data.canManage ? <IconButton className="speaker-block__edit" label={`Edit ${speaker.name}`} icon={<Pencil />} onClick={() => setEditing(true)} /> : null}
