@@ -49,7 +49,7 @@
   /* ---------- navigation ---------- */
   var FOUND = BOOK.pages.filter(function (p) { return p.id !== 'start'; });
   function buildNav() {
-    var h = '<h2>Overview</h2><a href="#/">Library</a><a href="#/start">Get started</a><a href="#/ai">Use with AI</a>';
+    var h = '<h2>Overview</h2><a href="#/">Library</a><a href="#/start">Get started</a><a href="#/ai">Use with AI</a><a href="#/downloads">Downloads</a>';
     h += '<h2>Foundations</h2>' + FOUND.map(function (p) { return '<a href="#/f/' + p.id + '">' + esc(p.title) + '</a>'; }).join('');
     BOOK.groups.forEach(function (g) {
       h += '<h2>' + esc(g) + '</h2>';
@@ -91,7 +91,7 @@
       '<section class="hero" aria-labelledby="heroTitle">' +
         '<div class="hero__copy"><p class="kicker">Brand book</p><h1 id="heroTitle">TEDxAteneodeManilaU Stage</h1>' +
         '<p>Every colour, typeface and animation from the Core Workspace, written down so the public event site feels like the same production. Copy any piece, or hand the whole book to your AI.</p>' +
-        '<div class="hero__cta"><button class="tx-btn tx-btn--inverse" type="button" data-open-install>Add it to your AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
+        '<div class="hero__cta"><button class="tx-btn tx-btn--primary" type="button" data-open-install>Add it to your AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
         '<ul class="hero__meta"><li><b>' + BOOK.components.length + '</b> live components</li><li><b>' + FOUND.length + '</b> foundations</li><li>Dark and light</li><li>No framework needed</li></ul></div>' +
         '<div class="hero__stage tx-stage" aria-hidden="true"><div id="heroBoot"></div></div>' +
       '</section>' +
@@ -100,7 +100,7 @@
       '<section class="sect"><div class="sect__head"><h2>Build with AI</h2><a href="#/ai">Full guide</a></div><div class="ai3">' +
         '<a class="tile" href="#/ai"><b>Claude Skill</b><span>One download teaches Claude Code and the Claude apps the whole system. It loads by itself whenever you build for the event.</span></a>' +
         '<a class="tile" href="#/ai/other"><b>Cursor, v0, Lovable and others</b><span>Paste one brief and link three files. Every tool then builds with the same rules.</span></a>' +
-        '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>If you have Claude, open the same book there and point Claude at it directly.</span></a>' +
+        '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>The same book inside Claude. Ask for access here and you will be added.</span></a>' +
       '</div></section>';
     var host = document.getElementById('heroBoot');
     if (host && S) { host.style.position = 'absolute'; host.style.inset = '0'; S.boot(host, { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1'); }
@@ -212,12 +212,81 @@
         '<li><h3>Load the three files</h3><p>For a quick prototype, link them straight from this site. For the real event site, download the skill and copy its <code>assets</code> folder into the project, so the site never depends on this page.</p>' + code(links, 'html') + '</li>' +
         '<li><h3>Point it at the full book</h3><p>Tools that can read a link get every rule, token and component from one plain-text file.</p>' + code(SITE + 'llms-full.txt', 'url') + '</li>' +
         '</ol>' },
-      claude: { label: 'Claude design system', html:
+      claude: { label: 'Design system', html:
         '<div class="cards2">' +
-        '<div class="card"><h3>Open it in Claude</h3><p>The same book lives in Claude as a design system. If it has been shared with you, open it and tell Claude to use it when you build.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a></div>' +
-        '<div class="card"><h3>Why a skill and not an MCP server</h3><p>Everything here is fixed reference material, so there is nothing for a server to look up. A skill works offline, needs nobody to keep it running, and Claude loads it only when it is relevant.</p></div>' +
+        '<div class="card"><h3>Ask for access</h3><p>The design system lives in Claude and opens only for people it is shared with. Leave your email and the web development head will add you, usually within a day.</p>' + accessForm() + '</div>' +
+        '<div class="card"><h3>Already have access?</h3><p>Open it in Claude, then tell Claude to use the TEDxAteneodeManilaU Stage design system whenever you build something for the event.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a>' +
+          '<p class="card__fine">Why a skill and not an MCP server? Everything here is fixed reference material, so there is nothing for a server to look up. A skill works offline and needs nobody to keep it running.</p></div>' +
         '</div>' },
     };
+  }
+
+  /* ---------- access request (stored in the portal, notifies the developer) ---------- */
+  var formSeq = 0;
+  function accessForm() {
+    var n = ++formSeq;
+    return '<form class="req" data-access novalidate>' +
+      '<div class="tx-field"><label for="rq-name-' + n + '">Your name</label><input class="tx-input" id="rq-name-' + n + '" name="name" autocomplete="name" maxlength="120" required></div>' +
+      '<div class="tx-field"><label for="rq-email-' + n + '">Email you use for Claude</label><input class="tx-input" id="rq-email-' + n + '" name="email" type="email" autocomplete="email" maxlength="254" required></div>' +
+      '<div class="tx-field"><label for="rq-note-' + n + '">What you are working on <span class="opt">(optional)</span></label><input class="tx-input" id="rq-note-' + n + '" name="note" maxlength="500"></div>' +
+      '<p class="req__msg" role="status" aria-live="polite"></p>' +
+      '<button class="tx-btn tx-btn--inverse tx-btn--block" type="submit"><span class="tx-btn__label">Request access</span></button></form>';
+  }
+  function deviceId() {
+    var k = 'tx-book-device', v = localStorage.getItem(k);
+    if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2)); localStorage.setItem(k, v); }
+    return v;
+  }
+  document.addEventListener('submit', function (e) {
+    var f = e.target.closest('form[data-access]'); if (!f) return;
+    e.preventDefault();
+    var msg = f.querySelector('.req__msg'), btn = f.querySelector('button[type="submit"]');
+    var name = f.name.value.trim(), email = f.email.value.trim(), note = f.note.value.trim();
+    msg.className = 'req__msg'; f.name.removeAttribute('aria-invalid'); f.email.removeAttribute('aria-invalid');
+    if (!name) { msg.textContent = 'Please add your name, so we know who is asking.'; msg.classList.add('is-warn'); f.name.setAttribute('aria-invalid', 'true'); f.name.focus(); if (S) S.nudge(f.name); return; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Please check your email address, because that is where access is sent.'; msg.classList.add('is-warn'); f.email.setAttribute('aria-invalid', 'true'); f.email.focus(); if (S) S.nudge(f.email); return; }
+    var cfg = window.NOMINATE_CONFIG || {};
+    if (!cfg.url || !cfg.key) { msg.textContent = 'Requests are not open on this copy of the site. Message the web development head instead.'; msg.classList.add('is-warn'); return; }
+    btn.disabled = true; btn.querySelector('.tx-btn__label').textContent = 'Sending';
+    fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/request_brand_book_access', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + cfg.key },
+      body: JSON.stringify({ p_email: email, p_name: name, p_note: note || null, p_device: deviceId() })
+    }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (res) {
+      if (res && res.ok) {
+        f.innerHTML = '<div class="req__done"><span class="tx-status tx-status--ok">Request sent</span><p>Thanks, ' + esc(name.split(' ')[0]) + '. Once you are added, Claude sends an invite to ' + esc(email) + '. Until then, the skill on this page works the same way.</p></div>';
+        return;
+      }
+      var why = { limit: 'You have sent a few requests already today, so please wait for a reply.', busy: 'A lot of requests came in at once. Please try again in a few minutes.', closed: 'Requests are paused right now. Message the web development head instead.' }[res && res.reason] || 'Please check your name and email, then try again.';
+      throw new Error(why);
+    }).catch(function (err) {
+      msg.textContent = /^\d+$|fetch|network/i.test(err.message) ? 'That did not go through. Check your connection, then try again.' : err.message;
+      msg.classList.add('is-warn'); btn.disabled = false; btn.querySelector('.tx-btn__label').textContent = 'Request access';
+    });
+  });
+
+  /* ---------- downloads ---------- */
+  function downloads() {
+    setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Downloads', '']]);
+    var files = [
+      ['assets/tokens.css', 'tokens.css', 'Every colour, size, radius, shadow and timing as CSS variables, in dark and light.'],
+      ['assets/stage.css', 'stage.css', 'All component and motion styles. Load it after tokens.css.'],
+      ['assets/stage.js', 'stage.js', 'The motion helpers (window.TEDxStage). No dependencies.'],
+      ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
+      ['assets/fonts/inter-latin-wght-normal.woff2', 'Inter Variable', 'Headings, buttons, labels and numbers. Open Font License.'],
+      ['assets/fonts/karla-latin-wght-normal.woff2', 'Karla Variable', 'Body text. Open Font License.'],
+      ['llms-full.txt', 'llms-full.txt', 'The whole book as plain text, for AI tools that read a link.'],
+    ];
+    main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Downloads</h1><p class="lead">The logo, the fonts and every file the components need. Anyone can download these; they are public on purpose.</p></header>' +
+      '<section class="sect"><div class="sect__head"><h2>Logo</h2></div>' +
+        '<div class="logos"><figure class="logos__dark"><img src="assets/tedx-logo-on-dark.png" alt="TEDxAteneodeManilaU logo with a white name"><figcaption><span>For dark grounds and every stage</span><a class="tx-btn tx-btn--inverse tx-btn--sm" href="assets/tedx-logo-on-dark.png" download>Download PNG</a></figcaption></figure>' +
+        '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo with a near-black name"><figcaption><span>For light grounds</span><a class="tx-btn tx-btn--secondary tx-btn--sm" href="assets/tedx-logo-on-light.png" download>Download PNG</a></figcaption></figure></div>' +
+        '<p class="note">Both are 2087 by 322 pixels with a transparent background. Use them as they are: never redraw, retype or recolour the logo, and keep the licence line on every page that shows it.</p></section>' +
+      '<section class="sect"><div class="sect__head"><h2>Claude Skill</h2></div><div class="dl"><a class="tx-btn tx-btn--primary" href="' + BOOK.zip + '" download>Download the skill (.zip)</a>' +
+        (BOOK.drive ? '<a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.drive) + '" target="_blank" rel="noopener">Open it in Google Drive</a>' : '') +
+        '</div><p class="note">It holds everything below plus the rules and every component. See <a href="#/ai">Use with AI</a> for how to install it.</p></section>' +
+      '<section class="sect"><div class="sect__head"><h2>Files</h2></div><ul class="files">' +
+        files.map(function (f) { return '<li><div><b>' + esc(f[1]) + '</b><span>' + esc(f[2]) + '</span></div><a class="tx-btn tx-btn--secondary tx-btn--sm" href="' + f[0] + '" download>Download</a></li>'; }).join('') +
+      '</ul></section>';
   }
 
   function aiPage(sub) {
@@ -248,7 +317,7 @@
     if (!dlg.open) dlg.showModal();
   }
   document.addEventListener('click', function (e) {
-    if (e.target.closest('[data-open-install]')) openInstall();
+    var oi = e.target.closest('[data-open-install]'); if (oi) openInstall(oi.getAttribute('data-open-install') || null);
     if (e.target.closest('[data-close-dialog]')) { var d = e.target.closest('dialog'); if (d) d.close(); }
   });
   [dlg, document.getElementById('search')].forEach(function (d) {
@@ -257,7 +326,7 @@
 
   /* ---------- search ---------- */
   var sd = document.getElementById('search'), q = document.getElementById('q'), results = document.getElementById('results'), active = 0, items = [];
-  var INDEX = [{ t: 'Get started', h: '#/start', k: 'Overview', s: 'load install setup quick start recipe' }, { t: 'Use with AI', h: '#/ai', k: 'Overview', s: 'skill claude cursor v0 lovable mcp prompt install download zip' }]
+  var INDEX = [{ t: 'Get started', h: '#/start', k: 'Overview', s: 'load install setup quick start recipe' }, { t: 'Use with AI', h: '#/ai', k: 'Overview', s: 'skill claude cursor v0 lovable mcp prompt install access request' }, { t: 'Downloads', h: '#/downloads', k: 'Overview', s: 'logo png fonts inter karla tokens css js zip download assets files' }]
     .concat(FOUND.map(function (p) { return { t: p.title, h: '#/f/' + p.id, k: 'Foundations', s: p.lead + ' ' + p.html.replace(/<[^>]+>/g, ' ') }; }))
     .concat(BOOK.components.map(function (c) { return { t: c.name, h: '#/c/' + c.id, k: c.group, s: c.summary + ' ' + c.subtitle + ' ' + c.guide.replace(/<[^>]+>/g, ' ') }; }));
   function runSearch() {
@@ -298,6 +367,7 @@
     else if (parts[0] === 'f' && (m = byId(FOUND, parts[1]))) { page(m); markNav('#/f/' + m.id); }
     else if (parts[0] === 'start') { page(byId(BOOK.pages, 'start')); markNav('#/start'); }
     else if (parts[0] === 'ai') { aiPage(parts[1]); markNav('#/ai'); }
+    else if (parts[0] === 'downloads') { downloads(); markNav('#/downloads'); }
     else { home(); markNav('#/'); }
     var title = (main.querySelector('h1') || {}).textContent || 'Brand book';
     document.title = (h === '#/' || h === '' ? 'Brand book' : title) + ': TEDxAteneodeManilaU Stage';
@@ -306,7 +376,6 @@
     if (document.activeElement && document.activeElement !== document.body && !main.contains(document.activeElement) && !dlg.open) main.focus({ preventScroll: true });
   }
 
-  document.getElementById('claudeLink').href = BOOK.claude;
   buildNav();
   window.addEventListener('hashchange', route);
   route();

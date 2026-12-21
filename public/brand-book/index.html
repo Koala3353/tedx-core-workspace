@@ -3,18 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; frame-src 'self'; connect-src 'self' https://wyurosneoxfqqrrvstke.supabase.co; base-uri 'none'; form-action 'none'">
 <title>TEDxAteneodeManilaU Stage: brand book</title>
 <meta name="description" content="The TEDxAteneodeManilaU brand and motion system: tokens, live components, and a Claude Skill for building the event website.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="../workspace-192.png">
-<link rel="stylesheet" href="assets/tokens.css?v=202612212058">
-<link rel="stylesheet" href="assets/stage.css?v=202612212058">
-<link rel="stylesheet" href="site.css?v=202612212058">
-<script src="assets/stage.js?v=202612212058"></script>
-<script src="data.js?v=202612212058" defer></script>
-<script src="site.js?v=202612212058" defer></script>
+<link rel="stylesheet" href="assets/tokens.css?v=202612212112">
+<link rel="stylesheet" href="assets/stage.css?v=202612212112">
+<link rel="stylesheet" href="site.css?v=202612212112">
+<script src="assets/stage.js?v=202612212112"></script>
+<script src="../nominate/config.js?v=202612212112" defer></script>
+<script src="data.js?v=202612212112" defer></script>
+<script src="site.js?v=202612212112" defer></script>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -38,8 +39,8 @@
       <nav class="crumbs" id="crumbs" aria-label="You are here"></nav>
       <div class="top__actions">
         <button class="top__search" type="button" data-open-search aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span>Search</span><kbd>Ctrl K</kbd></button>
-        <a class="tx-btn tx-btn--secondary tx-btn--sm top__claude" id="claudeLink" href="#" target="_blank" rel="noopener">Open in Claude</a>
-        <button class="tx-btn tx-btn--primary tx-btn--sm" type="button" data-open-install>Add to your AI</button>
+        <button class="tx-btn tx-btn--secondary tx-btn--sm top__claude" type="button" data-open-install="claude">Use in Claude</button>
+        <button class="tx-btn tx-btn--inverse tx-btn--sm" type="button" data-open-install>Add to your AI</button>
       </div>
     </header>
     <main id="main" tabindex="-1"></main>
