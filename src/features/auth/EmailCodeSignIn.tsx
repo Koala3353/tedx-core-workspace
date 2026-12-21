@@ -185,7 +185,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
     </button>
     {open ? <div className="email-code__body" id={bodyId}>
       {!sentTo ? <form className="email-code__form" onSubmit={submitEmail} noValidate>
-        <p className="muted">If your school Google account says "Access blocked", we can email you a sign-in code instead. You still need to be on this term's roster.</p>
+        <p className="muted">We'll email a sign-in code to your school address. You still need to be on this term's roster.</p>
         <div className="form-field">
           <label htmlFor={`${id}-email`}>School email</label>
           <input ref={emailInput} id={`${id}-email`} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}

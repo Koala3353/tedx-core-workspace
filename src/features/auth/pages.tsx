@@ -215,11 +215,11 @@ export function LoginPage({ gateway }: { gateway: AuthGateway }) {
             {denied ? <p className="si-note si-note--alert" role="alert">{guestEntry ? 'We couldn\'t confirm your guest invite. Use the Google account it was sent to, or ask the organizer who invited you.'
               : 'We couldn\'t open the workspace for that account. Sign in with your @student.ateneo.edu address, or ask your PM to check you\'re on this term\'s roster with that exact email.'}</p> : null}
             {result.state === 'error' ? <p className="si-note si-note--alert" role="alert">We couldn't check your access. Try again in a moment.</p> : null}
+            {!guestEntry ? <p className="si-note si-note--heads-up"><strong>Google says "Access blocked"?</strong> Ateneo blocks this app for some student accounts, and only Ateneo IT can change that. Use <strong>an email code</strong> instead: tap "Use an email code instead" below. It signs you in to the same workspace.</p> : null}
             <button type="button" className="si-btn si-btn--primary" aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void start(denied)}>
               {busy ? <span className="si-spin" aria-hidden="true" /> : <span className="si-g"><GoogleG /></span>}
               {busy ? 'Opening Google…' : denied ? 'Use another Google account' : 'Continue with Google'}
             </button>
-            {!guestEntry ? <p className="si-note">If Google says <strong>Access blocked</strong> for your school account, use an email code below instead. It signs you in to the same workspace.</p> : null}
             {!guestEntry ? <EmailCodeSignIn requestCode={email => gateway.requestEmailCode(email)} verifyCode={(email, code) => gateway.verifyEmailCode(email, code)}
               onSignedIn={() => window.location.replace(appPath(returnTo))} /> : null}
           </>}
