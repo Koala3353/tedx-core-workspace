@@ -66,8 +66,8 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
   const link = 'button button--quiet button--sm'
 
   return <details ref={ref} className="overflow-menu" onToggle={opened}>
-    <summary className="icon-button" aria-label={`Change status of ${title}`} title="Change status"><MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" /></summary>
-    <div className="overflow-menu__items" role="group" aria-label={`Change status of ${title}`}>
+    <summary className="icon-button" aria-label={`More actions for ${title}`} title="More actions"><MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" /></summary>
+    <div className="overflow-menu__items" role="group" aria-label={`More actions for ${title}`}>
       {loaded.state === 'loading' ? <p className="field-hint">Checking what you can change...</p> : null}
       {loaded.state === 'error' ? <p className="field-hint">Couldn't load this task, so open it instead.</p> : null}
       {loaded.state === 'none' ? <p className="field-hint">You can't change this task.</p> : null}
@@ -76,8 +76,9 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
           {to === 'ready_for_review' ? 'Send for review' : to === 'done' ? 'Mark done' : `Move to ${stateLabel(to)}`}</button>)}
         {finishInside ? <Link className={link} to={'/tasks/' + id}>Tick the checklist to finish</Link> : null}
         {stuck ? <Link className={link} to={'/tasks/' + id}>I'm stuck...</Link> : null}
+        {task.canManage && task.canEdit && !task.archivedAt ? <Link className={link} to={'/tasks/' + id + '?assign=1'}>{task.assigneeName ? 'Reassign' : 'Assign someone'}</Link> : null}
         {canDelete ? <button type="button" className={link} disabled={busy} onClick={() => void move(task, 'cancelled')}>Delete task</button> : null}
-        {!moves.length && !finishInside && !stuck && !canDelete ? <p className="field-hint">There's nothing to change here. Open the task to see more.</p> : null}
+        {!moves.length && !finishInside && !stuck && !canDelete && !task.canManage ? <p className="field-hint">There's nothing to change here. Open the task to see more.</p> : null}
       </> : null}
     </div>
   </details>

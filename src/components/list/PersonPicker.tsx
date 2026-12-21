@@ -18,10 +18,11 @@ export type PickerPerson = {
  * Person options for a SearchSelect: grouped by committee (when known) and showing committee and position.
  * People without a committee go last under "No committee". Leadership (no committee, has a position) goes first.
  */
-export function personOptions(people: PickerPerson[], { selfId, leadingOptions = [] }: { selfId?: string; leadingOptions?: SearchOption[] } = {}): SearchOption[] {
+/** `firstGroup`: a committee to list first, such as the one the task is for. */
+export function personOptions(people: PickerPerson[], { selfId, leadingOptions = [], firstGroup }: { selfId?: string; leadingOptions?: SearchOption[]; firstGroup?: string | null } = {}): SearchOption[] {
   const grouped = people.some(p => p.committee)
   const groupOf = (p: PickerPerson) => !grouped ? undefined : p.committee ?? ((p.leadership ?? !!p.position) ? 'Leadership' : 'No committee')
-  const rank = (g: string | undefined) => g === 'Leadership' ? 0 : g === 'No committee' ? 2 : 1
+  const rank = (g: string | undefined) => firstGroup && g === firstGroup ? -1 : g === 'Leadership' ? 0 : g === 'No committee' ? 2 : 1
   const sorted = [...people].sort((a, b) => {
     const ga = groupOf(a), gb = groupOf(b)
     return rank(ga) - rank(gb) || (ga ?? '').localeCompare(gb ?? '') || a.name.localeCompare(b.name)

@@ -18,3 +18,8 @@
 .fl__stack { display: grid; gap: var(--sp-2); min-width: 0; }
 .fl__stack > .button { justify-self: start; }
 .st-xp__inner .fl__tools { box-shadow: none; background: var(--fill-1); }
+
+/* Adding a link is the common job, so it sits first and needs only the URL. */
+.fl__fs { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--space-4, 16px); }
+.fl__quick { display: grid; gap: var(--space-3, 12px); }
+.fl__quickrow { display: grid; gap: var(--space-3, 12px); }

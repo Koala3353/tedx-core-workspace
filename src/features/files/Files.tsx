@@ -6,6 +6,7 @@ import { Button, Checkbox, Disclosure, SelectField, TextAreaField, TextField, to
 import type { WorkspaceContext } from '../auth/gateway'
 import type { Asset, FileAction, FilesApi, FilesPage } from './api'
 import { workingUrl } from '../../../supabase/functions/files/validation'
+import { LINK_ACCESS_DEFAULT, checkLink, linkKind } from './links'
 import { DriveSource } from '../integrations/drive/DriveSource'
 import { formatDateTime } from '../shared/dates'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -50,7 +51,7 @@ function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTer
   const nameOf = (id: string) => page.assets.find(a => a.id === id)?.filename
   return <section className={'fl' + (bare ? '' : ' fl--panel')} aria-label={title}>
     {heading}
-    <p className="fl__lead">{page.canEdit ? roomEvidence ? 'Upload the school record, then finalize it for this booking.' : uploadsOnly ? 'Upload your receipts, then finalize them.' : 'Add files and links. Finalizing keeps a fixed copy; it doesn\'t mark the work as accepted.' : 'You can view and download these files.'}</p>
+    <p className="fl__lead">{page.canEdit ? roomEvidence ? 'Upload the school record, then finalize it for this booking.' : uploadsOnly ? 'Upload your receipts, then finalize them.' : 'Paste links to the working files here, so everyone on the task can open them. Uploads are for PDFs and images you want to keep a fixed copy of.' : 'You can view and download these files.'}</p>
     {page.canEdit && driveTerm && api.drive ? <DriveSource api={api.drive} term={driveTerm} work={workId} version={page.workVersion} onSaved={() => setReload(value => value + 1)} /> : null}
     {page.assets.length === 0 ? <p className="muted fl__empty">No files yet. Uploads and links for this work show up here.</p>
       : <ul className="fl__list">{page.assets.map(a => <li key={a.id} className="fl__row">
@@ -58,7 +59,7 @@ function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTer
         <div className="fl__txt">
           <b>{a.filename}</b>
           <span>{a.kind === 'working_link' ? `Link · version ${a.version} · ${a.source_label}` : `${a.state === 'finalized' ? 'Finalized' : 'Uploaded, not finalized yet'} · version ${a.version} · ${size(a.size_bytes)}`}</span>
-          {a.kind === 'working_link' ? <span>Who can open it: {a.access_notes}</span> : null}
+          {a.kind === 'working_link' && a.access_notes !== LINK_ACCESS_DEFAULT ? <span>Who can open it: {a.access_notes}</span> : null}
           {a.kind === 'upload' && hashes ? <details className="fl__tech"><summary>Technical details</summary><p className="record-text">SHA-256: <code>{a.sha256}</code></p></details> : null}
         </div>
         <Button variant="secondary" size="sm" disabled={accessBusy} onClick={() => access(a)}>{a.kind === 'working_link' ? 'Open' : 'Download'}</Button>
@@ -116,18 +117,38 @@ function FileEditor({ api, workId, page, onSaved, uploadsOnly, guardPending }: {
       }
       if (action === 'finalize') return send({ kind: 'finalize', workId, version: baseVersion, assetIds: selected })
       const existing = page.assets.find(a => a.id === data.get('existing'))
-      return send({ kind: 'link', workId, assetId: existing?.id ?? null, version: existing ? sourceVersion ?? 0 : baseVersion, url: workingUrl(String(data.get('url'))), name: String(data.get('name')), notes: String(data.get('notes')), label: String(data.get('label')) })
+      const url = checkLink(String(data.get('url') ?? ''))
+      const text = (k: string) => String(data.get(k) ?? '').trim()
+      return send({ kind: 'link', workId, assetId: existing?.id ?? null, version: existing ? sourceVersion ?? 0 : baseVersion, url,
+        name: text('name') || existing?.filename || linkKind(url), notes: text('notes') || existing?.access_notes || LINK_ACCESS_DEFAULT, label: text('label') || 'Working copy' })
     } catch (e) {
-      setError(e instanceof Error && e.message !== 'File request rejected' ? e.message : 'Use an HTTPS Drive, Docs, Sheets, Slides or Canva file link.')
+      setError(e instanceof Error && e.message !== 'File request rejected' ? e.message : 'Use a Google Drive, Docs, Sheets, Slides or Canva file link that starts with https://.')
       return Promise.resolve(false)
     }
   }
   const finalizable = page.assets.filter(a => a.kind === 'upload' && a.origin_work_item_id === workId)
   const locked = !!busy || uncertain || conflict
-  return <form className="fl__form" ref={form} onSubmit={(e: FormEvent) => e.preventDefault()} data-pending-command={guardPending && (!!busy || uncertain)}>
+  return <form className="fl__form" ref={form} onSubmit={(e: FormEvent) => { e.preventDefault(); if (!uploadsOnly && (form.current?.elements.namedItem('url') as HTMLInputElement | null)?.value.trim()) void act('link') }} data-pending-command={guardPending && (!!busy || uncertain)}>
     {error ? <p className="field-error" role="alert">{error}{conflict ? ' Your inputs are kept. Copy any notes, then reload the page to see the latest version.' : ''}</p> : null}
     {uncertain ? <Button variant="secondary" size="sm" onClick={() => pending.current ? send(pending.current.input) : false}>Try again</Button> : null}
-    <fieldset disabled={locked} className="card card--flush fl__tools">
+    <fieldset disabled={locked} className="fl__fs">
+      {!uploadsOnly ? <div className="fl__quick">
+        <div className="fl__quickrow">
+          <TextField id={fid + '-url'} name="url" type="url" inputMode="url" maxLength={2048} label="Add a link" hint="Paste a Google Drive, Docs, Sheets, Slides or Canva link, then press Add link." onChange={() => setError('')} />
+          <TextField id={fid + '-name'} name="name" maxLength={160} label="Name it (optional)" hint="For example Run sheet. If you leave this empty, we use the file type." />
+        </div>
+        <Disclosure title="More details" flush>
+          <div className="fl__stack">
+            <SelectField id={fid + '-existing'} name="existing" label="Is this a new version of a link already here?" onChange={e => setSourceVersion(page.assets.find(a => a.id === e.target.value)?.version ?? null)}>
+              <option value="">No, it's a new link</option>{page.assets.filter(a => a.kind === 'working_link' && a.origin_work_item_id === workId).map(a => <option key={a.id} value={a.id}>{a.filename} · version {a.version}</option>)}
+            </SelectField>
+            <TextAreaField id={fid + '-notes'} name="notes" maxLength={2000} label="Who owns it and who can open it" hint="If you leave this empty, it says the file's own sharing settings apply." />
+            <TextField id={fid + '-label'} name="label" maxLength={120} label="Version label" hint="For example Final v3. If you leave this empty, it says Working copy." />
+          </div>
+        </Disclosure>
+        <div><Button variant="secondary" icon={<Link2 size={18} aria-hidden="true" />} pending={busy === 'link'} pendingLabel="Adding…" onClick={() => act('link')}>Add link</Button></div>
+      </div> : null}
+      <div className="card card--flush fl__tools">
       <Disclosure title="Upload a file" icon={<Upload aria-hidden="true" />}>
         <div className="fl__stack">
           <div className="form-field"><label htmlFor={fid + '-file'}>PDF, JPEG or PNG, up to 5 MB</label><input id={fid + '-file'} type="file" name="file" accept=".pdf,.jpg,.jpeg,.png" /></div>
@@ -145,18 +166,7 @@ function FileEditor({ api, workId, page, onSaved, uploadsOnly, guardPending }: {
           <Button variant="secondary" disabled={!selected.length} pending={busy === 'finalize'} pendingLabel="Finalizing…" onClick={() => act('finalize')}>Finalize {selected.length || ''} {selected.length === 1 ? 'file' : 'files'}</Button>
         </div>
       </Disclosure> : null}
-      {!uploadsOnly ? <Disclosure title="Add or update a link" icon={<Link2 aria-hidden="true" />}>
-        <div className="fl__stack">
-          <SelectField id={fid + '-existing'} name="existing" label="Which link?" onChange={e => setSourceVersion(page.assets.find(a => a.id === e.target.value)?.version ?? null)}>
-            <option value="">A new link</option>{page.assets.filter(a => a.kind === 'working_link' && a.origin_work_item_id === workId).map(a => <option key={a.id} value={a.id}>{a.filename} · version {a.version}</option>)}
-          </SelectField>
-          <TextField id={fid + '-url'} name="url" type="url" maxLength={2048} label="Link" hint="A Drive, Docs, Sheets, Slides or Canva link." />
-          <TextField id={fid + '-name'} name="name" maxLength={160} label="Name" />
-          <TextAreaField id={fid + '-notes'} name="notes" maxLength={2000} label="Who owns it and who can open it" />
-          <TextField id={fid + '-label'} name="label" maxLength={120} label="Version or export label" hint="For example: Final v3" />
-          <Button variant="secondary" pending={busy === 'link'} pendingLabel="Saving…" onClick={() => act('link')}>Save link</Button>
-        </div>
-      </Disclosure> : null}
+      </div>
     </fieldset>
   </form>
 }

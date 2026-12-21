@@ -91,7 +91,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
           <div className="form-field"><label htmlFor="dependency-predecessor">Needs this first</label>
             <SearchSelect id="dependency-predecessor" value={predecessor} onChange={v => { setPredecessor(v); setError('') }} placeholder="Type a task" options={data.options.map(o => ({ value: o.id, label: o.name }))} /></div>
           <RadioGroup label="How strict is it?" value={kind} onChange={setKind} options={kinds.map(k => ({ value: k.value, label: k.label, hint: k.hint }))} />
-          <Button variant="secondary" pendingLabel="Adding…" onClick={() => add()}>Add link</Button>
+          <Button variant="secondary" pendingLabel="Adding…" onClick={() => add()}>Link this task</Button>
         </fieldset>
       </form>
     </Disclosure> : null}

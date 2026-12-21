@@ -78,14 +78,15 @@ function stepFor(item: TaskItem, me: string | null, people: TaskPeople, done: nu
 }
 
 /** Who does it, who checks it, and the due date with a quick change for heads. */
-export function TaskPeopleRow({ item, me, people, done, total, onChangeDue }: { item: TaskItem; me: string | null; people: TaskPeople; done: number; total: number; onChangeDue?: () => void }) {
+export function TaskPeopleRow({ item, me, people, done, total, onChangeDue, onChangeAssignee }: { item: TaskItem; me: string | null; people: TaskPeople; done: number; total: number; onChangeDue?: () => void; onChangeAssignee?: () => void }) {
   const mine = !!me && item.assigneeId === me
   const due = item.dueAt ?? item.dueOn
   const [checkLabel, checks] = item.taskType === 'review_required' ? ['Checked by', cap(people.reviewer.long)]
     : item.taskType === 'governed' ? ['Approved by', 'Budget or Publicity sign-off']
     : ['Finished by', `${mine ? 'You' : item.assigneeName ? firstName(item.assigneeName) : 'The person on it'}, no review needed`]
   return <dl className="td-who">
-    <div><dt>Doing it</dt><dd>{mine ? 'You' : item.assigneeName ?? 'No one yet'}</dd></div>
+    <div><dt>Doing it</dt><dd>{mine ? 'You' : item.assigneeName ?? 'No one yet'}
+      {onChangeAssignee ? <button type="button" className="td-link td-who__change" onClick={onChangeAssignee}>{item.assigneeName ? 'Change' : 'Assign'}<span className="visually-hidden"> who is doing it</span></button> : null}</dd></div>
     <div><dt>{checkLabel}</dt><dd>{checks}</dd></div>
     <div><dt>Due</dt><dd className={item.overdue ? 'td-who__late' : undefined}>{due ? <>{formatDue(due)}{formatDue(due).includes(formatDay(due).split(' ').slice(0, 2).join(' ')) ? null : <span className="muted td-who__sub">{formatDay(due)}</span>}</> : 'No due date'}
       {onChangeDue ? <button type="button" className="td-link td-who__change" onClick={onChangeDue}>Change<span className="visually-hidden"> due date</span></button> : null}</dd></div>

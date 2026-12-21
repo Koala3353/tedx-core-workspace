@@ -12,6 +12,8 @@ import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
 import type { BoardId } from '../event-boards/api'
 import { BoardSwitches, saveItemBoards, useBoardsApi, useItemBoards } from './BoardField'
 import type { TasksApi, TaskItem, TaskOptions, TaskInput } from './api'
+import type { FilesApi } from '../files/api'
+import { LINK_ACCESS_DEFAULT, checkLink, linkKind } from '../files/links'
 import './tasks.css'
 
 // Value of the "Entire core team" choice; never a real committee id.
@@ -42,6 +44,8 @@ export function TaskEditor(props: {
   openAssign?: boolean
   /** Edit view: load the latest copy (after someone else changed it). */
   onReload?: () => void
+  /** New task: lets the form take a link to the work and save it on the new task. */
+  files?: FilesApi
 }) {
   const { api, termId, item } = props
   const [options, setOptions] = useState<TaskOptions | null>()
@@ -103,9 +107,19 @@ function PersonalTask({ api, termId, onSaved, options }: Common) {
   </form>
 }
 
+/** Saves the link typed into New task on the task that was just created. The server needs the task's current version. */
+async function saveFirstLink(api: TasksApi, files: FilesApi, id: string, url: string) {
+  try {
+    const task = await api.detail?.(id)
+    if (!task) return false
+    const result = await files.execute({ kind: 'link', workId: id, assetId: null, version: task.version, url, name: linkKind(url), notes: LINK_ACCESS_DEFAULT, label: 'Working copy' }, crypto.randomUUID())
+    return result.ok
+  } catch { return false }
+}
+
 /* ── New task ─────────────────────────────────────────────── */
 
-function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common) {
+function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files }: Common & { files?: FilesApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   // Only PMs and full admins can send one task to every core member.
   const canSendToCore = !!api.createForCoreTeam && !!context && ['admin.configure', 'roles.manage'].every(c => context.capabilities.includes(c))
@@ -116,6 +130,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
   const [checks, setChecks] = useState<Check[]>([])
   const [error, setError] = useState('')
   const [titleError, setTitleError] = useState('')
+  const [linkError, setLinkError] = useState('')
   const [coreBusy, setCoreBusy] = useState(false)
   const [coreSent, setCoreSent] = useState<number | null>(null)
   const coreKey = useRef<string | null>(null)
@@ -143,6 +158,11 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
     const form = new FormData(event.currentTarget)
     const value = (k: string) => String(form.get(k) ?? '')
     if (!value('title').trim()) { setTitleError('Add a title so people know what this is.'); focusFirstInvalid(event.currentTarget); return }
+    // A link is optional, but a broken one is caught before the task is created.
+    let link: string | null = null
+    if (files && value('link').trim()) {
+      try { link = checkLink(value('link')) } catch (e) { setLinkError(e instanceof Error ? e.message : 'Check the link.'); focusFirstInvalid(event.currentTarget); return }
+    }
     const list = checks.filter(c => c.text.trim())
     const shared = { title: value('title'), summary: value('summary'), body: value('body'), parentId: value('parentId') || null, dueOn: value('dueOn') || null, dueAt: null,
       classification: value('classification') || 'restricted', taskType: value('taskType') || 'ordinary', checklist: list }
@@ -151,9 +171,14 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
       assignedUnitId: value('leadUnitId') || null, collaborators: extraPeople(form, value('assigneeId') || options.actorId), reason: 'Created' } })
     if (!result) return
     if (!result.ok) { setError(result.error.message); toast(result.error.message, { tone: 'error' }); return }
+    const id = result.value.workItemId
+    if (link && files) {
+      const saved = await saveFirstLink(api, files, id, link)
+      if (!saved) toast('The task is created, but its link wasn\'t saved, so add it again on the task page.', { tone: 'error' })
+    }
     void celebrate(button, 'create')
     formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
-    onSaved(result.value.workItemId)
+    onSaved(id)
   }
 
   if (coreSent !== null) return <div className="te-done" role="status">
@@ -164,7 +189,8 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
     </div>
   </div>
 
-  const assigneeHelp = audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'This task is just for you. To give it to someone, pick their committee first.'
+  const manages = options.units.some(u => u.id === audience && u.canManage)
+  const assigneeHelp = manages ? 'Pick anyone in the committee, and they see it on their Today straight away.' : audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'This task is just for you. To give it to someone, pick their committee first.'
   return <form ref={formRef} data-edit-form data-pending-command={busy || coreBusy} className="te-form" onSubmit={submit} noValidate>
     <fieldset disabled={busy || coreBusy}>
       <TextField id="task-title" name="title" label="What needs doing?" required maxLength={240} autoFocus defaultValue={prefill?.title || undefined}
@@ -176,9 +202,12 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
         {options.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
       </SelectField>
       {audience !== coreTeam ? <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label><p className="field-hint">{assigneeHelp}</p>
-        <PersonPicker id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members, { selfId: options.actorId })} /></div> : null}
+        <PersonPicker key={audience} id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members, { selfId: options.actorId, firstGroup: options.units.find(u => u.id === audience)?.name })} /></div> : null}
       {options.units.some(u => u.id === audience && u.canManage) ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
       <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
+      {files ? <TextField id="task-link" name="link" type="url" inputMode="url" maxLength={2048} label="Link to the work (optional)"
+        hint="Paste a Google Drive, Docs, Sheets, Slides or Canva link, and it shows on the task. You can add more links later."
+        error={linkError || undefined} onChange={() => setLinkError('')} /> : null}
       <div className="te-more">
         <Disclosure title="More options" flush>
           <div className="te-stack">
@@ -204,6 +233,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
 /* ── Edit task ────────────────────────────────────────────── */
 
 function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, timeline, openAssign, onPendingChange }: Common & { item: TaskItem }) {
+  const [assignOnly, setAssignOnly] = useState(!!openAssign)
   const formId = useId().replace(/:/g, '') + '-task-form'
   const formRef = useRef<HTMLFormElement>(null)
   const people = usePeopleOptions(termId).people
@@ -288,6 +318,20 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
     onSaved(item.id)
   }
 
+  // Change or Reassign opens just the assignment, so a head doesn't have to scroll past the whole form.
+  if (assignOnly && manager && !frozen && !locked && !item.contributionId) return <div className="te">
+    <div className="te-bar">
+      <button type="button" className="te-back" onClick={() => onCancel?.()}><ChevronLeft aria-hidden="true" />Task</button>
+    </div>
+    <h1 className="te-heading">Who's doing it?</h1>
+    <p className="te-sub">{item.title}</p>
+    <div className="card te-assign">
+      <AssignForm api={api} termId={termId} item={item} options={options} members={members} disabled={false} dirty={false} primary
+        onSaved={() => onSaved(item.id)} onConflict={() => { toast('Someone just changed this task, so here is the latest version.', { tone: 'info' }); onReload?.() }} />
+    </div>
+    <div className="te-actions"><Button variant="quiet" onClick={() => setAssignOnly(false)}>Edit the rest of the task instead</Button></div>
+  </div>
+
   return <div className="te">
     <div className="te-bar">
       <button type="button" className="te-back" data-discard-edits onClick={() => onCancel?.()}><ChevronLeft aria-hidden="true" />Task</button>
@@ -341,8 +385,8 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
   </div>
 }
 
-function AssignForm({ api, termId, item, options, members, disabled, dirty, onSaved, onConflict }: {
-  api: TasksApi; termId: string; item: TaskItem; options: TaskOptions; members: PickerPerson[]; disabled: boolean; dirty: boolean; onSaved: () => void; onConflict: () => void
+function AssignForm({ api, termId, item, options, members, disabled, dirty, onSaved, onConflict, primary = false }: {
+  api: TasksApi; termId: string; item: TaskItem; options: TaskOptions; members: PickerPerson[]; disabled: boolean; dirty: boolean; onSaved: () => void; onConflict: () => void; primary?: boolean
 }) {
   const { send, busy } = useSend(api)
   const form = useRef<HTMLFormElement>(null)
@@ -361,14 +405,14 @@ function AssignForm({ api, termId, item, options, members, disabled, dirty, onSa
   return <form ref={form} className="te-stack" onSubmit={e => e.preventDefault()}>
     <p className="field-hint">Giving it to someone new moves it back to To do and clears the checklist ticks. If you give it to another committee, that committee's head has to accept it.</p>
     <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label>
-      <PersonPicker id="task-assignee" name="assigneeId" defaultValue={item.assigneeId ?? options.actorId} options={personOptions(members, { selfId: options.actorId,
+      <PersonPicker id="task-assignee" name="assigneeId" defaultValue={item.assigneeId ?? options.actorId} options={personOptions(members, { selfId: options.actorId, firstGroup: options.units.find(u => u.id === (item.assignedUnitId ?? item.leadUnitId))?.name,
         leadingOptions: item.assigneeId && !options.members.some(m => m.id === item.assigneeId) ? [{ value: item.assigneeId, label: 'Current person (no longer on the team)' }] : [] })} /></div>
     <SelectField id="task-unit" name="assignedUnitId" label="Committee doing it" defaultValue={item.assignedUnitId ?? ''}>
       <option value="">Just me (personal task)</option>
       {options.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
     </SelectField>
     <CollaboratorPicker members={members} actorId={options.actorId} selected={item.collaborators} />
-    <div className="te-actions"><Button variant="secondary" disabled={disabled} pending={busy} pendingLabel="Saving…" successLabel="Saved" onClick={() => save()}>Save assignment</Button></div>
+    <div className="te-actions"><Button variant={primary ? 'primary' : 'secondary'} disabled={disabled} pending={busy} pendingLabel="Saving…" successLabel="Saved" onClick={() => save()}>Save assignment</Button></div>
   </form>
 }
 

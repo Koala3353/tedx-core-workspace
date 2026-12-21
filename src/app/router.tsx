@@ -467,8 +467,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'no-access', element: <NoAccessPage/> },
       // Round 10: one page per job, with views (?view=). Old addresses redirect into them (MovedToView).
       { path: 'work', element: <WorkHub
-        myTasks={gateway.tasks?()=><TasksPage api={gateway.tasks!} mineOnly/>:undefined}
-        committee={gateway.tasks?()=><TasksPage api={gateway.tasks!} committee exportCsv={gateway.exportOperationalWork}/>:undefined}
+        myTasks={gateway.tasks?()=><TasksPage api={gateway.tasks!} files={gateway.files} mineOnly/>:undefined}
+        committee={gateway.tasks?()=><TasksPage api={gateway.tasks!} files={gateway.files} committee exportCsv={gateway.exportOperationalWork}/>:undefined}
         deliverables={gateway.deliverables?()=><DeliverablesRoute api={gateway.deliverables!} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork}/>:undefined}
         talent={gateway.speakerPortal&&gateway.tasks?()=><TalentRoute api={gateway.speakerPortal!} tasks={gateway.tasks!}/>:undefined}/> },
       { path: 'inbox', element: <InboxHub

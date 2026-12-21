@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { Link, useParams, useRouteLoaderData } from 'react-router'
+import { Link, useParams, useRouteLoaderData, useSearchParams } from 'react-router'
 import { CalendarDays, Clock3, FileText, History, Info, Layers, Link2, ListChecks, Pencil, ShieldCheck, Trash2, UserRoundX } from 'lucide-react'
 import { Button, Checklist, CopyButton, Disclosure, StatusPill, confirmSheet, toast } from '../../components/stage'
 import { ErrorState, EmptyState, LoadingState } from '../../components/FeedbackState'
@@ -49,7 +49,10 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
   const guest = isGuest(context)
   const me = 'memberId' in context ? context.memberId : context.guestAccessId
   const [reload, setReload] = useState(0)
-  const [mode, setMode] = useState<{ edit: boolean; assign?: boolean }>({ edit: false })
+  // ?assign=1 (from Reassign in a list row's menu) opens the editor on "Assign or reassign".
+  const [params, setParams] = useSearchParams()
+  const [mode, setMode] = useState<{ edit: boolean; assign?: boolean }>(() => params.get('assign') === '1' ? { edit: true, assign: true } : { edit: false })
+  useEffect(() => { if (params.get('assign')) { const next = new URLSearchParams(params); next.delete('assign'); setParams(next, { replace: true }) } }, [params, setParams])
   const [handoffPending, setHandoffPending] = useState(false)
   const [filesEpoch, setFilesEpoch] = useState(0)
   const [dependencyEpoch, setDependencyEpoch] = useState(0)
@@ -342,7 +345,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
               {unit ? <span className="status status--line">{unit}</span> : null}
             </div>
             <div className="td-hero__tools">
-              {!guest && item.canEdit && !item.archivedAt ? <button type="button" className="icon-button td-icon" aria-label="Edit task" onClick={() => onEdit()}><Pencil aria-hidden="true" /></button> : null}
+              {!guest && item.canEdit && !item.archivedAt ? <Button variant="secondary" size="sm" icon={<Pencil size={16} aria-hidden="true" />} onClick={() => onEdit()}>Edit</Button> : null}
               {canDelete ? <button type="button" className="icon-button td-icon" aria-label="Delete task" disabled={deleting} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button> : null}
               <CopyButton value={link} label="Link" ariaLabel="Copy task link" />
             </div>
@@ -353,7 +356,8 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
             {long ? <button type="button" className="td-link" aria-expanded={readMore} onClick={() => setReadMore(!readMore)}>{readMore ? 'Show less' : 'Read more'}</button> : null}
           </> : null}
           {item.parentId ? <p className="td-part"><Link2 aria-hidden="true" /><Link to={'/deliverables/' + item.parentId}>Part of {parent ? parent.name : 'a deliverable'}</Link></p> : null}
-          <TaskPeopleRow item={item} me={me} people={people} done={done} total={checks.length} onChangeDue={canMoveDue ? () => setDueOpen(true) : undefined} />
+          <TaskPeopleRow item={item} me={me} people={people} done={done} total={checks.length} onChangeDue={canMoveDue ? () => setDueOpen(true) : undefined}
+            onChangeAssignee={!guest && item.canManage && item.canEdit && !item.archivedAt && !terminal ? () => onEdit(true) : undefined} />
         </header>
 
         <NextStep item={item} me={me} people={people} done={done} total={checks.length} onGo={go} onAssign={() => onEdit(true)} />
