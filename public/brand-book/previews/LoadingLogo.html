@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loading logo</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script>
+<style>
+.demo-stage { position: relative; min-height: 240px; border-radius: var(--r-lg); display: grid; place-items: center; overflow: hidden; }
+.demo-card { position: relative; min-height: 150px; display: grid; place-items: center; }
+.demo-card p { margin: 0; color: var(--ink-2); }
+</style></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-stage demo-stage">
+    <div class="tx-loader tx-loader--lg" id="l1"><span class="tx-logo"><img class="tx-logo__dark" src="../assets/tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="../assets/tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
+  </div>
+  <div class="tx-row" style="align-items:stretch">
+    <div class="tx-card demo-card" style="flex:1 1 260px" id="card">
+      <p>Here are the eight confirmed speakers, so you can plan which talks to catch.</p>
+      <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="../assets/tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="../assets/tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
+    </div>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Replay</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="reload">Load the section again</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage, big = S.loader('#l1', { label: 'Setting the stage' });
+var card = document.getElementById('card'), small;
+function section() { small = S.loader(card.querySelector('.tx-loader'), { label: 'Loading speakers', short: true }); setTimeout(function () { small.done(); }, 2600); }
+section();
+document.getElementById('replay').onclick = function () { big.replay(); };
+document.getElementById('reload').onclick = function () {
+  if (card.querySelector('.tx-loader')) return;
+  var d = document.createElement('div'); d.className = 'tx-loader tx-loader--sm tx-loader--cover';
+  d.innerHTML = document.querySelector('#l1 .tx-logo').outerHTML; card.appendChild(d); section();
+};
+</script>
+</body>
+</html>

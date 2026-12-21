@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DatePicker</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script>
+<style>
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 32px; align-items: start; }
+  .col { display: grid; gap: 22px; align-content: start; }
+</style>
+</head>
+<body>
+<div class="tx-frame">
+  <div class="demo">
+    <div class="col">
+      <div class="tx-field">
+        <span class="tx-label" id="l1">Day you can help</span>
+        <div id="dp1" aria-labelledby="l1"></div>
+        <p class="tx-hint">We'll match you with a team that needs a hand that day.</p>
+      </div>
+      <div class="tx-field">
+        <span class="tx-label" id="l2">Refund request date</span>
+        <div id="dp2" aria-labelledby="l2"></div>
+        <p class="tx-hint">If you can't make it, you can ask for a refund until 10 April 2027.</p>
+      </div>
+    </div>
+    <div class="tx-field">
+      <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
+      <div id="dp3" aria-labelledby="l3"></div>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.datePicker('#dp1', { onChange: function (d, label) { S.toast('You can help on ' + label + '.'); } });
+S.datePicker('#dp2', {
+  max: '2027-04-10', month: '2027-04-01', min: new Date(),
+  note: 'Days after 10 April are crossed out, because refunds close a week before the event.'
+});
+S.datePicker('#dp3', { inline: true, value: '2027-04-16', month: '2027-04-01', min: new Date() });
+</script>
+</body>
+</html>

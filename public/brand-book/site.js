@@ -97,7 +97,7 @@
       '<section class="sect"><div class="sect__head"><h2>Components</h2><a href="#/c/' + BOOK.components[0].id + '">Start with the ' + esc(BOOK.components[0].name) + '</a></div><div class="groups">' + groups + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Build with AI</h2><a href="#/ai">Full guide</a></div><div class="ai3">' +
         '<a class="tile" href="#/ai"><b>Claude Skill</b><span>One download teaches Claude Code and the Claude apps the whole system, and it then loads by itself whenever you build for the event.</span></a>' +
-        '<a class="tile" href="#/ai/other"><b>Cursor, v0, Lovable and others</b><span>Paste one brief and link three files, and every tool builds with the same rules from then on.</span></a>' +
+        '<a class="tile" href="#/ai/kit"><b>ChatGPT, Gemini, DeepSeek and more</b><span>Each tool gets its own set-up, and one starter kit covers every coding agent in the repository.</span></a>' +
         '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>This is the same book inside Claude. Ask for access here, and we will add you.</span></a>' +
       '</div></section>';
     var host = document.getElementById('heroBoot');
@@ -186,38 +186,79 @@
   function guides() {
     var unix = 'curl -fsSL ' + ZIP + ' -o tedx-stage-skill.zip && mkdir -p ~/.claude/skills && unzip -o tedx-stage-skill.zip -d ~/.claude/skills && rm tedx-stage-skill.zip';
     var win = 'iwr ' + ZIP + ' -OutFile tedx-stage-skill.zip; Expand-Archive tedx-stage-skill.zip "$HOME\\.claude\\skills" -Force; Remove-Item tedx-stage-skill.zip';
-    var proj = 'curl -fsSL ' + ZIP + ' -o tedx-stage-skill.zip && mkdir -p .claude/skills && unzip -o tedx-stage-skill.zip -d .claude/skills && rm tedx-stage-skill.zip';
+    var KIT = SITE + BOOK.starter;
+    var kitUnix = 'curl -fsSL ' + KIT + ' -o tedx-stage-starter.zip && unzip -n tedx-stage-starter.zip && rm tedx-stage-starter.zip';
+    var kitWin = 'iwr ' + KIT + ' -OutFile tedx-stage-starter.zip; Expand-Archive tedx-stage-starter.zip .; Remove-Item tedx-stage-starter.zip';
     var links = '<link rel="stylesheet" href="' + SITE + 'assets/tokens.css">\n<link rel="stylesheet" href="' + SITE + 'assets/stage.css">\n<script src="' + SITE + 'assets/stage.js"></script>';
     var download = '<div class="dl"><a class="tx-btn tx-btn--primary" href="' + BOOK.zip + '" download>Download the skill (.zip)</a>' +
       (BOOK.drive ? '<a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.drive) + '" target="_blank" rel="noopener">Get it from Google Drive</a>' : '') + '</div>';
+    var fullDl = '<div class="dl"><a class="tx-btn tx-btn--secondary" href="llms-full.txt" download="tedx-stage-brand-book.txt">Download the book as one file</a></div>';
+    var brief = code(BOOK.prompt, 'brief');
+    function kitStep(title, why) {
+      return '<li><h3>' + title + '</h3><p>' + why + ' Run this from the root of the event site repository, then commit what it adds. It never overwrites a file that is already there, so if you already have one of these files, copy our section into it by hand.</p>' +
+        code(kitUnix, 'bash') + '<p>On Windows, run this in PowerShell instead.</p>' + code(kitWin, 'powershell') + '</li>';
+    }
+    function step(title, text, extra) { return '<li><h3>' + title + '</h3><p>' + text + '</p>' + (extra || '') + '</li>'; }
+    var bookStep = step('Give it the whole book', 'Download the book as one plain-text file, which holds every rule, token and component with working code. Attach it wherever your tool accepts files.', fullDl);
+    var assetStep = step('Copy the files into the site', 'The kit puts tokens.css, stage.css, stage.js, the logos and the fonts in <code>tedx-stage/assets</code>. Move them wherever your site serves files from, and load them in that order.');
     return {
-      code: { label: 'Claude Code', html:
-        '<ol class="steps">' +
-        '<li><h3>Install it for yourself</h3><p>Run this once in a terminal on Mac or Linux, and it puts the skill where Claude Code looks for it in every project.</p>' + code(unix, 'bash') +
-          '<p>On Windows, run this in PowerShell instead.</p>' + code(win, 'powershell') + '</li>' +
-        '<li><h3>Or share it with the whole repository</h3><p>Run this from the root of the event site repository, then commit the new <code>.claude/skills/tedx-stage</code> folder. That way, everyone who clones the repository gets it too.</p>' + code(proj, 'bash') + '</li>' +
-        '<li><h3>Ask for what you need</h3><p>Start Claude Code in the project and ask in plain words, for example "Build the speakers page for the TEDx site." Claude loads the skill by itself when the task matches, so you never paste the brand in again.</p></li>' +
+      code: { label: 'Claude', html:
+        '<h3 class="gh">Claude Code</h3><ol class="steps">' +
+        step('Install it for yourself', 'Run this once in a terminal on Mac or Linux, and it puts the skill where Claude Code looks for it in every project.', code(unix, 'bash') + '<p>On Windows, run this in PowerShell instead.</p>' + code(win, 'powershell')) +
+        kitStep('Or set up the whole repository', 'The starter kit adds a CLAUDE.md that points Claude Code at the rules, so everyone who clones the repository gets them too.') +
+        step('Ask for what you need', 'Start Claude Code in the project and ask in plain words, for example "Build the speakers page for the TEDx site." Claude loads the rules by itself, so you never paste the brand in again.') +
+        '</ol><h3 class="gh">Claude app</h3><ol class="steps">' +
+        step('Download the skill', 'Keep the file zipped, because the app reads it as it is.', download) +
+        step('Upload it in Settings', 'On claude.ai or the desktop app, open Settings, go to Capabilities, find Skills, choose Upload skill and pick the zip. The exact wording can shift a little between versions, but Skills always sits in Settings.') +
+        step('Use it in any chat', 'Ask in plain words, for example "Write the sign-up page copy and markup for TEDxAteneodeManilaU." Claude then picks up the skill on its own.') +
         '</ol>' },
-      app: { label: 'Claude app', html:
-        '<ol class="steps">' +
-        '<li><h3>Download the skill</h3><p>Keep the file zipped, because the app reads it as it is.</p>' + download + '</li>' +
-        '<li><h3>Upload it in Settings</h3><p>On claude.ai or the desktop app, open Settings, go to Capabilities, find Skills, choose Upload skill and pick the zip. The exact wording can shift a little between versions, but Skills always sits in Settings.</p></li>' +
-        '<li><h3>Use it in any chat</h3><p>Ask in plain words, for example "Write the sign-up page copy and markup for TEDxAteneodeManilaU." Claude then picks up the skill on its own.</p></li>' +
+      chatgpt: { label: 'ChatGPT', title: 'ChatGPT and Codex', html:
+        '<h3 class="gh">ChatGPT</h3><ol class="steps">' +
+        step('Make a project for the event site', 'In ChatGPT, create a new project in the sidebar and name it "TEDx event site". Every chat inside it then shares the same instructions and files.') +
+        step('Paste the brief into its instructions', 'Open the project settings, find Instructions, and paste this in.', brief) +
+        bookStep +
+        step('Share it with the team, if you like', 'On a paid plan, you can build a custom GPT instead: paste the brief under Instructions, add the same file under Knowledge, and share its link with the core team.') +
+        '</ol><h3 class="gh">Codex</h3><ol class="steps">' +
+        kitStep('Add the starter kit to the repository', 'Codex reads AGENTS.md at the root of a repository before it starts, in the terminal, the editor and the cloud alike.') +
+        assetStep + '</ol>' },
+      gemini: { label: 'Gemini', html:
+        '<h3 class="gh">Gemini app</h3><ol class="steps">' +
+        step('Make a Gem', 'In Gemini, open Gems and create a new one called "TEDx Stage". A Gem keeps its instructions and files, so you set this up once.') +
+        step('Paste the brief into its instructions', 'Put this in the Gem\'s instructions box.', brief) +
+        step('Add the book as knowledge', 'Download the book as one file, then add it to the Gem\'s knowledge so it can look up components and tokens.', fullDl) +
+        step('Share the Gem', 'Once it is saved, share it with the core team, and everyone gets the same set-up.') +
+        '</ol><h3 class="gh">Gemini CLI and Google AI Studio</h3><ol class="steps">' +
+        kitStep('Add the starter kit to the repository', 'Gemini CLI loads GEMINI.md from the project folder by itself, and the kit includes one.') +
+        step('In AI Studio, use system instructions', 'Paste the brief into System instructions and attach the book file, because AI Studio does not read a repository.') +
         '</ol>' },
-      other: { label: 'Other AI tools', html:
+      deepseek: { label: 'DeepSeek', html:
+        '<h3 class="gh">DeepSeek chat</h3><ol class="steps">' +
+        step('Attach the book to a new chat', 'DeepSeek chat has no saved instructions yet, so start each new chat by attaching the book file.', fullDl) +
+        step('Send the brief as your first message', 'Paste this before your request, and then keep working on one page per chat, since a long chat drifts away from the rules.', brief) +
+        '</ol><h3 class="gh">DeepSeek inside a coding tool</h3><ol class="steps">' +
+        kitStep('Add the starter kit to the repository', 'If you use DeepSeek through Cline, Roo Code, Continue, Cursor or another editor, the rules travel with the repository instead of the model. Most of these read AGENTS.md, and the kit also includes Cline\'s rules folder.') +
+        '</ol>' },
+      editors: { label: 'Cursor', title: 'Cursor, Copilot and Windsurf', html:
         '<ol class="steps">' +
-        '<li><h3>Give it the brief</h3><p>Paste this into Cursor rules, Windsurf rules, v0 or Lovable project instructions, or the first message of a chat.</p>' + code(BOOK.prompt, 'brief') + '</li>' +
-        '<li><h3>Load the three files</h3><p>For a quick prototype, link them straight from this site. For the real event site, download the skill and copy its <code>assets</code> folder into the project, so the site never depends on this page.</p>' + code(links, 'html') + '</li>' +
-        '<li><h3>Point it at the full book</h3><p>If your tool can read a link, this one plain-text file gives it every rule, token and component.</p>' + code(SITE + 'llms-full.txt', 'url') + '</li>' +
+        kitStep('Add the starter kit to the repository', 'The kit holds a Cursor rule that always applies, GitHub Copilot instructions, Windsurf and Cline rules, and an AGENTS.md for every other agent.') +
+        assetStep +
+        step('Ask in plain words', 'Open the chat or agent panel and ask, for example "Build the FAQ section." The tool reads its rules file on its own, so there is nothing to paste.') +
+        '</ol>' },
+      other: { label: 'Other tools', title: 'v0, Lovable, Bolt and other tools', html:
+        '<ol class="steps">' +
+        step('Give it the brief', 'Paste this into the project instructions or knowledge of v0, Lovable, Bolt or Replit, or into the first message of a chat in any other assistant.', brief) +
+        step('Load the three files', 'For a quick prototype, link them straight from this site. For the real event site, download the starter kit and use the files in its <code>tedx-stage/assets</code> folder, so the site never depends on this page.', code(links, 'html')) +
+        step('Point it at the full book', 'If your tool can read a link, this one plain-text file gives it every rule, token and component.', code(SITE + 'llms-full.txt', 'url')) +
         '</ol>' },
       claude: { label: 'Design system', html:
         '<div class="cards2">' +
         '<div class="card"><h3>Ask for access</h3><p>The design system lives in Claude and opens only for people it is shared with. Leave your email and the web development head will add you, usually within a day.</p>' + accessForm() + '</div>' +
         '<div class="card"><h3>If you already have access</h3><p>Open it in Claude, then tell Claude to use the TEDxAteneodeManilaU Stage design system whenever you build something for the event.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a>' +
-          '<p class="card__fine">We chose a skill over an MCP server because everything here is fixed reference material, so there is nothing for a server to look up. A skill also works offline, and nobody has to keep it running.</p></div>' +
+          '<p class="card__fine">We chose a skill and plain instruction files over an MCP server because everything here is fixed reference material, so there is nothing for a server to look up. Files also work offline, and nobody has to keep them running.</p></div>' +
         '</div>' },
     };
   }
+  var TOOL_KEYS = ['code', 'chatgpt', 'gemini', 'deepseek', 'editors', 'other', 'claude'];
 
   /* ---------- access request (stored in the portal, notifies the developer) ---------- */
   var formSeq = 0;
@@ -291,10 +332,8 @@
     setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Use with AI', '']]);
     var g = guides();
     main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Use with AI</h1><p class="lead">Give your AI the rules once, and every page it builds will already look like TEDxAteneodeManilaU. Pick your tool below, and note that nobody needs to sign in.</p></header>' +
-      '<section class="sect" id="code"><div class="sect__head"><h2>Claude Code</h2></div>' + g.code.html + '</section>' +
-      '<section class="sect" id="app"><div class="sect__head"><h2>Claude app</h2></div>' + g.app.html + '</section>' +
-      '<section class="sect" id="other"><div class="sect__head"><h2>Cursor, v0, Lovable and other tools</h2></div>' + g.other.html + '</section>' +
-      '<section class="sect" id="claude"><div class="sect__head"><h2>Claude design system</h2></div>' + g.claude.html + '</section>' +
+      '<section class="sect" id="kit"><div class="sect__head"><h2>One kit for every coding agent</h2></div><div class="prose"><p>If the event site lives in a repository, start here. The starter kit drops each tool\'s own instruction file at the root (AGENTS.md, GEMINI.md, CLAUDE.md, and rules for Cursor, Copilot, Windsurf and Cline), and every one of them points at the same rules and files. That way, it does not matter which AI each person on the team prefers.</p></div><div class="dl"><a class="tx-btn tx-btn--secondary" href="' + BOOK.starter + '" download>Download the starter kit (.zip)</a></div></section>' +
+      TOOL_KEYS.map(function (k) { return '<section class="sect" id="' + k + '"><div class="sect__head"><h2>' + (k === 'claude' ? 'Claude design system' : (g[k].title || g[k].label)) + '</h2></div>' + g[k].html + '</section>'; }).join('') +
       '<section class="sect"><div class="sect__head"><h2>Check what it built</h2></div><div class="prose"><p>Before you ship anything an AI made, check three things: there is exactly one red button on each screen, form errors show in amber rather than red, and the licence line is on every page with the logo.</p></div></section>';
     if (sub) { var t = document.getElementById(sub); if (t) t.scrollIntoView(); }
   }
@@ -302,8 +341,8 @@
   /* ---------- install dialog ---------- */
   var dlg = document.getElementById('install'), installTabs = document.getElementById('installTabs'), installBody = document.getElementById('installBody');
   function openInstall(which) {
-    var g = guides(), keys = ['code', 'app', 'other', 'claude'];
-    which = which || localStorage.getItem('tx-book-tool') || 'code';
+    var g = guides(), keys = TOOL_KEYS;
+    which = which || localStorage.getItem('tx-book-tool') || 'code'; if (!g[which]) which = 'code';
     installTabs.innerHTML = keys.map(function (k) { return '<button type="button" role="tab" aria-selected="' + (k === which) + '" data-k="' + k + '">' + g[k].label + '</button>'; }).join('');
     installBody.innerHTML = g[which].html;
     installTabs.onclick = function (e) {
@@ -324,7 +363,7 @@
 
   /* ---------- search ---------- */
   var sd = document.getElementById('search'), q = document.getElementById('q'), results = document.getElementById('results'), active = 0, items = [];
-  var INDEX = [{ t: 'Get started', h: '#/start', k: 'Overview', s: 'load install setup quick start recipe' }, { t: 'Use with AI', h: '#/ai', k: 'Overview', s: 'skill claude cursor v0 lovable mcp prompt install access request' }, { t: 'Downloads', h: '#/downloads', k: 'Overview', s: 'logo png fonts inter karla tokens css js zip download assets files' }]
+  var INDEX = [{ t: 'Get started', h: '#/start', k: 'Overview', s: 'load install setup quick start recipe' }, { t: 'Use with AI', h: '#/ai', k: 'Overview', s: 'skill claude chatgpt openai codex gemini deepseek copilot cursor windsurf cline agents.md v0 lovable mcp prompt install starter kit access request' }, { t: 'Downloads', h: '#/downloads', k: 'Overview', s: 'logo png fonts inter karla tokens css js zip download assets files' }]
     .concat(FOUND.map(function (p) { return { t: p.title, h: '#/f/' + p.id, k: 'Foundations', s: p.lead + ' ' + p.html.replace(/<[^>]+>/g, ' ') }; }))
     .concat(BOOK.components.map(function (c) { return { t: c.name, h: '#/c/' + c.id, k: c.group, s: c.summary + ' ' + c.subtitle + ' ' + c.guide.replace(/<[^>]+>/g, ' ') }; }));
   function runSearch() {

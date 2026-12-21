@@ -281,3 +281,8 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
 /* before-and-after table on Language and tone: the old line recedes, the new one leads */
 .table .ba td:first-child { font-weight: 400; color: var(--muted); }
 .table .ba td:last-child { color: var(--ink); }
+/* sub-headings inside a tool's guide (for example "Claude Code" and "Claude app") */
+.gh { margin: 22px 0 10px; font: 700 13px/1.3 var(--font-display); color: var(--muted); }
+.gh:first-child { margin-top: 0; }
+.dlg .seg { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); width: 100%; border-radius: var(--r-md); }
+.dlg .seg button { border-radius: 10px; min-height: 40px; }

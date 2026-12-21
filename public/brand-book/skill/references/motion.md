@@ -33,7 +33,7 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 |---|---|---|---|
 | Title sequence, full | shutter bars part, beam strikes with one flicker dip, floor pool grows, logo focuses from a 10px blur while a mask wipes it on, red bloom behind the x, then breathe, slow push and a glint every 4.8s | 1.7s to settle | `boot(el)` |
 | Title sequence, short | no bars; 520ms focus | 0.8s | `boot(el, { mode: 'short' })` |
-| X reveal | two blades slide in along their strokes and lock, pulse to 1.07, glow flares | 1.3s | `xReveal(el)` |
+| Loading logo | the portal's loader: the lockup focuses in behind a wipe, the red bloom warms behind the x, then a glint passes over it every 4.8s; `done()` crossfades it out while the lockup eases forward | 1.7s in, then loops | `loader(el, { label, short })` |
 | Welcome cinematic (portal only) | bars, swinging beam, carpet, x locks then flies onto the logo, logo opens outward from the x, title words rise, count-up | 8s | not exported: too long for a public page |
 | Stage light | beam, haze drifting up, pool, carpet | loops | `stageLight(el, opts)` |
 | Light breathe | beam widens and brightens | 7s alternate | `{ breathe: true }` |

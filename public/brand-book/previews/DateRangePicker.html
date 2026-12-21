@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DateRangePicker</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-field" style="max-width:400px">
+    <span class="tx-label" id="lr">Your nights in Manila</span>
+    <div id="dr" aria-labelledby="lr"></div>
+    <p class="tx-hint">We book rooms near campus for speakers who fly in, so pick the night you arrive and the day you leave.</p>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.dateRangePicker('#dr', {
+  onChange: function (start, end, n) { S.toast('We saved ' + n + (n === 1 ? ' night' : ' nights') + ' for you.'); }
+});
+</script>
+</body>
+</html>

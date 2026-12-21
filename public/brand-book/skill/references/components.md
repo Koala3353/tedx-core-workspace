@@ -89,6 +89,91 @@ document.getElementById('m2').onclick = function () { S.morph(this, new Promise(
 </script>
 ```
 
+## ButtonMotion
+
+Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
+
+The magnetic button drifts a few pixels toward a nearby pointer and springs home when the pointer leaves, and it carries a shine that sweeps across on hover. That pairing is meant for the one red button in a hero. Hold to confirm fills the button while you press and springs back if you let go early, which suits actions that are hard to undo. The copy button swaps its icon for a tick and its label for "Copied", then returns. "Save this talk" fills its heart, scatters a small burst of red and white dots and rolls its count. The arrow button nudges its arrow forward on hover, and "Share" springs open into three icon buttons.
+
+**What you provide:** a normal `.tx-btn` with one of these helpers. `TEDxStage.magnetic(btn, { strength, radius })` adds the pull, and `.tx-btn--shine` adds the sweep. `TEDxStage.hold(btn, { ms, onConfirm })` adds hold to confirm, and `TEDxStage.copyButton(btn, text)` expects a `.tx-swap` with two icons and a `.tx-swap-label` with two spans. `TEDxStage.burst(btn)` plays the dots, `.tx-btn--arrow` with a `.tx-btn__arrow` icon adds the nudge, and the share fan is a `.tx-share` with a button and a `.tx-share__menu`.
+
+**Rules**
+- Keep exactly one red button in a view. Every other button here is secondary, quiet or inverse.
+- Use one effect per button, apart from the hero's magnet and shine, which belong together.
+- Hold to confirm is for actions that are hard to undo, such as cancelling a ticket, and it still shows an Undo toast afterwards.
+- The copy and save buttons announce their result to screen readers, so the change is never visual only.
+- The share fan closes on Escape or a click outside, and focus returns to "Share".
+
+**Reduced motion:** the magnet, shine and burst are off, the hold fill still shows progress, and the icons swap with a fade.
+
+_Intentional addition: the portal has no magnetic, hold or share buttons, so we designed these for the public site._
+
+```html
+<div class="tx-frame">
+  <div class="tx-hero" style="display:grid;gap:14px;justify-items:start;padding:28px 24px">
+    <h3 class="tx-h" style="font-size:24px">Ideas that stay with you</h3>
+    <p style="margin:0;max-width:44ch">Join us in Leong Hall on Saturday, 17 April 2027, and hear eight talks in one afternoon.</p>
+    <button class="tx-btn tx-btn--primary tx-btn--lg tx-btn--shine" type="button" id="magnet">Get your ticket</button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="hold">Hold to cancel ticket</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="copy">
+      <span class="tx-swap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="tx-swap-label"><span>Copy event link</span><span aria-hidden="true">Copied</span></span>
+    </button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-like" type="button" id="like" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/></svg>
+      <span>Save this talk</span><span class="tx-like__n" id="like-n"></span>
+    </button>
+    <a class="tx-btn tx-btn--quiet tx-btn--arrow" href="#programme">See the programme <svg class="tx-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+  <div class="tx-share" id="share">
+    <button class="tx-btn tx-btn--inverse tx-share__btn" type="button" aria-expanded="false" aria-controls="share-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Share</button>
+    <div class="tx-share__menu" id="share-menu" role="group" aria-label="Share options" hidden>
+      <button class="tx-share__item" type="button" style="--i:0" aria-label="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+      <button class="tx-share__item" type="button" style="--i:1" aria-label="Send by email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></button>
+      <button class="tx-share__item" type="button" style="--i:2" aria-label="Send as a message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 19.5l1.2-3.6A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/></svg></button>
+    </div>
+  </div>
+  <p class="tx-cap">Move the pointer near "Get your ticket", and press and hold the cancel button for 1.5 seconds.</p>
+</div>
+<script>
+var S = window.TEDxStage;
+S.magnetic('#magnet');
+var holdBtn = document.getElementById('hold'), holdLabel = holdBtn.firstChild;
+var h = S.hold(holdBtn, { ms: 1500, onConfirm: function () {
+  holdLabel.textContent = 'Ticket cancelled';
+  S.toast('Your ticket is cancelled, and the seat goes back to the pool.', { action: 'Undo', onAction: function () { h.reset(); holdLabel.textContent = 'Hold to cancel ticket'; } });
+  setTimeout(function () { h.reset(); holdLabel.textContent = 'Hold to cancel ticket'; }, 4200);
+} });
+S.copyButton('#copy', 'https://tedxateneodemanilau.com/2027');
+var likes = 127, like = document.getElementById('like');
+S.odometer('#like-n', likes);
+like.onclick = function () {
+  var on = like.getAttribute('aria-pressed') !== 'true';
+  like.setAttribute('aria-pressed', on); likes += on ? 1 : -1; S.odometer('#like-n', likes);
+  like.classList.remove('is-pop'); void like.offsetWidth;
+  if (on) { like.classList.add('is-pop'); S.burst(like); }
+};
+var share = document.getElementById('share'), sb = share.querySelector('.tx-share__btn'), menu = document.getElementById('share-menu');
+function setShare(open, focusBack) {
+  sb.setAttribute('aria-expanded', open); menu.hidden = !open;
+  if (open) menu.querySelector('button').focus(); else if (focusBack) sb.focus();
+}
+sb.onclick = function () { setShare(sb.getAttribute('aria-expanded') !== 'true'); };
+share.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !menu.hidden) { setShare(false, true); return; }
+  var items = Array.prototype.slice.call(menu.querySelectorAll('button')), i = items.indexOf(document.activeElement);
+  if (i < 0) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); items[(i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length].focus(); }
+});
+document.addEventListener('pointerdown', function (e) { if (!share.contains(e.target) && !menu.hidden) setShare(false); });
+menu.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setShare(false, true); S.toast(b.getAttribute('aria-label') === 'Copy link' ? 'The event link is copied, so paste it anywhere.' : 'We opened a draft for you to send.'); });
+</script>
+```
+
 ## Card
 
 Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 22px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 28px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
@@ -105,6 +190,68 @@ Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 22px and
 </div>
 <script>
 
+</script>
+```
+
+## Choices
+
+Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
+
+Every group sits in a `fieldset` with a `legend`, so a screen reader hears the question before the options. Checking a box draws the tick and softly highlights the whole row. A radio card takes an `inverse` ring when chosen, and its check pops in on `spring-pop`. The segmented control is a pair of real radios with a pill that slides on `spring-snappy`, and the switch row reuses `.tx-switch`. Because the cards and segments are native radios, the arrow keys move between them with no extra script.
+
+**What you provide:** a `fieldset.tx-fs` with a `legend`, then `.tx-checks` holding `.tx-check` labels, `.tx-rcards` holding `label.tx-rcard` with a radio inside, or a `.tx-seg` of labelled radios. Call `TEDxStage.segmented(el)` for the sliding pill. A switch row is a `.tx-switchrow` with a text block and a `.tx-switch` that you toggle with `aria-checked`.
+
+**Rules**
+- Chosen states use `inverse` or `ok`, never a red fill, because the one red thing on the form is the submit button.
+- The legend asks the question in sentence case, and each option is a short label with one line of detail under it.
+- Use radio cards for two to four options that need a price or a sentence each, and a segmented control for two or three short words.
+- Never preselect a choice that costs money or shares data. The switch for emails starts off.
+- Keep each row and card at least 48px tall, so they are easy to tap.
+
+**Reduced motion:** the tick and ring still appear, but the pop and slide are instant.
+
+_Intentional addition: the portal has no radio cards or segmented radios, so we designed these for the public site._
+
+```html
+<div class="tx-frame" style="max-width:560px;gap:28px">
+  <fieldset class="tx-fs">
+    <legend>Which talks interest you?</legend>
+    <p class="tx-hint">Pick as many as you like, and we will save you a seat near the front for one of them.</p>
+    <div class="tx-checks">
+      <label class="tx-check"><input type="checkbox" name="talks" value="Designing a city for walking" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Designing a city for walking<span class="tx-check__sub">Talk 1, 2:00 PM</span></span></label>
+      <label class="tx-check"><input type="checkbox" name="talks" value="What a seed bank remembers"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>What a seed bank remembers<span class="tx-check__sub">Talk 3, 3:10 PM</span></span></label>
+      <label class="tx-check"><input type="checkbox" name="talks" value="Learning to listen in Filipino Sign Language"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Learning to listen in Filipino Sign Language<span class="tx-check__sub">Talk 5, 4:20 PM</span></span></label>
+    </div>
+  </fieldset>
+  <fieldset class="tx-fs">
+    <legend>Ticket type</legend>
+    <div class="tx-rcards">
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Student" checked><span class="tx-rcard__t">Student</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">Bring your Ateneo ID to the door.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Staff"><span class="tx-rcard__t">Staff</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">For faculty and staff of the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">PHP 350</span><span class="tx-rcard__d">For friends and family from outside.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+    </div>
+  </fieldset>
+  <fieldset class="tx-fs">
+    <legend>How will you join?</legend>
+    <div class="tx-seg" id="seg">
+      <label><input type="radio" name="mode" value="hall" checked>In person</label>
+      <label><input type="radio" name="mode" value="online">Watch online</label>
+    </div>
+    <p class="tx-hint" id="mode-hint">You will be in Leong Hall, and doors open at 1:00 PM.</p>
+  </fieldset>
+  <div class="tx-switchrow">
+    <div><span class="tx-switchrow__t" id="sw-l">Email me when the programme is out</span><p class="tx-hint" id="sw-h">We send one email, and nothing else.</p></div>
+    <button class="tx-switch" type="button" role="switch" aria-checked="false" aria-labelledby="sw-l" aria-describedby="sw-h"></button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.segmented('#seg');
+document.getElementById('seg').addEventListener('change', function (e) {
+  document.getElementById('mode-hint').textContent = e.target.value === 'hall' ? 'You will be in Leong Hall, and doors open at 1:00 PM.' : 'We send the stream link on the morning of 17 April, so keep an eye on your inbox.';
+});
+var sw = document.querySelector('.tx-switch');
+sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true'); };
 </script>
 ```
 
@@ -141,6 +288,185 @@ document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d ===
 document.getElementById('hero').textContent = d;
 S.stageLight('#cd', { haze: 4, breathe: true });
 S.countdown('#cd', '2027-04-17T13:00:00+08:00');
+</script>
+```
+
+## DatePicker
+
+The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
+
+The field looks like a text input with a calendar icon, and it opens a calendar card that rises 6px out of the field, scales up from 0.96 and comes into focus. On phones under 480px wide, the same calendar slides up as a bottom sheet over a dimmed page. The month title is set in Inter, the week starts on Sunday, and today carries a small dot under its number. Days from the next and previous months are muted, while days you cannot pick are crossed out with a thin slash. The chosen day fills with an `inverse` circle that springs in on `spring-pop`, and hovering a day shows a soft `fill-2` circle first. Changing the month slides the grid 12px in the direction you are going, with a short fade.
+
+**What you provide:** a label element with an id, an empty `div` that points to it with `aria-labelledby`, and a call to `TEDxStage.datePicker(div, { min, max, value, month, onChange, inline, note })`. Dates are `YYYY-MM-DD` strings or `Date` objects, and `onChange(date, label)` receives a label such as "Saturday, 17 April 2027".
+
+**Rules**
+- Write the chosen date in full, as "Saturday, 17 April 2027", so nobody has to count weekdays.
+- When you set `min` or `max`, say why in a sentence near the calendar with `note`, because crossed-out days with no reason feel like a bug.
+- Keep selected days in `inverse`, not red, so the page's one red action stays the main thing to press.
+- The grid is a real `role="grid"`: arrow keys move by day and week, Home and End go to the start and end of the week, PageUp and PageDown change the month (add Shift for a year), Enter picks, and Escape closes and returns focus to the field.
+
+**Reduced motion:** the popover and the sheet fade in place, the month changes with a fade only, and the selected circle appears without the spring.
+
+_Intentional addition: the portal has no date picker, so we designed this for the public site._
+
+```html
+<div class="tx-frame">
+  <div class="demo">
+    <div class="col">
+      <div class="tx-field">
+        <span class="tx-label" id="l1">Day you can help</span>
+        <div id="dp1" aria-labelledby="l1"></div>
+        <p class="tx-hint">We'll match you with a team that needs a hand that day.</p>
+      </div>
+      <div class="tx-field">
+        <span class="tx-label" id="l2">Refund request date</span>
+        <div id="dp2" aria-labelledby="l2"></div>
+        <p class="tx-hint">If you can't make it, you can ask for a refund until 10 April 2027.</p>
+      </div>
+    </div>
+    <div class="tx-field">
+      <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
+      <div id="dp3" aria-labelledby="l3"></div>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.datePicker('#dp1', { onChange: function (d, label) { S.toast('You can help on ' + label + '.'); } });
+S.datePicker('#dp2', {
+  max: '2027-04-10', month: '2027-04-01', min: new Date(),
+  note: 'Days after 10 April are crossed out, because refunds close a week before the event.'
+});
+S.datePicker('#dp3', { inline: true, value: '2027-04-16', month: '2027-04-01', min: new Date() });
+</script>
+```
+
+## DateRangePicker
+
+The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band.
+
+The first click sets the start, and from then on the band follows your pointer or your arrow keys, so you can see the range before you commit to it. The second click sets the end. Both ends are filled `inverse` circles that spring in, and the days between sit on a `fill-2` strip whose ends round off at the edges of each week. On laptops the popover shows two months side by side, while on phones it shows one month in a bottom sheet. Quick picks for "This weekend", "Next 7 days" and "Event week" (12 to 17 April 2027) jump straight to a range, and the footer counts the nights, as in "3 nights selected", next to Clear and Apply.
+
+**What you provide:** a label with an id, an empty `div` that points to it with `aria-labelledby`, and `TEDxStage.dateRangePicker(div, { onChange, min, max })`. `onChange(start, end, nights)` runs when someone presses "Apply dates".
+
+**Rules**
+- Use it only when the two dates belong together, such as a hotel stay or a volunteer week, and use two date pickers when they do not.
+- The footer always tells the person what to do next, so it reads "Pick the night you arrive" before the first click and "Now pick the day you leave" after it.
+- Nothing changes until "Apply dates" is pressed, and Escape or a tap outside keeps the dates you had before.
+- "Apply dates" is the one red button in the popover, so the range itself stays in `inverse` and `fill-2`.
+
+**Reduced motion:** the band and circles appear without the spring, the popover and sheet fade in place, and months change with a fade.
+
+_Intentional addition: the portal has no date range picker, so we designed this for the public site._
+
+```html
+<div class="tx-frame">
+  <div class="tx-field" style="max-width:400px">
+    <span class="tx-label" id="lr">Your nights in Manila</span>
+    <div id="dr" aria-labelledby="lr"></div>
+    <p class="tx-hint">We book rooms near campus for speakers who fly in, so pick the night you arrive and the day you leave.</p>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.dateRangePicker('#dr', {
+  onChange: function (start, end, n) { S.toast('We saved ' + n + (n === 1 ? ' night' : ' nights') + ' for you.'); }
+});
+</script>
+```
+
+## Dialog
+
+The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet.
+
+All three use the native `<dialog>` element. The scrim fades in over 240ms with a slight blur, while a modal panel rises from 8px and scale 0.96 into focus on `spring-soft`. The alert dialog is the confirm step before something that cannot be undone, such as cancelling a ticket, and the sheet slides up from the bottom on phones and in from the right on laptops. While any of them is open, focus stays inside, the page behind cannot scroll, and Escape closes it and hands focus back to the button that opened it.
+
+**What you provide:** a `<dialog class="tx-dlg">` with `aria-labelledby` and a `.tx-dlg__panel` inside it, which holds `.tx-dlg__title`, `.tx-dlg__text`, an optional `.tx-dlg__body` and a `.tx-dlg__foot` for the buttons. Add `role="alertdialog"` for a confirm step, or `tx-dlg--sheet` and a `.tx-dlg__grab` handle for a sheet. Call `TEDxStage.dialog(el).open()` and `.close(value)`, or `TEDxStage.sheet(el)` with the same methods. Any button with `data-close="value"` closes it, and the dialog fires `tx-close` with that value in `event.detail`.
+
+**Rules**
+- The title names the task in sentence case, and the text says what happens next in one or two full sentences.
+- In an alert dialog, the safe choice comes first and takes focus, and the confirm is a secondary button that names the outcome, such as "Cancel my ticket". It never says "Yes" or "OK", and the scrim does not close it.
+- A modal or sheet can hold one red primary action, which then is the only red thing in view.
+- On phones the footer buttons stack full width in reverse order, so the button on the right sits on top, and a sheet can be dragged down by its handle to close.
+- Keep dialogs rare. If the task fits on the page, put it on the page.
+
+**Reduced motion:** the scrim and panel fade in and out in place, with no rise, scale or slide.
+
+_Intentional addition: the portal has no shared dialog or sheet, so we designed this for the public site._
+
+```html
+<div class="tx-frame">
+  <p class="tx-cap">Each one traps focus, closes with Escape and hands focus back to the button that opened it.</p>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="o1">Edit the badge name</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="o3">Pick a volunteer shift</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="o2">Cancel my ticket</button>
+  </div>
+</div>
+
+<dialog class="tx-dlg" id="d1" aria-labelledby="d1t" aria-describedby="d1d">
+  <form class="tx-dlg__panel" id="d1f" novalidate>
+    <button class="tx-dlg__x" type="button" data-close aria-label="Close this window"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 class="tx-dlg__title" id="d1t">Change the name on your badge</h2>
+    <p class="tx-dlg__text" id="d1d">We print this name on your badge, so write it the way you'd like people to read it.</p>
+    <div class="tx-dlg__body">
+      <div class="tx-field"><label for="bn">Name on your badge</label><input class="tx-input" id="bn" value="Andrea Santos" autocomplete="name" data-autofocus></div>
+    </div>
+    <div class="tx-dlg__foot">
+      <button class="tx-btn tx-btn--quiet" type="button" data-close>Keep it as is</button>
+      <button class="tx-btn tx-btn--primary" type="submit">Save the name</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="tx-dlg" id="d2" role="alertdialog" aria-labelledby="d2t" aria-describedby="d2d">
+  <div class="tx-dlg__panel">
+    <span class="tx-dlg__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 4.2 2.9 17.1A2 2 0 0 0 4.6 20h14.8a2 2 0 0 0 1.7-2.9L13.7 4.2a2 2 0 0 0-3.4 0z"/><path d="M12 9.5v4M12 16.8v.1"/></svg></span>
+    <h2 class="tx-dlg__title" id="d2t">Cancel your ticket</h2>
+    <p class="tx-dlg__text" id="d2d">If you cancel, we release seat F12 to the next person on the waitlist, and you can't undo this afterwards.</p>
+    <div class="tx-dlg__foot">
+      <button class="tx-btn tx-btn--inverse" type="button" data-close="keep" data-autofocus>Keep my ticket</button>
+      <button class="tx-btn tx-btn--secondary" type="button" data-close="cancel-ticket">Cancel my ticket</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="tx-dlg tx-dlg--sheet" id="d3" aria-labelledby="d3t" aria-describedby="d3d">
+  <form class="tx-dlg__panel" id="d3f" novalidate>
+    <div class="tx-dlg__grab" aria-hidden="true"></div>
+    <button class="tx-dlg__x" type="button" data-close aria-label="Close this panel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <h2 class="tx-dlg__title" id="d3t">Pick a volunteer shift</h2>
+    <p class="tx-dlg__text" id="d3d">Each shift runs three hours on Saturday, 17 April 2027, and we email the details the day before.</p>
+    <fieldset class="tx-dlg__body" style="border:0;padding:0;margin-inline:0">
+      <legend class="tx-sr">Volunteer shifts</legend>
+      <label class="tx-check"><input type="radio" name="shift" value="Registration desk, 11:00 AM to 2:00 PM" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Registration desk, 11:00 AM to 2:00 PM</span></label>
+      <label class="tx-check"><input type="radio" name="shift" value="Ushering in Leong Hall, 1:00 PM to 4:00 PM"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Ushering in Leong Hall, 1:00 PM to 4:00 PM</span></label>
+      <label class="tx-check"><input type="radio" name="shift" value="Speaker green room, 2:00 PM to 5:00 PM"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Speaker green room, 2:00 PM to 5:00 PM</span></label>
+      <label class="tx-check"><input type="radio" name="shift" value="Clean-up crew, 5:00 PM to 8:00 PM"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Clean-up crew, 5:00 PM to 8:00 PM</span></label>
+    </fieldset>
+    <div class="tx-dlg__foot"><button class="tx-btn tx-btn--primary tx-btn--block" type="submit">Confirm my shift</button></div>
+  </form>
+</dialog>
+
+<script>
+var S = window.TEDxStage;
+var d1 = S.dialog('#d1'), d2 = S.dialog('#d2'), d3 = S.sheet('#d3');
+document.getElementById('o1').onclick = function () { d1.open(this); };
+document.getElementById('o2').onclick = function () { d2.open(this); };
+document.getElementById('o3').onclick = function () { d3.open(this); };
+document.getElementById('d1f').onsubmit = function (e) {
+  e.preventDefault(); var v = document.getElementById('bn');
+  if (!v.value.trim()) { S.nudge(v); v.setAttribute('aria-invalid', 'true'); v.focus(); return; }
+  v.removeAttribute('aria-invalid'); d1.close('save');
+  S.toaster.success('Your badge will read ' + v.value.trim() + '.');
+};
+document.getElementById('d2').addEventListener('tx-close', function (e) {
+  if (e.detail === 'cancel-ticket') S.toaster.info('Your ticket is cancelled, and seat F12 has gone to the waitlist.');
+});
+document.getElementById('d3f').onsubmit = function (e) {
+  e.preventDefault(); var c = this.querySelector('input[name="shift"]:checked');
+  d3.close('save'); S.toaster.success('You are down for ' + c.value + '.');
+};
 </script>
 ```
 
@@ -181,6 +507,106 @@ var a = TEDxStage.drawArt('#art'); document.querySelector('[data-replay]').oncli
 </script>
 ```
 
+## FileDrop
+
+A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar.
+
+The whole zone is a label for a real file input, so a click, a tap, or Enter and Space from the keyboard all open the picker. When a file is dragged over, the zone rises a few pixels and its border turns solid with a soft glow. Each accepted file appears as a row with a thumbnail, its name, its size and a progress bar that fills and then turns green with "Uploaded". A remove button sits on every row. A file of the wrong type, or one that is too large, is turned away with an amber sentence that says what to do instead.
+
+**What you provide:** a wrapper holding a `label.tx-drop` with a file input, an icon, a title and a hint inside it, and an empty `ul.tx-files` after it. Then call `TEDxStage.fileDrop(el, { accept, maxBytes, onFiles })`, where `accept` is a list of MIME types and `onFiles(files)` receives the files that passed. The returned `add(files)` adds files from your own code.
+
+**Rules**
+- The hint names the types and the size limit in a full sentence, before anyone picks a file.
+- Errors are amber and say what to do, such as "That photo is 7.8 MB, so please choose one under 5 MB."
+- Replace the simulated progress with your real upload progress, and keep the bar `inverse` until it finishes.
+- After a row is removed, focus moves to the next remove button, or back to the picker.
+- Ask only for the files the event needs, and say who will see them.
+
+**Reduced motion:** the zone changes colour on drag without lifting, and rows appear and leave without moving.
+
+_Intentional addition: the portal has no file upload, so we designed this for the public site._
+
+```html
+<div class="tx-frame" style="max-width:500px">
+  <div id="drop" style="display:grid;gap:10px">
+    <span class="tx-label" id="drop-l">Upload a photo for your speaker nomination</span>
+    <label class="tx-drop">
+      <input type="file" multiple aria-labelledby="drop-l" aria-describedby="drop-h">
+      <span class="tx-drop__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5"/><path d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/></svg></span>
+      <span class="tx-drop__t">Drop a photo here, or <u>choose one</u></span>
+      <span class="tx-drop__s" id="drop-h">We accept JPG, PNG or WebP images up to 5 MB, and a clear face shot works best.</span>
+    </label>
+    <ul class="tx-files"></ul>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="demo-ok">Try a sample photo</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="demo-bad">Try a PDF</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="demo-big">Try a large photo</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+var drop = S.fileDrop('#drop', { accept: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5 * 1024 * 1024 });
+function sample(name, type, bytes, cb) {
+  if (type.indexOf('image/') !== 0) return cb(new File([new Uint8Array(bytes)], name, { type: type }));
+  var c = document.createElement('canvas'); c.width = c.height = 88; var x = c.getContext('2d');
+  var g = x.createRadialGradient(44, 20, 4, 44, 44, 70); g.addColorStop(0, '#fff4e8'); g.addColorStop(0.5, '#6b5a52'); g.addColorStop(1, '#111'); x.fillStyle = g; x.fillRect(0, 0, 88, 88);
+  x.fillStyle = '#2a2a2f'; x.beginPath(); x.arc(44, 38, 14, 0, 7); x.fill(); x.fillRect(22, 58, 44, 30);
+  c.toBlob(function (b) { var pad = new Uint8Array(Math.max(0, bytes - b.size)); cb(new File([b, pad], name, { type: type })); }, type);
+}
+document.getElementById('demo-ok').onclick = function () { sample('maria-santos-headshot.png', 'image/png', 1400000, function (f) { drop.add([f]); }); };
+document.getElementById('demo-bad').onclick = function () { sample('nomination-letter.pdf', 'application/pdf', 220000, function (f) { drop.add([f]); }); };
+document.getElementById('demo-big').onclick = function () { sample('stage-photo-raw.png', 'image/png', 7800000, function (f) { drop.add([f]); }); };
+</script>
+```
+
+## Loading logo
+
+The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, a red glow warms behind the x, and then a band of light passes over the artwork every few seconds until the content is ready.
+
+Use it wherever people wait for more than about half a second, such as the first load of the site, a section that fetches speakers, or the moment after someone submits the sign-up form. For waits that are shorter than that, use a skeleton instead, because a logo that flashes for a moment feels like a glitch.
+
+**What you provide:** a `div` with `tx-loader` that holds the lockup (`.tx-logo` with both images), then call `TEDxStage.loader(el, { label, short })`. It returns `replay()` and `done()`, and `done()` crossfades the loader out while the lockup eases toward the viewer, then removes it. Add `tx-loader--sm` inside cards, `tx-loader--lg` on a full stage, and `tx-loader--cover` to lay it over a section while that section loads.
+
+**Rules**
+- Use the supplied artwork only, because the loader animates the logo as it is and never redraws or recolours it.
+- Play the full version on the first load and `short: true` after that, so people who come back are not held up.
+- Always give a label that says what is loading, such as "Loading speakers", since screen readers announce it.
+- Never hold content back to finish the animation. Call `done()` as soon as the data arrives, and the crossfade takes care of the rest.
+- On a stage, it sits on `--stage-black`; in a card or section, it sits on the page colour and follows the theme.
+
+**Reduced motion:** the lockup and label simply fade in, and nothing sweeps, glows or loops.
+
+```html
+<div class="tx-frame">
+  <div class="tx-stage demo-stage">
+    <div class="tx-loader tx-loader--lg" id="l1"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
+  </div>
+  <div class="tx-row" style="align-items:stretch">
+    <div class="tx-card demo-card" style="flex:1 1 260px" id="card">
+      <p>Here are the eight confirmed speakers, so you can plan which talks to catch.</p>
+      <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
+    </div>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Replay</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="reload">Load the section again</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage, big = S.loader('#l1', { label: 'Setting the stage' });
+var card = document.getElementById('card'), small;
+function section() { small = S.loader(card.querySelector('.tx-loader'), { label: 'Loading speakers', short: true }); setTimeout(function () { small.done(); }, 2600); }
+section();
+document.getElementById('replay').onclick = function () { big.replay(); };
+document.getElementById('reload').onclick = function () {
+  if (card.querySelector('.tx-loader')) return;
+  var d = document.createElement('div'); d.className = 'tx-loader tx-loader--sm tx-loader--cover';
+  d.innerHTML = document.querySelector('#l1 .tx-logo').outerHTML; card.appendChild(d); section();
+};
+</script>
+```
+
 ## Logo
 
 The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. It is supplied artwork (a 2087 by 322 transparent PNG), so never redraw it, retype it, recolour it or set it in a font.
@@ -203,6 +629,262 @@ The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red atta
 </div>
 <script>
 
+</script>
+```
+
+## NumberInput
+
+A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
+
+The stepper's digit rolls up or down as it changes, and its minus or plus button dims at the limit and nudges the value if pressed. The slider is a native range input with a filled track, and a value bubble follows the thumb on a spring. Two range inputs on one track make a time or price range that keeps a minimum gap. The star rating is five real radios, so arrow keys move through it, a mouse hover previews the score, and the chosen stars fill on `spring-pop` with a short label such as "Loved it".
+
+**What you provide:** for the stepper, a `.tx-step` with two `.tx-step__btn` buttons (`data-step="-1"` and `data-step="1"`) around a `.tx-step__val`, then `TEDxStage.stepper(el, { min, max, text })`. For a slider, a `.tx-slider` with a bubble, a track and one or two range inputs, then `TEDxStage.slider(el, { format, gap })`. For a rating, a `fieldset.tx-rate` with five `label.tx-rate__star` radios and a `.tx-rate__say`, then `TEDxStage.rating(el, { labels, onChange })`.
+
+**Rules**
+- Every number has a plain label and a hint that says the limit in a sentence, such as "You can bring up to 4 guests."
+- Give each value readable text through `format` or `text`, so a screen reader hears "12 km" or "11:00 AM to 3:00 PM" rather than a bare number.
+- Filled tracks and stars use `inverse`, never red, so the submit button stays the only red thing.
+- The stepper value is a `spinbutton`, so the arrow keys, Home and End work on it as well as the buttons.
+- Use a star rating only after the talk, and always say thanks once someone rates.
+
+**Reduced motion:** digits change without rolling, the bubble jumps to the thumb, and stars fill without the pop.
+
+_Intentional addition: the portal has no steppers, sliders or ratings, so we designed these for the public site._
+
+```html
+<div class="tx-frame" style="max-width:480px;gap:28px">
+  <div class="tx-field">
+    <span class="tx-label" id="g-l">How many guests?</span>
+    <div class="tx-step" id="guests">
+      <button class="tx-step__btn" type="button" data-step="-1" aria-label="One fewer guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <span class="tx-step__val" aria-labelledby="g-l" aria-describedby="g-h" aria-valuenow="1"></span>
+      <button class="tx-step__btn" type="button" data-step="1" aria-label="One more guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
+    </div>
+    <p class="tx-hint" id="g-h">You can bring up to 4 guests, and each one needs a Guest ticket.</p>
+  </div>
+  <div class="tx-field">
+    <label class="tx-label" for="km">How far are you travelling?</label>
+    <div class="tx-slider" id="dist">
+      <span class="tx-slider__bubble" aria-hidden="true"></span>
+      <span class="tx-slider__track"><span class="tx-slider__fill"></span></span>
+      <input type="range" id="km" min="0" max="50" step="1" value="12">
+      <div class="tx-slider__ends" aria-hidden="true"><span>0 km</span><span>50 km</span></div>
+    </div>
+  </div>
+  <fieldset class="tx-fs">
+    <legend>Which hours can you volunteer?</legend>
+    <div class="tx-slider" id="hours">
+      <span class="tx-slider__bubble" aria-hidden="true"></span>
+      <span class="tx-slider__track"><span class="tx-slider__fill"></span></span>
+      <input type="range" aria-label="From" min="16" max="40" step="1" value="22">
+      <input type="range" aria-label="Until" min="16" max="40" step="1" value="30">
+      <div class="tx-slider__ends" aria-hidden="true"><span>8:00 AM</span><span>8:00 PM</span></div>
+    </div>
+    <p class="tx-hint">Shifts are at least 2 hours long, so the range keeps that gap for you.</p>
+  </fieldset>
+  <fieldset class="tx-fs tx-rate" id="rate">
+    <legend>How was "Designing a city for walking"?</legend>
+    <div class="tx-rate__stars">
+      <label class="tx-rate__star"><input type="radio" name="r" value="1"><span class="tx-sr">1 star, Not for me</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="2"><span class="tx-sr">2 stars, It was fine</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="3"><span class="tx-sr">3 stars, Good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="4"><span class="tx-sr">4 stars, Really good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="5"><span class="tx-sr">5 stars, Loved it</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+    </div>
+    <p class="tx-rate__say" aria-hidden="true"></p>
+  </fieldset>
+</div>
+<script>
+var S = window.TEDxStage;
+S.stepper('#guests', { min: 0, max: 4, text: function (v) { return v === 1 ? '1 guest' : v + ' guests'; } });
+S.slider('#dist', { format: function (v) { return v + ' km'; } });
+function time(h) { var hr = Math.floor(h / 2), m = h % 2 ? '30' : '00', ap = hr >= 12 ? 'PM' : 'AM'; hr = hr % 12 || 12; return hr + ':' + m + ' ' + ap; }
+S.slider('#hours', { format: time, gap: 4 });
+S.rating('#rate', { onChange: function (n, label) { S.toast('Thanks for rating the talk, and we will pass it on to the speaker.'); } });
+</script>
+```
+
+## OtpCode
+
+A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
+
+Each box takes one digit and moves to the next, a paste or an autofilled code fills all six at once, and Backspace in an empty box steps back. Once the last digit is in, the code is checked straight away, so there is no button to press. A right code makes the boxes slide together and fade, and a "Verified" pill springs in with a drawn tick. A wrong code shakes the boxes, turns them amber, explains what happened in a sentence and clears them for another try. The "Send a new code" link waits 30 seconds between sends and counts down while it waits.
+
+**What you provide:** a `.tx-otp` holding an empty `.tx-otp__boxes` and a `.tx-err.tx-otp__msg` for the error, then `TEDxStage.otp(el, { length, onComplete })`, where `onComplete(code)` returns true, false or a promise of either. For the link, use a `.tx-linkbtn` and `TEDxStage.resend(button, { seconds, onSend })`.
+
+**Rules**
+- Say where the code went before the boxes, such as "We sent a 6-digit code to ana.reyes@example.com."
+- The first box carries `autocomplete="one-time-code"`, so phones can offer the code from the message.
+- A wrong code is amber with a sentence, never red, and the message says what to do next.
+- Keep the resend wait visible as a number, so people know when they can try again.
+- The boxes group has one label for the whole code, and each box says which digit it is.
+
+**Reduced motion:** the boxes fade out without sliding, the pill appears without the spring, and there is no shake.
+
+_Intentional addition: the portal has no code entry, so we designed this for the public site._
+
+```html
+<div class="tx-frame" style="max-width:460px">
+  <div style="display:grid;gap:6px">
+    <h3 class="tx-h" style="font-size:19px">Check your email</h3>
+    <p style="margin:0;color:var(--ink-2)" id="otp-h">We sent a 6-digit code to ana.reyes@example.com, so type it below to confirm your seat.</p>
+  </div>
+  <div class="tx-otp" id="otp">
+    <div class="tx-otp__boxes" aria-label="Verification code, 6 digits" aria-describedby="otp-h"></div>
+    <p class="tx-err tx-otp__msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/></svg><span></span></p>
+  </div>
+  <div class="tx-row" style="gap:4px 16px">
+    <button class="tx-linkbtn" type="button" id="resend">Send a new code</button>
+    <button class="tx-linkbtn" type="button" id="again">Start over</button>
+  </div>
+  <p class="tx-cap">In this demo, any code works except 000000. Try pasting 417202 into the first box.</p>
+</div>
+<script>
+var S = window.TEDxStage;
+var code = S.otp('#otp', { length: 6, onComplete: function (c) { return new Promise(function (r) { setTimeout(function () { r(c !== '000000'); }, 500); }); } });
+S.resend('#resend', { seconds: 30, onSend: function () { S.toast('We sent a new code, so check your inbox.'); } });
+document.getElementById('again').onclick = function () { code.reset(); };
+</script>
+```
+
+## Popover
+
+Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu.
+
+Each one scales from 0.96 and moves 6px away from its anchor into focus on `spring-snappy`, with its transform origin on the anchor. Positioning flips to the other side when the panel would leave the screen, and it is clamped 8px from every edge, so it never overflows a phone. The tooltip waits about half a second before it appears, but once it is showing it glides and resizes from one icon to the next. The menu has a highlight that slides between items, and it supports arrow keys, Home, End and type-ahead.
+
+**What you provide:** a trigger button and a `.tx-float` panel. Call `TEDxStage.popover(trigger, panel, { placement })` for a panel with its own content, where placement is `bottom-start`, `top`, `right-end` and so on. Give icon buttons `data-tip="Save this talk"` and call `TEDxStage.tooltip(root)` once for the group. For a menu, fill a `.tx-float.tx-menu` with `<button class="tx-menu__item" role="menuitem" data-value>` items and call `TEDxStage.menu(trigger, menuEl, { onSelect })`.
+
+**Rules**
+- A tooltip only names or explains a control in a few words. Anything people need to act on belongs in a popover.
+- A popover closes on Escape, on a click outside and when focus leaves it, and focus then returns to the trigger.
+- Menu items start with a verb, and a destructive or reporting item sits last, after a separator, in amber.
+- Tooltips never appear on touch, because the icon buttons already carry an accessible name.
+- Panels live in the top layer, so a dialog, sheet or clipped card never cuts them off.
+
+**Reduced motion:** every panel fades in place, and the menu highlight jumps rather than slides.
+
+_Intentional addition: the portal has no popover, tooltip or dropdown menu, so we designed these for the public site._
+
+```html
+<div class="tx-frame">
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="pt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter the programme</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="mt">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Talk options</button>
+  </div>
+  <p class="tx-cap">Hover across the icons, and the tooltip glides from one to the next.</p>
+  <div class="tx-row" id="tips">
+    <button class="tx-tipbtn" type="button" data-tip="Save this talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>
+    <button class="tx-tipbtn" type="button" data-tip="Share with a friend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>
+    <button class="tx-tipbtn" type="button" data-tip="Add to my calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <button class="tx-tipbtn" type="button" data-tip="Directions to Leong Hall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.4-6-10.5a6 6 0 0 1 12 0C18 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg></button>
+  </div>
+</div>
+
+<div class="tx-float tx-pop" id="pp" aria-labelledby="ppt">
+  <p class="tx-pop__title" id="ppt">Show talks about</p>
+  <p class="tx-pop__text">Pick as many topics as you like, and we keep the rest of the programme one tap away.</p>
+  <div style="display:grid;margin:8px 0 12px">
+    <label class="tx-check"><input type="checkbox" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Science and health</span></label>
+    <label class="tx-check"><input type="checkbox"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Arts and culture</span></label>
+    <label class="tx-check"><input type="checkbox" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Work and the city</span></label>
+  </div>
+  <button class="tx-btn tx-btn--inverse tx-btn--block" type="button" data-close>Show 6 talks</button>
+</div>
+
+<div class="tx-float tx-menu" id="mm" aria-label="Talk options">
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Save to my programme</button>
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Share this talk</button>
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Add to my calendar</button>
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Copy the talk link</button>
+  <div class="tx-menu__sep" role="separator"></div>
+  <button class="tx-menu__item tx-menu__item--warn" role="menuitem" type="button" data-value="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>Report a problem</button>
+</div>
+
+<script>
+var S = window.TEDxStage;
+S.popover('#pt', '#pp', { placement: 'bottom-start' });
+S.tooltip(document.getElementById('tips'));
+var said = { save: 'The talk is saved to your programme, so you can find it on the day.', share: 'The share sheet opens here on the real site.', cal: 'The talk is in your calendar at 2:30 PM, Manila time.', copy: 'Link copied, so you can paste it anywhere.', report: 'Thanks for flagging it, and we will take a look today.' };
+S.menu('#mt', '#mm', { onSelect: function (v) { (v === 'report' ? S.toaster.info : S.toaster.success)(said[v]); } });
+</script>
+```
+
+## Progress
+
+Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
+
+The bar fills on `spring-soft` and turns green with a tick and the word "Done" when it reaches the end. When the length of the wait is unknown, a soft spotlight sweeps across the track instead, the same light that moves across the skeleton. The ring draws its arc while the percentage rolls digit by digit, and the step tracker marks each finished step with a drawn tick and fills the line to the next one.
+
+**What you provide:** a `.tx-prog` with a `.tx-prog__head`, a `[data-prog-val]` value and a `.tx-prog__track[role="progressbar"]` holding `.tx-prog__bar`, or a `.tx-ring` with its SVG and `.tx-ring__digits`. Call `TEDxStage.progress(el).set(0.64)`, and pass `null` for the spotlight sweep. For forms, build an `<ol>` of `.tx-steps__item` blocks under a `.tx-steps__cap` caption and call `TEDxStage.steps(el).go(index)`, which also gives you `.next()` and `.back()`.
+
+**Rules**
+- Always label the bar with what is happening, such as "Uploading your photo", and show the number beside it.
+- Use the sweep only when you cannot measure progress, and switch to a number as soon as you can.
+- The caption reads "Step 2 of 4: Ticket type", so the position never relies on the dots alone. On phones, only the current step keeps its label.
+- Progress fills use `inverse`, and completion uses `ok`, so the one red element on the screen stays free for the main action.
+- Keep forms to four steps or fewer, and let people go back without losing what they typed.
+
+**Reduced motion:** values land without sliding, the sweep becomes a still, dim bar, and ticks appear without drawing.
+
+_Intentional addition: the portal has no progress bar, ring or step tracker, so we designed these for the public site._
+
+```html
+<div class="tx-frame demo-col">
+  <div class="tx-prog" id="up">
+    <div class="tx-prog__head"><span id="upl">Uploading your photo</span><span class="tx-prog__val" data-prog-val>0%</span></div>
+    <div class="tx-prog__track" role="progressbar" aria-labelledby="upl"><div class="tx-prog__bar"></div></div>
+  </div>
+  <div class="tx-prog" id="busy" data-value="indeterminate">
+    <div class="tx-prog__head"><span id="bsl">Checking your seat</span><span class="tx-prog__val" data-prog-val></span></div>
+    <div class="tx-prog__track" role="progressbar" aria-labelledby="bsl"><div class="tx-prog__bar"></div></div>
+  </div>
+  <div class="demo-split">
+    <div class="tx-ring" id="ring" role="progressbar" aria-label="Volunteer shifts filled">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tx-ring__track" cx="24" cy="24" r="20"/><circle class="tx-ring__arc" cx="24" cy="24" r="20" pathLength="100"/></svg>
+      <span class="tx-ring__num" aria-hidden="true"><span class="tx-ring__digits"></span><small>%</small></span>
+    </div>
+    <div style="display:grid;gap:10px;flex:1 1 200px">
+      <p class="tx-cap">Volunteer shifts filled so far</p>
+      <div class="tx-row"><button class="tx-btn tx-btn--secondary" type="button" id="go">Upload a photo</button><button class="tx-btn tx-btn--quiet" type="button" id="rf">Refresh the count</button></div>
+    </div>
+  </div>
+  <div class="tx-steps" id="st">
+    <p class="tx-steps__cap" aria-live="polite"></p>
+    <ol class="tx-steps__list">
+      <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">1</span></span><span class="tx-steps__lab">Your details</span></li>
+      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Ticket type</span></li>
+      <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">3</span></span><span class="tx-steps__lab">Volunteer shift</span></li>
+      <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">4</span></span><span class="tx-steps__lab">Confirm</span></li>
+    </ol>
+    <div class="tx-row" style="justify-content:space-between">
+      <button class="tx-btn tx-btn--quiet" type="button" id="back">Go back</button>
+      <button class="tx-btn tx-btn--primary" type="button" id="next"></button>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+var up = S.progress('#up'), busy = S.progress('#busy', { busyText: 'Looking it up' }), ring = S.progress('#ring'), st = S.steps('#st');
+up.set(0); ring.set(0);
+setTimeout(function () { ring.set(0.68); }, 300);
+var timer = null;
+document.getElementById('go').onclick = function () {
+  clearInterval(timer); var v = 0; up.set(0);
+  timer = setInterval(function () { v = Math.min(1, v + 0.06 + Math.random() * 0.14); up.set(v); if (v >= 1) clearInterval(timer); }, 380);
+};
+var counts = [0.68, 0.74, 0.81, 0.93, 1];
+var ci = 0;
+document.getElementById('rf').onclick = function () { ci = (ci + 1) % counts.length; ring.set(counts[ci]); };
+var labels = ['Go to ticket type', 'Go to your shift', 'Review my details', 'Save my seat', 'Start again'];
+var next = document.getElementById('next'), back = document.getElementById('back');
+function paint() { var i = st.index(); next.textContent = labels[i]; back.disabled = i === 0 || i >= 4; }
+next.onclick = function () { if (st.index() >= 4) st.go(0); else st.next(); paint(); };
+back.onclick = function () { st.back(); paint(); };
+paint();
+setTimeout(function () { busy.set(null); }, 0);
 </script>
 ```
 
@@ -240,6 +922,64 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
 <script>
 var S = window.TEDxStage; S.words('#hl'); S.reveal(document.body);
 document.querySelector('[data-replay]').onclick = function () { document.querySelectorAll('.is-in').forEach(function (e) { e.classList.remove('is-in'); }); setTimeout(function () { S.reveal(document.body); }, 80); };
+</script>
+```
+
+## Select
+
+The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
+
+The custom select is built over a real `<select>`, so the form still submits the value. It opens a list that springs out of the field, each option can carry a one-line description, and the chosen option gets a check that pops in. Typing a letter jumps to the first option that starts with it. The combobox filters as you type, shows the matching part of each name in `ink` while the rest goes `muted`, and says so in a full sentence when nothing matches. The tag input turns each pick into a chip that pops in on `spring-pop` and shrinks away when removed, and Backspace in the empty input removes the last chip. A counter, such as "2 of 3 picked", sits under the field, and a polite live message reads out each change.
+
+**What you provide:** for the select, a `div` around a `<select>` with a `<label for>`, then `TEDxStage.select(div, { onChange })`. Put descriptions in `data-desc` on each `<option>`, and use an empty first option as the placeholder. For the combobox, a `div` around a `.tx-input` with a `<label for>`, then `TEDxStage.combobox(div, { options })`. For tags, the same markup with `TEDxStage.tags(div, { options, max })`.
+
+**Rules**
+- Use the plain select for up to about seven options, the combobox when the list is long, and tags only when people may pick more than one.
+- Keep descriptions to one sentence that helps someone choose, such as what to bring to the door.
+- When a limit is reached, say what to do next ("remove one before you add another"), and never just grey everything out.
+- Focus stays in the field while the list is open, and `aria-activedescendant` points to the highlighted option. Escape closes the list, and pressing it again in the combobox clears the text.
+
+**Reduced motion:** the lists fade in without scaling, and chips and checks appear without the spring.
+
+_Intentional addition: the portal has no custom select, combobox or tag input, so we designed this for the public site._
+
+```html
+<div class="tx-frame" style="max-width:460px">
+  <div class="tx-field">
+    <label for="tt">Ticket type</label>
+    <div id="sel">
+      <select id="tt" name="ticket">
+        <option value="">Choose a ticket type</option>
+        <option value="student" data-desc="Bring your school ID, because we check it at the door.">Student</option>
+        <option value="staff" data-desc="Sign up with your Ateneo email, so we can confirm it.">Ateneo staff</option>
+        <option value="guest" data-desc="For family, friends and anyone curious about the talks.">Guest</option>
+      </select>
+    </div>
+  </div>
+  <div class="tx-field">
+    <label for="sc">Your school</label>
+    <div id="cbx"><input class="tx-input" id="sc" placeholder="Start typing your school" aria-describedby="sch"></div>
+    <p class="tx-hint" id="sch">If your school is not on the list, type its full name.</p>
+  </div>
+  <div class="tx-field">
+    <label for="tg">Talks you want to see</label>
+    <div id="tags"><input class="tx-input" id="tg" aria-describedby="tgh"></div>
+    <p class="tx-hint" id="tgh">Pick up to 3, and we'll remind you before each one starts.</p>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.select('#sel', { onChange: function (v, text) {} });
+S.combobox('#cbx', { options: [
+  'Ateneo de Manila University', 'University of the Philippines Diliman', 'De La Salle University', 'University of Santo Tomas',
+  'Mapúa University', 'Far Eastern University', 'Polytechnic University of the Philippines', 'University of Asia and the Pacific',
+  'Adamson University', 'Miriam College', 'Pamantasan ng Lungsod ng Maynila', 'Ateneo de Davao University',
+  'Silliman University', 'University of San Carlos', 'Xavier University', 'Lyceum of the Philippines University'
+] });
+S.tags('#tags', { max: 3, listLabel: 'Talks you picked', listboxLabel: 'Talks', options: [
+  'Designing calmer cities', 'What rice farmers know about risk', 'The quiet power of public libraries', 'Learning to code at 60',
+  'Why Manila floods, and what helps', 'Music as memory', 'Small kitchens, big ideas', 'Reading the jeepney map'
+] });
 </script>
 ```
 
@@ -421,6 +1161,141 @@ TEDxStage.tabs('#t1'); TEDxStage.tabs('#t2');
 </script>
 ```
 
+## TextEffects
+
+Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
+
+The scramble shows quiet grey glyphs that settle into the real letters from left to right, each letter coming into focus as it lands, and it takes about a second. The word roll swaps one word in a sentence, such as "ideas", "stories" and "voices", by lifting the old word out and the new one in, while the gap around it springs to the new width. It runs through the words twice, then rests on the first one. The odometer rolls each digit of a number to its value with a small stagger and keeps the commas still, so "1,200 people registered" reads cleanly the whole time.
+
+**What you provide:** an element with the final text, then `TEDxStage.scramble(el, { ms })`, `TEDxStage.wordRoll(el, words, { ms, cycles })` or `TEDxStage.odometer(el, value)`. Call `odometer` again with a new value to roll to it, and call `replay()` on what `scramble` or `wordRoll` returns to play it again.
+
+**Rules**
+- Use one text effect per view, and only on a headline, a single word or a number.
+- The real text is always available to screen readers through `aria-label` or hidden text, so the effect never hides the words.
+- Keep the scramble glyphs grey and the landed letters in `ink`. The rolling word may use `accent-ink`, because red text is allowed where a red fill is not.
+- Numbers use Inter with tabular figures, so the width never jumps while digits roll.
+- Never loop forever. The word roll stops after two rounds and pauses while it is off screen.
+
+**Reduced motion:** the headline appears whole, the word stays on the first choice, and numbers change without rolling.
+
+_Intentional addition: the portal has no text effects like these, so we designed them for the public site._
+
+```html
+<div class="tx-frame" style="gap:24px">
+  <div style="display:grid;gap:10px">
+    <h2 class="tx-h" id="scr" style="font-size:clamp(28px,6vw,40px);line-height:1.05">The lights go down at 2:00 PM</h2>
+    <p style="margin:0;color:var(--ink-2);font-size:18px">Come for the <span id="roll">ideas</span>, and stay for the people you meet in the lobby.</p>
+  </div>
+  <div class="tx-stats">
+    <div class="tx-stat"><span class="tx-stat__n" id="o1">0</span><span class="tx-stat__l">people registered</span></div>
+    <div class="tx-stat"><span class="tx-stat__n" id="o2">0</span><span class="tx-stat__l">talks in one afternoon</span></div>
+    <div class="tx-stat"><span class="tx-stat__n" id="o3">0</span><span class="tx-stat__l">volunteers on the day</span></div>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Play it again</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="more">Add a sign-up</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+var count = 1200;
+var scr = S.scramble('#scr');
+var roll = S.wordRoll('#roll', ['ideas', 'stories', 'voices'], { ms: 2400 });
+function stats() { S.odometer('#o1', count); S.odometer('#o2', 8); S.odometer('#o3', 46); }
+stats();
+document.getElementById('replay').onclick = function () {
+  scr.replay(); roll.replay();
+  ['#o1', '#o2', '#o3'].forEach(function (s) { var el = document.querySelector(s); el.removeAttribute('data-shape'); });
+  stats();
+};
+document.getElementById('more').onclick = function () { count += 1; S.odometer('#o1', count); };
+</script>
+```
+
+## TextField
+
+A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact.
+
+The label floats up and shrinks on `spring-snappy` when the field has focus or a value. A clear button appears once there is text, an email field shows a soft green tick once the address looks right, and a mobile field keeps a fixed +63 and formats the number as you type. The textarea grows with its content, and its counter turns amber near the limit and nudges if you go over. Errors are amber and appear only after you leave a field, so nobody is scolded mid-word.
+
+**What you provide:** a `.tx-tf` wrapper with a `.tx-tf__box` that holds the `.tx-tf__input`, then the `.tx-tf__label` after it, and optional `.tx-tf__tools` for a clear button, a show toggle or the tick. Add a `.tx-hint` under the box. Then call `TEDxStage.field(wrapper, { validate, emptyMessage })`, `TEDxStage.counter(textarea, { max })` and `TEDxStage.phone(input)`, whose `check()` you can pass to `validate`.
+
+**Rules**
+- The label is the field's name, while the hint answers the question the field raises in one full sentence.
+- Errors say what to do next, such as "Please add your name, so we can print it on your ticket." They show after blur, then clear the moment the value is fixed.
+- Use the "Show" toggle for access codes and other short secrets, and never for a real password on the public site.
+- Give every field a real `autocomplete` value, and keep the +63 outside the input, so people type only the 10 digits.
+- Focus turns the border to `ink`, never red, and the caret is the only red in a field.
+
+**Reduced motion:** the label moves without the spring, the clear button and tick fade instead of popping, and nothing nudges.
+
+_Intentional addition: the portal has no floating-label field, so we designed this for the public site._
+
+```html
+<div class="tx-frame" style="max-width:460px">
+  <form id="f" novalidate style="display:grid;gap:16px">
+    <div class="tx-tf" id="tf-name">
+      <div class="tx-tf__box">
+        <input class="tx-tf__input" id="name" autocomplete="name" required>
+        <label class="tx-tf__label" for="name">Full name</label>
+        <span class="tx-tf__tools"><button class="tx-tf__clear" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
+      </div>
+      <p class="tx-hint">We print this on your ticket, so use the name on your school ID.</p>
+    </div>
+    <div class="tx-tf" id="tf-email">
+      <div class="tx-tf__box">
+        <input class="tx-tf__input" id="email" type="email" autocomplete="email" required>
+        <label class="tx-tf__label" for="email">Email address</label>
+        <span class="tx-tf__tools"><span class="tx-tf__ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+      </div>
+      <p class="tx-hint">We send your ticket to this address, so check it twice.</p>
+    </div>
+    <div class="tx-tf tx-tf--pre" id="tf-phone" data-float>
+      <div class="tx-tf__box">
+        <span class="tx-tf__pre" aria-hidden="true">+63</span>
+        <input class="tx-tf__input" id="phone" type="tel" placeholder="917 123 4567">
+        <label class="tx-tf__label" for="phone" style="left:15px">Mobile number</label>
+      </div>
+      <p class="tx-hint">We only text you on the day, if the programme changes.</p>
+    </div>
+    <div class="tx-tf" id="tf-code">
+      <div class="tx-tf__box">
+        <input class="tx-tf__input" id="code" type="password" autocomplete="off" spellcheck="false">
+        <label class="tx-tf__label" for="code">Access code</label>
+        <span class="tx-tf__tools"><button class="tx-tf__show" type="button" aria-label="Show access code">Show</button></span>
+      </div>
+      <p class="tx-hint">Your org leader has this code, and it unlocks the reserved block of seats.</p>
+    </div>
+    <div class="tx-tf" id="tf-why">
+      <div class="tx-tf__box">
+        <textarea class="tx-tf__input" id="why" rows="3"></textarea>
+        <label class="tx-tf__label" for="why">Why do you want to attend?</label>
+      </div>
+      <div class="tx-tf__meta"><p class="tx-hint">This is optional, but it helps us plan the talks.</p><p class="tx-tf__count"></p></div>
+    </div>
+    <button class="tx-btn tx-btn--primary tx-btn--block" type="submit" id="go">Save my seat</button>
+  </form>
+</div>
+<script>
+var S = window.TEDxStage;
+var fName = S.field('#tf-name', { emptyMessage: 'Please add your name, so we can print it on your ticket.' });
+var fEmail = S.field('#tf-email', { emptyMessage: 'Please add your email, because that is where your ticket goes.' });
+var ph = S.phone('#phone');
+var fPhone = S.field('#tf-phone', { validate: function (v) { return ph.check(v); } });
+var fCode = S.field('#tf-code', { validate: function (v) { return v && v.length < 6 ? 'Access codes are 6 letters or more, so check the one your org leader sent.' : ''; } });
+var fWhy = S.field('#tf-why');
+var count = S.counter('#why', { max: 280 });
+document.getElementById('f').onsubmit = function (e) {
+  e.preventDefault();
+  var ok = [fName, fEmail, fPhone, fCode].map(function (f) { return f.validate(); });
+  if (count.over()) { ok.push(false); S.nudge(document.querySelector('.tx-tf__count')); }
+  var first = ok.indexOf(false);
+  if (first > -1) { [fName, fEmail, fPhone, fCode, fWhy][first].input.focus(); return; }
+  S.morph(document.getElementById('go'), new Promise(function (r) { setTimeout(r, 1100); }), { doneLabel: 'Seat saved' });
+};
+</script>
+```
+
 ## Ticket
 
 The ticket is the confirmation that appears once a sign-up succeeds: a raised card with two punched notches and a perforated red stub carrying the seat. It drops in from 24px below with a slight tilt that straightens over 900ms on `ease-stage`.
@@ -443,6 +1318,63 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 </div>
 <script>
 document.querySelector('[data-replay]').onclick = function () { var t = document.getElementById('tk'); t.classList.remove('is-new'); void t.offsetWidth; t.classList.add('is-new'); };
+</script>
+```
+
+## TimePicker
+
+The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
+
+In the slot grid, each time is a pill, and the selected one is marked by an `inverse` pill that slides between choices on `spring-snappy`. A full slot stays in place but is struck through, with an amber "Full" tag, so people can see the shift exists and is taken. In the time field, the hour, minute and AM or PM are separate segments: you can type "930p" straight through, or move with the arrow keys. The clock button opens a list in 15-minute steps that scrolls the chosen time into the middle when it opens.
+
+**What you provide:** for slots, a `role="radiogroup"` of `.tx-pk-slot` buttons with `role="radio"` and `data-value`, then `TEDxStage.timeSlots(el, { onChange })`. For the field, an empty `div` with `aria-labelledby`, then `TEDxStage.timeField(el, { step, onChange })`, where `onChange(minutes, label)` gets minutes after midnight and a label such as "1:15 PM".
+
+**Rules**
+- Always show "Manila time (UTC+8)" in the helper text, because guests and speakers may join from abroad.
+- Write times as "2:00 PM", with the minutes, a space and capital AM or PM.
+- Never hide a full slot, because a missing time makes people think the schedule is wrong. Disable it and say "Full".
+- The slots are a radio group, so arrow keys move and choose at once. The segments are `spinbutton`s, so Up and Down change the value, Left and Right move between them, and A or P sets the half of the day.
+
+**Reduced motion:** the selection pill jumps instead of sliding, and the digits change without rising.
+
+_Intentional addition: the portal has no time picker, so we designed this for the public site._
+
+```html
+<div class="tx-frame">
+  <div class="demo">
+    <div class="tx-field">
+      <span class="tx-label" id="ls">Your volunteer shift on 17 April</span>
+      <div id="slots" role="radiogroup" aria-labelledby="ls" aria-describedby="hs">
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="08:00"><span class="tx-pk-slot__t">8:00 AM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="true" data-value="09:00"><span class="tx-pk-slot__t">9:00 AM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="10:00"><span class="tx-pk-slot__t">10:00 AM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" aria-disabled="true" data-value="11:00"><span class="tx-pk-slot__t">11:00 AM</span><span class="tx-pk-slot__tag">Full</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="12:00"><span class="tx-pk-slot__t">12:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="13:00"><span class="tx-pk-slot__t">1:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="14:00"><span class="tx-pk-slot__t">2:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="15:00"><span class="tx-pk-slot__t">3:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="16:00"><span class="tx-pk-slot__t">4:00 PM</span></button>
+      </div>
+      <p class="tx-hint" id="hs">All shifts are in Manila time (UTC+8), and each one runs for two hours.</p>
+      <p class="said" id="so" aria-live="polite"></p>
+    </div>
+    <div class="tx-field">
+      <span class="tx-label" id="lt">Arrival time</span>
+      <div id="tf" aria-labelledby="lt" aria-describedby="ht"></div>
+      <p class="tx-hint" id="ht">Type a time or choose one from the list, and keep it in Manila time (UTC+8).</p>
+      <p class="said" id="to" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+function end(v) { var h = +v.slice(0, 2) + 2; return ((h % 12) || 12) + ':00 ' + (h >= 12 ? 'PM' : 'AM'); }
+function say(v, btn) { document.getElementById('so').innerHTML = 'You\'re on the <b>' + btn.querySelector('.tx-pk-slot__t').textContent + '</b> shift, which ends at ' + end(v) + '.'; }
+var slots = S.timeSlots('#slots', { onChange: say });
+say('09:00', document.querySelector('[data-value="09:00"]'));
+S.timeField('#tf', { step: 15, onChange: function (mins, label) {
+  document.getElementById('to').innerHTML = mins < 13 * 60 ? 'You\'ll arrive at <b>' + label + '</b>, before the doors open at 1:00 PM.' : 'You\'ll arrive at <b>' + label + '</b>, after the doors open at 1:00 PM.';
+} });
 </script>
 ```
 
@@ -482,6 +1414,8 @@ The toast is a dark bar with pill corners (`toast-bg`, dark in both themes, `e4`
 
 **Rules:** use toasts only for confirmations, since errors that need a fix stay next to what caused them. Never show a toast on page load. One at a time is best, and there should never be more than three.
 
+For typed toasts (success, info, warning, loading and promise) and a stack of up to three that you can swipe away, see Toaster, which this call now runs through.
+
 ```html
 <div class="tx-frame"><div class="tx-row">
   <button class="tx-btn tx-btn--secondary" type="button" id="t1">Copy the event link</button>
@@ -489,32 +1423,63 @@ The toast is a dark bar with pill corners (`toast-bg`, dark in both themes, `e4`
 </div></div>
 <script>
 var S = window.TEDxStage;
-document.getElementById('t1').onclick = function () { S.toast('Link copied. Share it anywhere.'); };
+document.getElementById('t1').onclick = function () { S.toast('The link is copied, so you can share it anywhere.'); };
 document.getElementById('t2').onclick = function () { S.toast('Added to your calendar.', { action: 'Undo' }); };
 </script>
 ```
 
-## XReveal
+## Toaster
 
-The x reveal is the x from the logo as a standalone motion mark, taken from the portal's welcome cinematic. Two red blades (`polygon 0,0 34,0 100,100 66,100` and its mirror) slide in along their own strokes from opposite corners and lock with a small overshoot (`ease-lock`). Then the mark pulses to 1.07 once, and a red glow flares and fades.
+The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened.
 
-**What you provide:** an empty element, sized with `--x-size` (default 120px). Call `TEDxStage.xReveal(el, { delay })`, which returns `{ replay }`.
+Each toast carries an icon and a word for its type, so the meaning never rests on colour alone. A new toast rises 28px out of a soft blur on `spring-snappy`, and up to three stay visible, with older ones tucked behind and scaled down. When you hover or focus the stack, it spreads out and every timer pauses, and you can drag any toast sideways, by touch or with a mouse, to send it away. A loading toast keeps its place and morphs into its result, so the spinner gives way to a drawn tick or an amber mark.
 
-**When:** use it for a section break on the public site ("Speakers", "Tickets are open"), the moment a sign-up succeeds, or a loading state longer than a second. Use it once per view, and never as decoration that loops.
+**What you provide:** one full sentence that says what is now true, plus an optional action ("View ticket", "Undo"). Call `TEDxStage.toaster.success(message, { action, onAction, close, ms })`, or use `.info`, `.warn` and `.error` in the same way. For work in progress, `const t = TEDxStage.toaster.loading(message)` returns `t.done(message)` and `t.fail(message)`, and `TEDxStage.toaster.promise(promise, { loading, success, error })` does the same for a promise. The older `TEDxStage.toast(message, { action, onAction, ms })` still works, and it now joins the same stack.
 
-**Do not** draw the x in other colours, rotate it or use it as a bullet. It is always `logo-red` on a dark ground.
+**Rules**
+- Use toasts for confirmations and light notes. An error that needs a fix stays next to the field that caused it.
+- Success says "Done" in green, info says "Good to know" in blue, a warning says "Check this" in amber, and a failure says "That did not work" in amber, because errors are never red.
+- A toast stays 4 seconds, or 6 seconds when it has an action or a warning. Warnings and failures also get a close button.
+- Never show a toast on page load, and never stack more than three, since older ones wait behind the third.
+- The stack sits full width at the bottom on phones and at the bottom right (380px) on laptops, and it lives in the top layer so a dialog never hides it.
 
-**Reduced motion:** the x fades in over 500ms, already locked.
+**Reduced motion:** toasts fade in and out in place, the spinner becomes a still ring, and the stack spreads without sliding.
+
+_Intentional addition: the portal has no typed or stacking toaster, so we designed this for the public site._
 
 ```html
-<div class="tx-stage" style="height:260px;margin:16px;border-radius:var(--r-xl);display:grid;place-items:center;gap:8px">
-  <div id="x" style="--x-size:110px"></div>
-  <div style="position:absolute;right:12px;bottom:12px"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button></div>
+<div class="tx-frame">
+  <p class="tx-cap">Try each type, then hover the stack to spread it out, or drag a toast sideways to dismiss it.</p>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="ok">Save a seat</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="info">Show a note</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="warn">Show a warning</button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="load">Save a shift</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="prom">Check the waitlist</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="plain">Copy the event link</button>
+  </div>
 </div>
 <script>
-var S = window.TEDxStage, root = document.querySelector('.tx-stage');
-S.stageLight(root, { haze: 6, pool: false });
-var x = S.xReveal('#x', { delay: 300 });
-document.querySelector('[data-replay]').onclick = function () { x.replay(); };
+var S = window.TEDxStage, T = S.toaster, n = 0;
+document.getElementById('ok').onclick = function () {
+  T.success('Your seat is saved, and your ticket is on its way to your inbox.', { action: 'View ticket', onAction: function () { T.info('Your ticket opens in a new tab on the real site.'); } });
+};
+document.getElementById('info').onclick = function () { T.info('Doors open at 1:00 PM, so you have time to find a seat before the first talk.'); };
+document.getElementById('warn').onclick = function () { T.warn('Only 12 seats are left in Leong Hall, so we hold each one for 15 minutes.'); };
+document.getElementById('load').onclick = function () {
+  var t = T.loading('Saving your volunteer shift now.');
+  setTimeout(function () { t.done('Your shift is saved for 1:00 PM to 4:00 PM.'); }, 1600);
+};
+document.getElementById('prom').onclick = function () {
+  var ok = n++ % 2 === 0;
+  T.promise(new Promise(function (res, rej) { setTimeout(ok ? res : rej, 1500); }), {
+    loading: 'Checking the waitlist for you.',
+    success: 'A seat opened up, and it is yours for the next 15 minutes.',
+    error: 'We could not reach the waitlist, so please try again in a minute.'
+  }).catch(function () {});
+};
+document.getElementById('plain').onclick = function () { S.toast('Link copied, so you can share it anywhere.'); };
 </script>
 ```

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Toaster</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script></head>
+<body>
+<div class="tx-frame">
+  <p class="tx-cap">Try each type, then hover the stack to spread it out, or drag a toast sideways to dismiss it.</p>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="ok">Save a seat</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="info">Show a note</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="warn">Show a warning</button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="load">Save a shift</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="prom">Check the waitlist</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="plain">Copy the event link</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage, T = S.toaster, n = 0;
+document.getElementById('ok').onclick = function () {
+  T.success('Your seat is saved, and your ticket is on its way to your inbox.', { action: 'View ticket', onAction: function () { T.info('Your ticket opens in a new tab on the real site.'); } });
+};
+document.getElementById('info').onclick = function () { T.info('Doors open at 1:00 PM, so you have time to find a seat before the first talk.'); };
+document.getElementById('warn').onclick = function () { T.warn('Only 12 seats are left in Leong Hall, so we hold each one for 15 minutes.'); };
+document.getElementById('load').onclick = function () {
+  var t = T.loading('Saving your volunteer shift now.');
+  setTimeout(function () { t.done('Your shift is saved for 1:00 PM to 4:00 PM.'); }, 1600);
+};
+document.getElementById('prom').onclick = function () {
+  var ok = n++ % 2 === 0;
+  T.promise(new Promise(function (res, rej) { setTimeout(ok ? res : rej, 1500); }), {
+    loading: 'Checking the waitlist for you.',
+    success: 'A seat opened up, and it is yours for the next 15 minutes.',
+    error: 'We could not reach the waitlist, so please try again in a minute.'
+  }).catch(function () {});
+};
+document.getElementById('plain').onclick = function () { S.toast('Link copied, so you can share it anywhere.'); };
+</script>
+</body>
+</html>

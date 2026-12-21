@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TimePicker</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script>
+<style>
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px 40px; align-items: start; }
+  .said { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); min-height: 1.5em; }
+  .said b { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="tx-frame">
+  <div class="demo">
+    <div class="tx-field">
+      <span class="tx-label" id="ls">Your volunteer shift on 17 April</span>
+      <div id="slots" role="radiogroup" aria-labelledby="ls" aria-describedby="hs">
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="08:00"><span class="tx-pk-slot__t">8:00 AM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="true" data-value="09:00"><span class="tx-pk-slot__t">9:00 AM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="10:00"><span class="tx-pk-slot__t">10:00 AM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" aria-disabled="true" data-value="11:00"><span class="tx-pk-slot__t">11:00 AM</span><span class="tx-pk-slot__tag">Full</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="12:00"><span class="tx-pk-slot__t">12:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="13:00"><span class="tx-pk-slot__t">1:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="14:00"><span class="tx-pk-slot__t">2:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="15:00"><span class="tx-pk-slot__t">3:00 PM</span></button>
+        <button type="button" class="tx-pk-slot" role="radio" aria-checked="false" data-value="16:00"><span class="tx-pk-slot__t">4:00 PM</span></button>
+      </div>
+      <p class="tx-hint" id="hs">All shifts are in Manila time (UTC+8), and each one runs for two hours.</p>
+      <p class="said" id="so" aria-live="polite"></p>
+    </div>
+    <div class="tx-field">
+      <span class="tx-label" id="lt">Arrival time</span>
+      <div id="tf" aria-labelledby="lt" aria-describedby="ht"></div>
+      <p class="tx-hint" id="ht">Type a time or choose one from the list, and keep it in Manila time (UTC+8).</p>
+      <p class="said" id="to" aria-live="polite"></p>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+function end(v) { var h = +v.slice(0, 2) + 2; return ((h % 12) || 12) + ':00 ' + (h >= 12 ? 'PM' : 'AM'); }
+function say(v, btn) { document.getElementById('so').innerHTML = 'You\'re on the <b>' + btn.querySelector('.tx-pk-slot__t').textContent + '</b> shift, which ends at ' + end(v) + '.'; }
+var slots = S.timeSlots('#slots', { onChange: say });
+say('09:00', document.querySelector('[data-value="09:00"]'));
+S.timeField('#tf', { step: 15, onChange: function (mins, label) {
+  document.getElementById('to').innerHTML = mins < 13 * 60 ? 'You\'ll arrive at <b>' + label + '</b>, before the doors open at 1:00 PM.' : 'You\'ll arrive at <b>' + label + '</b>, after the doors open at 1:00 PM.';
+} });
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+---
+description: TEDxAteneodeManilaU Stage brand, motion and copy rules
+alwaysApply: true
+---
+
+Follow the TEDxAteneodeManilaU Stage brand system for every page, component, style and piece of copy in this project. The full rules are in AGENTS.md at the repository root, and the files they mention are in the tedx-stage/ folder. Read tedx-stage/references/language.md before writing any words, and tedx-stage/references/components.md before building a component.
+
+You are building the public website for TEDxAteneodeManilaU (event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM Manila time).
+Load tokens.css, then stage.css, then stage.js (window.TEDxStage, no dependencies). Classes are prefixed tx-. <html data-theme="dark">.
+Look: a black stage with one warm spotlight and a red carpet glow. Stage moments use .tx-stage plus TEDxStage.stageLight(el).
+Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink.
+Fonts: Inter for headings, buttons, labels and numbers (tabular); Karla for body. Nothing under 12px. Controls at least 44px tall. Keep the 2px white focus ring.
+Logo: only the supplied PNGs, never redrawn or retyped. Every page with the logo shows: "This independent TEDx event is operated under license from TED."
+Motion: entrances with data-tx-reveal="rise|focus|wipe|curtain|spot" and TEDxStage.reveal(document.body); one hero headline via TEDxStage.words(h1); async buttons via TEDxStage.morph(btn, promise). Respect prefers-reduced-motion.
+Copy: write as a warm, plain host speaking to "you", in sentence case. Use full sentences and join related ideas with transition words (and, so, because, but, then, once, if), varying them; never stack clipped fragments like "Optional. Saved automatically." Lead with what the reader gets, keep paragraphs to two or three sentences, and turn opening questions into "If" sentences. Buttons are verb first, 2 to 4 words ("Get your ticket"). Errors say what to do next, kindly. No emoji, no em dashes, no exclamation marks, no hype words.
+Components: use the ready ones before inventing new ones. Forms have floating-label fields, a +63 phone field, radio cards, steppers, sliders, star ratings, a 6-digit code, file upload, date, range and time pickers, and selects; overlays have dialogs, sheets, popovers, tooltips and menus; feedback has typed toasts, progress and the loading logo (TEDxStage.loader). See references/components.md.
+Never: purple or blue gradients, glassy blobs, coloured left borders on cards, icon-in-circle grids, stock or AI-generated faces.

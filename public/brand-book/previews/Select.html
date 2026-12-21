@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Select</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script></head>
+<body>
+<div class="tx-frame" style="max-width:460px">
+  <div class="tx-field">
+    <label for="tt">Ticket type</label>
+    <div id="sel">
+      <select id="tt" name="ticket">
+        <option value="">Choose a ticket type</option>
+        <option value="student" data-desc="Bring your school ID, because we check it at the door.">Student</option>
+        <option value="staff" data-desc="Sign up with your Ateneo email, so we can confirm it.">Ateneo staff</option>
+        <option value="guest" data-desc="For family, friends and anyone curious about the talks.">Guest</option>
+      </select>
+    </div>
+  </div>
+  <div class="tx-field">
+    <label for="sc">Your school</label>
+    <div id="cbx"><input class="tx-input" id="sc" placeholder="Start typing your school" aria-describedby="sch"></div>
+    <p class="tx-hint" id="sch">If your school is not on the list, type its full name.</p>
+  </div>
+  <div class="tx-field">
+    <label for="tg">Talks you want to see</label>
+    <div id="tags"><input class="tx-input" id="tg" aria-describedby="tgh"></div>
+    <p class="tx-hint" id="tgh">Pick up to 3, and we'll remind you before each one starts.</p>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.select('#sel', { onChange: function (v, text) {} });
+S.combobox('#cbx', { options: [
+  'Ateneo de Manila University', 'University of the Philippines Diliman', 'De La Salle University', 'University of Santo Tomas',
+  'Mapúa University', 'Far Eastern University', 'Polytechnic University of the Philippines', 'University of Asia and the Pacific',
+  'Adamson University', 'Miriam College', 'Pamantasan ng Lungsod ng Maynila', 'Ateneo de Davao University',
+  'Silliman University', 'University of San Carlos', 'Xavier University', 'Lyceum of the Philippines University'
+] });
+S.tags('#tags', { max: 3, listLabel: 'Talks you picked', listboxLabel: 'Talks', options: [
+  'Designing calmer cities', 'What rice farmers know about risk', 'The quiet power of public libraries', 'Learning to code at 60',
+  'Why Manila floods, and what helps', 'Music as memory', 'Small kitchens, big ideas', 'Reading the jeepney map'
+] });
+</script>
+</body>
+</html>

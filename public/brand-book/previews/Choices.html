@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Choices</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script></head>
+<body>
+<div class="tx-frame" style="max-width:560px;gap:28px">
+  <fieldset class="tx-fs">
+    <legend>Which talks interest you?</legend>
+    <p class="tx-hint">Pick as many as you like, and we will save you a seat near the front for one of them.</p>
+    <div class="tx-checks">
+      <label class="tx-check"><input type="checkbox" name="talks" value="Designing a city for walking" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Designing a city for walking<span class="tx-check__sub">Talk 1, 2:00 PM</span></span></label>
+      <label class="tx-check"><input type="checkbox" name="talks" value="What a seed bank remembers"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>What a seed bank remembers<span class="tx-check__sub">Talk 3, 3:10 PM</span></span></label>
+      <label class="tx-check"><input type="checkbox" name="talks" value="Learning to listen in Filipino Sign Language"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Learning to listen in Filipino Sign Language<span class="tx-check__sub">Talk 5, 4:20 PM</span></span></label>
+    </div>
+  </fieldset>
+  <fieldset class="tx-fs">
+    <legend>Ticket type</legend>
+    <div class="tx-rcards">
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Student" checked><span class="tx-rcard__t">Student</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">Bring your Ateneo ID to the door.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Staff"><span class="tx-rcard__t">Staff</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">For faculty and staff of the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">PHP 350</span><span class="tx-rcard__d">For friends and family from outside.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+    </div>
+  </fieldset>
+  <fieldset class="tx-fs">
+    <legend>How will you join?</legend>
+    <div class="tx-seg" id="seg">
+      <label><input type="radio" name="mode" value="hall" checked>In person</label>
+      <label><input type="radio" name="mode" value="online">Watch online</label>
+    </div>
+    <p class="tx-hint" id="mode-hint">You will be in Leong Hall, and doors open at 1:00 PM.</p>
+  </fieldset>
+  <div class="tx-switchrow">
+    <div><span class="tx-switchrow__t" id="sw-l">Email me when the programme is out</span><p class="tx-hint" id="sw-h">We send one email, and nothing else.</p></div>
+    <button class="tx-switch" type="button" role="switch" aria-checked="false" aria-labelledby="sw-l" aria-describedby="sw-h"></button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.segmented('#seg');
+document.getElementById('seg').addEventListener('change', function (e) {
+  document.getElementById('mode-hint').textContent = e.target.value === 'hall' ? 'You will be in Leong Hall, and doors open at 1:00 PM.' : 'We send the stream link on the morning of 17 April, so keep an eye on your inbox.';
+});
+var sw = document.querySelector('.tx-switch');
+sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true'); };
+</script>
+</body>
+</html>

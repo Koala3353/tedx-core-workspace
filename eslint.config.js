@@ -11,7 +11,9 @@ export default tseslint.config(
   // The public speaker nomination page: plain browser scripts (classic scripts, not modules).
   { files: ['public/nominate/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
   // The public brand book (/brand-book/): plain browser scripts generated from brand-book/ outside this repo.
-  { files: ['public/brand-book/**/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
+  { files: ['public/brand-book/**/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' },
+    // Hand-written reference scripts for the event site, kept dependency-free and copy-pasteable: style rules only.
+    rules: { '@typescript-eslint/no-unused-vars': 'off', 'no-empty': 'off', '@typescript-eslint/no-unused-expressions': 'off', 'no-useless-assignment': 'off', 'no-prototype-builtins': 'off' } },
   {
     files: ['scripts/*.cjs', 'scripts/{privacy,backup,restore,archive}/*.cjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

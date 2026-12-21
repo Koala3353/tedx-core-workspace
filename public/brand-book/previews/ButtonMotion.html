@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ButtonMotion</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212203">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212203">
+<script src="../assets/stage.js?v=202612212203"></script></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-hero" style="display:grid;gap:14px;justify-items:start;padding:28px 24px">
+    <h3 class="tx-h" style="font-size:24px">Ideas that stay with you</h3>
+    <p style="margin:0;max-width:44ch">Join us in Leong Hall on Saturday, 17 April 2027, and hear eight talks in one afternoon.</p>
+    <button class="tx-btn tx-btn--primary tx-btn--lg tx-btn--shine" type="button" id="magnet">Get your ticket</button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="hold">Hold to cancel ticket</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="copy">
+      <span class="tx-swap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+      <span class="tx-swap-label"><span>Copy event link</span><span aria-hidden="true">Copied</span></span>
+    </button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-like" type="button" id="like" aria-pressed="false">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/></svg>
+      <span>Save this talk</span><span class="tx-like__n" id="like-n"></span>
+    </button>
+    <a class="tx-btn tx-btn--quiet tx-btn--arrow" href="#programme">See the programme <svg class="tx-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+  </div>
+  <div class="tx-share" id="share">
+    <button class="tx-btn tx-btn--inverse tx-share__btn" type="button" aria-expanded="false" aria-controls="share-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Share</button>
+    <div class="tx-share__menu" id="share-menu" role="group" aria-label="Share options" hidden>
+      <button class="tx-share__item" type="button" style="--i:0" aria-label="Copy link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg></button>
+      <button class="tx-share__item" type="button" style="--i:1" aria-label="Send by email"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13" rx="2.5"/><path d="M4 7l8 6 8-6"/></svg></button>
+      <button class="tx-share__item" type="button" style="--i:2" aria-label="Send as a message"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5c0 4.1-3.6 7.5-8 7.5-1.2 0-2.3-.2-3.3-.6L4 19.5l1.2-3.6A7.2 7.2 0 0 1 4 11.5C4 7.4 7.6 4 12 4s8 3.4 8 7.5z"/></svg></button>
+    </div>
+  </div>
+  <p class="tx-cap">Move the pointer near "Get your ticket", and press and hold the cancel button for 1.5 seconds.</p>
+</div>
+<script>
+var S = window.TEDxStage;
+S.magnetic('#magnet');
+var holdBtn = document.getElementById('hold'), holdLabel = holdBtn.firstChild;
+var h = S.hold(holdBtn, { ms: 1500, onConfirm: function () {
+  holdLabel.textContent = 'Ticket cancelled';
+  S.toast('Your ticket is cancelled, and the seat goes back to the pool.', { action: 'Undo', onAction: function () { h.reset(); holdLabel.textContent = 'Hold to cancel ticket'; } });
+  setTimeout(function () { h.reset(); holdLabel.textContent = 'Hold to cancel ticket'; }, 4200);
+} });
+S.copyButton('#copy', 'https://tedxateneodemanilau.com/2027');
+var likes = 127, like = document.getElementById('like');
+S.odometer('#like-n', likes);
+like.onclick = function () {
+  var on = like.getAttribute('aria-pressed') !== 'true';
+  like.setAttribute('aria-pressed', on); likes += on ? 1 : -1; S.odometer('#like-n', likes);
+  like.classList.remove('is-pop'); void like.offsetWidth;
+  if (on) { like.classList.add('is-pop'); S.burst(like); }
+};
+var share = document.getElementById('share'), sb = share.querySelector('.tx-share__btn'), menu = document.getElementById('share-menu');
+function setShare(open, focusBack) {
+  sb.setAttribute('aria-expanded', open); menu.hidden = !open;
+  if (open) menu.querySelector('button').focus(); else if (focusBack) sb.focus();
+}
+sb.onclick = function () { setShare(sb.getAttribute('aria-expanded') !== 'true'); };
+share.addEventListener('keydown', function (e) {
+  if (e.key === 'Escape' && !menu.hidden) { setShare(false, true); return; }
+  var items = Array.prototype.slice.call(menu.querySelectorAll('button')), i = items.indexOf(document.activeElement);
+  if (i < 0) return;
+  if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); items[(i + (e.key === 'ArrowRight' ? 1 : -1) + items.length) % items.length].focus(); }
+});
+document.addEventListener('pointerdown', function (e) { if (!share.contains(e.target) && !menu.hidden) setShare(false); });
+menu.addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; setShare(false, true); S.toast(b.getAttribute('aria-label') === 'Copy link' ? 'The event link is copied, so paste it anywhere.' : 'We opened a draft for you to send.'); });
+</script>
+</body>
+</html>
