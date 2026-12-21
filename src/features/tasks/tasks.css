@@ -243,6 +243,15 @@
 .tw-foot a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); color: var(--ink); font-weight: 600; }
 .tw-foot svg { width: 16px; height: 16px; }
 .tw:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.tw--quiet { padding: 0; }
+.tw-quiet { display: flex; align-items: center; gap: 12px; width: 100%; min-height: var(--tap); padding: 14px 16px; border: 0; background: none; color: var(--ink); text-align: left; font: inherit; cursor: pointer; border-radius: inherit; }
+.tw-quiet > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.tw-quiet > svg:last-child { margin-left: auto; width: 16px; height: 16px; }
+.tw-quiet span { display: grid; gap: 2px; min-width: 0; }
+.tw-quiet strong { font-weight: 600; font-size: var(--fs-sm); }
+.tw-quiet small { color: var(--ink-2); font-size: var(--fs-xs, 12px); line-height: 1.4; }
+@media (hover: hover) { .tw-quiet:hover { background: var(--s2); } }
+.tw-quiet:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* Phones: leave room so the last section scrolls clear of the Ask TEDx button above the dock. */
 @media (max-width: 59.99rem) { .td-main { padding-bottom: 56px; } }

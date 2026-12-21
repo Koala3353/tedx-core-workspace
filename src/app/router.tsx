@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
 import { basePath, stripBase } from '../lib/basePath'
-import { announceUpdate, chunkLoaded, reloadOnceForMissingChunk } from '../lib/appUpdate'
+import { announceUpdate, chunkLoaded, lazyExport, reloadOnceForMissingChunk } from '../lib/appUpdate'
 import { Countdown } from '../components/Countdown'
 import { createBrowserRouter, isRouteErrorResponse, Link, Navigate, redirect, useLocation, useNavigate, useRouteError, useRouteLoaderData, type RouteObject } from 'react-router'
 import { reportError } from '../lib/errorReport'
@@ -21,7 +21,7 @@ import { createAuthGateway, isGuest, type AuthGateway, type WorkspaceContext } f
 import { AccountPage, AuthRevalidator, CallbackPage, LoginPage, ProtectedShell } from '../features/auth/pages'
 // Already in the first-load bundle through the shell (badge, hub card, account page),
 // so these stay static imports.
-import { Notifications } from '../features/notifications/Notifications'
+const Notifications = lazyExport(() => import('../features/notifications/NotificationsPage'), 'Notifications')
 import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverablePath, isTaskPath, isAnnouncementPath, isPrivacyPath } from '../features/auth/redirects'
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
@@ -501,6 +501,10 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'feature-requests', element: <FeatureRequestPage api={gateway.featureRequests}/> },
       // The developer's inbox moved into the developer portal (round 10); old links land on its Inbox view.
       { path: 'feature-requests/inbox', element: <Navigate to="/developer?view=inbox" replace /> },
+      // People guess these addresses; the page lives at /account.
+      { path: 'settings', element: <Navigate to="/account" replace /> },
+      { path: 'profile', element: <Navigate to="/account" replace /> },
+      { path: 'preferences', element: <Navigate to="/account" replace /> },
       { path: 'developer', element: <DeveloperPortal api={gateway.developerPortal} requests={gateway.featureRequests}/> },
       { path: 'developer/requests', element: <Navigate to="/developer?view=inbox" replace /> },
       { path: 'developer/requests/:requestId', element: <FeatureRequestDetail api={gateway.featureRequests} inboxFirst/> },

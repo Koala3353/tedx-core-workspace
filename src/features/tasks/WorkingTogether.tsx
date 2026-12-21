@@ -39,6 +39,14 @@ export function WorkingTogether({ item, me, options, termId, guest, handoffs, sy
 }) {
   const heads = (item.reviewers ?? []).filter(r => r.id !== me)
   const headName = heads.length ? joinFirstNames(heads) : 'your committee head'
+  const [expanded, setExpanded] = useState(false)
+  // Most member tasks never involve another committee, so for members nothing is spelled out until they ask for it.
+  const quiet = !item.canManage && !item.dependencyBlocked && open === null && !expanded
+  if (quiet) return <section className="td-block tw tw--quiet" aria-label="Working with other committees" tabIndex={-1} id={'together-' + item.id}>
+    <button type="button" className="tw-quiet" onClick={() => setExpanded(true)} aria-expanded="false">
+      <Users aria-hidden="true" /><span><strong>Need another committee?</strong><small>Ask them for something, hand this off, or wait on their work.</small></span><ArrowRight aria-hidden="true" />
+    </button>
+  </section>
   return <section className="td-block tw" aria-labelledby={'tw-' + item.id} tabIndex={-1} id={'together-' + item.id}>
     <div className="td-block__head"><h2 id={'tw-' + item.id}><Users aria-hidden="true" />Working with other committees</h2></div>
     <p className="tw-lead">There are three ways this task can involve another committee. Open one to see what it does and what you need.</p>
