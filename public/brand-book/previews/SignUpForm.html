@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SignUpForm</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212058">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212058">
+<script src="../assets/stage.js?v=202612212058"></script></head>
+<body>
+<div class="tx-frame" style="max-width:440px">
+  <form id="f" novalidate style="display:grid;gap:14px">
+    <div class="tx-field"><label for="n">Full name</label><input class="tx-input" id="n" autocomplete="name" placeholder="Juan dela Cruz"></div>
+    <div class="tx-field"><label for="e">Email address</label><input class="tx-input" id="e" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="eh"><p class="tx-hint" id="eh">Your ticket and QR code go here.</p></div>
+    <div class="tx-field"><label for="s">How did you hear about us?</label><select class="tx-input" id="s"><option>Instagram</option><option>A friend</option><option>Your org or class</option><option>Somewhere else</option></select></div>
+    <label class="tx-check"><input type="checkbox" id="c"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>I agree to the event privacy notice and to being photographed in the audience.</span></label>
+    <div class="tx-row" style="justify-content:space-between"><span class="tx-label" style="font-weight:600">Remind me the day before</span><button class="tx-switch" type="button" role="switch" aria-checked="true" aria-label="Remind me the day before"></button></div>
+    <button class="tx-btn tx-btn--primary tx-btn--block" type="submit" id="go">Save my seat</button>
+  </form>
+</div>
+<script>
+var S = window.TEDxStage, f = document.getElementById('f');
+document.querySelector('.tx-switch').onclick = function () { this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); };
+function err(input, msg) {
+  var id = input.id + '-err', old = document.getElementById(id); if (old) old.remove();
+  if (!msg) { input.removeAttribute('aria-invalid'); return false; }
+  var p = document.createElement('p'); p.className = 'tx-err'; p.id = id;
+  p.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/></svg><span></span>';
+  p.querySelector('span').textContent = msg; input.closest('.tx-field').appendChild(p);
+  input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', id); S.nudge(input); return true;
+}
+f.onsubmit = function (ev) {
+  ev.preventDefault();
+  var n = document.getElementById('n'), e = document.getElementById('e');
+  var bad = err(n, n.value.trim() ? '' : 'Please add your name, so we can print it on your ticket.');
+  bad = err(e, /.+@.+\..+/.test(e.value) ? '' : 'That email looks incomplete. Check for a missing @ or dot.') || bad;
+  if (bad) { (n.getAttribute('aria-invalid') ? n : e).focus(); return; }
+  var b = document.getElementById('go');
+  S.morph(b, new Promise(function (r) { setTimeout(r, 1200); }), { doneLabel: 'Seat saved' }).then(function () {});
+  setTimeout(function () { S.celebrate(b, { count: 56 }); }, 1250);
+};
+</script>
+</body>
+</html>

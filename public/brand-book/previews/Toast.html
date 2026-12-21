@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Toast</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212058">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212058">
+<script src="../assets/stage.js?v=202612212058"></script></head>
+<body>
+<div class="tx-frame"><div class="tx-row">
+  <button class="tx-btn tx-btn--secondary" type="button" id="t1">Copy the event link</button>
+  <button class="tx-btn tx-btn--quiet" type="button" id="t2">Add to calendar</button>
+</div></div>
+<script>
+var S = window.TEDxStage;
+document.getElementById('t1').onclick = function () { S.toast('Link copied. Share it anywhere.'); };
+document.getElementById('t2').onclick = function () { S.toast('Added to your calendar.', { action: 'Undo' }); };
+</script>
+</body>
+</html>

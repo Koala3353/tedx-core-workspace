@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>XReveal</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212058">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212058">
+<script src="../assets/stage.js?v=202612212058"></script></head>
+<body>
+<div class="tx-stage" style="height:260px;margin:16px;border-radius:var(--r-xl);display:grid;place-items:center;gap:8px">
+  <div id="x" style="--x-size:110px"></div>
+  <div style="position:absolute;right:12px;bottom:12px"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button></div>
+</div>
+<script>
+var S = window.TEDxStage, root = document.querySelector('.tx-stage');
+S.stageLight(root, { haze: 6, pool: false });
+var x = S.xReveal('#x', { delay: 300 });
+document.querySelector('[data-replay]').onclick = function () { x.replay(); };
+</script>
+</body>
+</html>

@@ -53,3 +53,7 @@
 .resources-form-error { margin: 0; }
 .resources-foot { margin: 0; font-size: var(--fs-sm); }
 .resources-foot a { display: inline-flex; align-items: center; min-height: 44px; }
+
+.resources-brand { display: grid; gap: var(--sp-2); justify-items: start; }
+.resources-brand h2 { margin: 0; }
+.resources-brand p { margin: 0 0 var(--sp-2); max-width: 62ch; color: var(--ink-2); }

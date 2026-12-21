@@ -1,0 +1,62 @@
+---
+name: tedx-stage
+description: Brand and motion system for the TEDxAteneodeManilaU public website (event info, speakers, programme, sign-up). Use whenever building, styling, animating or writing copy for any TEDxAteneodeManilaU page, component, email or social graphic, or when someone mentions TEDx Ateneo, the event site, the stage look, or this brand.
+---
+
+# TEDxAteneodeManilaU Stage
+
+The look is a stage at curtain-up: a black house, one warm spotlight, a speaker in the light, a strip of red carpet. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
+
+## Set up (do this first)
+
+1. Copy `assets/tokens.css`, `assets/stage.css` and `assets/stage.js` from this skill into the project (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue (call its helpers in an effect or `onMount`).
+2. Fonts: the two woff2 files are in `assets/fonts/` and tokens.css points at them. In an npm project you can instead `npm i @fontsource-variable/inter @fontsource-variable/karla` and import both.
+3. Put `data-theme="dark"` on `<html>`. The site is dark-first.
+4. Logo: copy `assets/tedx-logo-on-dark.png` and `assets/tedx-logo-on-light.png` (2087x322) next to `stage.css`, and `assets/fonts/` next to `tokens.css`. If you move them, update the `--tx-logo` URLs at the top of `stage.css` and pass `{ logo: '/path/to/tedx-logo-on-dark.png' }` to `boot()`. Never redraw, retype or recolour the logo.
+
+## Hard rules
+
+- Exactly ONE red-filled thing per view (`.tx-btn--primary`, or a ticket stub). Everything else is secondary, quiet or inverse.
+- Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
+- Status never relies on colour alone: icon or dot plus a word.
+- Inter for headings, buttons, labels and numbers (tabular). Karla for reading text. Nothing under 12px.
+- Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
+- Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.
+- Licence line on every page with the logo, word for word: "This independent TEDx event is operated under license from TED."
+- No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
+- Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
+
+## Copy
+
+Warm, plain, second person, present tense, sentence case. Join ideas with transitional words so sentences flow: "Doors open at 1 PM, and the first talk starts at 2." Buttons are verb first, two to four words: "Get your ticket", "Save my seat", "See the programme". Errors say what to do: "Please add your name, so we can print it on your ticket." Dates: "Saturday, 17 April 2027"; times: "2:00 PM", Manila time. Event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
+
+## Page recipe
+
+1. Hero in `.tx-stage` with `stageLight(el, { haze: 10 })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
+2. House sections on `--app-bg`, spaced 48px (phones) to 64px (laptops), each opened by an `h2` and entered with `data-tx-reveal`.
+3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, sign-up as the SignUpForm pattern ending in `.tx-ticket` and `celebrate()`.
+4. Footer: logo, licence line, socials.
+5. After render: `TEDxStage.reveal(document.body)`. On first visit only, play `boot()` over the page for up to 1.7s, then the short version afterwards.
+
+## Components and helpers
+
+See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing. Tokens and their usage notes are in `references/tokens.json`.
+
+| Need | Use |
+|---|---|
+| Opening title sequence | `TEDxStage.boot(el, { mode: 'full' | 'short' })` |
+| Spotlight background | `.tx-stage` + `TEDxStage.stageLight(el, { haze, breathe, swing, rig, dim, follow })` |
+| Logo x as a motion mark | `TEDxStage.xReveal(el)` |
+| Scroll entrances | `data-tx-reveal="rise|focus|wipe|curtain|spot"` + `style="--i:N"`, then `TEDxStage.reveal(root)` |
+| Word-by-word headline | `TEDxStage.words(h1)` |
+| Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block` |
+| Async button | `TEDxStage.morph(btn, promise, { doneLabel })` |
+| Countdown | `.tx-chip`, `.tx-count`, or `.tx-roll` + `TEDxStage.countdown(el, '2027-04-17T13:00:00+08:00')` |
+| Tabs | `.tx-tabs` (segmented) or `.tx-utabs` (underline) + `TEDxStage.tabs(el)` |
+| FAQ | `.tx-acc` (+ `--numbered`) + `TEDxStage.accordion(el, { single })` |
+| Cards | `.tx-card`, `--raised`, `--lift`, `.tx-hero` |
+| Speakers / programme | `.tx-speaker`, `.tx-agenda` |
+| Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch`, `TEDxStage.nudge(input)` |
+| Success | `.tx-ticket.is-new`, `TEDxStage.celebrate(el)`, `TEDxStage.toast(msg)` |
+| Status | `.tx-status` + `--live|--ok|--warn|--info|--line` |
+| Loading / empty | `.tx-skel`, `.tx-empty` + `TEDxStage.drawArt(svg)` |

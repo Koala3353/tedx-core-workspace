@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>EmptyState</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212058">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212058">
+<script src="../assets/stage.js?v=202612212058"></script></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-empty">
+    <svg class="tx-art" id="art" viewBox="0 0 200 140" aria-hidden="true">
+      <defs><linearGradient id="cone" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".14"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+      <radialGradient id="carpet"><stop offset="0" stop-color="#eb0028" stop-opacity=".34"/><stop offset=".55" stop-color="#eb0028" stop-opacity=".12"/><stop offset="1" stop-color="#eb0028" stop-opacity="0"/></radialGradient>
+      <filter id="blur"><feGaussianBlur stdDeviation="2.4"/></filter></defs>
+      <path class="cone" d="M90 0h20l48 118H42Z" fill="url(#cone)" filter="url(#blur)"/>
+      <ellipse class="carpet" cx="100" cy="118" rx="66" ry="11" fill="url(#carpet)"/>
+      <path class="ln" pathLength="1" d="M100 112V66"/>
+      <path class="ln" pathLength="1" d="M86 112h28"/>
+      <path class="ln" pathLength="1" d="M92 44a8 8 0 0 1 16 0v14a8 8 0 0 1-16 0z"/>
+      <path class="ln" pathLength="1" d="M86 54a14 14 0 0 0 28 0"/>
+      <g class="pop"><path class="dsh" d="M126 40l8-6M128 52h10M126 64l8 6"/></g>
+    </svg>
+    <h3>No announcements yet</h3>
+    <p>When the speakers are confirmed, they will show up here first.</p>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button>
+  </div>
+</div>
+<script>
+var a = TEDxStage.drawArt('#art'); document.querySelector('[data-replay]').onclick = function () { a && a.replay(); };
+</script>
+</body>
+</html>

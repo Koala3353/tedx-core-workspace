@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpeakerCard</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612212058">
+<link rel="stylesheet" href="../assets/stage.css?v=202612212058">
+<script src="../assets/stage.js?v=202612212058"></script></head>
+<body>
+<div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
+  <a class="tx-speaker" href="#" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><svg viewBox="0 0 160 200" aria-hidden="true"><rect width="160" height="200" fill="#2a2a2f"/><circle cx="80" cy="78" r="34" fill="#6d6d70"/><path d="M18 200c4-46 30-72 62-72s58 26 62 72z" fill="#55555a"/></svg></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker name</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">Talk title goes here</p></div></a>
+  <a class="tx-speaker" href="#" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><svg viewBox="0 0 160 200" aria-hidden="true"><rect width="160" height="200" fill="#26262a"/><circle cx="84" cy="80" r="32" fill="#7a7a7d"/><path d="M22 200c6-44 30-70 62-70s56 26 60 70z" fill="#4c4c50"/></svg></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker name</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">Talk title goes here</p></div></a>
+  <a class="tx-speaker" href="#" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><svg viewBox="0 0 160 200" aria-hidden="true"><rect width="160" height="200" fill="#2c2c30"/><circle cx="78" cy="76" r="35" fill="#68686b"/><path d="M14 200c6-48 32-74 64-74s58 26 64 74z" fill="#58585c"/></svg></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker name</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">Talk title goes here</p></div></a>
+</div>
+<script>
+TEDxStage.reveal(document.body);
+</script>
+</body>
+</html>

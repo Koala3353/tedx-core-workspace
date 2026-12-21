@@ -52,6 +52,7 @@ export function ResourcesHub({api,people,term,identity,guest}:{api:ResourcesApi;
    {v?<div className="resources-tour"><Button variant="quiet" size="sm" icon={<RotateCcw size={16} aria-hidden="true"/>} onClick={()=>replayTour()}>Replay the tour</Button></div>:null}
   </section>
  </>}
+ {!guest?<Card as="section" className="resources-brand" aria-labelledby="brand-book-title"><h2 id="brand-book-title">Brand book for the event site</h2><p>Building the public website, a poster or a sign-up page? The brand book has every colour, typeface and animation from this portal, with code to copy and a Claude Skill that teaches your AI the whole style. It is public, so you can share the link with anyone helping out.</p><a className="button button--secondary" href={appPath('/brand-book/')} target="_blank" rel="noopener">Open the brand book</a></Card>:null}
  <div id="safe-practice"><Practice/></div>
  {!guest?<>{!current?<Skeleton rows={3} label="Loading guides"/>:current.error?<InlineError title="Couldn't load guides" description="Check your connection and try again. In the meantime, the steps above still work." onRetry={refresh}/>:v?<>
  <section className="resources-guides" aria-labelledby="guides-title"><h2 id="guides-title">Guides and glossary{guides.length?<span className="resources-count">{guides.length}</span>:null}</h2>

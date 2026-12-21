@@ -1,0 +1,313 @@
+/* TEDxAteneodeManilaU Stage brand book: router, search, previews and install guide. */
+(function () {
+  'use strict';
+  var BOOK = window.BOOK;
+  var S = window.TEDxStage;
+  var main = document.getElementById('main');
+  var nav = document.getElementById('nav');
+  var crumbs = document.getElementById('crumbs');
+  var side = document.getElementById('side');
+  var scrim = document.querySelector('.scrim');
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var SITE = new URL('.', location.href).href;
+  var ZIP = SITE + BOOK.zip;
+
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; }
+  function code(text, lang) {
+    var wrap = /bash|powershell|url|brief/.test(lang || '');
+    return '<div class="code' + (wrap ? ' code--wrap' : '') + '"><div class="code__bar"><span>' + esc(lang || 'text') + '</span><button class="copy" type="button" data-copy>Copy</button></div><pre><code>' + esc(text) + '</code></pre></div>';
+  }
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+
+  /* ---------- toast and copy ---------- */
+  var toastEl = document.getElementById('toast'), toastTimer;
+  function toast(msg) {
+    toastEl.textContent = msg; toastEl.classList.add('is-on');
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { toastEl.classList.remove('is-on'); }, 2200);
+  }
+  function copyText(text, btn) {
+    var done = function () {
+      if (btn) { var was = btn.textContent; btn.textContent = 'Copied'; btn.classList.add('is-done'); setTimeout(function () { btn.textContent = was; btn.classList.remove('is-done'); }, 1600); }
+      toast('Copied to your clipboard');
+    };
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, function () { fallback(text); done(); });
+    else { fallback(text); done(); }
+  }
+  function fallback(text) {
+    var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove();
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-copy]');
+    if (!b) return;
+    var src = b.getAttribute('data-copy');
+    var text = src ? (src === 'prompt' ? BOOK.prompt : src) : b.closest('.code').querySelector('code').textContent;
+    copyText(text, b);
+  });
+
+  /* ---------- navigation ---------- */
+  var FOUND = BOOK.pages.filter(function (p) { return p.id !== 'start'; });
+  function buildNav() {
+    var h = '<h2>Overview</h2><a href="#/">Library</a><a href="#/start">Get started</a><a href="#/ai">Use with AI</a>';
+    h += '<h2>Foundations</h2>' + FOUND.map(function (p) { return '<a href="#/f/' + p.id + '">' + esc(p.title) + '</a>'; }).join('');
+    BOOK.groups.forEach(function (g) {
+      h += '<h2>' + esc(g) + '</h2>';
+      BOOK.components.filter(function (c) { return c.group === g; }).forEach(function (c) {
+        h += '<a href="#/c/' + c.id + '">' + esc(c.name) + (c.added ? '<span class="new" title="New for the public site"></span>' : '') + '</a>';
+      });
+    });
+    nav.innerHTML = h;
+  }
+  function markNav(hash) {
+    nav.querySelectorAll('a').forEach(function (a) {
+      if (a.getAttribute('href') === hash) { a.setAttribute('aria-current', 'page'); if (!isVisible(a)) a.scrollIntoView({ block: 'nearest' }); }
+      else a.removeAttribute('aria-current');
+    });
+  }
+  function isVisible(a) { var r = a.getBoundingClientRect(), n = nav.getBoundingClientRect(); return r.top >= n.top && r.bottom <= n.bottom; }
+  function setCrumbs(parts) {
+    crumbs.innerHTML = parts.map(function (p, i) {
+      return i === parts.length - 1 ? '<span aria-current="page">' + esc(p[0]) + '</span>' : '<a href="' + p[1] + '">' + esc(p[0]) + '</a><span aria-hidden="true">/</span>';
+    }).join('');
+  }
+  function openNav() { side.classList.add('is-open'); scrim.hidden = false; requestAnimationFrame(function () { scrim.classList.add('is-on'); }); }
+  function closeNav() { side.classList.remove('is-open'); scrim.classList.remove('is-on'); setTimeout(function () { scrim.hidden = true; }, 220); }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-open-nav]')) openNav();
+    else if (e.target.closest('[data-close-nav]') || e.target.closest('#nav a')) closeNav();
+  });
+
+  /* ---------- pages ---------- */
+  function home() {
+    setCrumbs([['Library', '#/']]);
+    var groups = BOOK.groups.map(function (g) {
+      var list = BOOK.components.filter(function (c) { return c.group === g; });
+      return '<div class="group"><h3>' + esc(g) + ' <small>' + list.length + '</small></h3><ul>' +
+        list.map(function (c) { return '<li><a href="#/c/' + c.id + '">' + esc(c.name) + '</a></li>'; }).join('') + '</ul></div>';
+    }).join('');
+    var found = FOUND.map(function (p) { return '<a class="tile" href="#/f/' + p.id + '"><b>' + esc(p.title) + '</b><span>' + esc(p.lead) + '</span></a>'; }).join('');
+    main.innerHTML =
+      '<section class="hero" aria-labelledby="heroTitle">' +
+        '<div class="hero__copy"><p class="kicker">Brand book</p><h1 id="heroTitle">TEDxAteneodeManilaU Stage</h1>' +
+        '<p>Every colour, typeface and animation from the Core Workspace, written down so the public event site feels like the same production. Copy any piece, or hand the whole book to your AI.</p>' +
+        '<div class="hero__cta"><button class="tx-btn tx-btn--inverse" type="button" data-open-install>Add it to your AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
+        '<ul class="hero__meta"><li><b>' + BOOK.components.length + '</b> live components</li><li><b>' + FOUND.length + '</b> foundations</li><li>Dark and light</li><li>No framework needed</li></ul></div>' +
+        '<div class="hero__stage tx-stage" aria-hidden="true"><div id="heroBoot"></div></div>' +
+      '</section>' +
+      '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
+      '<section class="sect"><div class="sect__head"><h2>Components</h2><a href="#/c/' + BOOK.components[0].id + '">Start with the ' + esc(BOOK.components[0].name) + '</a></div><div class="groups">' + groups + '</div></section>' +
+      '<section class="sect"><div class="sect__head"><h2>Build with AI</h2><a href="#/ai">Full guide</a></div><div class="ai3">' +
+        '<a class="tile" href="#/ai"><b>Claude Skill</b><span>One download teaches Claude Code and the Claude apps the whole system. It loads by itself whenever you build for the event.</span></a>' +
+        '<a class="tile" href="#/ai/other"><b>Cursor, v0, Lovable and others</b><span>Paste one brief and link three files. Every tool then builds with the same rules.</span></a>' +
+        '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>If you have Claude, open the same book there and point Claude at it directly.</span></a>' +
+      '</div></section>';
+    var host = document.getElementById('heroBoot');
+    if (host && S) { host.style.position = 'absolute'; host.style.inset = '0'; S.boot(host, { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1'); }
+  }
+
+  function page(p) {
+    setCrumbs([['Library', '#/'], [p.id === 'start' ? 'Overview' : 'Foundations', p.id === 'start' ? '#/' : '#/f/colour'], [p.title, '']]);
+    main.innerHTML = '<header class="ph"><p class="kicker">' + esc(p.kicker) + '</p><h1>' + esc(p.title) + '</h1><p class="lead">' + esc(p.lead) + '</p></header>' +
+      '<article class="prose' + (/colour|type|space|imagery/.test(p.id) ? ' wide' : '') + '">' + p.html + '</article>' + pager('#/' + (p.id === 'start' ? 'start' : 'f/' + p.id));
+  }
+
+  var ORDER = [['#/start', 'Get started']].concat(FOUND.map(function (p) { return ['#/f/' + p.id, p.title]; }), BOOK.components.map(function (c) { return ['#/c/' + c.id, c.name]; }));
+  function pager(hash) {
+    var i = ORDER.findIndex(function (o) { return o[0] === hash; });
+    if (i < 0) return '';
+    var prev = ORDER[i - 1], next = ORDER[i + 1];
+    return '<nav class="pager" aria-label="Next and previous">' +
+      (prev ? '<a href="' + prev[0] + '"><small>Previous</small><b>' + esc(prev[1]) + '</b></a>' : '') +
+      (next ? '<a class="next" href="' + next[0] + '"><small>Next</small><b>' + esc(next[1]) + '</b></a>' : '') + '</nav>';
+  }
+
+  var theme = localStorage.getItem('tx-book-preview-theme') === 'light' ? 'light' : 'dark';
+  function component(c, tab) {
+    setCrumbs([['Library', '#/'], [c.group, '#/'], [c.name, '']]);
+    var related = BOOK.components.filter(function (x) { return x.group === c.group && x.id !== c.id; });
+    main.innerHTML =
+      '<header class="ph"><p class="kicker">' + esc(c.group) + '</p><h1>' + esc(c.name) + '</h1><p class="lead">' + esc(c.summary) + '</p>' +
+        (c.added ? '<span class="tx-status tx-status--info">New for the public site</span>' : '') + '</header>' +
+      '<div class="cbar"><div class="utabs" role="tablist" aria-label="' + esc(c.name) + '">' +
+        ['Preview', 'Code', 'Guidelines'].map(function (t) { var id = t.toLowerCase(); return '<button type="button" role="tab" id="tab-' + id + '" aria-controls="panel-' + id + '" aria-selected="' + (id === tab) + '" tabindex="' + (id === tab ? 0 : -1) + '">' + t + '</button>'; }).join('') +
+      '</div><div class="tools">' +
+        '<div class="seg" role="group" aria-label="Preview theme"><button type="button" data-theme-set="dark" aria-pressed="' + (theme === 'dark') + '">Dark</button><button type="button" data-theme-set="light" aria-pressed="' + (theme === 'light') + '">Light</button></div>' +
+        '<button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button>' +
+      '</div></div>' +
+      '<section class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview"' + (tab === 'preview' ? '' : ' hidden') + '>' +
+        '<div class="stagebox' + (theme === 'light' ? ' stagebox--light' : '') + '"><iframe title="' + esc(c.name) + ' preview" loading="eager" style="height:' + c.height + 'px" src="previews/' + c.dir + '.html?theme=' + theme + '"></iframe></div>' +
+        '<p class="note">' + esc(c.subtitle) + '. <a href="previews/' + c.dir + '.html?theme=' + theme + '" target="_blank" rel="noopener">Open it on its own page</a>.</p>' +
+      '</section>' +
+      '<section class="panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code"' + (tab === 'code' ? '' : ' hidden') + '>' +
+        '<p class="note">Markup and script exactly as the preview runs them. Load tokens.css, stage.css and stage.js first (see Get started).</p>' + code(c.code, 'html') +
+      '</section>' +
+      '<section class="panel prose guide" id="panel-guidelines" role="tabpanel" aria-labelledby="tab-guidelines"' + (tab === 'guidelines' ? '' : ' hidden') + '>' + c.guide + '</section>' +
+      (related.length ? '<div class="related"><span>Related</span>' + related.map(function (r) { return '<a class="chip" href="#/c/' + r.id + '">' + esc(r.name) + '</a>'; }).join('') + '</div>' : '') +
+      pager('#/c/' + c.id);
+
+    var frame = main.querySelector('iframe');
+    function fit() {
+      try {
+        var d = frame.contentDocument; if (!d || !d.body) return;
+        var h = Math.max(c.height, Math.ceil(d.documentElement.scrollHeight));
+        frame.style.height = Math.min(h, 1400) + 'px';
+      } catch (e) {}
+    }
+    frame.addEventListener('load', function () {
+      fit();
+      try { var ro = new ResizeObserver(fit); ro.observe(frame.contentDocument.body); } catch (e) {}
+    });
+    main.querySelector('[data-replay]').addEventListener('click', function () { frame.contentWindow.location.reload(); });
+    main.querySelectorAll('[data-theme-set]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        theme = b.getAttribute('data-theme-set'); localStorage.setItem('tx-book-preview-theme', theme);
+        main.querySelectorAll('[data-theme-set]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+        main.querySelector('.stagebox').classList.toggle('stagebox--light', theme === 'light');
+        frame.src = 'previews/' + c.dir + '.html?theme=' + theme;
+        main.querySelector('.note a').href = frame.src;
+      });
+    });
+    var tabs = main.querySelectorAll('[role="tab"]');
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { select(t); });
+      t.addEventListener('keydown', function (e) {
+        var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return;
+        var next = tabs[(i + n + tabs.length) % tabs.length]; next.focus(); select(next);
+      });
+    });
+    function select(t) {
+      tabs.forEach(function (x) { var on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; document.getElementById(x.getAttribute('aria-controls')).hidden = !on; });
+      var id = t.id.replace('tab-', '');
+      history.replaceState(null, '', '#/c/' + c.id + (id === 'preview' ? '' : '/' + id));
+      if (id === 'preview') fit();
+    }
+  }
+
+  /* ---------- AI install guide ---------- */
+  function guides() {
+    var unix = 'curl -fsSL ' + ZIP + ' -o tedx-stage-skill.zip && mkdir -p ~/.claude/skills && unzip -o tedx-stage-skill.zip -d ~/.claude/skills && rm tedx-stage-skill.zip';
+    var win = 'iwr ' + ZIP + ' -OutFile tedx-stage-skill.zip; Expand-Archive tedx-stage-skill.zip "$HOME\\.claude\\skills" -Force; Remove-Item tedx-stage-skill.zip';
+    var proj = 'curl -fsSL ' + ZIP + ' -o tedx-stage-skill.zip && mkdir -p .claude/skills && unzip -o tedx-stage-skill.zip -d .claude/skills && rm tedx-stage-skill.zip';
+    var links = '<link rel="stylesheet" href="' + SITE + 'assets/tokens.css">\n<link rel="stylesheet" href="' + SITE + 'assets/stage.css">\n<script src="' + SITE + 'assets/stage.js"></script>';
+    var download = '<div class="dl"><a class="tx-btn tx-btn--primary" href="' + BOOK.zip + '" download>Download the skill (.zip)</a>' +
+      (BOOK.drive ? '<a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.drive) + '" target="_blank" rel="noopener">Get it from Google Drive</a>' : '') + '</div>';
+    return {
+      code: { label: 'Claude Code', html:
+        '<ol class="steps">' +
+        '<li><h3>Install it for yourself</h3><p>Run this once in a terminal on Mac or Linux. It puts the skill where Claude Code looks for it in every project.</p>' + code(unix, 'bash') +
+          '<p>On Windows, run this in PowerShell instead.</p>' + code(win, 'powershell') + '</li>' +
+        '<li><h3>Or share it with the whole repository</h3><p>Run this from the root of the event site repository, then commit the new <code>.claude/skills/tedx-stage</code> folder. Everyone who clones the repository then gets it too.</p>' + code(proj, 'bash') + '</li>' +
+        '<li><h3>Ask for what you need</h3><p>Start Claude Code in the project and ask in plain words, for example "Build the speakers page for the TEDx site." Claude loads the skill by itself when the task matches, so you never paste the brand in again.</p></li>' +
+        '</ol>' },
+      app: { label: 'Claude app', html:
+        '<ol class="steps">' +
+        '<li><h3>Download the skill</h3><p>Keep the file zipped; the app reads it as it is.</p>' + download + '</li>' +
+        '<li><h3>Upload it in Settings</h3><p>On claude.ai or the desktop app, open Settings, go to Capabilities, find Skills, choose Upload skill and pick the zip. The exact wording can shift a little between versions, but Skills always sits in Settings.</p></li>' +
+        '<li><h3>Use it in any chat</h3><p>Ask, for example, "Write the sign-up page copy and markup for TEDxAteneodeManilaU." Claude picks up the skill on its own.</p></li>' +
+        '</ol>' },
+      other: { label: 'Other AI tools', html:
+        '<ol class="steps">' +
+        '<li><h3>Give it the brief</h3><p>Paste this into Cursor rules, Windsurf rules, v0 or Lovable project instructions, or the first message of a chat.</p>' + code(BOOK.prompt, 'brief') + '</li>' +
+        '<li><h3>Load the three files</h3><p>For a quick prototype, link them straight from this site. For the real event site, download the skill and copy its <code>assets</code> folder into the project, so the site never depends on this page.</p>' + code(links, 'html') + '</li>' +
+        '<li><h3>Point it at the full book</h3><p>Tools that can read a link get every rule, token and component from one plain-text file.</p>' + code(SITE + 'llms-full.txt', 'url') + '</li>' +
+        '</ol>' },
+      claude: { label: 'Claude design system', html:
+        '<div class="cards2">' +
+        '<div class="card"><h3>Open it in Claude</h3><p>The same book lives in Claude as a design system. If it has been shared with you, open it and tell Claude to use it when you build.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a></div>' +
+        '<div class="card"><h3>Why a skill and not an MCP server</h3><p>Everything here is fixed reference material, so there is nothing for a server to look up. A skill works offline, needs nobody to keep it running, and Claude loads it only when it is relevant.</p></div>' +
+        '</div>' },
+    };
+  }
+
+  function aiPage(sub) {
+    setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Use with AI', '']]);
+    var g = guides();
+    main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Use with AI</h1><p class="lead">Give your AI the rules once and every page it builds already looks like TEDxAteneodeManilaU. Pick your tool below; nobody needs to sign in.</p></header>' +
+      '<section class="sect" id="code"><div class="sect__head"><h2>Claude Code</h2></div>' + g.code.html + '</section>' +
+      '<section class="sect" id="app"><div class="sect__head"><h2>Claude app</h2></div>' + g.app.html + '</section>' +
+      '<section class="sect" id="other"><div class="sect__head"><h2>Cursor, v0, Lovable and other tools</h2></div>' + g.other.html + '</section>' +
+      '<section class="sect" id="claude"><div class="sect__head"><h2>Claude design system</h2></div>' + g.claude.html + '</section>' +
+      '<section class="sect"><div class="sect__head"><h2>Check what it built</h2></div><div class="prose"><p>Before you ship anything an AI made, check three things: there is exactly one red button on each screen, form errors show in amber rather than red, and the licence line is on every page with the logo.</p></div></section>';
+    if (sub) { var t = document.getElementById(sub); if (t) t.scrollIntoView(); }
+  }
+
+  /* ---------- install dialog ---------- */
+  var dlg = document.getElementById('install'), installTabs = document.getElementById('installTabs'), installBody = document.getElementById('installBody');
+  function openInstall(which) {
+    var g = guides(), keys = ['code', 'app', 'other', 'claude'];
+    which = which || localStorage.getItem('tx-book-tool') || 'code';
+    installTabs.innerHTML = keys.map(function (k) { return '<button type="button" role="tab" aria-selected="' + (k === which) + '" data-k="' + k + '">' + g[k].label + '</button>'; }).join('');
+    installBody.innerHTML = g[which].html;
+    installTabs.onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      localStorage.setItem('tx-book-tool', b.dataset.k);
+      installTabs.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-selected', String(x === b)); });
+      installBody.innerHTML = g[b.dataset.k].html;
+    };
+    if (!dlg.open) dlg.showModal();
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest('[data-open-install]')) openInstall();
+    if (e.target.closest('[data-close-dialog]')) { var d = e.target.closest('dialog'); if (d) d.close(); }
+  });
+  [dlg, document.getElementById('search')].forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  });
+
+  /* ---------- search ---------- */
+  var sd = document.getElementById('search'), q = document.getElementById('q'), results = document.getElementById('results'), active = 0, items = [];
+  var INDEX = [{ t: 'Get started', h: '#/start', k: 'Overview', s: 'load install setup quick start recipe' }, { t: 'Use with AI', h: '#/ai', k: 'Overview', s: 'skill claude cursor v0 lovable mcp prompt install download zip' }]
+    .concat(FOUND.map(function (p) { return { t: p.title, h: '#/f/' + p.id, k: 'Foundations', s: p.lead + ' ' + p.html.replace(/<[^>]+>/g, ' ') }; }))
+    .concat(BOOK.components.map(function (c) { return { t: c.name, h: '#/c/' + c.id, k: c.group, s: c.summary + ' ' + c.subtitle + ' ' + c.guide.replace(/<[^>]+>/g, ' ') }; }));
+  function runSearch() {
+    var v = q.value.trim().toLowerCase();
+    items = INDEX.map(function (x) {
+      var t = x.t.toLowerCase(), score = !v ? 1 : t.indexOf(v) === 0 ? 4 : t.indexOf(v) > -1 ? 3 : x.s.toLowerCase().indexOf(v) > -1 ? 1 : 0;
+      return { x: x, score: score };
+    }).filter(function (r) { return r.score; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 12).map(function (r) { return r.x; });
+    active = 0;
+    results.innerHTML = items.length ? items.map(function (x, i) { return '<li><a href="' + x.h + '" role="option" aria-selected="' + (i === 0) + '"><b>' + esc(x.t) + '</b><span>' + esc(x.k) + '</span></a></li>'; }).join('')
+      : '<li class="empty">Nothing matches "' + esc(q.value) + '". Try a component name, like countdown.</li>';
+  }
+  function openSearch() { q.value = ''; runSearch(); if (!sd.open) sd.showModal(); q.focus(); }
+  q.addEventListener('input', runSearch);
+  q.addEventListener('keydown', function (e) {
+    var links = results.querySelectorAll('a');
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault(); if (!links.length) return;
+      active = (active + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach(function (a, i) { a.setAttribute('aria-selected', String(i === active)); });
+      links[active].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && links[active]) { e.preventDefault(); location.hash = links[active].getAttribute('href'); sd.close(); }
+  });
+  results.addEventListener('click', function (e) { if (e.target.closest('a')) sd.close(); });
+  document.addEventListener('click', function (e) { if (e.target.closest('[data-open-search]')) { closeNav(); openSearch(); } });
+  document.addEventListener('keydown', function (e) {
+    var typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); openSearch(); }
+    if (e.key === 'Escape' && side.classList.contains('is-open')) closeNav();
+  });
+
+  /* ---------- router ---------- */
+  function route() {
+    var h = location.hash || '#/';
+    var m, parts = h.replace(/^#\/?/, '').split('/');
+    if (S && S.reduced && document.querySelector('.tx-boot')) { /* leaving the hero */ }
+    if (parts[0] === 'c' && (m = byId(BOOK.components, parts[1]))) { component(m, parts[2] || 'preview'); markNav('#/c/' + m.id); }
+    else if (parts[0] === 'f' && (m = byId(FOUND, parts[1]))) { page(m); markNav('#/f/' + m.id); }
+    else if (parts[0] === 'start') { page(byId(BOOK.pages, 'start')); markNav('#/start'); }
+    else if (parts[0] === 'ai') { aiPage(parts[1]); markNav('#/ai'); }
+    else { home(); markNav('#/'); }
+    var title = (main.querySelector('h1') || {}).textContent || 'Brand book';
+    document.title = (h === '#/' || h === '' ? 'Brand book' : title) + ': TEDxAteneodeManilaU Stage';
+    main.classList.remove('is-entering'); void main.offsetWidth; main.classList.add('is-entering');
+    if (!(parts[0] === 'ai' && parts[1])) window.scrollTo(0, 0);
+    if (document.activeElement && document.activeElement !== document.body && !main.contains(document.activeElement) && !dlg.open) main.focus({ preventScroll: true });
+  }
+
+  document.getElementById('claudeLink').href = BOOK.claude;
+  buildNav();
+  window.addEventListener('hashchange', route);
+  route();
+})();
