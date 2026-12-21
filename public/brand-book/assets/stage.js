@@ -275,7 +275,7 @@
     if (p.querySelector('span').textContent !== msg) p.querySelector('span').textContent = msg;
     wrap.setAttribute('data-invalid', ''); input.setAttribute('aria-invalid', 'true');
     input.setAttribute('aria-describedby', (hint ? hint + ' ' : '') + p.id);
-    if (nudge && !S.reduced()) S.nudge(wrap.querySelector('.tx-tf__box') || input);
+    if (nudge) (S.shake || S.nudge)(wrap.querySelector('.tx-tf__box') || input);
     return true;
   }
 
@@ -526,7 +526,7 @@
           el.setAttribute('data-state', 'ok'); live('Your email is verified.');
           if (msg) msg.hidden = true;
         } else {
-          el.setAttribute('data-state', 'error'); if (!S.reduced()) S.nudge(wrap);
+          el.setAttribute('data-state', 'error'); S.shake(wrap);
           if (msg) { msg.hidden = false; var sp = msg.querySelector('span'); if (sp) sp.textContent = o.errorMessage || 'That code does not match the one we sent, so please check your inbox and try again.'; }
           boxes.forEach(function (b) { b.setAttribute('aria-invalid', 'true'); b.classList.remove('is-set'); });
           setTimeout(function () { boxes.forEach(function (b) { b.value = ''; }); boxes[0].focus(); }, 420);
@@ -595,7 +595,7 @@
       var old = errWrap.querySelector(':scope > .tx-err'); if (old) old.remove();
       if (!m) return;
       var p = document.createElement('p'); p.className = 'tx-err'; p.setAttribute('role', 'alert'); p.innerHTML = ICON_ALERT + '<span></span>'; p.querySelector('span').textContent = m;
-      zone.insertAdjacentElement('afterend', p); if (!S.reduced()) S.nudge(zone);
+      zone.insertAdjacentElement('afterend', p); S.shake(zone);
     }
     function kind(f) { var ext = (f.name.split('.').pop() || '').toUpperCase(); return ext && ext.length <= 4 ? ext : 'file'; }
     function row(f) {
@@ -2105,4 +2105,103 @@
 
   Object.assign(S, { datePicker: datePicker, dateRangePicker: dateRangePicker, timeSlots: timeSlots, timeField: timeField, select: select, combobox: combobox, tags: tags,
     formatDate: fmt });
+})();
+
+/* shake(el): a clear side-to-side shake for a field that is wrong, plus a short buzz on
+   phones that support it. Under reduced motion the outline pulses instead of moving.
+   validateForm(form, {fields, groups, summary, noun}): checks a whole form on submit. */
+(function () {
+  var S = window.TEDxStage;
+  var ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/></svg>';
+  var seq = 0;
+  function $(x) { return typeof x === 'string' ? document.querySelector(x) : x; }
+
+  function shake(el) {
+    el = $(el); if (!el) return;
+    el.classList.remove('tx-shake'); void el.offsetWidth; el.classList.add('tx-shake');
+    el.addEventListener('animationend', function done() { el.classList.remove('tx-shake'); el.removeEventListener('animationend', done); });
+    if (!S.reduced() && navigator.vibrate && window.matchMedia && matchMedia('(pointer: coarse)').matches) { try { navigator.vibrate([18, 40, 18]); } catch (e) { /* not allowed here */ } }
+  }
+
+  /* Error line under a group (radio cards, a consent box, a select). */
+  function groupError(host, focusEl, msg) {
+    /* A checkbox row is a flex label, so its error goes underneath it rather than inside. */
+    var after = host.matches('label'), nx = host.nextElementSibling;
+    var old = after ? (nx && nx.classList.contains('tx-err') ? nx : null) : host.querySelector(':scope > .tx-err');
+    if (!msg) { if (old) old.remove(); host.removeAttribute('data-invalid'); if (focusEl) focusEl.removeAttribute('aria-invalid'); return false; }
+    if (!old) { old = document.createElement('p'); old.className = 'tx-err'; old.id = 'tx-gerr-' + (++seq); old.innerHTML = ALERT + '<span></span>'; if (after) host.insertAdjacentElement('afterend', old); else host.appendChild(old); }
+    old.querySelector('span').textContent = msg;
+    host.setAttribute('data-invalid', '');
+    if (focusEl) { focusEl.setAttribute('aria-invalid', 'true'); var d = focusEl.getAttribute('aria-describedby') || ''; if (d.indexOf(old.id) < 0) focusEl.setAttribute('aria-describedby', (d + ' ' + old.id).trim()); }
+    return true;
+  }
+
+  /* groups: [{ el, message, check(el) -> bool, focus(el) -> element, shake(el) -> element }]
+     Built-in kinds by markup: a fieldset of radios, a required checkbox, or a select wrapper. */
+  function kindOf(g) {
+    var el = $(g.el);
+    if (g.check) return { el: el, ok: function () { return g.check(el); }, focus: g.focus ? g.focus(el) : el, target: g.shake ? g.shake(el) : el };
+    if (el.querySelector('input[type="radio"]')) return { el: el, ok: function () { return !!el.querySelector('input:checked'); }, focus: el.querySelector('input'), target: el.querySelector('.tx-rcards') || el };
+    if (el.matches('.tx-check') || el.querySelector('input[type="checkbox"]')) { var cb = el.querySelector('input[type="checkbox"]'); return { el: el, ok: function () { return cb.checked; }, focus: cb, target: el.querySelector('.tx-check__box') || el }; }
+    var native = el.querySelector('select');
+    return { el: el, ok: function () { return !!native.value; }, focus: el.querySelector('[role="combobox"]') || native, target: el.querySelector('.tx-pk-trigger') || native };
+  }
+
+  function validateForm(form, o) {
+    form = $(form); o = o || {};
+    var fields = o.fields || [], groups = (o.groups || []).map(function (g) { var k = kindOf(g); k.message = g.message; k.label = g.label; return k; });
+    var sum = o.summary ? $(o.summary) : null, tried = false;
+    function check(g) { return groupError(g.el, g.focus, g.ok() ? '' : g.message); }
+    /* Once someone has tried to submit, each group clears its error the moment it is fixed. */
+    groups.forEach(function (g) {
+      ['change', 'click', 'keyup'].forEach(function (ev) { g.el.addEventListener(ev, function () { if (tried) setTimeout(function () { check(g); update(); }, 0); }); });
+    });
+    /* Fields clear their own error a moment after a change or blur, so the summary waits for them. */
+    ['focusout', 'input', 'change'].forEach(function (ev) { form.addEventListener(ev, function () { if (tried) setTimeout(update, 150); }); });
+    function problems() {
+      var out = [];
+      fields.forEach(function (f) { var w = f.input.closest('.tx-tf'); if (w && w.hasAttribute('data-invalid')) out.push({ el: f.input, text: labelOf(w) }); });
+      groups.forEach(function (g) { if (g.el.hasAttribute('data-invalid')) out.push({ el: g.focus, text: g.label || labelOf(g.el) }); });
+      return out;
+    }
+    /* The summary names each field by its label, so it stays short on a phone. */
+    function labelOf(el) {
+      var l = el.querySelector('.tx-tf__label') || el.querySelector(':scope > legend');
+      if (!l) { var s = el.querySelector('select, input'); l = s && s.id ? document.querySelector('label[for="' + s.id + '"]') : null; }
+      if (!l && el.closest('.tx-field')) l = el.closest('.tx-field').querySelector('label');
+      return l ? l.textContent.trim() : 'This field';
+    }
+    function update() {
+      if (!sum) return;
+      var p = problems();
+      if (!p.length) { sum.hidden = true; return; }
+      var n = p.length;
+      sum.innerHTML = ALERT + '<div><b>' + (n === 1 ? 'One thing needs' : n + ' things need') + ' a look</b> before we can ' + (o.noun || 'send this') + ', so check these and try again.<ul>' +
+        p.map(function (x, i) { return '<li><a href="#" data-i="' + i + '"></a></li>'; }).join('') + '</ul></div>';
+      Array.prototype.forEach.call(sum.querySelectorAll('a'), function (a, i) {
+        a.textContent = p[i].text || 'This field';
+        a.onclick = function (e) { e.preventDefault(); p[i].el.focus(); };
+      });
+      sum.hidden = false;
+    }
+    return {
+      /* Returns true when everything is fine. Otherwise it shakes every broken control,
+         shows the summary and moves focus to the first problem. */
+      check: function () {
+        tried = true;
+        var bad = [];
+        fields.forEach(function (f) { if (!f.validate()) bad.push({ focus: f.input, target: f.input.closest('.tx-tf') ? f.input.closest('.tx-tf').querySelector('.tx-tf__box') : f.input }); });
+        groups.forEach(function (g) { if (check(g)) bad.push({ focus: g.focus, target: g.target }); });
+        if (o.extra) o.extra().forEach(function (x) { bad.push(x); });
+        update();
+        if (!bad.length) return true;
+        bad.forEach(function (b, i) { setTimeout(function () { shake(b.target); }, i * 40); });
+        if (bad[0].focus) bad[0].focus.focus({ preventScroll: false });
+        return false;
+      },
+      update: update
+    };
+  }
+
+  Object.assign(S, { shake: shake, validateForm: validateForm, groupError: groupError });
 })();

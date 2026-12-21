@@ -74,6 +74,7 @@ See `references/components.md` for every component: what it is, what you provide
 | Text fields | `TEDxStage.field(wrapper, { validate })` (floating label, clear, Show, email tick), `TEDxStage.counter(textarea, { max })`, `TEDxStage.phone(input)` for +63 |
 | Choices | `.tx-checks`, radio cards `.tx-rcard`, `TEDxStage.segmented(fieldset)`, `.tx-switchrow` |
 | Numbers | `TEDxStage.stepper(el, { min, max })`, `TEDxStage.slider(el)` (one or two thumbs), `TEDxStage.rating(el, { labels })` |
+| Form validation | `TEDxStage.validateForm(form, { fields, groups, summary })` then `.check()` on submit; `TEDxStage.shake(el)` for a wrong field. Errors are amber, never red, and each one is a full sentence |
 | One-time code | `TEDxStage.otp(el, { length: 6, onComplete })`, `TEDxStage.resend(btn, { seconds: 30 })` |
 | File upload | `TEDxStage.fileDrop(el, { accept, maxBytes, onFiles })` |
 | Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.formatDate(d)` |
@@ -1336,48 +1337,112 @@ S.tags('#tags', { max: 3, listLabel: 'Talks you picked', listboxLabel: 'Talks', 
 
 ## SignUpForm
 
-This is the sign-up and ticket form for the public site, and it is built from the portal's controls. Fields are 48px tall on `s1` with a `line-strong` border, and focus turns the border to `ink` with a 1px ring rather than red. Errors are **amber** (`warn`), never red. They appear under the field with an icon and are linked by `aria-describedby`, and the field nudges 4px side to side once. The checkbox fills green on `spring-pop` and draws its tick, and the switch knob stretches as it is pressed, then lands on `spring-settle`. Submit uses the button morph, and success ends with confetti.
+This is the full sign-up and ticket form for the public site, and it is built from the same floating-label fields as TextField, so every form on the site looks and behaves alike. Each field checks itself when focus leaves it, and the whole form is checked again on submit with `TEDxStage.validateForm`. A broken field turns **amber** (`warn`) with a soft amber wash, its message appears under it with an icon, and the field shakes so it is obvious which one needs attention. Errors are never red, because red belongs to the brand and the one primary action. On a failed submit, a summary at the top lists every problem as a link, and focus moves to the first one. Once each problem is fixed, its message and its line in the summary disappear on their own. Success morphs the button into "Seat saved" and ends with confetti.
 
-**What you provide:** the fields you need, keeping it to name, email and at most two more, with real `autocomplete` values. Also provide the consent text and the submit handler as a promise.
+**What you provide:** the fields you need, keeping it to name, email, mobile and at most two more, with real `autocomplete` values. Also provide a `validate` function for each field that returns a sentence or an empty string, the consent text, and the submit handler as a promise.
+
+**Data validation in the demo**
+- **Name:** required, needs a surname, and cannot contain numbers.
+- **Email:** required, must have an @ and a domain, and flags common typos such as gmial.com.
+- **Mobile:** required, 10 digits starting with 9, and a leading 0 or 63 is stripped for you.
+- **Ticket type, "How did you hear", consent:** each must be answered before the seat is saved.
 
 **Rules**
-- Label every field above it, because placeholders are examples, not labels.
-- Validate on submit rather than while people type, and move focus to the first broken field. Write errors as what to do: "Please add your name, so we can print it on your ticket."
+- Label every field, because placeholders are examples, not labels.
+- Check a field when focus leaves it and again on submit, never on every keystroke, so people are not told off while still typing.
+- Write each error as what to do next, in a full sentence: "Please add your surname too, because the door list goes by full name."
 - Never ask for anything the event does not need. Consent is its own unticked checkbox.
 - The submit label says what they get, such as "Save my seat" or "Get my ticket", and never "Submit".
+- Always check the same rules again on the server, because anyone can skip the browser's checks.
 
-**Reduced motion:** there is no nudge, confetti or morph spring, but the states still change.
+**Reduced motion:** fields do not shake. Instead their amber outline pulses once, and there is no confetti or morph spring, but every state still changes.
 
 ```html
-<div class="tx-frame" style="max-width:440px">
-  <form id="f" novalidate style="display:grid;gap:14px">
-    <div class="tx-field"><label for="n">Full name</label><input class="tx-input" id="n" autocomplete="name" placeholder="Juan dela Cruz"></div>
-    <div class="tx-field"><label for="e">Email address</label><input class="tx-input" id="e" type="email" autocomplete="email" placeholder="you@example.com" aria-describedby="eh"><p class="tx-hint" id="eh">Your ticket and QR code go here.</p></div>
-    <div class="tx-field"><label for="s">How did you hear about us?</label><select class="tx-input" id="s"><option>Instagram</option><option>A friend</option><option>Your org or class</option><option>Somewhere else</option></select></div>
-    <label class="tx-check"><input type="checkbox" id="c"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>I agree to the event privacy notice and to being photographed in the audience.</span></label>
-    <div class="tx-row" style="justify-content:space-between"><span class="tx-label" style="font-weight:600">Remind me the day before</span><button class="tx-switch" type="button" role="switch" aria-checked="true" aria-label="Remind me the day before"></button></div>
+<div class="tx-frame" style="max-width:480px">
+  <form id="f" novalidate style="display:grid;gap:18px">
+    <p class="tx-sum" id="sum" role="alert" hidden></p>
+    <div class="tx-tf" id="tf-name">
+      <div class="tx-tf__box">
+        <input class="tx-tf__input" id="name" autocomplete="name" required>
+        <label class="tx-tf__label" for="name">Full name</label>
+        <span class="tx-tf__tools"><button class="tx-tf__clear" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
+      </div>
+      <p class="tx-hint">We print this on your ticket, so use the name on your school ID.</p>
+    </div>
+    <div class="tx-tf" id="tf-email">
+      <div class="tx-tf__box">
+        <input class="tx-tf__input" id="email" type="email" autocomplete="email" required>
+        <label class="tx-tf__label" for="email">Email address</label>
+        <span class="tx-tf__tools"><span class="tx-tf__ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
+      </div>
+      <p class="tx-hint">Your ticket and QR code go to this address, so check it twice.</p>
+    </div>
+    <div class="tx-tf tx-tf--pre" id="tf-phone" data-float>
+      <div class="tx-tf__box">
+        <span class="tx-tf__pre" aria-hidden="true">+63</span>
+        <input class="tx-tf__input" id="phone" type="tel" autocomplete="tel-national" placeholder="917 123 4567" required>
+        <label class="tx-tf__label" for="phone" style="left:15px">Mobile number</label>
+      </div>
+      <p class="tx-hint">We only text you on the day, if the programme changes.</p>
+    </div>
+    <fieldset class="tx-fs" id="fs-ticket">
+      <legend>Ticket type</legend>
+      <div class="tx-rcards">
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Student"><span class="tx-rcard__t">Student</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">Bring your Ateneo ID to the door.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">PHP 350</span><span class="tx-rcard__d">For friends and family from outside.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      </div>
+    </fieldset>
+    <div class="tx-field" id="fd-heard">
+      <label for="heard">How did you hear about us?</label>
+      <div id="heard-sel">
+        <select id="heard" name="heard">
+          <option value="">Choose one</option>
+          <option value="instagram">Instagram</option>
+          <option value="friend">A friend</option>
+          <option value="org">Your org or class</option>
+          <option value="other">Somewhere else</option>
+        </select>
+      </div>
+    </div>
+    <label class="tx-check" id="consent"><input type="checkbox" required><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>I agree to the event privacy notice and to being photographed in the audience.</span></label>
+    <div class="tx-switchrow">
+      <div><span class="tx-switchrow__t" id="sw-l">Remind me the day before</span><p class="tx-hint" id="sw-h">We send one email, and nothing else.</p></div>
+      <button class="tx-switch" type="button" role="switch" aria-checked="true" aria-labelledby="sw-l" aria-describedby="sw-h"></button>
+    </div>
     <button class="tx-btn tx-btn--primary tx-btn--block" type="submit" id="go">Save my seat</button>
+    <p class="tx-hint" style="text-align:center">Press Save my seat with the form empty to see every error at once.</p>
   </form>
 </div>
 <script>
-var S = window.TEDxStage, f = document.getElementById('f');
+var S = window.TEDxStage;
+var fName = S.field('#tf-name', { emptyMessage: 'Please add your name, so we can print it on your ticket.', validate: function (v) {
+  v = v.trim(); if (!v) return 'Please add your name, so we can print it on your ticket.';
+  if (v.split(/\s+/).length < 2) return 'Please add your surname too, because the door list goes by full name.';
+  return /[0-9]/.test(v) ? 'Names cannot have numbers in them, so check what you typed.' : '';
+} });
+var fEmail = S.field('#tf-email', { validate: function (v) {
+  v = v.trim(); if (!v) return 'Please add your email, because that is where your ticket goes.';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return 'That email looks incomplete, so check for a missing @ or dot.';
+  return /@(gmial|gmal|yaho|yahooo)\./i.test(v) ? 'Check the spelling after the @, because it looks like a typo.' : '';
+} });
+var ph = S.phone('#phone');
+var fPhone = S.field('#tf-phone', { validate: function (v) { return v ? ph.check(v) : 'Please add your mobile number, so we can reach you on the day.'; } });
+S.select('#heard-sel');
 document.querySelector('.tx-switch').onclick = function () { this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true'); };
-function err(input, msg) {
-  var id = input.id + '-err', old = document.getElementById(id); if (old) old.remove();
-  if (!msg) { input.removeAttribute('aria-invalid'); return false; }
-  var p = document.createElement('p'); p.className = 'tx-err'; p.id = id;
-  p.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/></svg><span></span>';
-  p.querySelector('span').textContent = msg; input.closest('.tx-field').appendChild(p);
-  input.setAttribute('aria-invalid', 'true'); input.setAttribute('aria-describedby', id); S.nudge(input); return true;
-}
-f.onsubmit = function (ev) {
-  ev.preventDefault();
-  var n = document.getElementById('n'), e = document.getElementById('e');
-  var bad = err(n, n.value.trim() ? '' : 'Please add your name, so we can print it on your ticket.');
-  bad = err(e, /.+@.+\..+/.test(e.value) ? '' : 'That email looks incomplete. Check for a missing @ or dot.') || bad;
-  if (bad) { (n.getAttribute('aria-invalid') ? n : e).focus(); return; }
+var form = S.validateForm('#f', {
+  fields: [fName, fEmail, fPhone],
+  groups: [
+    { el: '#fs-ticket', message: 'Please pick a ticket type, so we know which line you join at the door.' },
+    { el: '#heard-sel', message: 'Please tell us how you heard about the event.' },
+    { el: '#consent', label: 'Privacy notice', message: 'Please agree to the privacy notice, because we cannot hold a seat without it.' }
+  ],
+  summary: '#sum', noun: 'save your seat'
+});
+document.getElementById('f').onsubmit = function (e) {
+  e.preventDefault();
+  if (!form.check()) return;
   var b = document.getElementById('go');
-  S.morph(b, new Promise(function (r) { setTimeout(r, 1200); }), { doneLabel: 'Seat saved' }).then(function () {});
+  S.morph(b, new Promise(function (r) { setTimeout(r, 1200); }), { doneLabel: 'Seat saved' });
   setTimeout(function () { S.celebrate(b, { count: 56 }); }, 1250);
 };
 </script>
