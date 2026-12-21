@@ -150,7 +150,7 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
           <span className="hs-count" aria-hidden="true">Step <b>{index + 1}</b> of {steps.length}</span>
           <ProgressBar value={index + 1} max={steps.length} tone="ink" label={`Step ${index + 1} of ${steps.length}`} />
         </div>
-        {!last ? <button type="button" className="hs-skip" onClick={() => go(steps.length - 1)}>Skip</button> : null}
+        {!last ? <button type="button" className="hs-skip" onClick={onClose}>Skip</button> : null}
       </header>
       <div className="hs-body">
         <section key={step} className="hs-step" data-direction={direction} aria-labelledby={headingId}>

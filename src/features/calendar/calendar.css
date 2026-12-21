@@ -149,4 +149,4 @@
 .mcal-ev--busy .mcal-ev__ttl { color: var(--ink-2); }
 
 .mcal-later__more { margin-top: var(--sp-4); width: 100%; }
-.mcal-main > .mcal-sync { margin-top: var(--sp-6); }
+.mcal-sync { margin-top: var(--sp-6); }

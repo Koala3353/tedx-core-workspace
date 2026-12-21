@@ -142,7 +142,6 @@ function CalendarBrowse({api}:{api:CalendarApi}){
      <div className="mcal-main">
       <DayStrip days={days} selected={day} todayKey={todayKey} counts={counts} onSelect={pick} controls={agendaId}/>
       <MonthGrid month={month} items={monthItems} selected={day} canCreate={canCreate} onCreate={openNew} onSelect={pick} onOpen={k=>setOpen({kind:'event',key:k})}/>
-      {sync&&v.canPublishCore?<div className="mcal-sync"><CalendarSyncSettings key={c.termId+identity} api={sync} term={c.termId}/></div>:null}
      </div>
      <div className="mcal-side">
       <Agenda id={agendaId} items={monthItems} days={days} day={day} todayKey={todayKey} canCreate={canCreate} unit={!!unit} onCreate={openNew} onOpen={k=>setOpen({kind:'event',key:k})}/>
@@ -156,6 +155,8 @@ function CalendarBrowse({api}:{api:CalendarApi}){
       </RowList></div>:null}
      </div>
     </div>
+    {/* Admin settings sit below the month and the day's agenda, so on a phone the day's events come first. */}
+    {sync&&v.canPublishCore?<div className="mcal-sync"><CalendarSyncSettings key={c.termId+identity} api={sync} term={c.termId}/></div>:null}
    </>:null}
   <EventSheet api={api} term={c.termId} event={openItem} sync={sync} identity={identity} onEdit={openEdit} onClose={()=>setOpen(null)} onDeleted={()=>{setOpen(null);setEpoch(n=>n+1)}}/>
   <FilterSheet open={filters} onClose={()=>setFilters(false)} month={month} unit={unit} units={v?.units??good?.value.units??[]} onMonth={m=>filter('month',m)} onUnit={u=>filter('unit',u)}/>
