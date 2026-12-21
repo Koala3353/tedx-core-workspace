@@ -93,7 +93,7 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
   }, [items, query])
 
   const link = <SectionCard title="Public nomination form">
-    <p>Anyone with this link can nominate a speaker. No sign-in needed, and people can nominate anonymously.</p>
+    <p>Anyone with this link can nominate a speaker. They don't need to sign in, and they can nominate anonymously.</p>
     <CopyLine value={nominateUrl()} label="Copy link" ariaLabel="Copy the nomination form link" />
     {load.state === 'ready' && load.data.form ? <FormStatus api={api} termId={termId} data={load.data} onChange={form => setLoad({ state: 'ready', data: { ...load.data, form } })} /> : null}
   </SectionCard>
@@ -116,11 +116,11 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
         {shown.length ? <ul className="nm-list">
           {shown.map(n => <NominationCard key={n.id} n={n} questions={questions} onHide={reason => hide(n, reason)} />)}
         </ul> : <p className="nm-note">No nominations match that search.</p>}
-      </> : <p className="nm-note">{hidden.length ? 'No nominations to review. Hidden ones are below.' : 'No nominations yet. Share the link above to start collecting them.'}</p>}
+      </> : <p className="nm-note">{hidden.length ? 'There are no nominations to review, but the hidden ones are below.' : 'No nominations yet. Share the link above to start collecting them.'}</p>}
     </SectionCard>
     {hidden.length ? <details className="nm-hidden">
       <summary>Hidden ({hidden.length})</summary>
-      <p className="nm-note">Kept out of the list and the CSV. Show one again, or delete it for good.</p>
+      <p className="nm-note">These are kept out of the list and the CSV. You can show one again or delete it for good.</p>
       <ul className="nm-list">
         {hidden.map(n => <li key={n.id} className="nm-card nm-card--hidden">
           <div className="nm-card__head">
@@ -142,7 +142,7 @@ function FormStatus({ api, termId, data, onChange }: { api: NominationsApi; term
   const passed = !!form.closesAt && Date.parse(form.closesAt) <= Date.now()
   const status = form.open
     ? `Open${form.deadlineText ? `, closes ${form.deadlineText}` : ''}.`
-    : passed ? 'Closed: the deadline has passed.' : 'Closed by hand.'
+    : passed ? 'Closed, because the deadline has passed.' : 'Closed by hand.'
   async function toggle() {
     const next = !form.manuallyOpen
     const ok = await confirmSheet(next

@@ -260,7 +260,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
   useEffect(() => { document.getElementById(`${listId}-${current}`)?.scrollIntoView({ block: 'nearest' }) }, [current, listId])
 
   const statusText = mode === 'add' ? '' : searching ? 'Searching…' : failed
-    ? (found.denied ? 'Search needs you to sign in again. Pages and actions still work.' : 'Search is unavailable right now. Pages and actions still work.')
+    ? (found.denied ? 'Search needs you to sign in again, but pages and actions still work.' : 'Search is unavailable right now, but pages and actions still work.')
     : noMatches ? `No matches for "${trimmed}".` : trimmed && fresh ? `${realMatches} ${realMatches === 1 ? 'result' : 'results'}.` : ''
 
   const grouped: { group: string; items: { option: Option; index: number }[] }[] = []
@@ -286,7 +286,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
           {query ? <button className="icon-button palette__clear" type="button" aria-label="Clear the search" onClick={() => { setQuery(''); setActive(0); input.current?.focus() }}><RotateCcw className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
           <button className="icon-button palette__close" type="button" aria-label="Close" onClick={onClose}><X className="icon" size={20} strokeWidth={1.75} aria-hidden="true" /><span className="palette__close-text">Cancel</span></button>
         </div>
-        {mode === 'add' ? <p className="palette__mode">Adding a task. Name a committee with "Logistics:" or "#FIN", and a date like "by Fri" or "3 Dec". <button type="button" className="palette__link" onClick={() => { setMode('find'); setQuery(''); input.current?.focus() }}>Search instead</button></p> : null}
+        {mode === 'add' ? <p className="palette__mode">You are adding a task. Name a committee with "Logistics:" or "#FIN", and a date like "by Fri" or "3 Dec". <button type="button" className="palette__link" onClick={() => { setMode('find'); setQuery(''); input.current?.focus() }}>Search instead</button></p> : null}
         <div className={`palette__results${searching && !fresh ? ' is-stale' : ''}`} id={listId} role="listbox" aria-label="Results" aria-busy={searching || undefined}>
           {noMatches ? <div className="palette__empty">
             <StageEmptyState level={3} compact art="noMatches" title={`No matches for "${trimmed.length > 40 ? trimmed.slice(0, 40) + '…' : trimmed}"`}
@@ -309,7 +309,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
               {index === current ? <CornerDownLeft className="palette__enter" size={16} strokeWidth={1.75} aria-hidden="true" /> : null}
             </div>)}
           </div>)}
-          {!trimmed && member && fresh && !rows.length && mode === 'find' ? <p className="palette__note">Nothing open is assigned to you. Type to search everything you can see.</p> : null}
+          {!trimmed && member && fresh && !rows.length && mode === 'find' ? <p className="palette__note">Nothing open is assigned to you, so type to search everything you can see.</p> : null}
           {failed ? <div className="palette__note palette__note--error">
             <span>{found.denied ? 'Search needs you to sign in again.' : 'Search is unavailable right now.'} Pages and actions still work.</span>
             {!found.denied ? <button type="button" className="button button--quiet button--sm" onClick={() => setAttempt(n => n + 1)}>Try again</button> : null}
@@ -361,16 +361,16 @@ function QuickAddConfirm({ draft, committees, actor, termId, people, managed, on
     } }, key.current)
     if (result.ok) { window.setTimeout(() => onDone('/tasks/' + result.value.workItemId), 500); return true }
     if (!result.error.retryable) key.current = crypto.randomUUID()
-    setError(result.error.message || 'Could not add the task. Try again.')
+    setError(result.error.message || 'Could not add the task. Please try again.')
     return false
   }
 
   const mentionNote = !mention ? null
     : !canAssign ? `Only a committee head can give tasks to someone else, so this one is yours. "${mention.text}" stays in the title.`
     : picked ? `Set to ${picked.name} from "${mention.text}". Change it below if that's wrong.`
-    : `No one called "${mention.name}" here. Pick who it's for below.`
-  const hint = !unit ? 'A task just for you. It starts as To do.'
-    : showPicker ? (assigneeName ? `It starts as To do and goes to ${assigneeName}.` : 'It starts as To do. Pick who does it, or keep it yourself.')
+    : `No one here is called "${mention.name}", so pick who it's for below.`
+  const hint = !unit ? 'This task is only for you, and it starts as To do.'
+    : showPicker ? (assigneeName ? `It starts as To do and goes to ${assigneeName}.` : 'It starts as To do, so pick who does it or keep it yourself.')
     : 'It starts as To do and is assigned to you.'
 
   return <form className="palette__confirm" onSubmit={event => { event.preventDefault() }}>

@@ -9,13 +9,13 @@ export const showPhp=(cents:string)=>'₱'+phpText(cents).replace(/\B(?=(\d{3})+
 export function quantityText(milli:number){return(BigInt(milli)/1000n).toString()+'.'+(BigInt(milli)%1000n).toString().padStart(3,'0')}
 export function calculatePlan(d:PlanDraft){
  const errors:Record<string,string>={};const rows:FinancePayload['lines']=[];let total:string|null=null,revenue:string|null=null;
- for(const [key,max]of [['purpose',2000],['fundSource',500],['termsRisks',4000]]as const)if(!d[key].trim()||d[key].length>max)errors[key]='Enter a nonblank value within '+max+' characters.'
+ for(const [key,max]of [['purpose',2000],['fundSource',500],['termsRisks',4000]]as const)if(!d[key].trim()||d[key].length>max)errors[key]='Fill this in using up to '+max+' characters.'
  if(!/^[0-9a-f-]{36}$/i.test(d.beneficiaryMemberId))errors.beneficiaryMemberId='Choose a current beneficiary.'
  if(d.plannedOn&&!validDate(d.plannedOn))errors.plannedOn='Use a valid date.'
  if(!d.lines.length||d.lines.length>100)errors.lines='Use between 1 and 100 itemized lines.'
  d.lines.forEach((l,i)=>{const k='lines.'+i;let cents:string|undefined,amount:string|undefined;
   if(!l.description.trim()||l.description.length>500)errors[k+'.description']='Describe this item within 500 characters.'
-  try{cents=parsePhp(l.amount)}catch{errors[k+'.amount']='Use nonnegative PHP with at most two decimal places.'}
+  try{cents=parsePhp(l.amount)}catch{errors[k+'.amount']='Enter a PHP amount of zero or more, with at most two decimal places.'}
   try{lineTotal(l.quantity,'0')}catch{errors[k+'.quantity']='Use a quantity from 0.001 to 1000000, at most three decimal places.'}
   if(cents!==undefined&&!errors[k+'.quantity'])try{amount=lineTotal(l.quantity,cents)}catch{errors[k+'.amount']='This line exceeds the supported amount range.'}
   if(amount!==undefined&&cents!==undefined)rows.push({description:l.description,quantity:l.quantity,unitAmountCentavos:cents,totalCentavos:amount})

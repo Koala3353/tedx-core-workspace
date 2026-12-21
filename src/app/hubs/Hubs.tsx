@@ -152,7 +152,7 @@ export function ScheduleHub({ month, agenda, gantt, title = 'Schedule' }: { mont
     ...(gantt ? [{ value: 'gantt', label: 'Gantt', render: gantt }] : []),
   ]
   // Committee, owner and work-type filters carry across views.
-  return <ViewPage title={title} description="Meetings, deadlines and committee work over the weeks. Manila time." label="Schedule views" idPrefix="schedule" views={views}
+  return <ViewPage title={title} description="Meetings, deadlines and committee work over the weeks, all in Manila time." label="Schedule views" idPrefix="schedule" views={views}
     keep={['unit', 'units', 'owner', 'type']} className="view-page--wide" />
 }
 
@@ -164,7 +164,7 @@ function MyWork({ termId }: { termId: string }) {
   const rows: { items: OverviewRow[] | null } | null = read.value ? { items: read.value.items } : read.error ? { items: null } : null
   if (!overview) return null
   if (!rows) return <Skeleton rows={3} label="Loading your work" />
-  if (!rows.items) return <p className="hub-note">Your items could not load. The lists below still work.</p>
+  if (!rows.items) return <p className="hub-note">Your items could not load, but the lists below still work.</p>
   const now = new Date()
   const mine = rows.items.filter(row => row.lane === 'actionable').map(row => fromOverview(row, now)).sort((a, b) => a.sortAt - b.sortAt)
   const waiting = rows.items.filter(row => row.lane === 'waiting').map(row => fromOverview(row, now)).sort((a, b) => a.sortAt - b.sortAt)
@@ -172,7 +172,7 @@ function MyWork({ termId }: { termId: string }) {
     <TodaySection title="On you" items={mine} />
     <TodaySection title="Waiting on others" items={waiting} collapsible />
     {!mine.length && !waiting.length ? <EmptyState level={3} illustration={<AllDone size={96} />} title="Nothing on you right now"
-      description="Tasks and deliverables assigned to you show up here. Need help from another committee? Send them a request." /> : null}
+      description="Tasks and deliverables assigned to you show up here. If you need help from another committee, send them a request." /> : null}
   </div>
 }
 
@@ -243,7 +243,7 @@ function EventOverview({ caps, mine, inventory, qr }: { caps: readonly string[];
     ]} />
     <Slots names={contest ? ['event.tedifyBoard', 'event.contestBoard'] : ['event.tedifyBoard']} capabilities={caps} />
     <HubLinks title="Event-day tools" capabilities={caps} links={[
-      ...(inventory ? [{ id: 'inventory', to: '/event?view=inventory', label: 'Borrow equipment', description: 'Inventory: equipment and borrowed items, run by Logistics' }] : []),
+      ...(inventory ? [{ id: 'inventory', to: '/event?view=inventory', label: 'Borrow equipment', description: 'Equipment and borrowed items that Logistics runs' }] : []),
       ...(qr ? [{ id: 'qr', to: '/event?view=qr', label: 'Event QR codes', description: 'Item labels and the crew check-in code to print' }] : []),
     ]} />
   </div>
@@ -265,7 +265,7 @@ function ComingUp({ termId }: { termId: string }) {
     .slice(0, 4)
   return upcoming.length ? <TodaySection title="Coming up" items={upcoming} />
     : <section className="today-section" aria-label="Coming up"><h2 className="today-section__title">Coming up</h2>
-      <p className="hub-note">Nothing on the calendar for the next three weeks. <Link to="/calendar">Open the calendar</Link></p></section>
+      <p className="hub-note">There's nothing on the calendar for the next three weeks. <Link to="/calendar">Open the calendar</Link></p></section>
 }
 
 /** The member's committee quick links. Renders nothing outside a committee. */
@@ -315,7 +315,7 @@ export function DeskHub() {
   const { gateway } = useShellServices()
   const developer = useDeveloperBadge(gateway?.developerPortal, member?.termId)
   return <div className="hub">
-    <HubHeading title="Desk" description="Tools for your role. Everyday work stays in Today and Work." />
+    <HubHeading title="Desk" description="These are the tools for your role, while everyday work stays in Today and Work." />
     {developer.developer ? <HubLinks title="Developer" capabilities={caps} links={[
       { id: 'developer', to: '/developer', label: 'Developer portal', description: developer.attention
         ? `${developer.attention} ${developer.attention === 1 ? 'ticket needs' : 'tickets need'} you. Requests, bug reports, messages and app errors.`

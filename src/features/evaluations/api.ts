@@ -96,7 +96,7 @@ const errorMessages:Record<string,string>={
   command_evaluation_template_invalid:'Check the named questions and their text limits.',
   command_evaluation_assignment_conflict:'This person can\'t take that role here. Check who is being reviewed, who is giving feedback and any conflicts.',
   command_evaluation_submission_closed:'This round may be closed, or you\'re no longer assigned. Check the dates and try again.',
-  command_evaluation_release_stale:'Feedback or assignments changed. Read the latest feedback and write a new summary.',
+  command_evaluation_release_stale:'Feedback or assignments changed, so read the latest feedback and write a new summary.',
   command_evaluation_release_not_ready:'This summary can\'t be released yet. Wait for the release date and make sure feedback was submitted.',
   command_evaluation_feedback_required:'Write a summary once some feedback has been submitted.',
 }

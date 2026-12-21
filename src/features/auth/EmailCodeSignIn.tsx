@@ -64,13 +64,13 @@ function requestNotice(error: unknown): Notice {
   const failure = emailCodeErrorFrom(error)
   switch (failure.kind) {
     case 'busy': return { tone: 'wait', title: 'Sign-in emails are busy', hold: BUSY_SECONDS,
-      body: 'The workspace sends up to 30 sign-in codes an hour, and that limit has just been reached. Try again in a few minutes, or use Google sign-in if it works for you.' }
+      body: 'The workspace sends up to 30 sign-in codes an hour, and that limit has just been reached. Please try again in a few minutes. You can also use Google sign-in if it works for you.' }
     case 'cooldown': return { tone: 'wait', title: 'A code is already on its way', hold: failure.waitSeconds ?? RESEND_SECONDS,
       body: 'Check your inbox and spam folder for the last code before asking for another.' }
     case 'daily_limit': return { tone: 'stop', title: 'No more sign-in emails today', hold: RESEND_SECONDS,
       body: 'The workspace has sent all the email it can for today. Try again tomorrow, or sign in with Google. If this keeps happening, tell your committee head.' }
     case 'rate_limited': return { tone: 'wait', title: 'Too many requests', hold: RESEND_SECONDS,
-      body: 'Too many codes were asked for from this network. Wait a minute, then try again.' }
+      body: 'Too many codes were asked for from this network, so wait a minute and then try again.' }
     case 'not_allowed': return { tone: 'error', title: 'Email codes aren\'t available for this address',
       body: 'Use your @student.ateneo.edu email, or ask your committee head to check you are on this term\'s roster.' }
     default: return { tone: 'error', title: 'We couldn\'t send a code', body: 'Something went wrong on our side. Try again in a minute.' }
@@ -81,7 +81,7 @@ function verifyNotice(error: unknown): Notice {
   const failure = emailCodeErrorFrom(error)
   if (failure.kind === 'invalid_code') return { tone: 'error', field: true, title: 'That code didn\'t work', body: 'Check the latest email or send a new code.' }
   if (failure.kind === 'rate_limited' || failure.kind === 'busy' || failure.kind === 'cooldown') return { tone: 'wait', title: 'Too many tries', hold: failure.waitSeconds ?? 300,
-    body: 'Too many codes were checked from this network. Wait a few minutes, then send a new code.' }
+    body: 'Too many codes were checked from this network, so wait a few minutes and then send a new code.' }
   return { tone: 'error', title: 'We couldn\'t check that code', body: 'Try again in a moment.' }
 }
 
@@ -199,7 +199,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, codeLengt
           {waitSeconds > 0 ? `Try again in ${clock(waitSeconds)}` : 'Email me a code'}
         </Button>
       </form> : <form className="email-code__form" onSubmit={submitCode} noValidate>
-        <p role="status">We sent a code to <strong>{sentTo}</strong>. It can take a minute to arrive. Check spam if you don't see it.</p>
+        <p role="status">We sent a code to <strong>{sentTo}</strong>. It can take a minute to arrive, so check spam if you don't see it.</p>
         <div className="form-field">
           <label htmlFor={`${id}-code`}>{codeLength}-digit code</label>
           <input ref={codeInput} id={`${id}-code`} className="email-code__code" type="text" inputMode="numeric" autoComplete="one-time-code"

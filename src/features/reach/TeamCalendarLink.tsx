@@ -32,7 +32,7 @@ export function TeamCalendarLink({ term, explain = false, compact = false }: { t
   const { clientState } = useShellServices()
   const calendar = useTeamCalendar(term)
   if (calendar === undefined) return explain ? <p className="muted" role="status">Checking the team calendar…</p> : null
-  if (!calendar) return explain ? <p className="muted">The team calendar isn't connected yet. Meetings and deadlines are still on Schedule.</p> : null
+  if (!calendar) return explain ? <p className="muted">The team calendar isn't connected yet, but meetings and deadlines are still on Schedule.</p> : null
   return <div className={'team-calendar' + (compact ? ' team-calendar--compact' : '')}>
     {compact ? null : <p>See every meeting, deadline and event date in your own Google Calendar, next to your classes. It updates on its own.</p>}
     <a className={'button button--sm' + (compact ? ' button--secondary' : '')} href={googleAddUrl(calendar.calendarId)} target="_blank" rel="noopener noreferrer"

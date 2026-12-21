@@ -36,7 +36,7 @@ export function DeveloperInbox({ api, basePath = FEATURE_REQUESTS_PATH, detailPa
   api?: FeatureRequestsApi; basePath?: string; detailPath?: string; embedded?: boolean; initialStatus?: Filter
 }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const heading = embedded ? <></> : <PageHeading title="Request inbox" description="Feature requests, bug reports and messages for the developer." />
+  const heading = embedded ? <></> : <PageHeading title="Request inbox" description="Read the feature requests, bug reports and messages sent to the developer." />
   if (!context || isGuest(context)) return <div className="fr-page">{heading}<StageEmptyState framed art="noAccess" title="Not available" /></div>
   return <InboxBody key={context.termId} api={api} termId={context.termId} heading={heading} basePath={basePath} detailPath={detailPath} embedded={embedded} initialStatus={initialStatus} />
 }

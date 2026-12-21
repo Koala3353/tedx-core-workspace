@@ -154,8 +154,8 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
         <section key={step} className="hs-step" data-direction={direction} aria-labelledby={headingId}>
           {step === 'assign' ? <Intro headingId={headingId} eyebrow={`Head of ${committee}`} icon={<ClipboardList size={22} strokeWidth={1.75} />}
             title={`${firstName(name)}, you lead ${committee}${coHeads.length ? ` with ${listNames(coHeads.map(h => firstName(h.name)))}` : ''}.`}
-            lead="Heads do three things here. This takes under a minute.">
-            <Point n={1} title="Give out the work" text="Create tasks in Tasks, pick who does each one and when it's due. It lands on their Today." />
+            lead="Heads do three things here, and this intro takes under a minute.">
+            <Point n={1} title="Give out the work" text="Create tasks in Tasks and pick who does each one and when it's due. Each task then lands on their Today." />
             <p className="hs-preview__label">Example</p>
             <Preview>
               <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Confirm the sound quote</b><small>A member · due Fri</small></span></span>
@@ -165,14 +165,14 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
             : step === 'review' ? <Intro headingId={headingId} eyebrow="Review" icon={<CheckCheck size={22} strokeWidth={1.75} />}
               title="Say OK to finished work."
               lead="When someone sends work for review, it waits for you on Today under Waiting for your OK.">
-              <Point n={2} title="Check, then accept or send back" text="Open it, look it over, and accept it. If it needs changes, send it back with a short note." />
+              <Point n={2} title="Check, then accept or send back" text="Open it and look it over before you accept it. If it needs changes, send it back with a short note." />
               <Point title="Publicity goes through you first" text="Anything headed to Publicity shows up as Check before sending to Publicity." />
             </Intro>
               : step === 'desk' ? <Intro headingId={headingId} eyebrow="Desk" icon={<Briefcase size={22} strokeWidth={1.75} />}
                 title="Your head tools live in Desk."
-                lead="The last tab on your bar. Members don't have it.">
-                <Point n={3} title="Everything only heads need" text="Your committee page, reviews, reports and committee settings, all in one place." />
-                <Point title="Your committee page" text="Members open it for your links, your people and what's coming up. Keep it current." />
+                lead="It is the last tab on your bar, and members don't have it.">
+                <Point n={3} title="Everything only heads need" text="Your committee page, reviews, reports and committee settings are kept together there." />
+                <Point title="Your committee page" text="Members open it for your links, your people and what's coming up, so keep it current." />
               </Intro>
                 : <SetupStep headingId={headingId} api={api} termId={termId} memberId={memberId}
                   onNavigate={() => { onClose() }} />}
@@ -233,10 +233,10 @@ function SetupStep({ headingId, api, termId, memberId, onNavigate }: {
       <span className="hs-eyebrow"><span className="hs-eyebrow__icon" aria-hidden="true"><ListChecks size={22} strokeWidth={1.75} /></span>Your committee setup</span>
       <h2 id={headingId} tabIndex={-1}>{units.length && done === total ? 'Your committee is all set.' : "Here's what's left to set up."}</h2>
       <p className="hs-lead">{units.length && done === total
-        ? 'Everything on the list is already in place. Nice.'
+        ? 'Everything on the list is already in place, so there is nothing left to do.'
         : shared
           ? 'Each one is also a task in Tasks, shared between the heads. Any of you can do it, and it ticks itself off once the workspace sees it done.'
-          : 'Each one is also a task in Tasks. It ticks itself off once the workspace sees it done.'}</p>
+          : 'Each one is also a task in Tasks, and it ticks itself off once the workspace sees it done.'}</p>
     </div>
     {snap.status === 'loading' && !units.length ? <Skeleton rows={4} label="Loading your committee setup" />
       : snap.status === 'error' && !units.length ? <InlineError title="Your committee setup didn't load." description="Check your connection and try again." onRetry={snap.reload} />

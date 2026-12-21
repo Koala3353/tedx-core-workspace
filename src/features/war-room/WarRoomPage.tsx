@@ -78,7 +78,7 @@ function WarRoomBody({ api, termId, heading, scope }: { api?: WarRoomApi; termId
     return () => { live = false }
   }, [api, termId])
 
-  if (state.unavailable && !state.board) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed. Ask the web team." /></div>
+  if (state.unavailable && !state.board) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed, so ask the web team about it." /></div>
   if (!state.board) return <div className="war-room ev-page">{heading}{state.error
     ? <ErrorState title="The war room didn't load" description={state.error} action={<Button variant="secondary" onClick={state.reload}>Try again</Button>} />
     : <LoadingState title="Loading the war room" rows={5} />}</div>
@@ -136,7 +136,7 @@ function Legend() {
   return <ul className="war-room__legend" aria-label="Colour key">
     {(['on_track', 'at_risk', 'behind', 'not_started'] as Health[]).map(h => <li key={h}><span className={`war-room__swatch war-room__swatch--${healthTone[h]}`}><HealthMark health={h} size={14} /></span>{healthLabel[h]}</li>)}
     <li><Flag className="icon" size={14} aria-hidden="true" />Milestone</li>
-    <li className="muted">Colour = checklist progress against time left. A cell shows its worst deliverable.</li>
+    <li className="muted">The colour shows checklist progress against the time left, and each cell shows its worst deliverable.</li>
   </ul>
 }
 

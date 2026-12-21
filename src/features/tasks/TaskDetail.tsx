@@ -85,7 +85,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
   const refresh = useCallback(() => setReload(n => n + 1), [])
   useEffect(() => {
     if (!failedRefresh) return
-    toast('Couldn\'t refresh. Showing what you last saw.', { tone: 'error', action: { label: 'Try again', run: refresh } })
+    toast('Couldn\'t refresh, so this is what you last saw.', { tone: 'error', action: { label: 'Try again', run: refresh } })
   }, [failedRefresh, refresh])
 
   // Undo: once the fresh copy lands, offer to go back when the server allows that move.
@@ -130,7 +130,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
 
   if (!current) return <LoadingState title="Loading task" />
   if (current.error) return <ErrorState title="Couldn't load this task" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>} />
-  if (!item) return <EmptyState illustration={<NoAccess />} title="Task cannot be shown" description="The address is unavailable or your access changed. No private details are shown."
+  if (!item) return <EmptyState illustration={<NoAccess />} title="Task cannot be shown" description="This address isn't available, or your access changed, so no private details are shown."
     action={<Link className="button button--secondary" to={guest ? '/shared' : '/tasks'}>{guest ? 'Shared with me' : 'My tasks'}</Link>} />
 
   if (mode.edit && !guest && item.canEdit) return <div className="td td--edit">
@@ -187,7 +187,7 @@ function SignOffs({ item, publicity, finance, termId }: { item: TaskItem; public
     <div className="td-gates">
       {needPublicity ? <PublicityGate api={publicity!} term={termId} id={item.id} applicability={gates!.publicity} /> : null}
       {needFinance ? <FinanceGate api={finance!} term={termId} id={item.id} applicability={gates!.finance} /> : null}
-      <p className="muted td-gates__note">Finishing the task doesn't approve it. The sign-off is separate.</p>
+      <p className="muted td-gates__note">Finishing the task doesn't approve it, because the sign-off is separate.</p>
     </div>
   </Disclosure>
 }
@@ -303,7 +303,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
   const [deleting, setDeleting] = useState(false)
   async function remove() {
     if (!api.execute || deleting) return
-    const ok = await confirmSheet({ title: 'Delete this task?', body: 'It leaves everyone\'s list. The history stays, and a head can bring it back later.', confirmLabel: 'Delete task', cancelLabel: 'Keep it', tone: 'danger' })
+    const ok = await confirmSheet({ title: 'Delete this task?', body: 'It leaves everyone\'s list, but the history stays and a head can bring it back later.', confirmLabel: 'Delete task', cancelLabel: 'Keep it', tone: 'danger' })
     if (!ok) return
     setDeleting(true)
     const result = await api.execute({ command: 'transition', termId: context.termId, id: item.id, version: item.version, data: { state: 'cancelled', reason: 'Deleted', evidence: item.evidence ?? '' } }, crypto.randomUUID())
@@ -328,7 +328,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
   return <div className="td">
     {item.needsReassignment && item.canManage ? <div className="td-banner" role="status">
       <UserRoundX aria-hidden="true" />
-      <div><p><b>No one is on this task now.</b> The person it was assigned to left the team. Reassign it so it keeps moving.</p>
+      <div><p><b>No one is on this task now.</b> The person it was assigned to left the team, so reassign it to keep it moving.</p>
         <Button variant="secondary" size="sm" onClick={() => onEdit(true)}>Reassign</Button></div>
     </div> : null}
 

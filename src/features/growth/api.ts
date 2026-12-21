@@ -52,7 +52,7 @@ const checkin=(c:Checkin)=>c&&uuid(c.id)&&uuid(c.relationship)&&optionalText(c.t
 const explanations:Record<string,string>={
   command_learning_unavailable:'Goals and mentoring are unavailable for the current term.',
   command_mentorship_overlap:'This pair already has an approved assignment during those dates.',
-  command_mentorship_changed:'The assignment changed. Check its current dates and consent.',
+  command_mentorship_changed:'The assignment changed, so check its current dates and consent.',
   command_learning_time_invalid:'Choose a future check-in within the agreed mentoring dates.',
   command_learning_checkin_changed:'Check the current check-in time and status before continuing.',
 }

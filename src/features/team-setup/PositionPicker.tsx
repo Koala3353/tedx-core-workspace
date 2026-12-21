@@ -4,7 +4,7 @@ import type { Position, PositionFailure, TeamPerson, TeamSetupApi } from './api'
 import { positionGroups, positionLabel } from './model'
 
 const failureText: Record<PositionFailure, string> = {
-  not_deployed: "Changing positions isn't switched on yet. The database update is pending.",
+  not_deployed: "Changing positions isn't switched on yet because the database update is pending.",
   denied: "Your role can't change positions.",
   not_allowed: 'Only a full admin can give or take away leadership, head or admin positions.',
   blocked: 'They still have open work in their current committee. Move or finish that work first, then try again.',

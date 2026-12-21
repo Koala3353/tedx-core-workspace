@@ -70,7 +70,7 @@ export function DeliverablesPage({ api, commands, termId, exportControl }: { api
   const move=(page:number)=>setParams(prev=>{const next=new URLSearchParams(prev);if(page>1)next.set('page',String(page));else next.delete('page');return next})
   const toolbar=toolbarState(filter,[committeeChips(data?.facets?.units,myUnits.units,filter.values.unit)])
   return <>
-    <PageHeading title="Deliverables" description="What each committee is delivering for the event, who owns it and what's next." />
+    <PageHeading title="Deliverables" description="See what each committee is delivering for the event, who owns it and what comes next." />
     <div className="page-actions">{commands?<button type="button" className="button" aria-expanded={creating} onClick={()=>setCreating(c=>!c)}>New deliverable</button>:null}<span className="page-actions__spacer"/><OverflowMenu><Link className="button button--secondary" to="/working-together/timeline">Committee timeline</Link>{exportControl}</OverflowMenu></div>
     <HowThisWorks><p>A deliverable is ready once its reviews are accepted. Finishing its tasks doesn't accept it on its own.</p><p>Deadlines end at 11:59 PM Manila time.</p></HowThisWorks>
     {commands&&creating?<DeliverableEditor api={commands} termId={termId} onCancel={()=>setCreating(false)} onSaved={id=>void navigate('/deliverables/'+id)}/>:null}

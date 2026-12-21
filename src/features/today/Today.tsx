@@ -260,7 +260,7 @@ function TodayBody({ context }: { context: MemberContext }) {
             {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
             <ToRead items={sections.toRead} onRead={acknowledge} />
             {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
-              description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'New work, approvals and announcements will show up here.'}
+              description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'When new work, approvals or announcements come in, they show up here.'}
               action={<Link className="button button--secondary button--sm" to="/calendar">Look at this week</Link>} /> : null}
             <TodaySection title="Overdue" items={without(sections.overdue)} tourFirstVerb />
             <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />

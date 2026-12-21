@@ -27,7 +27,7 @@ function MiniSection({ title, count, children }: { title: string; count: number;
  * A phone-sized Today with sample work, drawn from a layout. The top (Next up and this week's
  * tasks) is fixed; everything under it follows the layout, the same way Today renders it.
  */
-export function TodayPhonePreview({ layout, audience = 'member', caption = 'Sample data. Nothing here is real.' }: { layout: Layout; audience?: LayoutAudience; caption?: string }) {
+export function TodayPhonePreview({ layout, audience = 'member', caption = 'This is sample data, so nothing here is real.' }: { layout: Layout; audience?: LayoutAudience; caption?: string }) {
   const resolved = resolveLayout(layout, audience).layout
   return <figure className="pv" aria-label="Preview of Today on a phone">
     <div className="pv-phone" aria-hidden="true">

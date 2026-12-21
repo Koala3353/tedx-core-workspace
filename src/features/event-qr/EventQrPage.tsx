@@ -32,11 +32,11 @@ function EventQrBody({ term, api, inventory, crewManager }: { term: string; api?
   ]
   if (views.length === 0) return <div className="eqr ev-page">
     <EventHead title="Event QR codes" />
-    <EmptyState illustration={<EmptyInbox />} title="Nothing to print here yet" description="Inventory labels need inventory to be set up. Crew check-in is for PMs and admins." />
+    <EmptyState illustration={<EmptyInbox />} title="Nothing to print here yet" description="Inventory labels need inventory to be set up first, and crew check-in is only for PMs and admins." />
   </div>
   return <div className="eqr ev-page">
     <EventHead title="Event QR codes" description="Print item labels for borrowing and returns, and the crew door code for check-in." />
-    <p className="eqr-print-note eqr-noprint"><Printer size={16} aria-hidden="true" />Use your browser’s Print to print what’s shown below. Only the codes print.</p>
+    <p className="eqr-print-note eqr-noprint"><Printer size={16} aria-hidden="true" />Use your browser’s Print to print what’s shown below, and only the codes will print.</p>
     {views.length > 1 ? <div className="eqr-switch eqr-noprint">
       <SegmentedTabs as="radio" label="What to show" value={view} onChange={setView} options={views.map(v => ({ value: v.id, label: v.label }))} />
     </div> : null}
@@ -77,7 +77,7 @@ function ItemLabels({ term, inventory }: { term: string; inventory: InventoryApi
   if (state === 'failed') return <ErrorState title="Couldn't load inventory" description="Check your connection and try again."
     action={<Button variant="secondary" onClick={() => load()}>Try again</Button>} />
   if (state === 'none' || !items?.length) return <EmptyState illustration={<EmptyInbox />} title="No items to label yet"
-    description="Logistics adds items on the Inventory page. Their labels show up here." />
+    description="Once Logistics adds items on the Inventory page, their labels show up here." />
 
   const toggle = (id: string) => setSkipped(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   return <>
@@ -138,11 +138,11 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     setBusy(false)
     if (!result.ok) { setError(result.error.message); if (!result.error.retryable) pending.current = null; return }
     pending.current = null
-    setLink(result.value); void load(); toast(fresh ? 'New door code made. Print it for the crew door.' : 'Door code made. Print it for the crew door.')
+    setLink(result.value); void load(); toast(fresh ? 'The new door code is ready, so print it for the crew door.' : 'The door code is ready, so print it for the crew door.')
   }
 
   if (state === 'loading') return <LoadingState title="Loading crew check-in" />
-  if (state === 'unavailable') return <EmptyState illustration={<NotSwitchedOn />} title="Crew check-in isn't set up yet" description="It needs a workspace update. Ask the WebDev head to finish setup." />
+  if (state === 'unavailable') return <EmptyState illustration={<NotSwitchedOn />} title="Crew check-in isn't set up yet" description="It needs a workspace update first, so ask the WebDev head to finish setup." />
   if (state === 'failed' || !link || !arrivals || !Array.isArray(arrivals.people)) return <ErrorState title="Couldn't load crew check-in" description="Check your connection and try again."
     action={<Button variant="secondary" onClick={() => load()}>Try again</Button>} />
 

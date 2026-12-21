@@ -24,10 +24,10 @@ function useRequest() {
 }
 
 function saveMessage(error: CommandError, adding: boolean): string {
-  if (error.kind === 'stale_version') return 'Someone else just changed this link. Close this and check the latest version.'
+  if (error.kind === 'stale_version') return 'Someone else changed this link a moment ago, so close this and check the latest version.'
   if (error.kind === 'permission_denied') return 'Only this committee\'s heads and the PMs can change its links.'
-  if (error.kind === 'quota_limit') return 'This committee already has 50 links. Remove one before adding another.'
-  if (error.kind === 'validation_failed') return 'Check the title and link. Links must start with https://.'
+  if (error.kind === 'quota_limit') return 'This committee already has 50 links, so remove one before adding another.'
+  if (error.kind === 'validation_failed') return 'Check the title and link, because links must start with https://.'
   return adding ? 'The link wasn\'t added. Check your connection and try again.' : 'Your changes weren\'t saved. Check your connection and try again.'
 }
 
@@ -98,7 +98,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
     setBusy(false)
     if (result.ok) { r.clear(); replace(result.value); return }
     replace(previous)
-    toast(result.error.kind === 'stale_version' ? 'The list changed. Showing the latest order.' : 'The new order wasn\'t saved. Try again.', { tone: 'error' })
+    toast(result.error.kind === 'stale_version' ? 'The list changed, so this is the latest order.' : 'The new order wasn\'t saved. Try again.', { tone: 'error' })
     if (result.error.kind === 'stale_version') setEpoch(n => n + 1)
   }
 
@@ -116,7 +116,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
 
     {!links.length && editing !== 'new' ? <StageEmptyState level={3} compact framed icon={<Link2 strokeWidth={1.75} />} title="No links yet"
       description={data.canManage
-        ? 'Use Add link to save the drive folders, trackers and group chats your committee uses. Everyone in the committee sees them here.'
+        ? 'Use Add link to save the drive folders, trackers and group chats your committee uses, and everyone in the committee sees them here.'
         : `${unitName} heads add drive folders, trackers and group chats here. Ask them if you need one.`}
       /> : null}
 
@@ -170,7 +170,7 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
   function remove() {
     if (!link) return
     void (async () => {
-      if (!await confirmSheet({ title: `Remove "${link.title}"?`, body: 'It disappears for everyone in the committee. You can add it again later.', confirmLabel: 'Remove link', cancelLabel: 'Keep it', tone: 'danger' })) return
+      if (!await confirmSheet({ title: `Remove "${link.title}"?`, body: 'It disappears for everyone in the committee, but you can add it again later.', confirmLabel: 'Remove link', cancelLabel: 'Keep it', tone: 'danger' })) return
       await run({ title: link.title, url: link.url, note: link.note, pinned: link.pinned, archived: true }, null, true)
     })()
   }
@@ -222,7 +222,7 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
     </div>
     <div className="form-field">
       <label htmlFor={id + '-note'}>Note</label>
-      <p className="field-hint" id={id + '-note-hint'}>Optional. What it's for, or who keeps it up to date.</p>
+      <p className="field-hint" id={id + '-note-hint'}>This is optional. Say what it's for or who keeps it up to date.</p>
       <input id={id + '-note'} maxLength={NOTE_MAX} value={note} aria-describedby={id + '-note-hint'} onChange={e => setNote(e.target.value)} />
     </div>
     <label className="quick-links__check"><input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} /> Pin to the top</label>

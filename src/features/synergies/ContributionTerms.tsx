@@ -13,7 +13,7 @@ export function ContributionTerms({api,id}:{api:SynergiesApi;id:string}){
  return <Panel title="What was agreed">{error?<InlineError title="Couldn't load what was agreed" description="Check your connection and try again." onRetry={()=>setReload(n=>n+1)}/>:item===undefined?<Skeleton rows={2} variant="lines" label="Loading what was agreed"/>:item?<>
   <p className="record-text">{item.output}</p>
   <dl className="synergy-facts"><div><dt>Agreed deadline</dt><dd>{formatDay(item.dueOn)}</dd></div><div><dt>Who does it</dt><dd>{item.ownerName}</dd></div><div><dt>Size</dt><dd>{item.effort==='small'?'Small':item.effort==='medium'?'Medium':'Large'}</dd></div></dl>
-  {item.task.dependencyBlocked?<p>This needs another task finished first. Check "Needs first" on this task.</p>:null}
+  {item.task.dependencyBlocked?<p>This needs another task finished first, so check "Needs first" on this task.</p>:null}
   <h3>Done when</h3><p className="record-text">{item.criteria}</p>
   <p className="muted">Agreed version {item.revision}. New terms only apply once both heads agree.</p>
   {item.parentId?<div className="synergy-links"><Link className="button button--secondary button--sm" to={'/deliverables/'+item.parentId}>Open the deliverable</Link></div>:<p className="muted">The deliverable isn't shared with you.</p>}

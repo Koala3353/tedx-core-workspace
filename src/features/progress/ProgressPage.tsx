@@ -50,7 +50,7 @@ function ProgressContent({ api, termId }: { api: ProgressApi; termId: string }) 
 
   return <div className="pg-page">
     <SectionCard title="Topic and speakers">
-      <p>Where the event stands, for the adviser and the team. {data.canEdit ? 'Edit a stage when it moves.' : 'Admins and the Talent Management and ProgAct heads keep this up to date.'}</p>
+      <p>This shows where the event stands for the adviser and the team. {data.canEdit ? 'Edit a stage when it moves.' : 'Admins and the Talent Management and ProgAct heads keep this up to date.'}</p>
       <StageSummary stages={data.stages} />
       <StageTrack stages={data.stages} action={data.canEdit
         ? stage => <IconButton label={`Edit ${stageLabel[stage.stage].toLowerCase()}`} icon={<Pencil />} onClick={() => setEditing(stage)} />
@@ -81,7 +81,7 @@ function StageSheet({ api, termId, stage, onClose, onSaved, onStale }: {
     setBusy(false)
     if (result.ok) { request.done(); toast(`${stageLabel[stage.stage]} saved`); onSaved(result.value); return }
     request.done()
-    if (result.error.kind === 'stale_version') { toast('Someone else just changed this stage. Showing the latest.', { tone: 'error' }); onStale(); return }
+    if (result.error.kind === 'stale_version') { toast('Someone else just changed this stage, so here is the latest.', { tone: 'error' }); onStale(); return }
     toast(result.error.message, { tone: 'error' })
   }
   return <Sheet open onClose={onClose} title={`${stage.stage.startsWith('topic') ? 'Topic' : 'Speakers'}: ${stageLabel[stage.stage]}`}
@@ -92,7 +92,7 @@ function StageSheet({ api, termId, stage, onClose, onSaved, onStale }: {
         {(Object.keys(statusLabel) as StageStatus[]).map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}
       </SelectField>
       <TextField id={id + '-target'} label="Target date" hint="Optional" type="date" value={target} onChange={e => setTarget(e.target.value)} />
-      <TextAreaField id={id + '-note'} label="Note" hint="Optional. One or two lines, like who is shortlisted or what's blocking." maxLength={500} rows={3}
+      <TextAreaField id={id + '-note'} label="Note" hint="Optional. Write one or two lines, like who is shortlisted or what's blocking." maxLength={500} rows={3}
         value={note} onChange={e => setNote(e.target.value)} />
     </form>
   </Sheet>
@@ -124,7 +124,7 @@ function Updates({ api, termId, data, onChange }: { api: ProgressApi; termId: st
   }
   return <SectionCard title="Updates" count={data.updates.length}>
     {data.canEdit ? <form className="pg-form" onSubmit={post}>
-      <TextAreaField id={id + '-body'} label="Add an update" hint="Anything the adviser should know: decisions, dates, who said yes." maxLength={2000} rows={4}
+      <TextAreaField id={id + '-body'} label="Add an update" hint="Add anything the adviser should know, like decisions, dates or who said yes." maxLength={2000} rows={4}
         value={body} onChange={e => setBody(e.target.value)} />
       <div><Button type="submit" pending={busy} pendingLabel="Posting…" disabled={!body.trim()}>Post update</Button></div>
     </form> : null}

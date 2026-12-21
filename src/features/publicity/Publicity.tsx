@@ -57,7 +57,7 @@ export function PublicityDesk({api}:{api:PublicityApi}){
    {m.pending?<Button block pending={m.busy} pendingLabel="Trying again…" onClick={()=>create()}>Try again</Button>
     :<Button block disabled={m.locked||!m.fields.type||!chosen?.ready||!m.fields.title.trim()} pendingLabel="Creating…" successLabel="Draft created" onClick={()=>create()}>Create draft</Button>}
   </Panel>
-  <HowThisWorks><p>Sign-off covers the exact file, copy, credits, channel, use and date you send. Nothing is posted from this workspace.</p><p>Publicity sign-off doesn't approve spending. If it costs money, it also needs Finance (FIN) approval.</p></HowThisWorks>
+  <HowThisWorks><p>Sign-off covers the exact file, copy, credits, channel, use and date you send. Nothing is posted from this workspace.</p><p>Publicity sign-off doesn't approve spending, so if it costs money, it also needs Finance (FIN) approval.</p></HowThisWorks>
   </>}
  </div>
 }

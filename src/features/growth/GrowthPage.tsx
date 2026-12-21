@@ -135,7 +135,7 @@ function GrowthBody({term,api}:{term:string;api:GrowthApi}){
                 {g.sharedWith?'Change who sees it':'Share with a mentor'}</Button>:null}
               {g.hasSharingRecord?<GrowthAction {...actions} command={{kind:'share',term,id:g.id,version:g.version,relationship:null}}
                 label="Stop sharing" notice="Sharing stopped. Your goal is still saved."
-                confirm={{title:'Stop sharing this goal?',body:'Your mentor stops seeing this goal and its progress. Your goal stays saved.',confirmLabel:'Stop sharing'}}/>:null}
+                confirm={{title:'Stop sharing this goal?',body:'Your mentor stops seeing this goal and its progress, but your goal stays saved.',confirmLabel:'Stop sharing'}}/>:null}
             </div>:null}
           </Card>)}
         </section>
@@ -156,7 +156,7 @@ function GrowthBody({term,api}:{term:string;api:GrowthApi}){
                 Schedule a check-in</Button>:null}
               {r.state!=='ended'?<GrowthAction {...actions} danger command={{kind:'consent',term,id:r.id,version:r.version,accept:false}}
                 label={r.state==='offered'?'Decline':'End mentoring'}
-                notice="Mentoring ended." confirm={r.state==='offered'?{title:'Decline this mentor?',body:'The offer closes. Ask your head if you want a mentor later.',confirmLabel:'Decline'}:
+                notice="Mentoring ended." confirm={r.state==='offered'?{title:'Decline this mentor?',body:'The offer closes, but you can ask your head if you want a mentor later.',confirmLabel:'Decline'}:
                   {title:'End mentoring?',body:'Your mentor will no longer see your shared goals. You keep your own goals.',confirmLabel:'End mentoring'}}/>:null}
             </div>:null}
           </Card>)}
@@ -272,7 +272,7 @@ function MentoringAssignments(actions:Actions){
           {!choice?<div className="growth-actions"><Button variant="secondary" size="sm" onClick={()=>setChoice(r)}>Replace {r.mentee}'s mentor</Button>
             {!r.revoked?<GrowthAction {...actions} danger command={{kind:'consent',term,id:r.id,version:r.version,accept:false}}
               label="End assignment" notice="Assignment ended." saved={saved}
-              confirm={{title:'End this mentoring assignment?',body:'The mentor loses access to shared goals. The history stays.',confirmLabel:'End assignment'}}/>:null}
+              confirm={{title:'End this mentoring assignment?',body:'The mentor loses access to shared goals, but the history stays.',confirmLabel:'End assignment'}}/>:null}
           </div>:null}
         </li>)}</ul>:<p className="growth-muted">No assignments yet.</p>}
       </>:!failed?<LoadingState title="Loading assignments" rows={2}/>:null}

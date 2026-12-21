@@ -18,11 +18,11 @@ export function alertSummary(c: Channels): string {
 }
 
 const deviceReason: Partial<Record<Channels['device'], string>> = {
-  blocked: 'Blocked by your browser. Allow notifications for this site in your browser or phone settings, then come back.',
+  blocked: 'Your browser blocked this. Allow notifications for this site in your browser or phone settings, then come back.',
   unsupported: 'This browser can\'t show notifications. Chrome, Edge, Firefox and Safari can.',
-  'ios-install': 'On iPhone and iPad this works only from the Home Screen app. Install it first, then turn this on there.',
-  dev: 'Works on the published workspace, not in local development.',
-  unconfigured: 'Not available yet. An admin is still setting it up.',
+  'ios-install': 'On iPhone and iPad, this works only from the Home Screen app. Install it first, then turn this on there.',
+  dev: 'This works on the published workspace, not in local development.',
+  unconfigured: 'This isn\'t available yet because an admin is still setting it up.',
 }
 
 const deviceProblem = (result: RecommendedResult['device']) => result === 'blocked' ? 'Your browser blocked notifications for this site. Allow them in your browser or phone settings, then try again.'
@@ -76,9 +76,9 @@ export function AlertSettings({ alerts, api, term, canManage, guest = false, onI
     else setError('Couldn\'t save alert timing. Try again.')
   }
 
-  const emailDetail = c.email === 'loading' ? 'Checking…' : c.email === 'on' ? (c.emailNote || 'On. Due dates, approvals and announcements, to your sign-in email.')
-    : c.email === 'off' ? 'Off. Turn on to get due dates and approvals by email.' : (c.emailNote || 'Not available right now.')
-  const deviceDetail = c.device === 'loading' ? 'Checking this device…' : c.device === 'on' ? 'On. Quiet from 10 PM to 7 AM.'
+  const emailDetail = c.email === 'loading' ? 'Checking…' : c.email === 'on' ? (c.emailNote || 'On. Due dates, approvals and announcements go to your sign-in email.')
+    : c.email === 'off' ? 'Off. Turn it on to get due dates and approvals by email.' : (c.emailNote || 'Not available right now.')
+  const deviceDetail = c.device === 'loading' ? 'Checking this device…' : c.device === 'on' ? 'On, but quiet from 10 PM to 7 AM.'
     : c.device === 'off' ? 'Off on this device.' : deviceReason[c.device] ?? 'Not available here.'
 
   return <div className="alert-settings">
@@ -142,13 +142,13 @@ function KindSwitches({ api, term, muted }: { api: NotificationKindsApi; term: s
     try {
       await api.set(term, group, enabled)
       setItems(list => list?.map(i => i.group === group ? { ...i, enabled } : i) ?? list)
-      toast(enabled ? `${kindCopy[group].title}: alerts on.` : `${kindCopy[group].title}: alerts off. Still shown under the bell.`, { tone: enabled ? 'success' : 'info' })
+      toast(enabled ? `${kindCopy[group].title}: alerts on.` : `${kindCopy[group].title}: alerts off, but they still show under the bell.`, { tone: enabled ? 'success' : 'info' })
     } catch { setError('Couldn\'t save that switch. Try again.') }
     finally { setBusy('') }
   }
   return <section className="alert-settings__section" aria-label="What sends an alert">
     <h3>What sends an alert</h3>
-    <p className="alert-settings__note">{muted ? 'Alerts are paused above. These switches apply when you turn them back on.' : 'Email, Telegram and this device. Updates always show under the bell.'}</p>
+    <p className="alert-settings__note">{muted ? 'Alerts are paused above. These switches apply when you turn them back on.' : 'These cover email, Telegram and this device. Updates always show under the bell.'}</p>
     {items ? <div className="alert-settings__group" role="group" aria-label="Kinds of update">
       {items.map(item => <ChannelRow key={item.group} id={baseId + item.group} title={kindCopy[item.group].title} detail={kindCopy[item.group].detail}
         control={<Switch checked={item.enabled} label={kindCopy[item.group].title} describedBy={baseId + item.group} disabled={!!busy} onChange={next => void flip(item.group, next)} />} />)}

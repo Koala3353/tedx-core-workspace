@@ -25,11 +25,11 @@ const short: Record<SettingKey, string> = {
 }
 const choiceText: Record<string, { label: string; hint: string }> = {
   hidden: { label: 'Hidden', hint: 'Other committees do not see these events at all.' },
-  busy: { label: 'Busy only', hint: 'They see a Busy block at that time. No title, place or notes.' },
-  title: { label: 'Title and time', hint: 'They see what it is and when. Not where, and not the notes.' },
+  busy: { label: 'Busy only', hint: 'They see a Busy block at that time, without the title, place or notes.' },
+  title: { label: 'Title and time', hint: 'They see what it is and when, but not where it is or the notes.' },
   full: { label: 'Full details', hint: 'They see what a committee member sees.' },
   everyone: { label: 'Everyone who can see the event', hint: 'Nothing is hidden.' },
-  committee: { label: 'Only that committee', hint: 'Members of the event\'s committee. All-team events stay visible to everyone.' },
+  committee: { label: 'Only that committee', hint: 'Only members of the event\'s committee see it, but all-team events stay visible to everyone.' },
   heads: { label: 'Only heads and admins', hint: 'Regular members see "Hidden" instead.' },
 }
 const peopleText: Record<string, { label: string; hint: string }> = {
@@ -182,7 +182,7 @@ export function VisibilityPage({ api }: { api: VisibilityApi }) {
 
     {scopes.length > 1 ? <div className="vis-scope">
       <SelectField id={scopeId} label="Settings for" value={activeScope} onChange={e => void pickScope(e.target.value)}
-        hint={unit ? `Only ${unit.name}. Anything you leave on the whole-team setting follows the admins.` : 'Committee heads can choose differently for their own committee.'}>
+        hint={unit ? `This applies only to ${unit.name}. Anything you leave on the whole-team setting follows the admins.` : 'Committee heads can choose differently for their own committee.'}>
         {scopes.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
       </SelectField>
     </div> : <p className="vis-scope-note">Settings for <b>{unit?.name ?? 'the whole team'}</b>.</p>}

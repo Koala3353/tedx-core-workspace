@@ -42,7 +42,7 @@ export function RosterImportPanel({api,term,input,enabled,onLoad,onDenied,onLock
   try{const v=await api.preview(term,draft.draftId,draft.version);if(seq===epoch.current)setReview({value:v,stamp:savedStamp})}catch(e){if(seq===epoch.current)setError(problem(e))}finally{if(seq===epoch.current){setBusy(false);callbacks.current.onLockChange(false)}}
  }
  function commit(){if(!draft||!currentReview?.valid||!confirmed||!reason.trim())return Promise.resolve();const id=draft.draftId,version=draft.version,hash=currentReview.reviewHash,key=crypto.randomUUID(),why=reason
-  return execute({run:async()=>{const result=await api.commit(term,id,version,hash,why,key);return()=>{setReceipt(result);setDraft({...result,stamp});setReview(null);setConfirmed(false);setMessage('People added to the roster. Assign their committees and roles in Administration.')}}})
+  return execute({run:async()=>{const result=await api.commit(term,id,version,hash,why,key);return()=>{setReceipt(result);setDraft({...result,stamp});setReview(null);setConfirmed(false);setMessage('People added to the roster. Next, assign their committees and roles in Administration.')}}})
  }
  return <Step n={3} title="Save and add people" lead="Add up to 50 people at a time. Either everyone is added or no one is. This doesn't assign committees or roles, or send invitations.">
   <Disclosure title="Import rules"><p className="imp-muted">Use the same list name and source keys (case matters) when you import again. People already on the roster stay as they are, including their names and dates. Fix name differences, returning members, guests or suspended accounts in Administration.</p></Disclosure>

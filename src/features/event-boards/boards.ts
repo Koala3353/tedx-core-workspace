@@ -25,13 +25,13 @@ export const boards: Record<BoardId, BoardConfig> = {
   contest: {
     id: 'contest',
     title: 'Online contest',
-    description: 'Everything for the online contest in one place: who runs it, what\'s due and what to check before it opens.',
+    description: 'This board keeps the online contest in one place, so you can see who runs it, what\'s due and what to check before it opens.',
     start: '2027-02-28',
     end: '2027-03-12',
     keyword: 'contest',
     committees: [
-      { name: 'Programs & Activities', role: 'Runs the contest: mechanics, judging, winners' },
-      { name: 'Marketing Strategy', role: 'Promotes it: posts, reminders, results' },
+      { name: 'Programs & Activities', role: 'Runs the contest, from the mechanics and judging to the winners' },
+      { name: 'Marketing Strategy', role: 'Promotes it with posts, reminders and the results' },
     ],
     dates: [
       { day: '2027-02-14', label: 'Mechanics, prizes and promo posts ready', suggested: true },
@@ -51,12 +51,12 @@ export const boards: Record<BoardId, BoardConfig> = {
   tedify: {
     id: 'tedify',
     title: 'TEDify',
-    description: 'TEDify day at a glance: breakout sessions, what\'s due and the run checklist.',
+    description: 'See TEDify day at a glance, with the breakout sessions, what\'s due and the run checklist.',
     start: '2027-03-20',
     end: '2027-03-20',
     keyword: 'TEDify',
     committees: [
-      { name: 'Programs & Activities', role: 'Runs the day: venue, flow, hosts' },
+      { name: 'Programs & Activities', role: 'Runs the day, including the venue, flow and hosts' },
       { name: 'Talent Management', role: 'Brings the speakers and looks after them' },
     ],
     dates: [

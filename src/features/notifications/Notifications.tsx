@@ -108,11 +108,11 @@ function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const 
   {v.canManage?<ProposalEditor/>:null}
   {v.canManage?<Disclosure title="Delivery problems" icon={<TriangleAlert/>} meta="Admins">
    <div className="delivery">
-    <p className="delivery__lead">In-app updates that are waiting or failed, and email, Telegram and device alerts that had problems in the last 7 days. No message content is shown.</p>
+    <p className="delivery__lead">This lists in-app updates that are waiting or failed, plus email, Telegram and device alerts that had problems in the last 7 days. No message content is shown.</p>
     <div><Button variant="secondary" size="sm" pendingLabel="Checking…" onClick={()=>checkFailures()}>{checks?'Check again':'Check delivery problems'}</Button></div>
     {failureError?<p className="notif-alert" role="alert">Couldn't load delivery problems. Try again.</p>:null}
     {failures?<>
-     {failures.some(j=>j.state==='failed')?<TextField id="notification-retry-reason" label="Why are you retrying?" hint="Needed before you retry. Kept in the record." value={m.fields.reason} maxLength={1000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/>:null}
+     {failures.some(j=>j.state==='failed')?<TextField id="notification-retry-reason" label="Why are you retrying?" hint="You need this before you retry, and it's kept in the record." value={m.fields.reason} maxLength={1000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/>:null}
      {failures.length?<ul className="delivery__jobs">{failures.map(j=><li key={j.id}><span><strong>In-app update</strong> {failureState[j.state]??j.state}, {j.attempts} {j.attempts===1?'try':'tries'}{j.code?`, ${failureCode[j.code]??j.code}`:''}</span>
       {j.state==='failed'?<Button size="sm" variant="secondary" disabled={m.locked||!!retrying||!m.fields.reason.trim()} pending={retrying===j.id} pendingLabel="Retrying…" onClick={()=>retry(j)}>Retry</Button>:null}</li>)}</ul>
       :<p className="delivery__lead">No in-app updates are waiting or failed.</p>}

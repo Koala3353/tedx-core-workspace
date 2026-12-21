@@ -13,7 +13,7 @@ import{Pager,PrivacyHead,PvAlert,PvOk}from'./privacy-ui'
 import type{EmergencyApi,EmergencyCommand,EmergencyHub,EmergencyPlan,EmergencyRequest}from'./emergency'
 const states={pending:'Waiting for a second person in charge',approved:'Approved for the stated time',declined:'Declined',revoked:'Revoked',expired:'Expired',suspended:'Paused: the setup or person in charge changed'}
 const pill:Record<EmergencyRequest['status'],{state:string;label:string}>={pending:{state:'pending',label:'Waiting for approval'},approved:{state:'approved',label:'Approved'},declined:{state:'declined',label:'Declined'},revoked:{state:'cancelled',label:'Ended'},expired:{state:'archived',label:'Expired'},suspended:{state:'paused',label:'Paused'}}
-const head={back:{to:'/admin/privacy',label:'Privacy tools'},title:'Temporary Budget access',description:'Ask to see one Budget plan for a limited time. Another privacy person in charge has to approve.'}
+const head={back:{to:'/admin/privacy',label:'Privacy tools'},title:'Temporary Budget access',description:'Ask to see one Budget plan for a limited time. Another privacy person in charge has to approve it first.'}
 export function EmergencyPage({api}:{api:EmergencyApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return isGuest(c)?<section className="pv"><PrivacyHead {...head}/><NoAccessState description="Guests can't request temporary Budget access."/></section>:<Emergency key={privacyIdentity(c)} api={api} term={c.termId}/>}
 function Emergency({api,term}:{api:EmergencyApi;term:string}){
  const record='privacy-emergency-'+term,[data,setData]=useState<EmergencyHub|null>(null),[mode,setMode]=useState('loading'),[epoch,setEpoch]=useState(0),[page,setPage]=useState(1),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0)
@@ -24,7 +24,7 @@ function Emergency({api,term}:{api:EmergencyApi;term:string}){
  const saved=()=>{setNotice('Saved.');toast('Saved');setData(null);setEpoch(n=>n+1);setRevision(n=>n+1)}
  return <section className="privacy-editor pv">
   <PrivacyHead {...head}/>
-  <HowThisWorks><p>Access is for one plan version and always ends. It doesn't open attached files, let you make Budget decisions or give access to Check-ins. Approving or requesting needs a stronger sign-in set up by the school.</p></HowThisWorks>
+  <HowThisWorks><p>Access covers one plan version and always ends. It doesn't open attached files or Check-ins, and it doesn't let you make Budget decisions. Also, approving or requesting it needs a stronger sign-in set up by the school.</p></HowThisWorks>
   {notice?<PvOk>{notice}</PvOk>:null}
   {mode==='loading'&&!data?<Skeleton rows={3} label="Loading temporary access"/>
   :mode==='denied'?<NoAccessState title="You don't have access to this page anymore" description="Your inputs were cleared."/>

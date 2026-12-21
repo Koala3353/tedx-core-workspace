@@ -85,7 +85,7 @@ export function LiveStage({ show, skew, offlineSince, pending, error, onControl,
           </p>
           <p className="ros-live__kind">{kindLabels[view.next.kind]}{view.next.ownerUnit ? ` · On cue: ${view.next.ownerUnit}` : ''}</p>
           {view.next.cueNotes ? <p className="ros-live__notes">{view.next.cueNotes}</p> : null}
-        </div> : <p className="ros-live__kind">Nothing after this.</p>}
+        </div> : <p className="ros-live__kind">Nothing comes after this.</p>}
       </section>
     </main>
 
@@ -101,7 +101,7 @@ export function LiveStage({ show, skew, offlineSince, pending, error, onControl,
       {error ? <p className="ros-live__error" role="alert">{error}</p> : null}
       <p className="ros-live__meta" aria-live="polite">
         {offlineSince ? <strong>Offline. Last updated {offlineSince}. </strong> : null}
-        {canEdit ? '' : 'Read only. StageMan runs the controls. '}
+        {canEdit ? '' : 'This view is read only because StageMan runs the controls. '}
         {wake === 'off' || wake === 'unsupported' ? 'Keep this screen on in your phone settings.' : ''}
       </p>
     </footer>

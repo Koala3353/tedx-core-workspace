@@ -40,7 +40,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
   }, [api, termId, revision])
 
   const head = <header className="talent-head">
-    <div><h2>Talent Management</h2><p>The speaker lineup and what the committee is working on. Your own tasks are under My Tasks.</p></div>
+    <div><h2>Talent Management</h2><p>Here you'll find the speaker lineup and what the committee is working on. Your own tasks are under My Tasks.</p></div>
     {load.state === 'ready' ? <div className="talent-head__actions">
       <Link className="button button--secondary" to="/event/speakers"><Mic className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Speakers</Link>
       {tasks.execute ? <Button icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>Add task</Button> : null}
@@ -92,14 +92,14 @@ function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canM
           </div>
         </li>)}
       </ul>
-      : <p className="talent-muted">{canManage ? 'No final speakers yet. Add them on Speakers with their topic and contact number.' : 'No final speakers yet.'}</p>}
+      : <p className="talent-muted">{canManage ? 'There are no final speakers yet, so add them on Speakers with their topic and contact number.' : 'No final speakers yet.'}</p>}
   </section>
 }
 
 function CommitteeTasks({ data, tasks, api, termId, onChanged }: { data: TalentDashboard; tasks: TasksApi; api: SpeakerPortalApi; termId: string; onChanged: () => void }) {
   const flag = async (t: TalentTask) => {
     const result = await api.setTaskFlag(termId, t.id, !t.flagged)
-    if (result.ok) { onChanged(); toast(result.value.flagged ? 'Starred. Everyone in Talent Management sees it here.' : 'No longer starred') }
+    if (result.ok) { onChanged(); toast(result.value.flagged ? 'Starred, so everyone in Talent Management sees it here.' : 'No longer starred') }
     else toast(result.error.message || 'Couldn\'t change that. Try again.', { tone: 'error' })
   }
   if (data.canManage) {
@@ -108,7 +108,7 @@ function CommitteeTasks({ data, tasks, api, termId, onChanged }: { data: TalentD
       <h3 id="talent-all">All committee tasks</h3>
       <p className="talent-muted">Star a task to mark it important. Members see starred tasks here, along with their own.</p>
       {open.length ? <RowList label="Open Talent Management tasks">{open.map(t => <TaskLine key={t.id} t={t} tasks={tasks} termId={termId} onChanged={onChanged} onFlag={t.canManage ? () => void flag(t) : undefined} showWho />)}</RowList>
-        : <p className="talent-muted">No open tasks. Add one with Add task.</p>}
+        : <p className="talent-muted">There are no open tasks. You can add one with Add task.</p>}
       {done.length ? <details className="talent-done"><summary>Done in the last 2 weeks ({done.length})</summary>
         <RowList label="Recently done">{done.map(t => <TaskLine key={t.id} t={t} tasks={tasks} termId={termId} onChanged={onChanged} showWho />)}</RowList></details> : null}
     </section>

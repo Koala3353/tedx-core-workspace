@@ -7,11 +7,11 @@ import '../integrations.css'
 import { type DriveApi, type DriveState, DriveUiError, takeDriveConsentTerm } from './api'
 
 const messages: Record<string,string> = {
-  denied:'Drive access was declined or blocked. You can still paste a link or upload a file.',
+  denied:'Drive access was declined or blocked, but you can still paste a link or upload a file.',
   reconnect:'Connect Drive again to continue, or paste a link or upload a file instead.',
   file_unavailable:'Google couldn\'t confirm you can open that file. Choose another, or ask its owner for access.',
-  stale:'The work or your selection changed. Reload the page, then choose again.',
-  unavailable:'Drive isn\'t responding right now. You can still paste a link or upload a file.',
+  stale:'The work or your selection changed, so reload the page and then choose again.',
+  unavailable:'Drive isn\'t responding right now, but you can still paste a link or upload a file.',
 }
 
 function driveMessage(error: unknown) {
@@ -73,9 +73,9 @@ const pill: Record<DriveState,{state:string;label:string}> = {
 
 const states: Record<DriveState,string> = {
   disconnected:'Drive isn\'t connected this term.',
-  awaiting_consent:'Waiting for Google consent. You can start again.',
+  awaiting_consent:'Still waiting for Google consent, but you can start again.',
   consent_saved:'Drive is connected.',
-  revocation_pending:'Drive is paused here. Disconnect again to finish removing access at Google.',
+  revocation_pending:'Drive is paused here, so disconnect again to finish removing access at Google.',
 }
 
 export function DriveConnection({api,term}: {api: DriveApi; term: string}) {
@@ -109,7 +109,7 @@ export function DriveConnection({api,term}: {api: DriveApi; term: string}) {
   // Lives in the Settings "Connections" sheet: load the status when it opens.
   useEffect(()=>{void refresh()},[term])
   return <div className="int-block" aria-busy={busy||undefined}>
-    <p>Optional. Connect Drive to pick files directly. You choose each file, and Google still controls who can open it.</p>
+    <p>This is optional. If you connect Drive, you can pick files directly. You still choose each file, and Google still controls who can open it.</p>
     <div className="int-status"><span className="int-status__name">Google Drive</span>{state?<span role="status"><StatusPill state={pill[state].state} label={pill[state].label}/></span>:busy?<span className="int-line" role="status">Checking…</span>:null}</div>
     {state?<p className="int-line">{states[state]}</p>:null}
     {error?<p className="int-note int-note--warn" role="alert">{error}</p>:null}
@@ -136,9 +136,9 @@ export function DriveCallback({api}: {api: DriveApi}) {
     }
     let live=true
     void attempt.current.then(
-      ()=>{if(live)setResult('Drive connected. Go back to the workspace tab to choose a file.')},
+      ()=>{if(live)setResult('Drive is connected, so go back to the workspace tab to choose a file.')},
       error=>{if(live)setResult(error instanceof DriveUiError&&error.code==='stale'
-        ?'This connection attempt ended. Go back to the workspace tab to try again.':driveMessage(error))},
+        ?'This connection attempt ended, so go back to the workspace tab to try again.':driveMessage(error))},
     )
     return ()=>{live=false}
   },[api])

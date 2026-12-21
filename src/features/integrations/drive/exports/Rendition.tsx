@@ -49,7 +49,7 @@ export function DriveRendition({api,term,work,disabled,onSaved,onBusy}: {
 
   return <Card className="int-card" aria-labelledby="drive-rendition-title">
     <h3 id="drive-rendition-title">Save a PDF from Drive</h3>
-    <p>Choose the final Google Doc, Sheet or Slides file. Check the saved PDF before you submit.</p>
+    <p>Choose the final Google Doc, Sheet or Slides file, then check the saved PDF before you submit.</p>
     {offer?<p>Selected PDF: <strong>{offer.name}</strong></p>:null}
     <div className="int-actions">
       <Button variant={offer?'secondary':'primary'} disabled={disabled||!!busy&&busy!=='pick'} pending={busy==='pick'} pendingLabel="Checking the file…" onClick={()=>{void run('pick')}}>

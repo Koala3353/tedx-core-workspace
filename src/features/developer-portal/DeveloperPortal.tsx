@@ -33,7 +33,7 @@ const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? 
 
 export function DeveloperPortal({ api, requests }: { api?: DeveloperPortalApi; requests?: FeatureRequestsApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const heading = <PageHeading title="Developer" description="Feature requests, bug reports, messages and app errors, all in one place." />
+  const heading = <PageHeading title="Developer" description="See feature requests, bug reports, messages and app errors together." />
   if (!context || isGuest(context)) return <div className="dp-page">{heading}<StageEmptyState framed art="noAccess" title="Not available" /></div>
   return <PortalBody key={context.termId} api={api} requests={requests} termId={context.termId} heading={heading} />
 }
@@ -193,7 +193,7 @@ function ErrorsPanel({ api, termId, onChanged }: { api: DeveloperPortalApi; term
         toast('Marked fixed.', { action: { label: 'Undo', run: () => { void setResolved(next, false, null, true).then(back => { if (back) { toast('Back in Open.'); announce('Error back in Open') } }) } } })
         announce('Error marked fixed')
       } else {
-        toast('Reopened. It is back in Open.')
+        toast('Reopened, so it is back in Open.')
         announce('Error reopened')
       }
       return next
@@ -281,7 +281,7 @@ function FixSheet({ group, onClose, onConfirm }: { group: ErrorGroup | null; onC
       <Button block variant="quiet" onClick={onClose}>Cancel</Button>
     </SheetActions>}>
     {g ? <p className="dp-fix-msg">{g.message}</p> : null}
-    <TextAreaField id="dp-fix-note" label="Note (optional)" hint="What fixed it, or which build has the fix. Up to 500 characters." maxLength={500} rows={3} ref={noteRef}
+    <TextAreaField id="dp-fix-note" label="Note (optional)" hint="Say what fixed it or which build has the fix, in up to 500 characters." maxLength={500} rows={3} ref={noteRef}
       value={note} onChange={e => setNote(e.currentTarget.value)} />
   </Sheet>
 }

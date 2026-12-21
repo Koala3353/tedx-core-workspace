@@ -145,7 +145,7 @@ export function DevicePush({ api, term, canManage, mode, installHint, listOnly =
           <Smartphone className="icon" size={18} strokeWidth={1.5} aria-hidden="true" />
           <span className="device-push__device">
             <strong>{device.label ?? 'A device'}{device.endpointHash === thisDevice ? <span className="device-push__this"> · This device</span> : null}</strong>
-            <span>{device.failing ? 'Not reached lately. Turn it on again from that device.'
+            <span>{device.failing ? 'This hasn\'t been reached lately, so turn it on again from that device.'
               : device.lastSuccessAt ? `Last alert ${formatDateTime(device.lastSuccessAt)}` : `Added ${formatDay(device.createdAt)}`}</span>
           </span>
           <Button variant="quiet" size="sm" className="device-push__remove" disabled={!!removing && removing !== device.id} pendingLabel="Removing…"

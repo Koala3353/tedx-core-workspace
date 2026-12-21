@@ -32,7 +32,7 @@ export function EvaluationEditor({api,term,edit,checking,refresh,saved,close}:{a
     if(running.current)return
     running.current=true
     try{const result=await m.run(command);if(result)saved(edit.kind==='submit'?'Feedback saved.':
-      edit.kind==='note'?'Reviewer note saved.':edit.kind==='prepareRelease'?'Summary saved. Another reviewer needs to release it.':
+      edit.kind==='note'?'Reviewer note saved.':edit.kind==='prepareRelease'?'Summary saved. Next, another reviewer needs to release it.':
       edit.kind==='publishRelease'?'Summary released.':'Download approved.');else{toast('Couldn\'t save. Your text is kept. Check the message by the button.',{tone:'error'});refresh()}}
     finally{running.current=false}
   }
@@ -54,7 +54,7 @@ export function EvaluationEditor({api,term,edit,checking,refresh,saved,close}:{a
   }
   function discard(){forgetRecordDrafts(caseId);close()}
   async function closeEditor(){
-    if(dirty&&!await confirmSheet({title:'Discard what you wrote?',body:'Your entries in this form are not saved yet. Closing removes them.',
+    if(dirty&&!await confirmSheet({title:'Discard what you wrote?',body:'Your entries in this form are not saved yet, so closing removes them.',
       confirmLabel:'Discard entries',cancelLabel:'Keep editing',tone:'danger'}))return
     discard()
   }

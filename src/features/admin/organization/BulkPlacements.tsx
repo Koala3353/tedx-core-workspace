@@ -63,9 +63,9 @@ export function bulkTitle(v: OrganizationData, selected: Deployment[], change: B
 }
 
 const rowReason = (e: BatchRowError) =>
-  e.code === '55000' ? 'They still own open work or are a service contact here. Reassign that first.'
+  e.code === '55000' ? 'They still own open work or are a service contact here, so reassign that first.'
     : e.code === '23505' ? 'They already have this placement.'
-      : e.code === '40001' ? 'This changed since you opened it. Preview again.'
+      : e.code === '40001' ? 'This changed after you opened it, so preview it again.'
         : e.code === '42501' ? 'You can\'t change this placement.'
           : e.code === '22023' || e.code === '22P02' || e.code === '22007' ? 'The dates don\'t fit their time on the roster, or the placement changed.'
             : 'This change couldn\'t be applied.'
@@ -105,7 +105,7 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
     pending.current = null; setRetrying(false)
     if (!result.value.ok) {
       setPreview(null); setConfirmed(false); setPublished({ errors: result.value.errors, items: signature })
-      setError(result.value.stale ? 'Something changed since your preview, so nothing was published. Preview again.' : 'Nothing was published. Fix or deselect the rows below, then preview again.')
+      setError(result.value.stale ? 'Something changed since your preview, so nothing was published. Preview it again.' : 'Nothing was published. Fix or deselect the rows below, then preview again.')
       return
     }
     await celebrate(button, 'save')
@@ -127,10 +127,10 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
         <ol>{rows.map((r, i) => <li key={i}>{r.label}</li>)}</ol></details>
       <fieldset className="organization-editor" disabled={locked}>
         <TextField id="organization-bulk-reason" label="Change reason" required maxLength={1000} value={reason}
-          hint="Saved with every change in this batch." onChange={e => { setReason(e.target.value); setConfirmed(false) }} />
+          hint="This is saved with every change in this batch." onChange={e => { setReason(e.target.value); setConfirmed(false) }} />
         <Button variant="secondary" pending={previewing} pendingLabel="Checking impact…" disabled={!rows.length} onClick={() => void check()}>Preview impact</Button>
       </fieldset>
-    </> : <p>Nothing to change. Pick different people or a different change.</p>}
+    </> : <p>There's nothing to change here, so pick different people or a different change.</p>}
     {error ? <p role="alert">{error}</p> : null}
     {failed.length ? <div role="alert" className="organization-bulk-errors"><p>{failed.length === 1 ? '1 row can\'t be published' : failed.length + ' rows can\'t be published'}:</p>
       <ul>{failed.map(e => <li key={e.index}><strong>{rows[e.index]?.label ?? 'Row ' + (e.index + 1)}</strong>. {rowReason(e)}{rows[e.index] ? <> <Button variant="quiet" className="organization-bulk-leave" disabled={publishing} onClick={() => leaveOut(rows[e.index].source)}>Leave out</Button></> : null}</li>)}</ul></div> : null}

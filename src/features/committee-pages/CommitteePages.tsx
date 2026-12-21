@@ -31,7 +31,7 @@ const guestState = (title: string) => <div className="cp-page">
 
 function BoardGate({ state, title, children }: { state: ReturnType<typeof useBoard>; title: ReactNode; children: (board: Board) => ReactNode }) {
   if (state.board) return <>{children(state.board)}</>
-  if (state.unavailable) return <div className="cp-page">{title}<StageEmptyState framed art="noAccess" title="Committee pages aren't switched on yet" description="They appear once the latest workspace update is installed. Meanwhile, check People." action={<Link className="button button--secondary" to="/people">People</Link>} /></div>
+  if (state.unavailable) return <div className="cp-page">{title}<StageEmptyState framed art="noAccess" title="Committee pages aren't switched on yet" description="They appear once the latest workspace update is installed. In the meantime, check People." action={<Link className="button button--secondary" to="/people">People</Link>} /></div>
   if (state.error) return <div className="cp-page">{title}<InlineError title="This page didn't load" description={state.error} onRetry={state.reload} /></div>
   return <div className="cp-page">{title}<Skeleton rows={4} label="Loading committees" /></div>
 }
@@ -113,7 +113,7 @@ function CommitteeBody({ api, termId, viewerId, code }: { api?: CommitteePagesAp
   const state = useBoard(api?.board, termId)
   return <BoardGate state={state} title={<>{backLink}<PageHeading title="Committee" /></>}>{board => {
     const unit = findUnit(board.units, [code])
-    if (!unit) return <div className="cp-page">{backLink}<PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed. Pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
+    if (!unit) return <div className="cp-page">{backLink}<PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed, so pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
     return <CommitteeOnePager api={api} termId={termId} viewerId={viewerId} board={board} unit={unit} />
   }}</BoardGate>
 }
@@ -152,7 +152,7 @@ function CommitteeOnePager({ api, termId, viewerId, board, unit }: { api?: Commi
     <header className="cp-head">
       <p className="cp-head__code">{unit.code}</p>
       <h1>{unit.name}</h1>
-      <p className="cp-head__lede">{content?.description ?? 'No description yet. Heads can add one in the committee content file.'}</p>
+      <p className="cp-head__lede">{content?.description ?? 'There is no description yet, but heads can add one in the committee content file.'}</p>
       {parentUnit && parentUnit.id !== unit.id ? <p className="cp-head__part">Part of <Link to={pagePath(parentUnit)}>{parentUnit.name}</Link></p> : null}
     </header>
 
@@ -184,7 +184,7 @@ function CommitteeOnePager({ api, termId, viewerId, board, unit }: { api?: Commi
 
     {!unit.people.length ? <section className="cp-section" aria-labelledby="cp-people-empty">
       <h2 className="cp-h" id="cp-people-empty">People</h2>
-      <StageEmptyState level={3} compact art="noOneMatches" title="No one listed yet" description={`People in ${unit.name} show up here once the roster is set up. Ask a PM if you expected to see someone.`} />
+      <StageEmptyState level={3} compact art="noOneMatches" title="No one listed yet" description={`People in ${unit.name} show up here once the roster is set up. If you expected to see someone, ask a PM.`} />
     </section>
       : <RowList title="People" count={unit.people.length} action={<Link to="/people">Everyone</Link>}>
         {unit.people.map(p => {
@@ -274,7 +274,7 @@ function Upcoming({ api, termId, unit, today }: { api?: CommitteePagesApi; termI
     {!api ? <Card className="cp-quiet"><p>The calendar isn't connected.</p></Card>
       : !result ? <Skeleton rows={2} label="Loading the calendar" />
       : result.failed || !result.value ? <InlineError title="The calendar didn't load" description="The rest of this page still works." onRetry={result.retry} noDeveloper action={<Link className="button button--quiet button--sm" to="/calendar">Open the calendar</Link>} />
-      : <StageEmptyState level={3} compact title="Nothing coming up" description="Nothing on the calendar for the next 60 days." />}
+      : <StageEmptyState level={3} compact title="Nothing coming up" description="There is nothing on the calendar for the next 60 days." />}
   </section>
 }
 
@@ -283,7 +283,7 @@ function Pinned({ api, termId, unit }: { api?: CommitteePagesApi; termId: string
   if (!api || !result || result.failed || !result.value) return null
   if (!result.value.length) return <section className="cp-section" aria-labelledby={'cp-pin-' + unit.id}>
     <h2 className="cp-h" id={'cp-pin-' + unit.id}>Pinned guides</h2>
-    <Card className="cp-quiet"><p>No pinned guides yet. Heads pin their committee's how-tos from Start here.</p><Link className="button button--secondary button--sm" to="/resources">Open Start here</Link></Card>
+    <Card className="cp-quiet"><p>There are no pinned guides yet. Heads pin their committee's how-tos from Start here.</p><Link className="button button--secondary button--sm" to="/resources">Open Start here</Link></Card>
   </section>
   return <RowList title="Pinned guides" count={result.value.length}>
     {result.value.map(r => <Row key={r.id} icon={<BookOpen size={18} strokeWidth={1.75} />} title={r.label} meta={r.essential ? 'Start here' : undefined} to={'/resources?resource=' + r.id} />)}

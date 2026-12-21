@@ -116,7 +116,7 @@ function receipt(v: unknown): v is SpeakerReceipt {
 type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string; message?: string } | null }>
 // PostgREST reports an undeployed function as PGRST202 (or 42883 from Postgres).
 const missing = (error: { code?: string } | null) => !!error && ['PGRST202', '42883'].includes(error.code ?? '')
-const unexpected: CommandResult<never> = { ok: false, error: { kind: 'unexpected', message: 'Something changed while saving. Refresh the page and check before trying again.', retryable: false } }
+const unexpected: CommandResult<never> = { ok: false, error: { kind: 'unexpected', message: 'Something changed while saving, so refresh the page and check before trying again.', retryable: false } }
 
 /** Wraps the speaker portal RPCs in 20261127300000_speaker_portal.sql. */
 export function createSpeakerPortalApi(ready: ReturnType<typeof createSupabaseClient>): SpeakerPortalApi {

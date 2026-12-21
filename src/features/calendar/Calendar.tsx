@@ -268,10 +268,10 @@ function EventCard({event:e,day,todayKey,onOpen}:{event:CalendarEvent;day:string
  * history is kept, so Edit event > Status > Confirmed brings it back. Only people who can edit it see the button.
  */
 async function deleteEvent(api:CalendarApi,term:string,e:CalendarEvent):Promise<boolean>{
- if(!await confirmSheet({title:`Delete ${e.title}?`,body:'It disappears from the calendar for everyone, and from the shared Google Calendar. Its history is kept.',confirmLabel:'Delete event',cancelLabel:'Keep it',tone:'danger'}))return false
+ if(!await confirmSheet({title:`Delete ${e.title}?`,body:'It disappears from the calendar for everyone and from the shared Google Calendar, but its history is kept.',confirmLabel:'Delete event',cancelLabel:'Keep it',tone:'danger'}))return false
  const r=await api.run({term,id:e.key.split(':')[1],version:e.version,values:{title:e.title,description:e.description,location:e.location,visibility:e.visibility,unitId:e.visibility==='unit'?e.unitId:null,allDay:e.allDay,startOn:e.allDay?e.startOn:null,endOn:e.allDay?e.endOn:null,startsAt:e.allDay?null:e.startsAt,endsAt:e.allDay?null:e.endsAt,state:'cancelled',coreSafe:e.visibility==='core',reason:'Deleted'}},crypto.randomUUID())
  if(r.ok){toast('Event deleted');return true}
- toast(r.error.kind==='stale_version'?'Someone just changed this event. Close it and try again.':r.error.kind==='permission_denied'?'Only whoever can edit this event can delete it.':'Couldn\'t delete it. Check your connection and try again.',{tone:'error'})
+ toast(r.error.kind==='stale_version'?'Someone just changed this event. Close it and try again.':r.error.kind==='permission_denied'?'Only people who can edit this event can delete it.':'Couldn\'t delete it. Check your connection and try again.',{tone:'error'})
  return false
 }
 
@@ -289,7 +289,7 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose,onDeleted}:{a
     {label:'For',value:visibilityLabel(shown.visibility)},
     {label:'Type',value:sourceLabel(shown)},
    ]}/>
-   {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">Another committee's event. Only the title and time are shared with you.</p>:null}
+   {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">This is another committee's event, so only the title and time are shared with you.</p>:null}
    {shown.description?<p className="mcal-detail__desc">{shown.description}</p>:hides(shown,'description')&&shown.detail!=='busy'?<div className="mcal-detail__desc"><HiddenField by={shown.hiddenBy} label="Notes"/></div>:null}
    {shown.href||shown.canEdit?<div className="mcal-detail__links">
     {shown.href?<Link className="button button--secondary button--sm" to={shown.href}>Open the work item</Link>:null}
@@ -306,14 +306,14 @@ function ExportControls({api,term,event:e}:{api:CalendarApi;term:string;event:Ca
  async function ics(){setError('');setBlocked(null);try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed)throw Error();const blob=new Blob([eventIcs(fresh)],{type:'text/calendar;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='tedx-calendar-'+fresh.key.replace(':','-')+'.ics';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);return true}catch{setError(failed);return false}}
  // Open the tab inside the click so popup blockers allow it, then point it at Google once the fresh copy is confirmed.
  function google(){setError('');setBlocked(null);const tab=window.open('','_blank');if(tab)tab.opener=null;return(async()=>{try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed||fresh.source==='booking')throw Error();const url=googleCopyUrl(fresh);if(!url)throw Error();if(tab){tab.location.href=url;return true}setBlocked({event:fresh,url});return false}catch{tab?.close();setError(failed);return false}})()}
- if(e.source==='booking')return <p className="mcal-note">Room bookings stay in the workspace. Logistics keeps them up to date.</p>
+ if(e.source==='booking')return <p className="mcal-note">Room bookings stay in the workspace, where Logistics keeps them up to date.</p>
  if(!e.exportAllowed)return <p className="mcal-note">This event is private to its committee, so it can't be added to a personal calendar.</p>
  return <div className="mcal-export">
   <SheetActions>
    {e.state!=='cancelled'?<Button block onClick={google} pendingLabel="Opening…" successLabel="Opened in Google Calendar">Add to Google Calendar</Button>:null}
    <Button block variant="secondary" onClick={ics} pendingLabel="Preparing…" successLabel="Downloaded">{e.state==='cancelled'?'Download cancellation .ics':'Download .ics'}</Button>
   </SheetActions>
-  <p className="mcal-note">Adds a copy. If this changes here, update it there too.</p>
+  <p className="mcal-note">This adds a copy, so if it changes here, update it there too.</p>
   {error?<p role="alert" className="field-error">{error}</p>:null}
   {blocked?<p role="status" className="mcal-note">Your browser blocked the new tab for {blocked.event.title}. <a href={blocked.url} target="_blank" rel="noreferrer noopener">Open Google Calendar</a></p>:null}
  </div>
@@ -340,17 +340,17 @@ function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{a
   footer={<SheetActions>{m.pending?<Button block disabled={m.busy} onClick={ev=>save(true,ev.currentTarget)} pendingLabel="Saving…">Try saving again</Button>:<Button block type="submit" form={formId} pending={busy} pendingLabel="Saving…">Save event</Button>}<button type="button" className="button button--quiet button--block" disabled={m.busy} onClick={close}>Cancel</button></SheetActions>}>
   <form id={formId} className="mcal-editor" data-edit-form noValidate onSubmit={ev=>{ev.preventDefault();const by=(ev.nativeEvent as SubmitEvent).submitter as HTMLElement|null;void save(false,by)}}>
    {error||m.error?<p role="alert" className="field-error">{error||m.error}</p>:null}
-   {m.pending?<p className="mcal-retry" role="status">We couldn't confirm this saved. Your answers are locked so trying again sends exactly the same change.</p>:null}
+   {m.pending?<p className="mcal-retry" role="status">We couldn't confirm this was saved. Your answers are locked, so trying again sends exactly the same change.</p>:null}
    {field('title','Title','text',240)}
    <div className="form-field"><label htmlFor="event-description">Description <span className="mcal-muted">Optional</span></label><textarea id="event-description" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>
-   {field('location','Location','text',1000,'Shown to people. It does not reserve a room.')}
+   {field('location','Location','text',1000,'People can see this, but it does not reserve a room.')}
    {select('visibility','Who can see it',<><option value="restricted">Only people with access to the linked work</option>{r.managedUnits.length?<option value="unit">Committee</option>:null}{r.canPublishCore?<option value="core">All core members</option>:null}</>)}
    {m.fields.visibility==='unit'?select('unit','Committee',<><option value="">Choose a committee</option>{r.managedUnits.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</>):null}
    {m.fields.visibility==='core'?<label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/><span>This event has only schedule details everyone can see, with nothing private from Finance, feedback or mentoring.</span></label>:null}
    <label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.allDay==='yes'} onChange={ev=>m.change({...m.fields,allDay:ev.target.checked?'yes':'no'})}/><span>All day</span></label>
    <div className="mcal-editor__pair">{m.fields.allDay==='yes'?<>{field('startOn','First day','date')}{field('lastOn','Last day','date')}</>:<>{field('startsAt','Starts','datetime-local')}{field('endsAt','Ends','datetime-local')}</>}</div>
    {select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (hidden from the calendar)</option></>)}
-   {field('reason','Why are you adding or changing this?','text',2000,'Kept in the event history.')}
+   {field('reason','Why are you adding or changing this?','text',2000,'This is kept in the event history.')}
   </form>
  </Sheet>
 }

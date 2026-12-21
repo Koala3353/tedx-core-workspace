@@ -21,7 +21,7 @@ function parse(data: unknown): GuestContactView {
   return value as GuestContactView
 }
 export function createGuestContactGateway(ready: ReturnType<typeof createSupabaseClient>): GuestContactGateway {
-  const message = 'Your contact request could not be confirmed. Retry the same details or reload your contacts.'
+  const message = 'We couldn\'t confirm your contact change. Try again with the same details, or reload your contacts.'
   return {
     async read(termId) {
       try {

@@ -28,7 +28,7 @@ const emailNotes: Record<EmailDigestStatus['activation'], string> = {
   ready: '',
   sender: 'Email isn\'t set up for this workspace yet.',
   domain: 'Email is paused while the sending address is checked.',
-  quota: 'Email is paused for today. It starts again tomorrow.',
+  quota: 'Email is paused for today, but it starts again tomorrow.',
 }
 
 function emailState(status: EmailDigestStatus | null | undefined): { email: EmailState; emailNote: string } {
@@ -140,7 +140,7 @@ export function recommendedPending(c: Channels): { email: boolean; device: boole
 }
 
 export const modeOptions: { value: AlertMode; label: string; hint: string }[] = [
-  { value: 'immediate', label: 'Right away', hint: 'Device and Telegram alerts arrive as things happen. Devices stay quiet 10 PM to 7 AM.' },
-  { value: 'digest', label: 'Daily digest', hint: 'One round-up each morning after 8 AM. Device alerts pause.' },
-  { value: 'mute', label: 'Off', hint: 'Only the bell in the app. Email reminders and device alerts pause.' },
+  { value: 'immediate', label: 'Right away', hint: 'Device and Telegram alerts arrive as things happen, but devices stay quiet from 10 PM to 7 AM.' },
+  { value: 'digest', label: 'Daily digest', hint: 'You get one round-up each morning after 8 AM, and device alerts pause.' },
+  { value: 'mute', label: 'Off', hint: 'Updates stay under the bell in the app, and email and device alerts pause.' },
 ]

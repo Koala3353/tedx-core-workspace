@@ -23,7 +23,7 @@ const initials = (name: string) => name.split(/\s+/).slice(0, 2).map(w => w[0] ?
 
 export function WhoToAskPage({ api }: { api?: WhoToAskApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const heading = <PageHeading title="Who do I ask?" description="Pick what you need. You'll see the committee that handles it and the person to message." />
+  const heading = <PageHeading title="Who do I ask?" description="Pick what you need, and you'll see the committee that handles it and the person to message." />
   if (!context || isGuest(context)) return <div className="who-to-ask">{heading}<StageEmptyState framed art="noAccess" title="Not available for guests" description="Ask the person who shared this workspace with you." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
   return <WhoToAskBody key={context.termId} api={api} termId={context.termId} viewerId={context.memberId} heading={heading} />
 }
@@ -52,7 +52,7 @@ function WhoToAskBody({ api, termId, viewerId, heading }: { api?: WhoToAskApi; t
 
     <div className="who-to-ask__answer" aria-live="polite">
       {selected ? (!state.board ? (state.unavailable
-        ? <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. Meanwhile, find the person in People." action={<Link className="button button--secondary" to="/people">People</Link>} />
+        ? <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. In the meantime, find the person in People." action={<Link className="button button--secondary" to="/people">People</Link>} />
         : state.error ? <InlineError title="Couldn't load who to ask" description={state.error} onRetry={state.reload} />
         : <Skeleton rows={2} label="Finding who to ask" />)
         : <NeedAnswer key={selected.id} need={selected} unit={resolveNeed(selected, units)} viewerId={viewerId} pms={pms} />) : null}
@@ -66,7 +66,7 @@ function WhoToAskBody({ api, termId, viewerId, heading }: { api?: WhoToAskApi; t
           onChange={e => { setQuery(e.target.value); setParams(p => { const next = new URLSearchParams(p); if (e.target.value.trim()) next.set('q', e.target.value); else next.delete('q'); return next }, { replace: true, preventScrollReset: true }) }} />
       </div>
       {query.trim() ? <div aria-live="polite">
-        {!matches.length && !needHits.length ? <StageEmptyState level={3} compact art="noMatches" title={`No committee lists "${query.trim()}" yet`} description="Try another word, or pick a need above. Still stuck? A project manager knows who handles what." action={<Link className="button button--secondary" to="/team/committees">See every committee</Link>} /> : null}
+        {!matches.length && !needHits.length ? <StageEmptyState level={3} compact art="noMatches" title={`No committee lists "${query.trim()}" yet`} description="Try another word, or pick a need above. If you are still stuck, a project manager knows who handles what." action={<Link className="button button--secondary" to="/team/committees">See every committee</Link>} /> : null}
         {needHits.length ? <div className="who-to-ask__chips who-to-ask__chips--small">{needHits.map(n => <button key={n.id} type="button" className="who-to-ask__chip" aria-pressed={selected?.id === n.id} onClick={() => choose(n)}>I need {n.label}</button>)}</div> : null}
         {matches.length ? <ul className="who-to-ask__results">{dedupe(matches.map(m => ({ ...m, unit: findUnit(units, m.group.codes) }))).map(m => <li key={m.key}>
           <TopicResult name={m.group.name} hits={m.hits} unit={m.unit} loaded={!!state.board} viewerId={viewerId} pms={pms} />
@@ -99,7 +99,7 @@ function whoLine(answer: AskAnswer, unit: BoardUnit): string {
   const names = joinNames(leads, { conj: 'or' })
   if (answer.viewerLeads) return lead ? `You lead this. ${lead.role === 'co-head' ? `${joinNames(leads)} ${leads.length > 1 ? 'also head' : 'also heads'} it` : `Ask ${names}, ${groupRole(leads)}`}` : 'You lead this committee'
   if (!lead) return 'No head is listed yet'
-  return lead.role === 'pm' ? `No head listed. Ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads, unit.code || unit.name)}`
+  return lead.role === 'pm' ? `No head is listed, so ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads, unit.code || unit.name)}`
 }
 
 function Who({ unit, answer }: { unit: BoardUnit; answer: AskAnswer }) {
@@ -131,7 +131,7 @@ function NeedAnswer({ need, unit, viewerId, pms }: { need: Need; unit: BoardUnit
   const lead = leads[0] ?? null
   if (!unit) return <div className="who-to-ask__card">
     <div className="who-to-ask__who"><span className="who-to-ask__mark" aria-hidden="true">?</span><div><b>No committee handles this yet</b><span>{sentence(need.label)}</span></div></div>
-    <p>{lead ? `Ask ${joinNames(leads, { conj: 'or' })}, ${groupRole(leads)}. They'll point you to the right person.` : "Ask a project manager. They'll point you to the right person."}</p>
+    <p>{lead ? `Ask ${joinNames(leads, { conj: 'or' })}, ${groupRole(leads)}. They'll point you to the right person.` : "Ask a project manager, and they'll point you to the right person."}</p>
     {lead ? <div className="who-to-ask__actions"><MessageLinks people={leads} /></div> : <NoOne />}
     <OtherContacts people={answer.people} skip={leads.length} />
   </div>
@@ -156,7 +156,7 @@ function TopicResult({ name, hits, unit, loaded, viewerId, pms }: { name: string
     return <div className="who-to-ask__result">
       <h3>{name}</h3>
       {hits.length ? <p className="muted">Handles: {hits.join(', ')}</p> : null}
-      {loaded ? <p className="muted">This committee isn't set up this term. {pm ? `Ask ${pm.name}, a project manager.` : 'Ask a project manager.'}</p> : null}
+      {loaded ? <p className="muted">This committee isn't set up this term, so {pm ? `ask ${pm.name}, a project manager.` : 'ask a project manager.'}</p> : null}
       {loaded && pm ? <div className="who-to-ask__actions"><MessageButton person={pm} /></div> : null}
     </div>
   }

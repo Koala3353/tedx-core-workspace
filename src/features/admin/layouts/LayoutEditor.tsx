@@ -89,13 +89,13 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
 
   async function publish(): Promise<boolean> {
     if (review.state !== 'ready' || !draft) return false
-    if (!reason.trim()) { setReasonError('Say in a few words why, for Past versions.'); document.getElementById('layout-reason')?.focus(); return false }
+    if (!reason.trim()) { setReasonError('Say in a few words why, so it shows in Past versions.'); document.getElementById('layout-reason')?.focus(); return false }
     setProblem(null)
     const command: LayoutCommand = { action: 'publish', draftId: draft.draftId, version: draft.version, reviewHash: review.value.reviewHash, reason: reason.trim() }
     const result = await api.run(command, keyFor(command)).catch(() => null)
     if (!result || !result.ok) {
       const stale = !!result && !result.ok && (result.error.kind === 'stale_version' || result.error.kind === 'conflict')
-      toast(stale ? 'The layout changed. Check it again.' : 'That did not publish', { tone: 'error' })
+      toast(stale ? 'The layout changed, so check it again.' : 'That did not publish', { tone: 'error' })
       setProblem({ text: stale ? 'The published layout changed after you saved. Load the latest, check it again, then publish.' : (result && !result.ok ? result.error.message : 'That did not publish. Check your connection, then try again.'), stale })
       return false
     }
@@ -128,7 +128,7 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
         <SectionEditor layout={layout} audience="member" onChange={edit} disabled={saving} label={`Sections for ${target.label}`} />
         <div className="lx-row">
           <Button variant="secondary" size="sm" icon={<RotateCcw size={16} aria-hidden="true" />} disabled={saving || same(layout, defaultLayout('member'))}
-            onClick={() => { edit(defaultLayout('member')); setRollback(null); toast('Back to the built-in default. Save to keep it.', { tone: 'info' }) }}>Reset to built-in default</Button>
+            onClick={() => { edit(defaultLayout('member')); setRollback(null); toast('Back to the built-in default. Save if you want to keep it.', { tone: 'info' }) }}>Reset to built-in default</Button>
         </div>
       </Card>
 
@@ -170,7 +170,7 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
     </div>
     <aside className="lx-side" aria-label="Live preview">
       <p className="lx-side__label">Live preview · {target.label}</p>
-      <TodayPhonePreview layout={layout} caption="Sample data. Updates as you change the sections." />
+      <TodayPhonePreview layout={layout} caption="This uses sample data and updates as you change the sections." />
     </aside>
     <SaveBar dirty={dirty} saving={saving} onSave={save} onDiscard={() => void discard()} saveLabel="Save draft" successLabel="Saved" />
   </div>

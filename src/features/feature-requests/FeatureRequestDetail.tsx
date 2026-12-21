@@ -205,7 +205,7 @@ function StatusChanger({ api, data, onChange, onReload }: { api: FeatureRequests
       announce(`Status is now ${statusLabelForDeveloper[next.status]}`)
       return true
     } catch (e) {
-      if (e instanceof FeatureRequestsConflict) { toast('This changed since you opened it. Showing the latest now.', { tone: 'info' }); await onReload(); return false }
+      if (e instanceof FeatureRequestsConflict) { toast('This changed after you opened it, so here is the latest.', { tone: 'info' }); await onReload(); return false }
       toast('The status did not change. Check your connection and try again.', { tone: 'error' })
       throw e
     }
@@ -216,7 +216,7 @@ function StatusChanger({ api, data, onChange, onReload }: { api: FeatureRequests
       {featureStatuses.map(s => <option key={s} value={s}>{s === 'needs_info' ? 'Needs info from them' : statusLabel[s]}</option>)}
     </SelectField>
     <TextAreaField id={`fr-status-note-${data.id}`} label="Note for them (optional)" rows={2} maxLength={1000} value={note}
-      hint="Shows in their status history." onChange={e => setNote(e.currentTarget.value)} />
+      hint="This shows in their status history." onChange={e => setNote(e.currentTarget.value)} />
     <Button variant="secondary" block onClick={() => save()} pendingLabel="Updating…" successLabel="Updated">Update status</Button>
   </Card>
 }

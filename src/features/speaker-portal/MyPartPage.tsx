@@ -154,7 +154,7 @@ function SubmitForm({ api, termId, item, onCancel, onSaved }: { api: SpeakerPort
     const result = await api.submit(termId, item, rsvp ? '' : link, note, request.current.id)
     setBusy(false)
     if (result.ok) { request.current = null; onSaved(result.value) }
-    else setError(result.error.kind === 'stale_version' ? 'This item was just updated. Refresh the page to see the latest.' : 'Couldn\'t send that. Check your connection and try again.')
+    else setError(result.error.kind === 'stale_version' ? 'This item was just updated, so refresh the page to see the latest.' : 'Couldn\'t send that. Check your connection and try again.')
   }
   return <form ref={formRef} className="speaker-form" onSubmit={event => void submit(event)}>
     {rsvp ? <p className="speaker-muted">Let us know you can make the rehearsal. Add a note if your timing is tight.</p> : <div className="form-field">

@@ -41,7 +41,7 @@ export function WorkingTogether({ item, me, options, termId, guest, handoffs, sy
   const headName = heads.length ? joinFirstNames(heads) : 'your committee head'
   return <section className="td-block tw" aria-labelledby={'tw-' + item.id} tabIndex={-1} id={'together-' + item.id}>
     <div className="td-block__head"><h2 id={'tw-' + item.id}><Users aria-hidden="true" />Working with other committees</h2></div>
-    <p className="tw-lead">Three ways this task can involve another committee. Open one to see what it does and what you need.</p>
+    <p className="tw-lead">There are three ways this task can involve another committee. Open one to see what it does and what you need.</p>
     <div className="tw-list">
       {synergies && !guest ? <Disclosure title="Ask another committee for something" icon={<Handshake aria-hidden="true" />} open={open === 'ask'} onOpenChange={o => onOpen(o ? 'ask' : null)}>
         <AskOption item={item} termId={termId} api={synergies} headName={headName} canManage={item.canManage} onGo={onGo} onEdit={onEdit} />
@@ -94,14 +94,14 @@ function AskOption({ item, termId, api, headName, canManage, onGo, onEdit }: {
         <Link className="button button--quiet button--sm" to="/deliverables">See deliverables</Link>
       </div>
     </> : <>
-      <p className="tw-what">Need something from another committee? Heads send those requests. Post an update saying what you need, and {headName} can send it.</p>
+      <p className="tw-what">If you need something from another committee, a head sends that request. Post an update saying what you need, and {headName} can send it.</p>
       <div className="tw-acts">{tell}</div>
     </>}
   </div>
 
   return <div className="tw-opt">
     {!current ? <Skeleton rows={1} variant="lines" label="Checking if you can send a request" /> : null}
-    {current?.error ? <InlineError title="Couldn't check this" description="Try again. Nothing was sent." onRetry={() => setReload(n => n + 1)} noDeveloper /> : null}
+    {current?.error ? <InlineError title="Couldn't check this" description="Nothing was sent. Please try again." onRetry={() => setReload(n => n + 1)} noDeveloper /> : null}
     {ready ? <p className="tw-what">They agree to do a piece of work for you. When their head accepts, it becomes a task on their side with a person on it, and you can follow it here.</p> : null}
     {current && !current.error && !ready ? <p className="tw-what">Only heads of the committee leading this deliverable can send requests. Post an update saying what you need, and {headName} can send it.</p> : null}
     <div className="tw-acts">
@@ -139,7 +139,7 @@ function HandoffOption({ item, me, termId, api, files, onGo, onPendingChange, fi
     <Needs label="What you need to hand it off" items={[
       { ok: owner, text: owner ? 'You set this task' : <>Hand-offs come from the person who set the task: {item.ownerName ?? 'its owner'}</>,
         fix: <>{item.assigneeId === me ? `When you're done, ${ownerFirst} can hand it off.` : `${ownerFirst.charAt(0).toUpperCase() + ownerFirst.slice(1)} can hand it off once it's done.`} <button type="button" className="td-link" onClick={() => onGo('updates')}>Post an update</button> to ask.</> },
-      { ok: done, text: 'Done', fix: <>Mark the task done first. Hand-offs open once it's done.</> },
+      { ok: done, text: 'Done', fix: <>Mark the task done first, because hand-offs open only once it's done.</> },
       { ok: count === null ? null : count > 0, text: attachedText,
         fix: <>Upload files and press Finalize, or add a Drive, Docs or Sheets link. <button type="button" className="td-link" onClick={() => onGo('files')}>Go to Files</button></> },
       { ok: true, text: <>Someone to receive it: any head of another committee, or the person whose task waits for this one. If they have no task yet, you can create one for them as you send it.</> },
@@ -149,7 +149,7 @@ function HandoffOption({ item, me, termId, api, files, onGo, onPendingChange, fi
       <Button variant="secondary" icon={<PackageCheck aria-hidden="true" />} disabled={!ready} aria-describedby={ready ? undefined : 'handoff-why-' + item.id} onClick={() => setSheet(true)}>Start a hand-off</Button>
     </div>
     {!ready ? <p className="tw-why" id={'handoff-why-' + item.id}>{!owner ? `Only ${ownerFirst} can start a hand-off for this task.` : !done ? 'You can start once the task is marked done.' : 'Add files or a link first.'}</p> : null}
-    {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Hand this off" description="Pick the finished files or links and who gets them. They accept it, ask for changes or decline. It stays yours until they accept.">
+    {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Hand this off" description="Pick the finished files or links and who gets them. Then they can accept it, ask for changes or decline, but it stays yours until they accept.">
       <HandoffSubmission heading={false} api={api} sourceId={item.id} prefill={{ output: item.title, dueOn: dayOf(item) }} onPendingChange={onPendingChange} />
     </Sheet> : null}
   </div>

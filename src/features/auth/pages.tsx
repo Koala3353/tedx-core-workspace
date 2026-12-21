@@ -140,7 +140,7 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
     {offline?(() => {
       if (shellSlot && browsingSaved) return createPortal(<div className="st-offline-bar offline-notice" role="status">
         <span className="st-offline-bar__dot" aria-hidden="true" />
-        <span className="st-offline-bar__text">You're offline. This is the last saved copy; changes can't be sent yet.</span>
+        <span className="st-offline-bar__text">You're offline, so this is the last saved copy and changes can't be sent yet.</span>
         <Button variant="inverse" size="sm" pendingLabel="Reconnecting…" successLabel="Back online"
           onClick={async () => { const ok = await tryAgain(); if (ok) toast('Back online.'); return ok }}>Try again</Button>
       </div>, shellSlot, 'offline')
@@ -211,11 +211,11 @@ export function LoginPage({ gateway }: { gateway: AuthGateway }) {
           <p>{guestEntry ? 'Sign in with the Google account your invite was sent to.' : <>Your team is already here. Sign in with your <strong>student.ateneo.edu</strong> Google account.</>}</p>
           {termProblem ? <p className="si-note" role="status">That term couldn't be opened. Sign in again, or <Link to="/search">go back to your current workspace</Link>.</p> : null}
           {params.get('reason') === 'expired' ? <p className="si-note" role="status">You were signed out after a while. Sign in again to pick up where you left off.</p> : null}
-          {result.state === 'unavailable' ? <p className="si-note si-note--alert" role="alert">Sign-in isn't set up for this address yet. Ask your committee head.</p> : <>
+          {result.state === 'unavailable' ? <p className="si-note si-note--alert" role="alert">Sign-in isn't set up for this address yet, so ask your committee head.</p> : <>
             {denied ? <p className="si-note si-note--alert" role="alert">{guestEntry ? 'We couldn\'t confirm your guest invite. Use the Google account it was sent to, or ask the organizer who invited you.'
               : 'We couldn\'t open the workspace for that account. Sign in with your @student.ateneo.edu address, or ask your PM to check you\'re on this term\'s roster with that exact email.'}</p> : null}
             {result.state === 'error' ? <p className="si-note si-note--alert" role="alert">We couldn't check your access. Try again in a moment.</p> : null}
-            {!guestEntry ? <p className="si-note si-note--heads-up"><strong>Google says "Access blocked"?</strong> Ateneo blocks this app for some student accounts, and only Ateneo IT can change that. Use <strong>an email code</strong> instead: tap "Use an email code instead" below. It signs you in to the same workspace.</p> : null}
+            {!guestEntry ? <p className="si-note si-note--heads-up"><strong>Google says "Access blocked"?</strong> Ateneo blocks this app for some student accounts, and only Ateneo IT can change that. If that happens, tap "Use an email code instead" below. <strong>An email code</strong> signs you in to the same workspace.</p> : null}
             <button type="button" className="si-btn si-btn--primary" aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void start(denied)}>
               {busy ? <span className="si-spin" aria-hidden="true" /> : <span className="si-g"><GoogleG /></span>}
               {busy ? 'Opening Google…' : denied ? 'Use another Google account' : 'Continue with Google'}
@@ -225,7 +225,7 @@ export function LoginPage({ gateway }: { gateway: AuthGateway }) {
           </>}
           {error ? <p className="si-note si-note--alert" role="alert">{error}</p> : null}
           {!guestEntry ? <button type="button" className="si-guest" aria-expanded={guestHelp} aria-controls="si-guest-help" onClick={() => setGuestHelp(open => !open)}>Speaker or guest? Use the link in your invite.</button> : null}
-          {guestHelp && !guestEntry ? <p className="si-note" id="si-guest-help">Open the invite link an organizer sent you, then sign in with the Google account it was sent to. Lost it? Ask the organizer for a new one.</p> : null}
+          {guestHelp && !guestEntry ? <p className="si-note" id="si-guest-help">Open the invite link an organizer sent you, then sign in with the Google account it was sent to. If you lost it, ask the organizer for a new one.</p> : null}
           {import.meta.env.DEV ? <Link className="si-dev" to="/preview">Development shell preview</Link> : null}
         </div>}
       </div>
@@ -254,7 +254,7 @@ export function CallbackPage({ gateway }: { gateway: AuthGateway }) {
     void gateway.exchange(code).then(() => { if (active) void navigate(consumeReturnPath(), { replace: true }) }).catch(fail)
     return () => { active = false }
   }, [gateway, location.search, navigate])
-  return <main className="standalone-page">{failed ? <><h1>Sign-in didn't finish</h1><p>Google sign-in was cancelled or timed out. Try again. Guests can ask the organizer who invited them.</p>
+  return <main className="standalone-page">{failed ? <><h1>Sign-in didn't finish</h1><p>Google sign-in was cancelled or timed out, so please try again. Guests can also ask the organizer who invited them.</p>
     <Link className="button" to={retryPath==='/'?'/login':'/login?returnTo='+encodeURIComponent(retryPath)}>Start sign-in again</Link></> : <LoadingState />}</main>
 }
 

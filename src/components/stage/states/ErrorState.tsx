@@ -78,7 +78,7 @@ export type ErrorPageProps = {
 }
 
 /** A whole page failed. Keep it inside the app shell so the header and bottom bar stay. */
-export function ErrorPage({ title = "That didn't load.", body = 'Something broke on our side while opening this page. Your work is safe. Try again, and if it keeps happening, tell the developer.', code, error, doing, onRetry, todayHref = '/', tries: initialTries = 0, className }: ErrorPageProps) {
+export function ErrorPage({ title = "That didn't load.", body = 'Something broke on our side while opening this page, but your work is safe. Try again, and if it keeps happening, tell the developer.', code, error, doing, onRetry, todayHref = '/', tries: initialTries = 0, className }: ErrorPageProps) {
   const id = useId()
   const [tries, setTries] = useState(initialTries)
   const [trying, setTrying] = useState(false)
@@ -138,7 +138,7 @@ export function NotFoundPage({ address, onSearch, todayHref = '/', className }: 
   const copy = <div className="st-404__copy">
     <span className="st-404__chip">Error 404</span>
     <h1 className="st-error__title" id={id}>This page left the stage.</h1>
-    <p className="st-error__body">The link may be old, or the page moved. Nothing is wrong with your account.</p>
+    <p className="st-error__body">The link may be old, or the page moved, but nothing is wrong with your account.</p>
     <div className="st-error__actions">
       <Link className="button" to={todayHref}>Back to Today</Link>
       {onSearch ? <button type="button" className="button button--secondary" onClick={onSearch}><Search size={18} strokeWidth={1.75} aria-hidden="true" />Search the workspace</button> : null}
@@ -170,7 +170,7 @@ export type InlineErrorProps = {
 }
 
 /** One section failed. The rest of the page still works. */
-export function InlineError({ title, description = 'The rest of the page still works. Only this part didn\'t load.', onRetry, action, details, noDeveloper = false, className }: InlineErrorProps) {
+export function InlineError({ title, description = 'The rest of the page still works, and only this part didn\'t load.', onRetry, action, details, noDeveloper = false, className }: InlineErrorProps) {
   const id = useId()
   const [busy, setBusy] = useState(false)
   async function retry() {

@@ -104,13 +104,13 @@ export function SponsorPage({api}:{api:GuestGateway}) {
     <PageHeading title="Guest invitations" description="Invite people outside the org to see specific tasks or deliverables. Only access admins can invite guests." />
     <Card raised className="guest-card" aria-labelledby="guest-invite-h">
       <h2 id="guest-invite-h">Invite a guest</h2>
-      <p className="guest-card__lede">A new guest starts with nothing shared. Share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
+      <p className="guest-card__lede">A new guest starts with nothing shared, so share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
       <form className="guest-form" onSubmit={event=>void create(event)}>
         <TextField id="guest-email" label="Guest Google email" type="email" required value={email} autoComplete="off" onChange={event=>setEmail(event.target.value)} hint="The email they'll sign in with. It doesn't have to be a school account." />
-        <TextField id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="Default 14 days. Renewing creates a new link and the old one stops working." />
+        <TextField id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="The default is 14 days. Renewing creates a new link, and the old one stops working." />
         <div className="guest-acts"><Button type="submit" variant={link?'secondary':'primary'} disabled={busy&&acting!=='create'||loading} pending={acting==='create'} pendingLabel="Creating…">Create invitation link</Button></div>
       </form>
-      <p className="guest-card__note">No email is sent. Share the copied link yourself. The guest must sign in with this exact Google account.</p>
+      <p className="guest-card__note">No email is sent, so share the copied link yourself. The guest must sign in with this exact Google account.</p>
     </Card>
     {error?<p className="guest-alert" role="alert">{error}</p>:null}
     {notice?<p className="guest-notice" role="status">{notice}</p>:null}
@@ -174,7 +174,7 @@ export function RedeemPage({gateway}:{gateway:AuthGateway}) {
           <img className="si-logo si-logo--card" src={`${import.meta.env.BASE_URL}brand/tedx-logo-on-dark.png`} width={2087} height={322} alt={`${eventName}, x = independently organized TED event`} />
           <h1>Accept your guest invitation</h1>
           <p>Sign in with the Google account the invite was sent to. It doesn't have to be a school account. You'll see only the work shared with you, until your invitation ends.</p>
-          {!token?<p className="si-note" role="status">Open the invite link again after signing in, and accept it here. Lost the link? Ask the organizer who invited you for a new one.</p>:null}
+          {!token?<p className="si-note" role="status">Open the invite link again after signing in, and accept it here. If you lost the link, ask the organizer who invited you for a new one.</p>:null}
           {auth.state==='unavailable'?<p className="si-note si-note--alert" role="status">Google sign-in isn't working right now. Ask the organizer who invited you.</p>:null}
           {error?<p className="si-note si-note--alert" role="alert">{error}</p>:null}
           {token?<button type="button" className="si-btn si-btn--primary" aria-disabled={!!busy||!gateway.guests||['unavailable','signed_out','error'].includes(auth.state)||undefined} aria-busy={busy==='redeem'||undefined}

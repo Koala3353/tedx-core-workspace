@@ -18,9 +18,9 @@ const messages = {
   waiting: 'The person who handles privacy requests is reviewing yours.',
   step_up: 'You need a stronger sign-in to open or review this response. Sign in again with your school account\'s extra verification, or ask the privacy contact for help.',
   paused: 'This response isn\'t available right now. Ask the privacy contact why.',
-  finished: 'Review recorded. The requester can now open their response.',
+  finished: 'Your review is recorded, so the requester can now open their response.',
   identity_needed: 'Waiting for the requester\'s identity to be confirmed through the official privacy channel.',
-  stale: 'The profile, identity check or person in charge changed. Add a new handling update before preparing another response.',
+  stale: 'The profile, identity check or person in charge changed, so add a new handling update before preparing another response.',
 }
 
 function ProfileValues({ values, sharing }: Pick<ProfileResponse, 'values' | 'sharing'>) {
@@ -114,7 +114,7 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
       if (!live.current) return
       if (!result || Date.parse(result.validUntil) <= Date.now() || result.reference !== request.reference) {
         setView(null)
-        setMessage('Access changed. Reload this request, then open the response again.')
+        setMessage('Your access changed. Reload this request, then open the response again.')
         return
       }
       if (isExport) {

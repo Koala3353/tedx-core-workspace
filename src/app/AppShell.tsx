@@ -333,7 +333,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
               {checking && live ? <span className="access-check" aria-hidden="true"><span className="access-check__line" />Checking access</span> : null}
               {/* The one spoken announcement for the session check; the visual chip above is hidden from screen readers. */}
               {live ? <span className="visually-hidden" role="status">{checking ? 'Checking current access. Your edits stay here while actions are paused.' : ''}</span> : null}
-              {signOutError ? <span className="access-check access-check--error" role="alert">Sign-out failed. Try again from Settings.</span> : null}
+              {signOutError ? <span className="access-check access-check--error" role="alert">Sign-out failed. Please try again from Settings.</span> : null}
               <CountdownChip className="header-countdown" />
               {headerAction && !(phone && headerLink) ? <span className="header-action">{headerAction}</span> : null}
               {!memberPreviewPath ? <button className="header-search" type="button" onClick={() => openPalette()} aria-label={`Find or add (${shortcut})`} aria-keyshortcuts="Meta+K Control+K" data-tour="search">

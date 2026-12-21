@@ -76,7 +76,7 @@ function AnnouncementList({api,context}:{api:AnnouncementsApi;context:WorkspaceC
  const rows=result?.items.map(row=>read.has(row.id)?{...row,acknowledged:true}:row)??[]
  return <section className="ann">
   <header className="ann-head">
-   <div><h1>Announcements</h1><p>Team decisions, deadlines and updates.</p></div>
+   <div><h1>Announcements</h1><p>Team decisions, deadlines and updates are posted here.</p></div>
    {canPublish?<Link className="button button--quiet button--sm ann-head__write" to="/admin/announcements"><SquarePen className="icon" size={16} strokeWidth={1.9} aria-hidden="true"/>Write an announcement</Link>:null}
   </header>
 
@@ -106,7 +106,7 @@ function AnnouncementList({api,context}:{api:AnnouncementsApi;context:WorkspaceC
     <Byline row={row}/>
     {row.body?<p className="ann-excerpt">{row.body}</p>:null}
    </article></li>)}</ul>
-   :<EmptyState illustration={query.trim()?<EmptySearch/>:<EmptyAnnouncements/>} title={query.trim()?'No announcements match':'No announcements yet'} description={query.trim()?'Try fewer words, or clear the search to see every announcement.':'The PMs and committee heads post decisions, deadlines and reminders here. Anything you need to confirm shows up on Today too.'} action={query.trim()?<button type="button" className="button button--secondary" onClick={()=>search('')}>Clear search</button>:undefined}/>}
+   :<EmptyState illustration={query.trim()?<EmptySearch/>:<EmptyAnnouncements/>} title={query.trim()?'No announcements match':'No announcements yet'} description={query.trim()?'Try fewer words, or clear the search to see every announcement.':'The PMs and committee heads post decisions, deadlines and reminders here, and anything you need to confirm shows up on Today too.'} action={query.trim()?<button type="button" className="button button--secondary" onClick={()=>search('')}>Clear search</button>:undefined}/>}
    <Pager label="Announcement pages" page={page} total={result.total} onMove={p=>{setResult(null);setPage(p)}}/>
   </>}
  </section>
@@ -131,13 +131,13 @@ function Detail({api,files,term,id,access}:{api:AnnouncementsApi;files?:FilesApi
   if(!files)return
   setFileBusy(asset.assetId)
   try{const blob=await files.download(asset.workId,asset.assetId),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=asset.name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);toast('Downloading '+asset.name)}
-  catch{toast("Couldn't download this file. You may not have access to it. Ask the person who posted the announcement.",{tone:'error'})}
+  catch{toast("Couldn't download this file, possibly because you don't have access to it. Ask the person who posted the announcement.",{tone:'error'})}
   finally{setFileBusy('')}
  }
  return <section className="ann ann--read">
   <Link className="ann-back" to="/announcements"><ChevronLeft className="icon" size={18} strokeWidth={2} aria-hidden="true"/>All announcements</Link>
   {state==='loading'?<Skeleton label="Loading announcement" rows={3} variant="lines"/>
-  :state==='missing'?<EmptyState illustration={<NoAccess/>} title="Announcement not found" description="It may have expired, or it isn't shared with you. All your announcements are on the list." action={<Link className="button button--secondary" to="/announcements">All announcements</Link>}/>
+  :state==='missing'?<EmptyState illustration={<NoAccess/>} title="Announcement not found" description="It may have expired, or it isn't shared with you. Either way, all your announcements are on the list." action={<Link className="button button--secondary" to="/announcements">All announcements</Link>}/>
   :state==='error'?<ErrorState title="Couldn't load this announcement" description="Check your connection, then try again." action={<button type="button" className="button button--secondary" onClick={()=>{setState('loading');setEpoch(n=>n+1)}}>Try again</button>}/>
   :row?<article className="ann-article">
    <Tags row={row}/>

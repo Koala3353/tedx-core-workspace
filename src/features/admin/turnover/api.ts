@@ -107,10 +107,10 @@ export type TurnoverApi=ReturnType<typeof createTurnoverApi>
 const turnoverErrors:Record<string,string>={
   command_turnover_archive_incomplete:'The archive has not passed all file and restore checks. Ask the archive operator to finish the named generation, then verify again.',
   command_turnover_operational_gate:'You can\'t close the term yet. It needs an approved backup recovery and separate proof of who holds the archive. A practice run needs its own approval.',
-  command_turnover_checklist_incomplete:'Review every unit and unresolved item. Each needs a current responsible person and recorded outcome before freeze.',
+  command_turnover_checklist_incomplete:'Review every committee and open item, because each one needs a current responsible person and a recorded outcome before the freeze.',
   command_turnover_carry_acceptance_required:'A successor still has to accept part of this archive (a carried-over item or private records).',
-  command_turnover_acceptance_required:'Successor acceptance is incomplete. Ask each named recipient to review this archive before completion.',
-  command_turnover_source_changed:'The records or holds changed. Prepare and verify a current archive generation before continuing.',
+  command_turnover_acceptance_required:'Not everyone named has accepted yet, so ask each of them to review this archive before you complete the handover.',
+  command_turnover_source_changed:'The records or holds changed, so prepare and verify a fresh archive before you continue.',
   command_turnover_scope_overlap:'Some of this access is already going to someone else. Check the handover plan.',
   command_turnover_policy_required:'These records need a retention policy approved by someone outside the handover. Ask the privacy custodian to finish the policy review.',
 }

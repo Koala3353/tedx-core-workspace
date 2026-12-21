@@ -92,7 +92,7 @@ export function EditSafety({ children }: { children: ReactNode }) {
     setSaving(false)
     if (ok) { dirty.current = new WeakSet(); blocker.proceed?.(); return }
     blocker.reset?.()
-    if (!focusFirstInvalid(form)) toast('Not saved yet. Check the form, then try again.', { tone: 'error' })
+    if (!focusFirstInvalid(form)) toast('This isn\'t saved yet, so check the form and try again.', { tone: 'error' })
   }
 
   return <div ref={root} className="edit-safety" onChangeCapture={e => changed(e.target)} onInputCapture={e => changed(e.target)} onClickCapture={e => {

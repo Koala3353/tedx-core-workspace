@@ -32,7 +32,7 @@ const anchors: Record<string, SheetId> = {
 }
 
 const looks: { value: ThemeChoice; label: string; hint: string }[] = [
-  { value: 'dark', label: 'Dark', hint: 'The stage look. Easy on the eyes at night.' },
+  { value: 'dark', label: 'Dark', hint: 'The stage look, which is easy on the eyes at night.' },
   { value: 'light', label: 'Light', hint: 'Better in bright rooms and outdoors.' },
   { value: 'system', label: 'Match my device', hint: 'Follows your phone or computer.' },
 ]
@@ -94,7 +94,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
   return <div className="settings">
     <header className="settings__head">
       <h1>Settings</h1>
-      <p>Only changes things for you.</p>
+      <p>These only change things for you.</p>
     </header>
 
     <ul className="settings-me st-list">
@@ -108,7 +108,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
         value={telegram.state === 'linked' ? 'Connected' : 'Not connected'}
         meta="A message before things are due" onClick={show('telegram')} /> : null}
       {notifications && termId ? <Row icon={<Bell />} title="Email and this phone" value={alertSummary(alerts.channels)}
-        meta={appOnly ? 'Nothing reaches you while it\'s closed' : 'Reminders before things are due'}
+        meta={appOnly ? 'Nothing reaches you while the app is closed' : 'Reminders before things are due'}
         onClick={show('alerts')} /> : null}
       {teamCalendar ? <Row icon={<CalendarPlus />} title="Team calendar" value={calendarAdded ? 'Added' : undefined}
         meta="Meetings and deadlines in Google Calendar" onClick={show('calendar')} /> : null}
@@ -136,20 +136,20 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
 
     {/* Profile */}
     {context && hasProfile && termId ? <Sheet open={open === 'profile'} onClose={closeProfile} title={guest ? 'Your contacts' : 'Profile'}
-      description={guest ? 'Your own details and the contacts the organizer shared with you.' : 'Optional. Core members see what you add here, so they can reach you.'}>
+      description={guest ? 'Your own details and the contacts the organizer shared with you.' : 'This is optional. Core members see what you add here, so they can reach you.'}>
       {guest && gateway.guestContacts && isGuest(context) ? <GuestContactEditor key={context.guestAccessId} api={gateway.guestContacts} termId={termId} onDirtyChange={setDirty} />
         : gateway.profile && !isGuest(context) ? <ProfileEditor key={context.memberId + termId} api={gateway.profile} termId={termId} onDirtyChange={setDirty}
           onSaved={() => toast('Profile saved.')} /> : null}
     </Sheet> : null}
 
     {/* Appearance */}
-    <Sheet open={open === 'appearance'} onClose={close} title="Appearance" description="Changes right away, on this device only.">
+    <Sheet open={open === 'appearance'} onClose={close} title="Appearance" description="This changes right away, on this device only.">
       <ChoiceCards label="Theme" hideLabel value={choice} onChange={value => setThemeChoice(value)} options={looks} />
     </Sheet>
 
     {/* Alerts */}
     {notifications && termId ? <Sheet open={open === 'alerts'} onClose={close} title={guest ? 'Alerts and reminders' : 'Email and this phone'}
-      description="Updates always show in the app, under the bell. These reach you when it's closed.">
+      description="Updates always show in the app under the bell, and these alerts reach you when it's closed.">
       <AlertSettings alerts={alerts} api={notifications} term={termId} canManage={canManage} guest={guest} onInstall={() => setOpen('install')} />
     </Sheet> : null}
 
@@ -160,7 +160,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     </Sheet>
 
     {/* Getting started */}
-    {context ? <Sheet open={open === 'start'} onClose={close} title="Getting started" description="Run any of these again. Nothing you've done changes.">
+    {context ? <Sheet open={open === 'start'} onClose={close} title="Getting started" description="Run any of these again, and nothing you've done will change.">
       <RowList label="Getting started" plain>
         {!guest ? <Row icon={<Clapperboard />} title="Watch the welcome again" meta="The short welcome from your first day" onClick={() => { close(); window.setTimeout(replayWelcome, 260) }} /> : null}
         {!guest ? <Row icon={<RotateCcw />} title="Replay the tour" meta="A short walk through each tab" onClick={() => { close(); window.setTimeout(replayTour, 260) }} /> : null}
@@ -188,7 +188,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     {/* Help */}
     <Sheet open={open === 'help'} onClose={close} title="Help" description="Tell the developer what happened, or find who to ask.">
       <RowList label="Help" plain>
-        {canMessage ? <Row icon={<MessageSquareText />} title="Message the developer" meta="Something broken, a question or an idea. A screenshot helps."
+        {canMessage ? <Row icon={<MessageSquareText />} title="Message the developer" meta="Report a problem, ask a question or share an idea. A screenshot helps."
           onClick={() => { close(); window.setTimeout(() => openDeveloperMessage(), 260) }} /> : null}
         {!guest ? <Row icon={<Users />} title="Who do I ask?" meta="Find the right committee and person" to="/help" /> : null}
         <Row icon={<Shield />} title="Privacy and your data" meta="Read the notice or ask for a copy" to="/privacy" />

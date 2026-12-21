@@ -127,10 +127,10 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
 
   const baseHint = item.archivedAt ? 'This task is archived.'
     : item.state === 'todo' ? (spot ? `Starting tells ${tell.short} you're on it.` : 'Not started yet.')
-    : item.state === 'in_progress' ? (gated ? `Tick ${left} more to finish.` : spot?.kind === 'finish' ? (needsNote ? 'Add a short note when you mark it done.' : total ? 'All ticked. You can finish it yourself.' : 'You can finish it yourself.') : spot?.kind === 'review' ? (reviewNote ?? `${sentence(reviewer.short)} checks it before it counts as done.`) : 'In progress.')
-    : item.state === 'blocked' ? `Stuck. ${sentence(tell.short)} can see what's in the way.`
+    : item.state === 'in_progress' ? (gated ? `Tick ${left} more to finish.` : spot?.kind === 'finish' ? (needsNote ? 'Add a short note when you mark it done.' : total ? 'Everything is ticked, so you can finish it yourself.' : 'You can finish it yourself.') : spot?.kind === 'review' ? (reviewNote ?? `${sentence(reviewer.short)} checks it before it counts as done.`) : 'In progress.')
+    : item.state === 'blocked' ? `It's stuck for now, and ${tell.short} can see what's in the way.`
     : item.state === 'ready_for_review' ? (spot?.kind === 'accept' ? 'Check the work, then accept it or send it back.' : `Waiting for ${reviewer.short} to check it.`)
-    : item.state === 'done' ? (nextTask ? 'Done. Up next for you:' : nextTask === null ? 'Done. You have no other open tasks.' : 'Done.')
+    : item.state === 'done' ? (nextTask ? 'Done. Up next for you:' : nextTask === null ? 'Done, and you have no other open tasks.' : 'Done.')
     : 'Cancelled.'
 
   async function move(to: TaskState, extra: { reason?: string; evidence?: string } = {}): Promise<DockResult> {
@@ -240,10 +240,10 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     {gated ? hintEl : null}
     <div className="td-dock__more" hidden={conflict || undefined}>
       {sendBack ? <Button variant="secondary" block icon={<RotateCcw aria-hidden="true" />} pendingLabel="Sending back…" successLabel="Sent back"
-        onClick={() => secondary('in_progress', 'Sent back. It is in progress again.')}>Send back for changes</Button> : null}
+        onClick={() => secondary('in_progress', 'Sent back, so it is in progress again.')}>Send back for changes</Button> : null}
       {canStuck ? <Button variant="quiet" icon={<Flag aria-hidden="true" />} onClick={() => setStuckOpen(true)}>I'm stuck</Button> : null}
       {reopen ? <Button variant="quiet" icon={<RotateCcw aria-hidden="true" />} pendingLabel="Reopening…" successLabel="Reopened"
-        onClick={() => secondary(moves.includes('in_progress') ? 'in_progress' : 'todo', 'Reopened. It is back on the list.')}>Reopen task</Button> : null}
+        onClick={() => secondary(moves.includes('in_progress') ? 'in_progress' : 'todo', 'Reopened, so it is back on the list.')}>Reopen task</Button> : null}
     </div>
 
     <Sheet open={stuckOpen} onClose={() => setStuckOpen(false)} title="What's in the way?"

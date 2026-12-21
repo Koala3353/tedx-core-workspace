@@ -10,7 +10,7 @@ import { CalendarSyncError,takeCalendarTerm,type CalendarColors,type CalendarSyn
 
 const failed=(error:unknown)=>error instanceof CalendarSyncError?
   ({
-    stale:'This event or connection changed. Refresh the calendar and try again.',
+    stale:'This event or connection changed, so refresh the calendar and try again.',
     denied:'You don\'t have permission to use this calendar.',
     reconnect:'Ask an admin to reconnect the school Google account.',
   } as Record<string,string>)[error.code]??'Couldn\'t reach Google Calendar. The app calendar has the latest schedule.'
@@ -31,16 +31,16 @@ function useStatus(api:CalendarSyncApi,term:string,event?:string) {
 }
 
 const label=(status:SyncStatus)=>{
-  if(status.connection==='reconnect')return 'Google access needs reconnecting. Use the app calendar for the latest schedule.'
+  if(status.connection==='reconnect')return 'Google access needs reconnecting, so use the app calendar for the latest schedule.'
   if(status.connection==='revoking')return 'Google access is being disconnected.'
   if(status.connection==='disconnected')return 'Shared Google Calendar sync is disconnected.'
   switch(status.state){
-    case 'current':return 'Published to Google Calendar. The app calendar holds the official schedule.'
+    case 'current':return 'Published to Google Calendar, but the app calendar holds the official schedule.'
     case 'queued':return status.tombstone?'Removal from Google Calendar is pending.':'A change from the app calendar is waiting to publish.'
     case 'removed':return 'Removal from Google Calendar verified.'
-    case 'retry':return 'Google Calendar could not be updated. The change is waiting for another attempt.'
-    case 'conflict':return 'Google Calendar needs a check. Ask an admin to look at the matching event.'
-    case 'reconnect':return 'Google access needs reconnecting. Use the app calendar for the latest schedule.'
+    case 'retry':return 'Google Calendar could not be updated, so the change is waiting for another attempt.'
+    case 'conflict':return 'Google Calendar needs a check, so ask an admin to look at the matching event.'
+    case 'reconnect':return 'Google access needs reconnecting, so use the app calendar for the latest schedule.'
     default:return 'Ready to publish to Google Calendar.'
   }
 }
@@ -67,12 +67,12 @@ function CalendarSyncDetails({api,term,event,version,confirmed}:{
     setNotice('')
     try {
       if(queue)await api.queue(term,event,version)
-      if(!await api.process(term,event))setNotice('There is no change ready to send. Check again later.')
+      if(!await api.process(term,event))setNotice('There is no change ready to send yet, so check again later.')
     } catch(error){setNotice(failed(error))}
     finally{refresh();setBusy(false)}
   }
   if(pending)return <p className="int-line" role="status">Checking Google Calendar…</p>
-  if(error)return <p className="int-note int-note--warn" role="status">Couldn't check Google Calendar. The app calendar has the latest schedule.</p>
+  if(error)return <p className="int-note int-note--warn" role="status">Couldn't check Google Calendar, but the app calendar has the latest schedule.</p>
   if(!status)return <p className="int-line" role="status">This event isn't on the shared Google Calendar.</p>
   const previous=status.lastVerifiedAt
   return <div className="int-block">
@@ -108,8 +108,8 @@ export function CalendarSyncSettings({api,term}:{api:CalendarSyncApi;term:string
       else {
         const outcome=await (action==='repair'?api.repairRemoval(term):api.process(term))
         setNotice(outcome==='verified'?'One calendar change verified with Google.':
-          outcome==='retry'?'Google Calendar could not be updated. A retry is pending.':
-          outcome==='conflict'?'A calendar change needs review. Check the matching Google event.':
+          outcome==='retry'?'Google Calendar could not be updated, so a retry is pending.':
+          outcome==='conflict'?'A calendar change needs review, so check the matching Google event.':
           outcome==='reconnect'?'Reconnect the school Google account.':'No calendar change is ready to send.')
       }
     } catch(error){popup?.close();setNotice(failed(error))}
@@ -119,8 +119,8 @@ export function CalendarSyncSettings({api,term}:{api:CalendarSyncApi;term:string
   const counts=status.counts
   return <Card className="int-card" aria-labelledby="calendar-sync-title">
     <h2 id="calendar-sync-title">Shared Google Calendar</h2>
-    <p><strong>{status.calendar}</strong> · {status.connection==='connected'?'Connected. Updates about every 15 minutes.':label(status)}</p>
-    <p>Core events and every task or deliverable the whole committee can see, once it has a due date, appear here as all-day entries titled [COMMITTEE] Name. People assigned to a task are added as guests. Edits made directly in Google are replaced by the app's version.</p>
+    <p><strong>{status.calendar}</strong> · {status.connection==='connected'?'Connected, and it updates about every 15 minutes.':label(status)}</p>
+    <p>Core events and every task or deliverable the whole committee can see, once it has a due date, appear here as all-day entries titled [COMMITTEE] Name. People assigned to a task are added as guests. If anyone edits these directly in Google, the app's version replaces the edit.</p>
     {counts?<p className="int-line">{counts.published} on Google Calendar · {counts.waiting} waiting{counts.stuck?` · ${counts.stuck} need a check`:''}</p>:null}
     {notice?<p className="int-note" role="status">{notice}</p>:null}
     {status.canManage?<div className="int-actions">
@@ -157,7 +157,7 @@ function CommitteeColors({api,term}:{api:CalendarSyncApi;term:string}) {
     return()=>{live=false}
   },[api,term])
   if(loaded===null)return <p className="int-line" role="status">Loading committee colours…</p>
-  if(loaded==='error')return <p className="int-note int-note--warn" role="status">Couldn't load committee colours. Refresh to try again.</p>
+  if(loaded==='error')return <p className="int-note int-note--warn" role="status">Couldn't load committee colours, so refresh to try again.</p>
   const rows=[{id:'core',label:'Core-wide'},...loaded.units.map(u=>({id:u.id,label:`${u.name} (${u.code})`}))]
   const changed=JSON.stringify(Object.entries(draft).sort())!==JSON.stringify(Object.entries(loaded.colors).sort())
   async function save(){
@@ -169,7 +169,7 @@ function CommitteeColors({api,term}:{api:CalendarSyncApi;term:string}) {
   }
   return <div className="int-block cal-colors">
     <h3>Committee colours</h3>
-    <p className="int-line">Match these to the colours the Core calendar already uses. Leave one on "Calendar default" to use the calendar's own colour.</p>
+    <p className="int-line">Match these to the colours the Core calendar already uses. If you leave one on "Calendar default", it uses the calendar's own colour.</p>
     <div className="cal-colors__grid">
       {rows.map(row=><div key={row.id} className="cal-colors__row">
         <span className="cal-colors__dot" aria-hidden="true" style={{background:swatch(draft[row.id])??'var(--fill-2)'}}/>
@@ -201,7 +201,7 @@ export function CalendarSyncCallback({api}:{api:CalendarSyncApi}) {
     })()
     let live=true
     void attempt.current.then(
-      ()=>{if(live)setMessage('Google Calendar connected. Return to the workspace calendar to publish selected events.')},
+      ()=>{if(live)setMessage('Google Calendar is connected, so return to the workspace calendar to publish selected events.')},
       error=>{if(live)setMessage(failed(error))},
     )
     return()=>{live=false}

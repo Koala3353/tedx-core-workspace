@@ -93,7 +93,7 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
 
   if (status === 'unavailable') return <div className="ros ev-page">
     <EventHead title="Run of show" />
-    <EmptyState illustration={<NotSwitchedOn />} title="Run of show isn't set up yet" description="The run of show needs a workspace update. Ask the WebDev head to finish setup." />
+    <EmptyState illustration={<NotSwitchedOn />} title="Run of show isn't set up yet" description="The run of show needs a workspace update first, so ask the WebDev head to finish setup." />
   </div>
   if (!show) return <div className="ros ev-page">
     <EventHead title="Run of show" />
@@ -109,7 +109,7 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
 
   return <div className="ros ev-page">
     <EventHead title="Run of show" description={canEdit ? 'Build the plan from the event schedule, then run it live on event day.'
-      : 'The plan for event day. StageMan runs it live.'}
+      : 'This is the plan for event day, and StageMan runs it live.'}
       actions={segments.length ? <Button ref={openButton} icon={<MonitorPlay />} onClick={() => setLive(true)}>{canEdit ? 'Open live controls' : 'Open live view'}</Button> : undefined} />
 
     {offlineSince ? <p className="ros-offline" role="status"><CloudOff size={16} aria-hidden="true" />Offline. Last updated {offlineSince}</p> : null}
@@ -135,7 +135,7 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
       <div className="ros-plan__head"><h2 id="ros-segments">Segments</h2>{segments.length ? <span className="ros-plan__n">{segments.length}</span> : null}
         {canEdit ? <Button size="sm" variant={segments.length ? 'secondary' : 'primary'} disabled={busy} onClick={() => { setError(''); setEditing('new') }}>Add a segment</Button> : null}</div>
       {segments.length === 0 ? <EmptyState illustration={<EmptyStage />} title="No segments yet" description={canEdit
-        ? 'Build the plan from the event schedule: add each talk, performance, host spot, break and tech cue in show order. Times fill in from the start time.'
+        ? 'Build the plan from the event schedule by adding each talk, performance, host spot, break and tech cue in show order. The times then fill in from the start time.'
         : 'StageMan builds the run of show from the event schedule before the dry run. Check back closer to event day.'} /> :
         <ol className="ros-list">
           {segments.map((s, index) => <li key={s.id} className={'ros-row' + (s.id === state.currentSegmentId ? ' ros-row--current' : '')}>
@@ -157,7 +157,7 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
                 <IconButton label={`Edit ${s.title}`} icon={<Pencil />} disabled={busy} onClick={() => { setError(''); setEditing(s) }} />
                 <IconButton label={`Remove ${s.title}`} icon={<Trash2 />} tone="danger" disabled={busy || (s.status === 'live' && state.phase !== 'finished')}
                   onClick={() => void (async () => {
-                    if (!await confirmSheet({ title: `Remove ${s.title}?`, body: 'It comes off the run of show. Times after it move up.', confirmLabel: 'Remove segment', cancelLabel: 'Keep it', tone: 'danger' })) return
+                    if (!await confirmSheet({ title: `Remove ${s.title}?`, body: 'It comes off the run of show, and the times after it move up.', confirmLabel: 'Remove segment', cancelLabel: 'Keep it', tone: 'danger' })) return
                     await run({ action: 'remove', id: s.id, version: s.version }, () => notify(`Removed ${s.title}`))
                   })()} />
               </div> : null}
@@ -173,10 +173,10 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
     </Sheet>
 
     {canEdit && segments.length ? <SectionCard title="After the dry run" className="ros-reset">
-      <p>Set every segment back to planned and clear the live clock and delay. The plan itself stays.</p>
+      <p>Set every segment back to planned and clear the live clock and delay. The plan itself stays, though.</p>
       <Button variant="secondary" disabled={busy} onClick={() => void (async () => {
-        if (!await confirmSheet({ title: 'Clear the live run?', body: 'Every segment goes back to planned and the live clock and delay reset. The plan itself stays.', confirmLabel: 'Clear the live run', cancelLabel: 'Keep it', tone: 'danger' })) return
-        await run({ action: 'reset' }, () => notify('Live run cleared. Ready for the show.'))
+        if (!await confirmSheet({ title: 'Clear the live run?', body: 'Every segment goes back to planned and the live clock and delay reset, but the plan itself stays.', confirmLabel: 'Clear the live run', cancelLabel: 'Keep it', tone: 'danger' })) return
+        await run({ action: 'reset' }, () => notify('The live run is cleared, so you\'re ready for the show.'))
       })()}>Clear the live run</Button>
     </SectionCard> : null}
 

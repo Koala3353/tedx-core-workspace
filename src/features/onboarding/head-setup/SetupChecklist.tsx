@@ -30,7 +30,7 @@ export function SetupChecklist({ unit, myId, showHeader = true, doneFolded = fal
         <span className="hs-unit__count tnum" aria-hidden="true">{progressLabel(unit)}</span>
       </div>
       <ProgressBar value={unit.done} max={unit.total} label={`${unit.name}: ${progressLabel(unit)}`} />
-      {unit.mode === 'shared' ? <p className="hs-unit__heads">Shared by {namesWithYou(unit.heads, myId)}. Any of you can do each one.{notSignedInLine(unit) ? ' ' + notSignedInLine(unit) : ''}</p> : null}
+      {unit.mode === 'shared' ? <p className="hs-unit__heads">Shared by {namesWithYou(unit.heads, myId)}, and any of you can do each one.{notSignedInLine(unit) ? ' ' + notSignedInLine(unit) : ''}</p> : null}
     </div> : null}
     {open.length ? <ul className="hs-list" aria-label={`Still to set up in ${unit.name}`}>
       {open.map((item, n) => <li key={item.key} style={{ ['--i' as string]: Math.min(n, 5) }}>
@@ -51,8 +51,8 @@ function PmNote({ myId, onNavigate }: { myId: string | null; onNavigate?: () => 
   const termId = context && !isGuest(context) ? context.termId : null
   const pm = useProjectManagers(termId, myId)[0]
   return <p className="hs-pm">{pm
-    ? <>Project managers add people. <Link to={messageHref(pm)} onClick={onNavigate}>Message {firstName(pm.name)}</Link> with your list.</>
-    : <>Project managers add people. <Link to="/people" onClick={onNavigate}>Find one in People</Link> and send them your list.</>}</p>
+    ? <>Project managers add people, so <Link to={messageHref(pm)} onClick={onNavigate}>message {firstName(pm.name)}</Link> with your list.</>
+    : <>Project managers add people, so <Link to="/people" onClick={onNavigate}>find one in People</Link> and send them your list.</>}</p>
 }
 
 function OpenRow({ unit, item, owner, withLabel, onNavigate }: { unit: CommitteeSetup; item: SetupItem; owner: string; withLabel: string | null; onNavigate?: () => void }) {

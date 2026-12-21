@@ -49,14 +49,14 @@ export function AccountLayouts({ api, term, identity, layout, data, failed, onRe
           const target = selected
           if (!target) return
           void (async () => {
-            if (await confirmSheet({ title: `Archive "${target.name}"?`, body: 'You can’t use this saved layout again. It still counts toward your 20 layouts.', confirmLabel: 'Archive layout', cancelLabel: 'Keep it', tone: 'danger' })) await save(true)
+            if (await confirmSheet({ title: `Archive "${target.name}"?`, body: 'You can’t use this saved layout again, and it still counts toward your 20 layouts.', confirmLabel: 'Archive layout', cancelLabel: 'Keep it', tone: 'danger' })) await save(true)
           })()
         }}>Archive</Button>
       </div>
     </> : <p className="lw-muted">No saved layouts yet.</p>}
     <div className="lw-save">
       <TextField id={'layout-name-' + identity} label="Save the current layout as" placeholder="For example: Event week" maxLength={80} value={mem.fields.name} disabled={mem.locked}
-        hint={full ? 'You have 20 layouts this term, the most you can keep. Archived ones count too.' : 'Up to 20 per term. Archived ones count too.'}
+        hint={full ? 'You have 20 layouts this term, the most you can keep. Archived ones count too.' : 'You can keep up to 20 per term, and archived ones count too.'}
         onChange={e => mem.change({ ...mem.fields, name: e.target.value })} />
       <Button variant="secondary" size="sm" disabled={!mem.fields.name.trim() || full || (mem.locked && !mem.busy)} pendingLabel="Saving…" successLabel="Saved" onClick={() => save()}>Save to my account</Button>
     </div>

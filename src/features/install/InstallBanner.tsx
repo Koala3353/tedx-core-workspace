@@ -102,7 +102,7 @@ export function InstallBanner() {
       <Smartphone className="icon install-banner__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
       <div className="install-banner__text">
         <strong>Get the TEDx app on your home screen</strong>
-        <span>{status || 'Opens faster and sends reminders'}</span>
+        <span>{status || 'It opens faster and sends you reminders'}</span>
       </div>
       <Button variant="secondary" size="sm" className="install-banner__go" onClick={() => void start()}>{platform === 'in-app' ? 'How to install' : 'Install'}</Button>
       <IconButton className="install-banner__close" label="Not now" icon={<X />} onClick={dismiss} />
@@ -123,20 +123,20 @@ export function InstallSheet({ platform, onClose, open = true }: { platform: Ret
 export function InstallSteps({ platform }: { platform: ReturnType<typeof installPlatform> }) {
   const steps = platform === 'in-app'
     ? [
-      { icon: Compass, title: 'Open in Safari or Chrome', body: 'Tap the menu (··· or the share arrow) and choose Open in browser. Apps like Messenger and Instagram cannot install.' },
+      { icon: Compass, title: 'Open in Safari or Chrome', body: 'Tap the menu (··· or the share arrow) and choose Open in browser, because apps like Messenger and Instagram cannot install.' },
       { icon: Share, title: 'Tap Share', body: 'In Safari it is the square with an arrow. In Chrome, open the ⋮ menu.' },
-      { icon: SquarePlus, title: 'Add to Home Screen', body: 'Then tap Add. The TEDx icon appears with your other apps.' },
+      { icon: SquarePlus, title: 'Add to Home Screen', body: 'Then tap Add, and the TEDx icon appears with your other apps.' },
     ]
     : platform === 'ios'
       ? [
-        { icon: Share, title: 'Tap Share', body: 'The square with an arrow, at the bottom of Safari (top on iPad).' },
+        { icon: Share, title: 'Tap Share', body: 'It is the square with an arrow, at the bottom of Safari (top on iPad).' },
         { icon: SquarePlus, title: 'Tap Add to Home Screen', body: 'Scroll the list if you do not see it right away.' },
-        { icon: Check, title: 'Tap Add', body: 'The TEDx icon appears on your home screen. Open the workspace from there.' },
+        { icon: Check, title: 'Tap Add', body: 'The TEDx icon appears on your home screen, so open the workspace from there.' },
       ]
       : [
-        { icon: Compass, title: 'Open your browser menu', body: 'The ⋮ or ··· button beside the address bar.' },
-        { icon: SquarePlus, title: 'Choose Install or Add to Home Screen', body: 'The name depends on your browser.' },
-        { icon: Check, title: 'Confirm', body: 'Open the workspace from the new icon next time.' },
+        { icon: Compass, title: 'Open your browser menu', body: 'It is the ⋮ or ··· button beside the address bar.' },
+        { icon: SquarePlus, title: 'Choose Install or Add to Home Screen', body: 'The exact name depends on your browser.' },
+        { icon: Check, title: 'Confirm', body: 'After that, open the workspace from the new icon.' },
       ]
 
   return <ol className="install-steps">

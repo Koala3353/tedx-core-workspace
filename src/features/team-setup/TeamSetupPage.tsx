@@ -61,7 +61,7 @@ function useRemoved(api: TeamSetupApi | undefined, termId: string | undefined) {
 }
 
 function NotSwitchedOn() {
-  return <EmptyState illustration={<SwitchArt />} title="Team setup isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet. Message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
+  return <EmptyState illustration={<SwitchArt />} title="Team setup isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet, so message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
 }
 
 function Stat({ label, value, total }: { label: string; value: number; total: number }) {
@@ -138,7 +138,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   if (load.state === 'loading') return <>{heading}<LoadingState title="Loading the roster" rows={6} /></>
   if (load.state === 'failed') {
     if (load.reason === 'not_deployed') return <>{heading}<NotSwitchedOn /></>
-    if (load.reason === 'denied') return <>{heading}<EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Your current role can't manage the roster." /></>
+    if (load.reason === 'denied') return <>{heading}<EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Your current role can't manage the roster, so ask a project manager." /></>
     return <>{heading}<ErrorState title="Couldn't load the roster" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>} /></>
   }
   const { totals, openPositions } = load.data
@@ -166,7 +166,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
     for (let i = 0; i < targets.length; i += 200) {
       const outcome = await api.nudge(termId, targets.slice(i, i + 200).map(p => p.membershipId), kind)
       if (!outcome.ok) {
-        return outcome.reason === 'not_deployed' ? "Nudges aren't switched on yet. The database update is pending."
+        return outcome.reason === 'not_deployed' ? "Nudges aren't switched on yet because the database update is pending."
           : outcome.reason === 'denied' ? 'Only project managers can send nudges.' : "Couldn't send the nudge. Check your connection and try again."
       }
       queued += outcome.value.queued

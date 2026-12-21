@@ -27,7 +27,7 @@ function PrivacyHubPage({api,context}:{api:PrivacyApi;context:WorkspaceContext})
  useEffect(()=>()=>{forgetRecordDrafts(record);forgetRecordDrafts('privacy-notice-'+term)},[record,term])
  const showRequests=!!data&&(data.intakeAvailable||data.requests.length>0||page>1)
  return <section className="privacy-page pv">
-  <PrivacyHead title="Privacy and your data" description="How your information is used, and how to ask for a copy or a correction."/>
+  <PrivacyHead title="Privacy and your data" description="See how your information is used and how to ask for a copy or a correction."/>
   {notice?<PvOk>{notice}</PvOk>:null}
   {state==='loading'&&!data?<Skeleton rows={4} label="Loading privacy information"/>:state==='error'&&!data?<InlineError title="Couldn't load privacy information" description="Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>:<>
    {state==='error'?<InlineError title="Couldn't refresh" description="What you see may be out of date." onRetry={()=>setEpoch(n=>n+1)}/>:null}
@@ -66,7 +66,7 @@ function PrivacyIntake({api,term,record,disabled,saved}:{api:PrivacyApi;term:str
    <div className="pv-form">
     <p className="pv-muted">A correction, an export, deletion or a privacy question.</p>
     <SelectField id="privacy-request-kind" label="What do you need?" disabled={disabled||m.locked} value={m.fields.kind} onChange={e=>m.change({...m.fields,kind:e.target.value})}>{(['correction','export','deletion','question']as RequestKind[]).map(k=><option key={k} value={k}>{kindNames[k]}</option>)}</SelectField>
-    <TextAreaField id="privacy-request-message" label="Details" hint="Keep it short. Don't include passwords, bank details, medical records or other people's private information." maxLength={2000} rows={4} disabled={disabled||m.locked} value={m.fields.message} onChange={e=>m.change({...m.fields,message:e.target.value})}/>
+    <TextAreaField id="privacy-request-message" label="Details" hint="Keep it short, and don't include passwords, bank details, medical records or other people's private information." maxLength={2000} rows={4} disabled={disabled||m.locked} value={m.fields.message} onChange={e=>m.change({...m.fields,message:e.target.value})}/>
     <Button variant="secondary" disabled={disabled||m.locked||needsText} pendingLabel="Sending…" successLabel="Request sent" onClick={()=>run({action:'create',term,kind:m.fields.kind as RequestKind,message:m.fields.message})}>Send request</Button>
     {needsText&&!m.locked?<p className="pv-muted pv-small">Add a few words about what needs changing to send this.</p>:null}
    </div>

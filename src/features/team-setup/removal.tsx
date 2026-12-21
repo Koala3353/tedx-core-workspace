@@ -4,7 +4,7 @@ import type { RemovalFailure, RemovalPreview, RemovedMember } from './api'
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 
 export const removalFailureText: Record<RemovalFailure, string> = {
-  not_deployed: "Removing people isn't switched on yet. The database update is pending.",
+  not_deployed: "Removing people isn't switched on yet because the database update is pending.",
   denied: "Your role can't remove people from the team.",
   not_allowed: 'Only a full admin can remove someone who holds a head or leadership position.',
   blocked: 'They still have something to hand over first. Open their sheet again to see what.',

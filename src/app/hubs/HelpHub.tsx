@@ -39,7 +39,7 @@ export function HelpHub() {
   }, [])
   return <div className="hub help-hub">
     <header className="hub-head">
-      <div><h1>Requests</h1><p>Ask another committee for something, and see what you asked for. Not sure who? Pick what you need.</p></div>
+      <div><h1>Requests</h1><p>Ask another committee for something, and see what you asked for. If you're not sure who, pick what you need.</p></div>
     </header>
     {member ? <WhoToAsk termId={member.termId} memberId={member.memberId} chipsRef={chips} /> : null}
     {member ? <MyRequests termId={member.termId} onAsk={focusChips} /> : null}
@@ -153,7 +153,7 @@ function Answer({ choice, board, termId, memberId }: { choice: Choice; board: Bo
   const pms = useProjectManagers(termId, memberId)
   if (choice === UNSURE) return <UnsureAnswer board={board} termId={termId} memberId={memberId} />
   if (!board.board) {
-    if (board.unavailable) return <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. Meanwhile, check People."
+    if (board.unavailable) return <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. In the meantime, check People."
       action={<Link className="button button--secondary" to="/people">People</Link>} />
     if (board.error) return <InlineError title="Couldn't load who to ask" description={board.error} onRetry={board.reload} />
     return <Skeleton rows={2} label="Finding who to ask" />
@@ -176,7 +176,7 @@ function NeedAnswer({ need, unit, memberId, pms }: { need: Need; unit: BoardUnit
   const service = bestService(unit, need.keywords)
   const initials = (lead?.name ?? unit.name).split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
   const line = answer.viewerLeads ? (lead ? (lead.role === 'co-head' ? `You lead this, with ${joinNames(leads)}` : `You lead this. For help, ask ${names}, ${groupRole(leads)}`) : 'You lead this committee')
-    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head listed. Ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads)}`
+    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head is listed, so ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads)}`
   const page = <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page</Link>
   return <div className="help-answer">
     <div className="help-answer__who">
@@ -229,7 +229,7 @@ function MyRequests({ termId, onAsk }: { termId: string; onAsk: () => void }) {
     {error ? <InlineError title="Couldn't load your requests" description={error} onRetry={() => setTick(n => n + 1)} />
       : !list ? <Skeleton rows={2} label="Loading your requests" />
       : !list.items.length ? <StageEmptyState level={3} compact art="noRequests" title="No requests yet"
-        description="Need a poster, a room or a budget? Ask the right committee once and track it here."
+        description="If you need a poster, a room or a budget, ask the right committee once and track it here."
         action={<button type="button" className="button button--secondary" onClick={onAsk}>Who do I ask?</button>} />
       : <ul className="help-list">{shown.map(item => {
         const state = stateLabel[item.state]

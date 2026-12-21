@@ -14,7 +14,7 @@ import {Pager,PrivacyHead,PvAlert,PvOk} from './privacy-ui'
 const categories=Object.keys(categoryNames)as Category[]
 type EditableRule=Omit<RetentionRule,'days'>&{days:number|null}
 const back={to:'/admin/privacy',label:'Privacy tools'}
-const messages:Record<RetentionCommand['action']|'discard',string>={discard:'Your unsaved changes were discarded.',hold:'Legal hold added.',release:'Legal hold released.',save:'Draft rules saved. They still need approval before publishing.',publish:'Published: how long we keep things.'}
+const messages:Record<RetentionCommand['action']|'discard',string>={discard:'Your unsaved changes were discarded.',hold:'Legal hold added.',release:'Legal hold released.',save:'Draft rules saved, but they still need approval before publishing.',publish:'Your rules for how long we keep things are published.'}
 export function RetentionPage({api}:{api:RetentionApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return isGuest(c)?<section className="pv"><PrivacyHead title="How long we keep things"/><NoAccessState description="Guests can't use privacy admin tools."/></section>:<Retention key={privacyIdentity(c)} api={api} term={c.termId}/>}
 function Retention({api,term}:{api:RetentionApi;term:string}){
  const record='privacy-retention-'+term,[impact,setImpact]=useState<RetentionImpact|null>(null),[config,setConfig]=useState<RetentionConfiguration|null>(null),[state,setState]=useState('loading'),[epoch,setEpoch]=useState(0),[page,setPage]=useState(1),[revision,setRevision]=useState(0),[notice,setNotice]=useState(''),[locked,setLocked]=useState(false)
@@ -23,7 +23,7 @@ function Retention({api,term}:{api:RetentionApi;term:string}){
  useEffect(()=>()=>forgetRecordDrafts(record),[record])
  return <section className="privacy-editor pv">
   <PrivacyHead back={back} title="How long we keep things" description="Set how long each kind of record is kept, and put holds on records that must not be removed. Nothing is deleted from this page."/>
-  <HowThisWorks><p>This covers work records, uploaded files, optional profiles, guest invites, privacy requests and work activity logs. It doesn't cover copies outside the app, provider storage or backups. Archiving keeps records read-only; it doesn't erase them.</p><p>A hold stays until someone releases it. Its review date is only a reminder. Category rules need an owner, a reason and a period; there are no defaults, and they also need approval recorded outside the app before publishing.</p></HowThisWorks>
+  <HowThisWorks><p>This covers work records, uploaded files, optional profiles, guest invites, privacy requests and work activity logs. It doesn't cover copies outside the app, provider storage or backups. Archiving keeps records read-only instead of erasing them.</p><p>A hold stays until someone releases it, so its review date is only a reminder. Category rules need an owner, a reason and a period because there are no defaults. They also need approval recorded outside the app before publishing.</p></HowThisWorks>
   {notice?<PvOk>{notice}</PvOk>:null}
   {state==='loading'&&!impact?<Skeleton rows={4} label="Loading retention rules"/>
   :state==='denied'?<NoAccessState title="Only the privacy person in charge can use this page" description="Your inputs were cleared. Ask an admin to assign the role in Roles and access." contact={{name:'Roles and access',href:'/admin/access'}}/>

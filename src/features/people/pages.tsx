@@ -114,7 +114,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
         {person.skills ? <div><dt>What they're good at</dt><dd>{person.skills}</dd></div> : null}
         {person.pronunciation ? <div><dt>Say their name</dt><dd>{person.pronunciation}</dd></div> : null}
         {person.hidden?.length ? <div><dt>{hiddenLabel(person.hidden)}</dt><dd><HiddenField by={person.hiddenBy ?? 'org'} label={hiddenLabel(person.hidden)} /></dd></div>
-          : !person.contact && !person.messenger && !person.telegram ? <div><dt>Contact</dt><dd>Nothing shared yet. Ask their committee head.</dd></div> : null}
+          : !person.contact && !person.messenger && !person.telegram ? <div><dt>Contact</dt><dd>Nothing is shared yet, so ask their committee head.</dd></div> : null}
       </dl>
       {pm && api.setName ? <NameEditor key={person.id} person={person} save={(name, requestId) => api.setName!(termId, person.id, name, requestId)} onSaved={name => renamed(person.id, name)} /> : null}
       {manager ? <RowList label="Admin" plain>
@@ -144,7 +144,7 @@ function NameEditor({ person, save, onSaved }: { person: Person; save: (name: st
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save.") } finally { setBusy(false) }
   }
   return <form className="people-rename people-rename--open" onSubmit={e => void submit(e)}>
-    <TextField id="people-rename" label="Name shown in the workspace" hint="Use the name or nickname people know them by. Past records keep the old name." value={value} maxLength={120} autoFocus
+    <TextField id="people-rename" label="Name shown in the workspace" hint="Use the name or nickname people know them by. Past records still keep the old name." value={value} maxLength={120} autoFocus
       error={error || undefined} onChange={e => { setValue(e.target.value); setError(''); setRequestId(crypto.randomUUID()) }} />
     <div className="people-rename__actions">
       <Button variant="primary" size="sm" type="submit" pending={busy} pendingLabel="Saving">Save name</Button>

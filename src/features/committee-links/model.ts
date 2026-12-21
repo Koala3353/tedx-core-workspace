@@ -15,12 +15,12 @@ export function checkUrl(input: string): UrlCheck {
   const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(raw) ? raw : 'https://' + raw.replace(/^\/+/, '')
   let parsed: URL
   try { parsed = new URL(withScheme) } catch { return { ok: false, message: 'This isn\'t a web link. Copy it from the address bar and paste it again.' } }
-  if (parsed.protocol === 'http:') return { ok: false, message: 'Only secure links work here. Use the https:// version of this link.' }
+  if (parsed.protocol === 'http:') return { ok: false, message: 'Only secure links work here, so use the https:// version of this link.' }
   if (parsed.protocol !== 'https:') return { ok: false, message: 'Only web links that start with https:// work here.' }
   if (parsed.username || parsed.password) return { ok: false, message: 'Remove the sign-in details from this link.' }
-  if (!hostPattern.test(parsed.hostname)) return { ok: false, message: 'This link has no website name. Check it and try again.' }
+  if (!hostPattern.test(parsed.hostname)) return { ok: false, message: 'This link has no website name, so check it and try again.' }
   const url = parsed.href
-  if (url.length > URL_MAX) return { ok: false, message: 'This link is too long. Use a shorter share link.' }
+  if (url.length > URL_MAX) return { ok: false, message: 'This link is too long, so use a shorter share link.' }
   return { ok: true, url }
 }
 

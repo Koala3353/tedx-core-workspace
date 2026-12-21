@@ -19,7 +19,7 @@ export type CommitteeContent = {
 export const committeeContent: CommitteeContent[] = [
   {
     key: 'markstrat', codes: ['MARKSTRAT', 'MARKETING'], name: 'Marketing Strategy', short: 'MarkStrat',
-    description: 'Handles how the event looks and how people hear about it: branding, the campaign, the stage, and photo and video coverage. Runs as four teams: Creatives, Productions, Promotions and Documentations.',
+    description: 'Handles how the event looks and how people hear about it, from branding and the campaign to the stage and photo and video coverage. It runs as four teams: Creatives, Productions, Promotions and Documentations.',
     deliverables: ['Brand book and pubmats', 'Stage design and installations', 'Campaign and promo videos', 'Photos, videos and the TED submission'],
     skills: ['Graphic design', 'Copywriting', 'Video', 'Photography', 'Planning a campaign'],
   },
@@ -61,7 +61,7 @@ export const committeeContent: CommitteeContent[] = [
   },
   {
     key: 'pm', codes: ['PM', 'PMS'], name: 'Project Managers', short: 'PMs',
-    description: 'The project managers as a team: work that belongs to all the PMs together, like core-wide plans, check-ins and the event timeline.',
+    description: 'This is the project managers working as one team, on work that belongs to all the PMs together, like core-wide plans, check-ins and the event timeline.',
     deliverables: ['Core-wide plans', 'Event timeline', 'Check-ins with the committees'],
     skills: ['Planning', 'Coordination', 'Follow-through'],
   },

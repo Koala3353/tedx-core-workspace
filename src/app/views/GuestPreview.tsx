@@ -36,7 +36,7 @@ function samplePart(): MyPart {
 
 /** Reads give the sample; anything that would send is refused, so the preview stays read-only. */
 function sampleApi(): SpeakerPortalApi {
-  const refused = { ok: false as const, error: { kind: 'permission_denied' as const, message: 'This is a preview with sample data. Nothing was sent.', retryable: false } }
+  const refused = { ok: false as const, error: { kind: 'permission_denied' as const, message: 'This is a preview with sample data, so nothing was sent.', retryable: false } }
   return {
     readMyPart: async () => samplePart(),
     submit: async () => refused,

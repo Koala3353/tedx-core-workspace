@@ -12,7 +12,7 @@ type Kind = 'must' | 'should' | 'reference'
 const kinds: { value: Kind; label: string; hint: string }[] = [
   { value: 'must', label: 'Must finish first', hint: 'This task can\'t be finished until that one is done.' },
   { value: 'should', label: 'Should finish first', hint: 'A reminder only. It doesn\'t stop anyone.' },
-  { value: 'reference', label: 'Just for reference', hint: 'Linked so people can find it. It never blocks.' },
+  { value: 'reference', label: 'Just for reference', hint: 'It\'s linked so people can find it, but it never blocks anything.' },
 ]
 
 /** "Needs first": the tasks this one waits on, what waits on it, and (for heads) adding or removing links. */
@@ -60,7 +60,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
   if (data === undefined) return <LoadingState title="Loading linked tasks" rows={2} />
   if (data === null) return <p className="muted">Linked tasks aren't available for this task.</p>
   return <div className="dep">
-    <p className="dep__lead">{data.blocked ? 'Waiting on another task. It has to finish before this one can be finished.' : data.items.length ? 'Nothing is holding this task up.' : 'This task doesn\'t need anything else first.'}</p>
+    <p className="dep__lead">{data.blocked ? 'This is waiting on another task, which has to finish before this one can.' : data.items.length ? 'Nothing is holding this task up.' : 'This task doesn\'t need anything else first.'}</p>
     {data.restricted ? <p className="muted">Some linked tasks are private to their committee. Ask that committee's head, or a project manager, if you need the details.</p> : null}
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     {uncertain ? <Button variant="secondary" size="sm" onClick={() => pending.current ? send(pending.current.input) : false}>Try again</Button> : null}
@@ -72,12 +72,12 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
       {d.canRemove ? <Button variant="quiet" size="sm" disabled={busy || uncertain} onClick={() => { void (async () => {
         if (!reason.trim()) { setReasonError('Say why you are removing the link first.'); toast('Say why in the box above, then remove it.', { tone: 'info' }); return }
         if (d.required && !exception) { toast('Tick "Skip this requirement" below to remove a must-finish link.', { tone: 'info' }); return }
-        const ok = await confirmSheet({ title: d.required ? 'Skip this requirement?' : 'Remove this link?', body: d.required ? `This task no longer waits for "${d.title}". Budget and Publicity sign-offs still apply.` : `"${d.title}" stays as it is. Only the link goes.`, confirmLabel: d.required ? 'Skip it' : 'Remove link', tone: 'danger' })
+        const ok = await confirmSheet({ title: d.required ? 'Skip this requirement?' : 'Remove this link?', body: d.required ? `This task no longer waits for "${d.title}". Budget and Publicity sign-offs still apply.` : `"${d.title}" stays as it is, and only the link is removed.`, confirmLabel: d.required ? 'Skip it' : 'Remove link', tone: 'danger' })
         if (ok) await send({ command: 'remove', dependencyId: d.id, predecessorVersion: d.predecessorVersion, successorVersion: data.version, scopeException: d.required && exception, reason })
       })() }}>Remove</Button> : null}
     </li>)}</ul> : null}
 
-    {data.canManage ? <TextField id="dependency-reason" label="Why are you changing these links?" hint="Needed to add or remove a link. Helps others follow the change." maxLength={2000} value={reason}
+    {data.canManage ? <TextField id="dependency-reason" label="Why are you changing these links?" hint="You need this to add or remove a link, and it helps others follow the change." maxLength={2000} value={reason}
       error={reasonError || undefined} onChange={e => { setReason(e.target.value); setReasonError('') }} /> : null}
     {data.canManage ? <Disclosure title="Link a task this needs first" icon={<Plus aria-hidden="true" />} flush>
       <form className="dep__form" onSubmit={e => { void add(e) }} noValidate>
@@ -87,7 +87,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setQuery(search); setReload(n => n + 1) } }} />
             <Button variant="secondary" size="sm" onClick={() => { setQuery(search); setReload(n => n + 1) }}>Search</Button>
           </div>
-          <p className="field-hint">Shows up to 50 tasks you manage. Linking doesn't share either task with anyone new.</p>
+          <p className="field-hint">This shows up to 50 tasks you manage. Linking them doesn't share either task with anyone new.</p>
           <div className="form-field"><label htmlFor="dependency-predecessor">Needs this first</label>
             <SearchSelect id="dependency-predecessor" value={predecessor} onChange={v => { setPredecessor(v); setError('') }} placeholder="Type a task" options={data.options.map(o => ({ value: o.id, label: o.name }))} /></div>
           <RadioGroup label="How strict is it?" value={kind} onChange={setKind} options={kinds.map(k => ({ value: k.value, label: k.label, hint: k.hint }))} />
@@ -96,7 +96,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
       </form>
     </Disclosure> : null}
     {data.items.some(d => d.canRemove && d.required) ? <Checkbox checked={exception} onChange={e => setException(e.target.checked)} label="Skip this requirement"
-      hint="Only when you manage both tasks. Say why in the box above. Sign-offs are never skipped." /> : null}
+      hint="This works only if you manage both tasks, and sign-offs are never skipped. Say why in the box above." /> : null}
 
     <h3 className="dep__h">What waits on this task</h3>
     {data.restrictedNextSteps ? <p className="muted">Some tasks that follow are private to their committee.</p> : null}

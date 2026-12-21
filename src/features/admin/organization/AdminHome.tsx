@@ -99,7 +99,7 @@ export function AdminHome({ term, data, process, extraAreas }: {
       <Row icon={<CircleCheck />} title="Term setup complete" meta="People, placements, heads, services, phase, privacy and reminders are all set." />
     </RowList> : <HeroCard className="admin-term" label={<><ClipboardList size={14} aria-hidden="true" /> Start of term</>}
       title={checking && !done ? 'Checking your setup' : `${done} of ${steps.length} done`}
-      subtitle={next ? `Next: ${next.action.toLowerCase()}. Work down the list in order; each step links to the page that fixes it.` : 'Some steps could not be checked from here. Open them to confirm.'}
+      subtitle={next ? `Next: ${next.action.toLowerCase()}. Work down the list in order, since each step links to the page that fixes it.` : 'Some steps couldn\'t be checked from here, so open them to confirm.'}
       actions={next ? <Link className="button button--primary" to={next.to}>{next.action}</Link> : null}>
       <ProgressBar value={done} max={steps.length} label={`${done} of ${steps.length} steps done`} tone="ok" />
       <ol className="admin-term__steps">

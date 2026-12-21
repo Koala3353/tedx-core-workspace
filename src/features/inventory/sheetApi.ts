@@ -23,9 +23,9 @@ export function sheetProblem(error:unknown):string{
     case 'offline':return 'You seem to be offline. Check your connection and try again.'
     case 'denied':return 'Only people on this term\'s roster can use inventory. Sign in again if this looks wrong.'
     case 'not_configured':return 'The inventory sheet connection isn\'t set up yet. Ask the workspace admin.'
-    case 'sheet_setup':return 'The inventory sheet is being set up. Try again later or ask Logistics.'
-    case 'timeout':return 'The inventory sheet is taking too long. Try again in a moment.'
-    case 'busy':return 'The inventory sheet is busy. Try again in a moment.'
+    case 'sheet_setup':return 'The inventory sheet is still being set up. Please try again later or ask Logistics.'
+    case 'timeout':return 'The inventory sheet is taking too long. Please try again in a moment.'
+    case 'busy':return 'The inventory sheet is busy right now. Please try again in a moment.'
     case 'rejected':return e.detail??'The inventory sheet couldn\'t be read. Try again, or ask Logistics.'
     default:return 'Couldn\'t reach the inventory sheet. Try again.'
   }

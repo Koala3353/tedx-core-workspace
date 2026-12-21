@@ -240,7 +240,7 @@ function FoundationPage({ environment }: { environment: ClientEnvironment }) {
             <ul>{environment.issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>
           </>
         ) : (
-          <p>The public settings look right. This preview doesn't sign in or load data.</p>
+          <p>The public settings look right, but this preview doesn't sign in or load data.</p>
         )}
         <p className="muted">No real records are loaded here.</p>
       </Panel>

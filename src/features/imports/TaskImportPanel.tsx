@@ -35,7 +35,7 @@ export function TaskImportPanel({api,term,input,enabled,onLoad,onDenied,onLockCh
   }finally{if(seq===epoch.current)setBusy(false)}
  }
  function save(){const data=structuredClone(input),id=draft?.draftId??null,version=draft?.version??0,key=crypto.randomUUID(),savedStamp=stamp
-  return execute({run:async()=>{const d=await api.save(term,unit,list,data,id,version,key);setDraft({...d,stamp:savedStamp});setReview(null);setReceipt(null);setConfirmed(false);setMessage('Draft saved. Preview the changes before importing.')}})
+  return execute({run:async()=>{const d=await api.save(term,unit,list,data,id,version,key);setDraft({...d,stamp:savedStamp});setReview(null);setReceipt(null);setConfirmed(false);setMessage('Draft saved. Next, preview the changes before importing.')}})
  }
  async function preview(){if(!draft)return;const seq=++epoch.current;setBusy(true);setReview(null);setConfirmed(false);setError('');const savedStamp=stamp
   try{const v=await api.preview(draft.draftId,draft.version);if(seq===epoch.current)setReview({value:v,stamp:savedStamp})}catch(e){if(seq===epoch.current)setError(problem(e))}finally{if(seq===epoch.current)setBusy(false)}

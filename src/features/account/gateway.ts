@@ -22,11 +22,11 @@ export interface ProfileGateway {
 }
 const text = (v: unknown) => v === null || v === undefined || typeof v === 'string'
 function profile(data: unknown): OwnProfile {
-  if (!data || typeof data !== 'object') throw new Error('Your profile could not be loaded. Check access and try again.')
+  if (!data || typeof data !== 'object') throw new Error('Your profile couldn\'t load. Check your access, then try again.')
   const value = data as Record<string, unknown>
   if (typeof value.memberId !== 'string' || typeof value.displayName !== 'string' || !Number.isInteger(value.version) || (value.version as number) < 0
     || !['course','yearLevel','messenger','telegram'].every(key => text(value[key]))
-    || !['shareCourse','shareYearLevel'].every(key => typeof value[key] === 'boolean')) throw new Error('Your profile could not be loaded. Check access and try again.')
+    || !['shareCourse','shareYearLevel'].every(key => typeof value[key] === 'boolean')) throw new Error('Your profile couldn\'t load. Check your access, then try again.')
   const contactsAvailable = typeof value.shareMessenger === 'boolean' && typeof value.shareTelegram === 'boolean'
   return {
     memberId: value.memberId, displayName: value.displayName, version: value.version as number,
@@ -44,7 +44,7 @@ export function createProfileGateway(ready: ReturnType<typeof createSupabaseClie
       : message === 'profile_invalid_contact' ? 'Check your Messenger or Telegram username and try again.'
         : message === 'profile_invalid_name' ? 'Use 1 to 120 characters, with no line breaks.'
         : message === 'profile_invalid_field' ? "Messenger and Telegram aren't switched on yet. Try again after the next update."
-          : 'The profile request could not be confirmed. Retry with the same details, or reload the profile.')
+          : 'We couldn\'t confirm your profile change. Try again with the same details, or reload the profile.')
   const known = (error: unknown) => error instanceof Error && /^(Your profile changed|Profile access|Check your Messenger|Messenger and Telegram|Use 1 to 120)/.test(error.message)
   return {
     async read(termId) {

@@ -72,7 +72,7 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
         {data.speakers.map(speaker => <SpeakerBlock key={speaker.id} api={api} termId={termId} speaker={speaker} data={data} today={today} onChanged={refresh} />)}
       </>}
     <p className="speaker-muted speaker-footnote">Speakers sign in with the invite link from the guest page and land on My part. Invite links can only be copied right after you create them there.</p>
-    <Sheet open={adding} onClose={() => setAdding(false)} title="Add a speaker" description="They start with the usual checklist: bio, headshot, outline, script draft, slides and rehearsal RSVP. You can change any item after.">
+    <Sheet open={adding} onClose={() => setAdding(false)} title="Add a speaker" description="They start with the usual checklist of bio, headshot, outline, script draft, slides and rehearsal RSVP, and you can change any item after.">
       {adding ? <SpeakerForm api={api} termId={termId} data={data} onDone={saved => { setAdding(false); if (saved) { refresh(); toast('Speaker added') } }} /> : null}
     </Sheet>
   </div>
@@ -146,10 +146,10 @@ function useRequest() {
 
 function failure(result: CommandResult<unknown>): string {
   if (result.ok) return ''
-  if (result.error.kind === 'stale_version') return 'Someone else just changed this. Refresh to see the latest.'
+  if (result.error.kind === 'stale_version') return 'Someone else just changed this, so refresh to see the latest.'
   if (result.error.kind === 'conflict') return 'A speaker with this email is already on the list.'
   if (result.error.kind === 'permission_denied') return 'Only Talent Management heads and admins can change this.'
-  if (result.error.kind === 'validation_failed') return 'Check the fields. Links must start with https://.'
+  if (result.error.kind === 'validation_failed') return 'Check the fields, because links must start with https://.'
   return 'Couldn\'t save. Check your connection and try again.'
 }
 
@@ -183,7 +183,7 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
     <TextField id={id + '-talk'} label="Talk topic" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
     <TextField id={id + '-phone'} label="Contact number" hint="Only Talent Management and PMs can see this." type="tel" inputMode="tel" maxLength={30} autoComplete="off" value={phone}
       error={missing.phone ? 'Use digits, spaces and + ( ) - only, like +63 917 123 4567.' : undefined} onChange={e => setPhone(e.target.value)} />
-    <TextField id={id + '-email'} label="Email (optional)" hint="Needed later to invite them to their speaker page." type="email" maxLength={254} autoComplete="off" value={email}
+    <TextField id={id + '-email'} label="Email (optional)" hint="You'll need this later to invite them to their speaker page." type="email" maxLength={254} autoComplete="off" value={email}
       error={missing.email ? 'Enter an email like name@example.com.' : undefined} onChange={e => setEmail(e.target.value)} />
     <fieldset className="speaker-assign">
       <legend>Assigned to</legend>
@@ -218,7 +218,7 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
   }
   async function copyEmail() {
     if (!speaker.email) return
-    try { await navigator.clipboard.writeText(speaker.email); toast('Email copied. Paste it on the guest page to create their invite link.'); setNotice('') }
+    try { await navigator.clipboard.writeText(speaker.email); toast('Email copied. Now paste it on the guest page to create their invite link.'); setNotice('') }
     catch { setNotice('Select the email and copy it.') }
   }
   return <Card as="section" className="speaker-block" id={'speaker-' + speaker.id} aria-labelledby={'speaker-name-' + speaker.id} style={assigneeStyle(speaker.contact)}>

@@ -113,7 +113,7 @@ export function ProfileEditor({ api, termId, onDirtyChange, onSaved }: {
 
   return <form ref={form} className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>
     {canRename ? <TextField id="profile-display-name" label="Display name" maxLength={160} autoComplete="name" value={name}
-      hint="How your name shows on tasks, the directory and pickers. Older records keep the name used at the time."
+      hint="This is how your name shows on tasks, the directory and pickers, but older records keep the name used at the time."
       error={touched && problems.name ? problems.name : undefined}
       onChange={event => { setName(event.target.value); setError('') }} /> : null}
     {fields.map(field => {

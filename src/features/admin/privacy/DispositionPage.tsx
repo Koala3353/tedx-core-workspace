@@ -17,7 +17,7 @@ function SourceReview({api,term}:{api:RetentionApi;term:string}){
  useAutoRefresh(()=>setEpoch(n=>n+1))
  return <section className="privacy-editor pv">
   <PrivacyHead {...head}/>
-  <HowThisWorks><p>Archiving keeps information; it doesn't erase it. Legal holds stay in place until someone removes them, even after their review date. Sources shared across terms need their own review.</p><p>The deletion log lists erasures and redactions recorded outside the app. The app can't delete records, edit the log or prove a backup was erased. Restoring a backup needs the full log, the real keys and provider access, and a separate test copy; restored records that were erased are then held back.</p></HowThisWorks>
+  <HowThisWorks><p>Archiving keeps information instead of erasing it. Legal holds stay in place until someone removes them, even after their review date. Sources shared across terms also need their own review.</p><p>The deletion log lists erasures and redactions recorded outside the app. The app can't delete records, edit the log or prove a backup was erased. Restoring a backup needs the full log, the real keys and provider access, and a separate test copy. After that, restored records that were erased are held back.</p></HowThisWorks>
   {state==='loading'?<Skeleton rows={4} label="Loading data sources"/>
   :state==='denied'?<NoAccessState title="Only the privacy person in charge can see this page" description="Ask an admin to assign the role in Roles and access." contact={{name:'Roles and access',href:'/admin/access'}}/>
   :state==='error'?<InlineError title="Couldn't load data sources" description="Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>

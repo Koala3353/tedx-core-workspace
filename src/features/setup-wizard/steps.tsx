@@ -44,7 +44,7 @@ export function WelcomeStep({ headingId, name, committee, position, guest }: Ste
     </div>
     <p>{guest ? 'This is where you see the work the team shared with you, and send back what they need.'
       : 'This is where the core team keeps tasks, deadlines and asks between committees, so nothing gets lost in group chats.'}</p>
-    <p className="muted">Setup takes about a minute. You can change all of it later in Settings.</p>
+    <p className="muted">Setup takes about a minute, and you can change all of it later in Settings.</p>
   </>
 }
 
@@ -95,7 +95,7 @@ export function ProfileStep({ headingId, registerCommit, api, termId }: StepProp
 
   const fields = profileFields.filter(field => !current || current.contactsAvailable || (field.value !== 'messenger' && field.value !== 'telegram'))
   return <>
-    <StepHeading id={headingId} lead="All optional. Core members can see what you add, so they can reach you.">Your profile</StepHeading>
+    <StepHeading id={headingId} lead="Every field is optional. Core members can see what you add, so they can reach you.">Your profile</StepHeading>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
     {state === 'loading' ? <p className="muted" role="status">Loading your profile…</p>
       : state === 'unavailable' ? <p className="muted" role="status">Couldn't load your profile right now. Skip this step and fill it in later from Settings.</p>
@@ -110,7 +110,7 @@ export function ProfileStep({ headingId, registerCommit, api, termId }: StepProp
             </div>
           })}
         </div>}
-    {!api ? <p className="muted">Preview only. Nothing here is saved.</p> : null}
+    {!api ? <p className="muted">This is only a preview, so nothing here is saved.</p> : null}
   </>
 }
 
@@ -120,13 +120,13 @@ export function ProfileStep({ headingId, registerCommit, api, termId }: StepProp
  */
 const deviceText: Record<DeviceState, string> = {
   loading: 'Checking this device…',
-  on: 'On. Alerts show here even when the workspace is closed.',
+  on: 'On, so alerts show here even when the workspace is closed.',
   off: 'Off on this device.',
   blocked: 'Blocked by your browser for this site.',
-  unsupported: 'This browser can\'t show notifications. Chrome, Edge, Firefox and Safari can. Email still works.',
+  unsupported: 'This browser can\'t show notifications, but Chrome, Edge, Firefox and Safari can. Email still works.',
   'ios-install': 'On iPhone and iPad, this works only from the Home Screen app.',
-  dev: 'Works on the published workspace, not in local development.',
-  unconfigured: 'Not available yet while an admin finishes setting it up. Email still works.',
+  dev: 'This only works on the published workspace, not in local development.',
+  unconfigured: 'This is not available until an admin finishes setting it up, but email still works.',
 }
 
 function Recommended() {
@@ -204,12 +204,12 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
 
   const switchable = (state: string) => state === 'on' || state === 'off'
   return <>
-    <StepHeading id={headingId} lead={telegram ? 'Hear about deadlines and requests while the workspace is closed. Telegram is the quickest: one tap, and messages arrive where you already chat.'
+    <StepHeading id={headingId} lead={telegram ? 'Hear about deadlines and requests while the workspace is closed. Telegram is the quickest, since it takes one tap and messages arrive where you already chat.'
       : 'Deadlines and requests reach you even when the workspace is closed. We recommend turning on both email and this device.'}>Notifications</StepHeading>
 
     {telegram && api?.telegram && termId ? <div className="setup-telegram setup-telegram--first">
       <span className="setup-telegram__head"><Send className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /><strong>Telegram</strong><Recommended /></span>
-      <p className="setup-telegram__why">A message the day before something is due, and when someone needs your OK, with a button back to it.</p>
+      <p className="setup-telegram__why">You get a message the day before something is due and whenever someone needs your OK, with a button that takes you back to it.</p>
       <TelegramConnect api={api.telegram} term={termId} compact />
     </div> : null}
     {telegram ? <h3 className="setup-sub">Email and this device</h3> : null}
@@ -218,15 +218,15 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
       <PendingButton className={'button button--block setup-recommend__button ' + (telegram ? 'button--secondary' : 'button--inverse')} pending={busy === 'both'} pendingLabel="Turning on…" disabled={!!busy && busy !== 'both'} onClick={() => both()}>
         <BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />{label}
       </PendingButton>
-      {pending.device ? <p className="setup-recommend__hint">Your browser will ask to allow notifications. Choose Allow.</p> : null}
-    </div> : bothOn ? <p className="setup-recommend setup-recommend--done"><Check className="icon" size={18} strokeWidth={2} aria-hidden="true" />Email and this device are both on. You're set.</p> : null}
+      {pending.device ? <p className="setup-recommend__hint">When your browser asks to allow notifications, choose Allow.</p> : null}
+    </div> : bothOn ? <p className="setup-recommend setup-recommend--done"><Check className="icon" size={18} strokeWidth={2} aria-hidden="true" />Email and this device are both on, so you're set.</p> : null}
 
     <ul className="setup-channels">
       <li className="setup-channel">
         <Mail className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="setup-channel__text">
           <strong id={emailId}>Email reminders {telegram ? null : <Recommended />}</strong>
-          <span>Work due soon or overdue, approvals waiting on you and announcements to acknowledge, sent to your sign-in email.</span>
+          <span>Your sign-in email gets a note when work is due soon or overdue, an approval waits on you, or an announcement needs acknowledging.</span>
           <span className="setup-channel__state" id={emailId + '-state'} data-state={c.email}>{c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available'}{c.email === 'unavailable' ? '. ' + (c.emailNote || 'Email isn\'t ready for you yet.') + ' Ask a PM if this looks wrong.' : c.emailNote ? '. ' + c.emailNote : ''}</span>
         </span>
         {switchable(c.email) ? <Switch checked={c.email === 'on'} label="Email reminders" describedBy={emailId + '-state'} disabled={!!busy} onChange={() => void flipEmail()} /> : <span />}
@@ -235,7 +235,7 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
         <MonitorSmartphone className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="setup-channel__text">
           <strong id={deviceId}>This device {telegram ? null : <Recommended />}</strong>
-          <span>A notification on this phone or computer when you're assigned work, something is due soon or overdue, or an approval needs you. Quiet from 10 PM to 7 AM.</span>
+          <span>This phone or computer shows a notification when you're assigned work, something is due soon or overdue, or an approval needs you. It stays quiet from 10 PM to 7 AM.</span>
           <span className="setup-channel__state" id={deviceId + '-state'} data-state={c.device}>{deviceText[c.device]}</span>
         </span>
         {switchable(c.device) ? <Switch checked={c.device === 'on'} label="Notifications on this device" describedBy={deviceId + '-state'} disabled={!!busy} onChange={() => void flipDevice()} /> : <span />}
@@ -254,7 +254,7 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
         <Bell className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="setup-channel__text">
           <strong>In the app</strong>
-          <span>Always on. Every update also shows under the bell at the top.</span>
+          <span>This is always on, and every update also shows under the bell at the top.</span>
         </span>
         <span className="setup-channel__always">Always on</span>
       </li>
@@ -274,7 +274,7 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
 
     <p className="setup-status" role="status">{busy && busy !== 'both' ? 'Saving…' : notice}</p>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
-    {!api ? <p className="muted">Preview only. Nothing here is saved.</p> : null}
+    {!api ? <p className="muted">This is only a preview, so nothing here is saved.</p> : null}
   </>
 }
 
@@ -288,7 +288,7 @@ const looks: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
 export function LookStep({ headingId }: StepProps) {
   const { choice } = useTheme()
   return <>
-    <StepHeading id={headingId} lead="It changes right away. You can switch it later in Settings too.">How should it look?</StepHeading>
+    <StepHeading id={headingId} lead="It changes right away, and you can switch it later in Settings too.">How should it look?</StepHeading>
     <fieldset className="setup-looks">
       <legend className="visually-hidden">Theme</legend>
       {looks.map(look => <label key={look.value} className="setup-look">
@@ -311,13 +311,13 @@ export function InstallStep({ headingId }: StepProps) {
   async function start() {
     const outcome = await install()
     if (outcome === 'accepted') rememberInstallAccepted()
-    setStatus(outcome === 'accepted' ? 'Installing. Look for the TEDx icon on your home screen.'
-      : outcome === 'dismissed' ? 'No problem. You can install later from Settings.'
+    setStatus(outcome === 'accepted' ? 'It is installing now, so look for the TEDx icon on your home screen.'
+      : outcome === 'dismissed' ? 'No problem, you can install it later from Settings.'
         : 'Installation couldn\'t start. Look for Install or Add to Home Screen in your browser menu.')
   }
 
   async function copy() {
-    try { await navigator.clipboard.writeText(link); setStatus('Link copied. Paste it in Safari or Chrome.') }
+    try { await navigator.clipboard.writeText(link); setStatus('The link is copied. Now paste it in Safari or Chrome.') }
     catch { setStatus('Couldn\'t copy. Press and hold the link to copy it.') }
   }
 
@@ -329,15 +329,15 @@ export function InstallStep({ headingId }: StepProps) {
   </>
 
   if (!phone) return <>
-    <StepHeading id={headingId} lead="Optional on a computer. The app opens in its own window and stays one click away.">Install the app</StepHeading>
+    <StepHeading id={headingId} lead="This is optional on a computer. Once installed, the app opens in its own window and stays one click away.">Install the app</StepHeading>
     {platform === 'prompt' ? <button type="button" className="button button--secondary" onClick={() => void start()}><MonitorSmartphone className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Install app</button>
-      : <p className="muted">If your browser shows an install icon in the address bar, you can use that. Or skip this, it's fine.</p>}
+      : <p className="muted">If your browser shows an install icon in the address bar, you can use that. Otherwise, it's fine to skip this.</p>}
     <p className="muted">On your phone, open the workspace once and we'll show you how to add it to your home screen.</p>
     <p className="setup-status" role="status">{status}</p>
   </>
 
   return <>
-    <StepHeading id={headingId} lead={platform === 'ios' ? 'On iPhone, reminders only work from the Home Screen app, so add it first. Then open it from there.' : 'It opens like any app, loads faster and can send you reminders.'}>Put it on your home screen</StepHeading>
+    <StepHeading id={headingId} lead={platform === 'ios' ? 'On iPhone, reminders only work from the Home Screen app, so add it first and then open it from there.' : 'It opens like any app, loads faster and can send you reminders.'}>Put it on your home screen</StepHeading>
     {platform === 'prompt' ? <button type="button" className="button button--secondary setup-install" onClick={() => void start()}><BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Install the app</button>
       : <InstallSteps platform={platform} />}
     <p className="setup-status" role="status">{status}</p>
@@ -369,7 +369,7 @@ export function DoneStep({ headingId, guest, api, termId, goTo }: StepProps & { 
   const allSet = !checking && lines.every(line => line.ok)
   return <>
     {allSet ? <div className="setup-done-mark" aria-hidden="true"><Check size={28} strokeWidth={2.25} /></div> : null}
-    <StepHeading id={headingId} lead={allSet ? 'Everything is on. You can change any of it in Settings.' : 'A few things are still off. Turn them on now, or later in Settings.'}>
+    <StepHeading id={headingId} lead={allSet ? 'Everything is on. You can change any of it in Settings.' : 'A few things are still off. You can turn them on now or later in Settings.'}>
       {checking ? 'Checking your setup' : allSet ? 'You\'re all set' : 'Almost there'}
     </StepHeading>
     <ul className="setup-summary" aria-live="polite">
@@ -379,6 +379,6 @@ export function DoneStep({ headingId, guest, api, termId, goTo }: StepProps & { 
         {line.fix ? <Button size="sm" variant="secondary" onClick={() => goTo(line.fix!.step)} aria-label={`${line.fix.label}: ${line.label}`}>{line.fix.label}</Button> : null}
       </li>)}
     </ul>
-    <p className="muted">{guest ? 'Find setup again in Settings if you want to change anything.' : 'Replay the tour or run setup again any time from Settings.'}</p>
+    <p className="muted">{guest ? 'If you want to change anything, you can find setup again in Settings.' : 'You can replay the tour or run setup again any time from Settings.'}</p>
   </>
 }

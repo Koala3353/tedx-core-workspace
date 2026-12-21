@@ -47,11 +47,11 @@ function PublisherHub({api,term,identity,access}:{api:AnnouncementsApi;term:stri
  }
  return <section className="ann ann--publish">
   <Link className="ann-back" to="/announcements"><ChevronLeft className="icon" size={18} strokeWidth={2} aria-hidden="true"/>Announcements</Link>
-  <header className="ann-head"><div><h1>Write an announcement</h1><p>Write a draft, check it, then publish it to your audience.</p></div></header>
+  <header className="ann-head"><div><h1>Write an announcement</h1><p>Write a draft and check it, then publish it to your audience.</p></div></header>
   {manageAccess?<div className="ann-panes"><SegmentedTabs size="sm" label="Publishing" idPrefix="ann" value={pane} onChange={setPane} options={[{value:'write',label:'Write'},{value:'access',label:'Who can post'}]}/></div>:null}
 
   <div id="ann-panel-write" role={manageAccess?'tabpanel':undefined} aria-labelledby={manageAccess?'ann-tab-write':undefined} hidden={pane!=='write'}>
-   {state==='error'?<InlineError title="Couldn't load publishing" description="Your inputs are kept. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
+   {state==='error'?<InlineError title="Couldn't load publishing" description="Your inputs are kept, so check your connection and then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
    {state==='denied'?<p className="ann-notice" role="alert">Your publishing access changed, so your unsaved draft was cleared.</p>:null}
    {!options&&state==='loading'?<Skeleton rows={3} variant="lines" label="Loading publishing"/>:null}
    {options&&state!=='denied'?options.targets.length?<div className="ann-audience">
@@ -88,14 +88,14 @@ function PublisherDraft({api,term,identity,record,target,data,options,disabled,o
    <legend className="visually-hidden">Draft for {target.name}</legend>
    <p className="ann-fields__for">Draft for <b>{target.name}</b></p>
    <TextField id="bulletin-title" label="Title" value={value.title} maxLength={200} onChange={e=>change({title:e.target.value})}/>
-   <TextAreaField id="bulletin-body" label="Announcement text" hint="Plain text. Keep it short: what changed, and what people should do." rows={7} maxLength={10000} value={value.body} onChange={e=>change({body:e.target.value})}/>
+   <TextAreaField id="bulletin-body" label="Announcement text" hint="Use plain text and keep it short. Say what changed and what people should do." rows={7} maxLength={10000} value={value.body} onChange={e=>change({body:e.target.value})}/>
    <div className="ann-checks">
     <label><input type="checkbox" checked={value.requiredAck} onChange={e=>change({requiredAck:e.target.checked})}/><span>Ask readers to confirm they've read it</span></label>
     <label><input type="checkbox" checked={value.pinned} onChange={e=>change({pinned:e.target.checked})}/><span>Pin it until it expires</span></label>
    </div>
-   <TextField id="bulletin-expiry" label="Show until" hint="End of that day, Manila time." type="date" value={value.expiresAt.slice(0,10)} onChange={e=>change({expiresAt:e.target.value+'T15:59:59Z'})}/>
+   <TextField id="bulletin-expiry" label="Show until" hint="It stays up until the end of that day, Manila time." type="date" value={value.expiresAt.slice(0,10)} onChange={e=>change({expiresAt:e.target.value+'T15:59:59Z'})}/>
    <Disclosure title="Files and guests" meta={String((value.attachments?.length??0)+(value.guests?.length??0))}>
-    <p className="ann-meta">Attaching a file doesn't change who can open it. You can only add guests you've invited.</p>
+    <p className="ann-meta">Attaching a file doesn't change who can open it. Also, you can only add guests you've invited.</p>
     <fieldset className="ann-checks"><legend>Files</legend>{options.attachments.length?options.attachments.map(a=><label key={a.id}><input type="checkbox" checked={value.attachments?.includes(a.id)??false} onChange={e=>change({version:2,guests:value.guests??[],attachments:e.target.checked?[...(value.attachments??[]),a.id]:(value.attachments??[]).filter(id=>id!==a.id)})}/><span>{a.name} <span className="ann-meta-inline">({a.workTitle})</span></span></label>):<p className="ann-meta">No files available to attach.</p>}{(value.attachments??[]).filter(id=>!options.attachments.some(a=>a.id===id)).map(id=><Button key={id} variant="quiet" size="sm" onClick={()=>change({version:2,guests:value.guests??[],attachments:value.attachments?.filter(x=>x!==id)})}>Remove a file you can no longer open</Button>)}</fieldset>
     <fieldset className="ann-checks"><legend>Your guests</legend>{options.guests.length?options.guests.map(g=><label key={g.id}><input type="checkbox" checked={value.guests?.includes(g.id)??false} onChange={e=>change({version:2,attachments:value.attachments??[],guests:e.target.checked?[...(value.guests??[]),g.id]:(value.guests??[]).filter(id=>id!==g.id)})}/><span>{g.name} <span className="ann-meta-inline">(invite ends {formatDay(g.expiresAt)})</span></span></label>):<p className="ann-meta">You haven't invited any guests.</p>}{(value.guests??[]).filter(id=>!options.guests.some(g=>g.id===id)).map(id=><Button key={id} variant="quiet" size="sm" onClick={()=>change({version:2,attachments:value.attachments??[],guests:value.guests?.filter(x=>x!==id)})}>Remove a guest who is no longer available</Button>)}</fieldset>
    </Disclosure>
@@ -118,7 +118,7 @@ function PublisherDraft({api,term,identity,record,target,data,options,disabled,o
   {m.pending?<Button variant="secondary" disabled={m.busy||disabled} onClick={()=>run()} pendingLabel="Trying…" successLabel="Done">Try again</Button>:null}
   {m.error||error?<p className="ann-notice" role="alert">{m.error||error} Your inputs are kept.</p>:null}
   <Disclosure title="Past versions" meta={String(history.length)}>
-   <p className="ann-meta">Restoring copies an old version into your draft. Save, check and publish it to make it live.</p>
+   <p className="ann-meta">Restoring copies an old version into your draft. To make it live, save it, check it and publish it.</p>
    {history.map(h=><section className="ann-version" key={h.id}><h4>Version {h.version}</h4><p className="ann-meta">{h.reason}</p>{h.supported?<Summary title="This version" value={h.definition} options={options}/>:<p className="ann-meta">This version is too old to restore.</p>}<Button variant="secondary" disabled={locked||!h.supported} onClick={()=>{replace(h.definition,h.id);toast('Version '+h.version+' copied into your draft')}}>Restore version {h.version}</Button></section>)}
    {before?<Button variant="quiet" disabled={locked} pendingLabel="Loading…" onClick={()=>{setBusy(true);return api.read(term,target,before).then(v=>{if(alive.current){setHistory([...history,...v.history]);setBefore(v.nextBefore)}return true}).catch(()=>{setError('Couldn\'t load older versions. Try again.');return false}).finally(()=>{if(alive.current)setBusy(false)})}}>Show older versions</Button>:null}
   </Disclosure>

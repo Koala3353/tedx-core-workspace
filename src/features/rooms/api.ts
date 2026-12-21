@@ -43,7 +43,7 @@ export const bookingStateLabel:Record<Booking['state'],string>={
 }
 export const bookingProblem:Record<Extract<BookingOutcome,{reason:string}>['reason'],string>={
   room_unsuitable:'Choose a room that fits the group and its accessibility and equipment needs.',
-  slot_unavailable:'Choose another time or room. The reservation did not change.',
+  slot_unavailable:'The reservation did not change, so choose another time or room.',
 }
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -80,10 +80,10 @@ const bookingErrors:Record<string,string>={
   command_booking_invalid_slot:'Choose a valid start and end time.',
   command_booking_state_changed:'Refresh the request and check its current reservation status.',
   command_booking_request_unavailable:'Room booking needs a submitted Logistics request and room rules set up by Logistics.',
-  command_booking_policy_changed:'The room policy changed. Refresh and review the current requirements.',
+  command_booking_policy_changed:'The room policy changed, so refresh and review the current requirements.',
   command_booking_request_slot_changed:'Ask the requester to update the proposed room or time before confirming.',
   command_booking_official_evidence_required:'Attach the school reservation record and enter its reference number.',
-  command_booking_slot_unavailable:'This slot is no longer available. Choose a different room or time. Your entries are kept.',
+  command_booking_slot_unavailable:'This slot is no longer available, so choose a different room or time. Your entries are kept.',
   command_booking_room_unsuitable:'Choose a room that fits the group and its accessibility and equipment needs.',
 }
 const slotArgs=(slot:Slot)=>({p_room_id:slot.room,p_starts_at:slot.startsAt,p_ends_at:slot.endsAt})

@@ -74,5 +74,5 @@ export function createTasksApi(ready:ReturnType<typeof createSupabaseClient>):Ta
     const r=data as unknown as {items:OwnedTask[];total:number;page:number}|null
     if(error||!r||!Array.isArray(r.items)||!Number.isSafeInteger(r.total)||r.total<0||r.page!==page||!r.items.every(t=>t&&optionalWorkReference(t.reference,'task',termId)&&/^[0-9a-f-]{36}$/i.test(t.id)&&typeof t.title==='string'&&typeof t.summary==='string'&&typeof t.overdue==='boolean'&&['draft','active','needs_revision','approved','completed','rejected','cancelled'].includes(t.category)&&[t.dueOn,t.dueAt].every(d=>d===null||typeof d==='string')))throw new Error()
     return r
-  }catch{throw new Error('Owned tasks could not load. Check access or connection and reload.')}}}
+  }catch{throw new Error('Your tasks couldn\'t load. Check your access or connection, then reload.')}}}
 }

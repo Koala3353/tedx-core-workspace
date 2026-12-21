@@ -164,7 +164,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
     </div>
   </div>
 
-  const assigneeHelp = audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'A task just for you. To give it to someone, pick their committee first.'
+  const assigneeHelp = audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'This task is just for you. To give it to someone, pick their committee first.'
   return <form ref={formRef} data-edit-form data-pending-command={busy || coreBusy} className="te-form" onSubmit={submit} noValidate>
     <fieldset disabled={busy || coreBusy}>
       <TextField id="task-title" name="title" label="What needs doing?" required maxLength={240} autoFocus defaultValue={prefill?.title || undefined}
@@ -178,11 +178,11 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options }: Common
       {audience !== coreTeam ? <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label><p className="field-hint">{assigneeHelp}</p>
         <PersonPicker id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members, { selfId: options.actorId })} /></div> : null}
       {options.units.some(u => u.id === audience && u.canManage) ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
-      <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
+      <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
       <div className="te-more">
         <Disclosure title="More options" flush>
           <div className="te-stack">
-            <TextField id="task-summary" name="summary" label="Short description" hint="Shown under the title to everyone who can see the task." maxLength={2000} />
+            <TextField id="task-summary" name="summary" label="Short description" hint="This shows under the title for everyone who can see the task." maxLength={2000} />
             <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} />
             <div className="form-field"><label htmlFor="task-parent">Part of a deliverable?</label>
               <SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" options={parentOptions(options.parents, 'Not part of one')} /></div>
@@ -300,7 +300,7 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
         <span data-discard-edits><Button variant="secondary" size="sm" onClick={() => onReload?.()}>Load the latest</Button></span></div>
     </div> : null}
     {locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />It's being reviewed, so it can't be changed now. Ask the reviewer to send it back first.</p> : null}
-    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived, so it can\'t be changed.' : 'This task is finished. Reopen it to make changes.'}</p> : null}
+    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived, so it can\'t be changed.' : 'This task is finished, so reopen it to make changes.'}</p> : null}
     {item.contributionId ? <p className="td-note">This task is part of an agreement with another committee. To change what's delivered, who does it or the date, ask the committee heads.</p> : null}
 
     <form id={formId} ref={formRef} data-edit-form data-pending-command={busy} className="te-form" onSubmit={submit} noValidate
@@ -308,20 +308,20 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
       <fieldset disabled={busy || frozen || locked}>
         <TextField id="task-title" name="title" label="Title" required maxLength={240} defaultValue={item.title} disabled={!manager}
           error={titleError || undefined} onChange={() => setTitleError('')} hint={!manager ? 'Only a head of this committee can change the title.' : undefined} />
-        <TextField id="task-summary" name="summary" label="Short description" hint="Shown under the title to everyone who can see the task." maxLength={2000} defaultValue={item.summary} disabled={!manager} />
+        <TextField id="task-summary" name="summary" label="Short description" hint="This shows under the title for everyone who can see the task." maxLength={2000} defaultValue={item.summary} disabled={!manager} />
         <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} defaultValue={item.body} />
         <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" defaultValue={item.dueOn ?? ''} disabled={!manager || !!item.dueAt}
-          hint={item.dueAt ? 'This task has an exact due time, which stays as it is.' : 'Any time that day, up to 11:59 PM Manila time.'} />
+          hint={item.dueAt ? 'This task has an exact due time, which stays as it is.' : 'Any time that day counts, up to 11:59 PM Manila time.'} />
         {canMoveIn ? <div className="form-field"><label htmlFor="task-parent">Put it in a deliverable?</label>
           <SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" onChange={() => window.setTimeout(() => recompute())}
             hint="A deliverable is the bigger piece of work this task is a step in. Once it's in, it stays there, takes on the deliverable's sign-offs, and can ask other committees for help."
             options={parentOptions(options?.parents, 'Leave it on its own')} /></div> : null}
         {manager ? <ChecklistEditor checks={checks} onChange={next => { setChecks(next); recompute(next) }} /> : null}
         {boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label" id={formId + '-boards'}>Show on board</p>
-          <p className="field-hint">Puts this task on an event board with its date and status.</p>
+          <p className="field-hint">This puts the task on an event board with its date and status.</p>
           <BoardSwitches idPrefix={formId + '-board'} value={boardValue} available={boards.available} disabled={!boards.canEdit || busy}
             onChange={next => { setBoardValue(next); recompute(checks, next) }} /></div> : null}
-        <TextField id="task-reason" name="reason" label="Why the change?" hint="Optional. Helps others follow what changed." maxLength={2000} />
+        <TextField id="task-reason" name="reason" label="Why the change?" hint="This is optional, but it helps others follow what changed." maxLength={2000} />
       </fieldset>
     </form>
 
@@ -359,7 +359,7 @@ function AssignForm({ api, termId, item, options, members, disabled, dirty, onSa
     return true
   }
   return <form ref={form} className="te-stack" onSubmit={e => e.preventDefault()}>
-    <p className="field-hint">Giving it to someone new moves it back to To do and clears the checklist ticks. Giving it to another committee needs that committee's head to accept.</p>
+    <p className="field-hint">Giving it to someone new moves it back to To do and clears the checklist ticks. If you give it to another committee, that committee's head has to accept it.</p>
     <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label>
       <PersonPicker id="task-assignee" name="assigneeId" defaultValue={item.assigneeId ?? options.actorId} options={personOptions(members, { selfId: options.actorId,
         leadingOptions: item.assigneeId && !options.members.some(m => m.id === item.assigneeId) ? [{ value: item.assigneeId, label: 'Current person (no longer on the team)' }] : [] })} /></div>
@@ -432,13 +432,13 @@ function CollaboratorPicker({ members, actorId, selected = [], disabled = false 
   }}>
     <legend className="visually-hidden">Anyone else doing it?</legend>
     <Disclosure title="Anyone else doing it?" icon={<Users aria-hidden="true" />} meta={picked.size ? `${picked.size} more` : `Up to ${maxExtraPeople} more`}>
-      <p className="field-hint">Everyone you add sees it in My tasks and can update and finish it. Up to {maxExtraPeople} more people, so 4 in all.</p>
+      <p className="field-hint">Everyone you add sees it in My tasks and can update and finish it. You can add up to {maxExtraPeople} more people, so 4 in all.</p>
       {others.length ? groups.map((g, i) => <div key={(g.label ?? 'all') + i} className="te-helpers__group" role="group" aria-label={g.label}>
         {g.label ? <p className="te-helpers__heading" aria-hidden="true">{g.label}</p> : null}
         {g.people.map(m => <Checkbox key={m.id} name="collaborators" value={m.id} defaultChecked={selected.includes(m.id)} label={m.name} hint={m.position || undefined}
           disabled={full && !picked.has(m.id)} />)}
       </div>) : <p className="muted">No one else to add yet.</p>}
-      {full ? <p className="field-hint" role="status">That's the most. Untick someone to pick a different person.</p> : null}
+      {full ? <p className="field-hint" role="status">That's the most you can add, so untick someone to pick a different person.</p> : null}
     </Disclosure>
   </fieldset>
 }

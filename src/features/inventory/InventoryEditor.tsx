@@ -86,7 +86,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
   }
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
-    if(checking&&!m.locked){setLocalError('Checking the latest stock. Send again in a moment.');return}
+    if(checking&&!m.locked){setLocalError('Checking the latest stock, so send again in a moment.');return}
     if(!allowed||stale||m.locked)return
     const invalid=form.current&&firstInvalid(form.current,id)
     if(invalid){setLocalError(invalid.message,invalid.field);return}
@@ -135,7 +135,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
     <h2 className="inventory-editor__title" id={id+'title'}>{title}</h2>
     {itemName?<p className="inventory-muted"><strong>{itemName}</strong>{loan?' · '+loan.reference:''}{item?' · '+item.location:''}</p>:null}
     {!allowed&&!m.pending?<p role="status" className="inventory-note">The stock or booking changed, or you can no longer do this. Check the latest details.</p>:null}
-    {allowed&&stale&&!m.pending?<div role="alert" className="inventory-note"><p>This record changed. Review the latest quantities before sending.</p>
+    {allowed&&stale&&!m.pending?<div role="alert" className="inventory-note"><p>This record changed, so review the latest quantities before sending.</p>
       <Button variant="secondary" size="sm" disabled={checking} onClick={()=>{setBase(recordVersion);setReview(false);setLocalError('');m.change(fields)}}>Keep my entries and continue</Button>
     </div>:null}
     <form id={formId} ref={form} noValidate onSubmit={submit} data-unsaved-changes={dirty} data-pending-command={m.locked}>
@@ -176,7 +176,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
           {input('quantity',action==='loss'?'Units lost':'Units damaged',{type:'number',required:true,min:1,max:loan.outstanding})}
           <SelectField id={id+'evidence'} label="Photo or document" required value={fields.evidence} onChange={e=>field('evidence',e.target.value)}
             error={fieldError?.field==='evidence'?fieldError.message:undefined}
-            hint={!evidence?'Loading files…':evidence.rows?.length===0?'No files yet. Add a photo or document to the related task, finalize it, then refresh this list.':undefined}>
+            hint={!evidence?'Loading files…':evidence.rows?.length===0?'There are no files yet. Add a photo or document to the related task, finalize it, then refresh this list.':undefined}>
             <option value="">Select a document</option>{evidence?.rows?.map(e=>
               <option key={e.id} value={e.id}>{e.work} · {e.files.join(', ')} · {formatDateTime(e.at)}</option>)}
           </SelectField>
@@ -191,7 +191,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
         {recordEvidence||action==='cancel'||choice.kind==='reassign'?input('note',
           recordEvidence?'Incident details':action==='cancel'?'Why are you cancelling?':'Reason for the change',
           {required:true,maxLength:2000}):null}
-        {isFinance?<p>This opens a Finance (FIN) draft. Enter the costs there. Finance has to approve them before anyone spends money.</p>:null}
+        {isFinance?<p>This opens a Finance (FIN) draft where you enter the costs. Finance has to approve them before anyone spends money.</p>:null}
         <div ref={problem} tabIndex={-1} hidden={!localError&&!m.error&&!m.pending} className="inventory-problem">
           {localError||m.error?<p role="alert" className="field-error">{localError||m.error}</p>:null}
           {m.pending?<p data-pending-command="true" className="inventory-muted">We couldn't confirm this was sent. Retry to finish it.</p>:null}

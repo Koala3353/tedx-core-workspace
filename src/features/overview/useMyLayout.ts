@@ -58,7 +58,7 @@ export function useMyLayout({ org, term, subject, audience, api }: { org: string
   const change = useCallback((layout: Layout) => {
     if (!validateLayout(layout, audience)) return
     let message = 'Your own layout, saved on this device.'
-    try { localStorage.setItem(storageKey, JSON.stringify(layout)) } catch { message = 'Could not save this layout on this device. It stays until you leave this page.' }
+    try { localStorage.setItem(storageKey, JSON.stringify(layout)) } catch { message = 'Could not save this layout on this device, so it only lasts until you leave this page.' }
     setView({ layout, personal: true, repaired: false, message })
   }, [audience, storageKey])
 

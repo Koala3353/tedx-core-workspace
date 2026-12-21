@@ -16,7 +16,7 @@ import './ask-tedx.css'
  * openAskTedx()     opens it from anywhere (palette, menus).
  */
 
-export const NOTICE = "Answers come from TEDxAssist, an outside AI by Composium.ai. Double-check with the official TEDx rules. Don't share private details."
+export const NOTICE = "Answers come from TEDxAssist, an outside AI by Composium.ai, so double-check them with the official TEDx rules and don't share private details."
 export const EXAMPLES = [
   'How long can a TEDx talk be?',
   'Can we charge for TEDx tickets?',
@@ -43,13 +43,13 @@ function minutes(seconds?: number) {
 export function failureText(code: AssistFailure, retryAfter?: number): string {
   switch (code) {
     case 'limited': return `You've asked 20 questions this hour. You can ask again in ${minutes(retryAfter)}.`
-    case 'busy': return `TEDxAssist is busy right now. Try again in ${minutes(retryAfter)}.`
-    case 'too_long': return `That question is too long. Keep it under ${MAX_QUESTION.toLocaleString('en-US')} characters.`
+    case 'busy': return `TEDxAssist is busy right now. Please try again in ${minutes(retryAfter)}.`
+    case 'too_long': return `That question is too long, so keep it under ${MAX_QUESTION.toLocaleString('en-US')} characters.`
     case 'denied': return "Ask TEDx is for workspace members. If you are one, sign out and back in, then try again."
     case 'timeout': return 'TEDxAssist took too long to answer. Try again, or ask a shorter question.'
-    case 'cut_off': return 'The answer stopped partway through. Try again.'
-    case 'offline': return "You're offline. Connect to the internet and try again."
-    default: return "TEDxAssist isn't answering right now. Try again in a few minutes."
+    case 'cut_off': return 'The answer stopped partway through. Please try again.'
+    case 'offline': return "You're offline, so connect to the internet and try again."
+    default: return "TEDxAssist isn't answering right now. Please try again in a few minutes."
   }
 }
 const retryable = (code: AssistFailure) => code !== 'limited' && code !== 'too_long' && code !== 'denied'
@@ -131,7 +131,7 @@ function Answer({ message, api, isLast, busy }: { message: AssistMessage; api?: 
   return <article className="ask-answer" aria-busy={streaming || undefined} aria-label="TEDxAssist answer">
     {split.body.trim() ? <div className="ask-md"><Markdown text={split.body} /></div> : null}
     {streaming ? <p className="ask-status"><span className="ask-dots" aria-hidden="true"><i /><i /><i /></span>{message.status ?? 'Writing…'}</p> : null}
-    {message.state === 'stopped' ? <p className="ask-note">{raw.trim() ? 'Stopped. This answer may be incomplete.' : 'Stopped.'}</p> : null}
+    {message.state === 'stopped' ? <p className="ask-note">{raw.trim() ? 'Stopped, so this answer may be incomplete.' : 'Stopped.'}</p> : null}
     {message.state === 'error' && message.error ? <div className="ask-error" role="alert">
       <p>{failureText(message.error.code, message.error.retryAfter)}</p>
       {retryable(message.error.code) && isLast ? <Button variant="secondary" size="sm" icon={<RotateCcw size={16} />} onClick={() => retryLast(api)}>Try again</Button> : null}
@@ -184,7 +184,7 @@ function Composer({ api, field }: { api?: TedxAssistApi; field: RefObject<HTMLTe
       {messages.length ? <button type="button" className="ask-link" onClick={() => { newChat(); field.current?.focus() }}>New chat</button> : <span />}
       {draft.length > MAX_QUESTION - 150
         ? <span id="ask-tedx-count" className={`ask-count tnum${over ? ' ask-count--over' : ''}`} aria-live="polite">{draft.length.toLocaleString('en-US')} of {MAX_QUESTION.toLocaleString('en-US')}</span>
-        : <span className="ask-composer__hint">Not stored. Gone when you reload.</span>}
+        : <span className="ask-composer__hint">Chats aren't stored, so they're gone when you reload.</span>}
     </div>
   </div>
 }
@@ -205,7 +205,7 @@ export function AskTedxCard() {
       {EXAMPLES.slice(0, 3).map(example => <button key={example} type="button" className="ask-chip ask-chip--sm press" onClick={() => openAskTedx({ ask: example })}>{example}</button>)}
     </div>
     <Button variant="secondary" block icon={<Sparkles size={18} />} onClick={() => openAskTedx()}>Ask a question</Button>
-    <p className="ask-card__note">Double-check answers with the official TEDx rules. Don't share private details.</p>
+    <p className="ask-card__note">Double-check answers with the official TEDx rules, and don't share private details.</p>
   </section>
 }
 

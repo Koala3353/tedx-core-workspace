@@ -125,7 +125,7 @@ export function DeliverablePage({ process, api, commands, comments, files, syner
         <section className="td-block" aria-labelledby={'done-' + item.id}>
           <div className="td-block__head"><h2 id={'done-' + item.id}><ClipboardCheck aria-hidden="true" />What counts as done</h2></div>
           <div className="dv-block">
-            {item.details ? <p className="record-text">{item.details.acceptanceCriteria ?? 'Not set yet. The owner adds it before asking for acceptance.'}</p> : <p className="muted">You can see the summary only.</p>}
+            {item.details ? <p className="record-text">{item.details.acceptanceCriteria ?? 'This isn\'t set yet. The owner adds it before asking for acceptance.'}</p> : <p className="muted">You can see the summary only.</p>}
             <SignOffLines item={item} />
           </div>
         </section>
@@ -137,7 +137,7 @@ export function DeliverablePage({ process, api, commands, comments, files, syner
           <div className="card card--flush td-more__list">
             <Disclosure title="Details" icon={<Info aria-hidden="true" />}>
               <DeliverableFacts item={item} />
-              <p className="muted">First planned for {dateLabel(item.originalDueAt, item.originalDueOn)}. Supporting committees help plan; work they agreed to do is under Help from other committees.</p>
+              <p className="muted">First planned for {dateLabel(item.originalDueAt, item.originalDueOn)}. Supporting committees help plan, and any work they agreed to do is under Help from other committees.</p>
               <PublishedStatus api={process} kind="deliverable" state={item.workflowState ?? item.readiness} />
               <WorkReference reference={item.reference} id={item.id} kind="deliverable" />
             </Disclosure>
@@ -156,7 +156,7 @@ export function DeliverablePage({ process, api, commands, comments, files, syner
               <div className="td-gates">
                 {publicity && item.gates.publicity !== 'not_required' ? <PublicityGate api={publicity} term={context.termId} id={deliverableId} applicability={item.gates.publicity} /> : null}
                 {finance && item.gates.finance !== 'not_required' ? <FinanceGate api={finance} term={context.termId} id={deliverableId} applicability={item.gates.finance} /> : null}
-                <p className="muted td-gates__note">Finishing its tasks doesn't approve it. Each sign-off is separate.</p>
+                <p className="muted td-gates__note">Finishing its tasks doesn't approve it, because each sign-off is separate.</p>
               </div>
             </Disclosure> : null}
             {!guest && boards && boards.available.length ? <Disclosure title="Show on board" icon={<CalendarDays aria-hidden="true" />} meta={boardSummary(boards)}>

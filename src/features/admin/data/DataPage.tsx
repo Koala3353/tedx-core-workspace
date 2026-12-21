@@ -107,7 +107,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
 
   return <div className="data-page">
     <AdminBar />
-    <PageHeading title="Data" description="A read-only look at the workspace records. To change something, use its own page." />
+    <PageHeading title="Data" description="This is a read-only view of the workspace records. To change something, go to its own page." />
     <nav className="data-sets" aria-label="Sheets">{datasets.map(d => <button key={d.id} type="button" className={'data-set' + (d.id === sheet ? ' is-active' : '')} aria-current={d.id === sheet ? 'page' : undefined} onClick={() => { setRecord(null); openSheet(d.id) }}>{d.label}</button>)}</nav>
     <div className="data-toolbar">
       <label className="data-search"><Search className="icon" size={16} aria-hidden="true" /><span className="visually-hidden">Search this sheet</span>
@@ -155,7 +155,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
         })}{rows.length > 200 ? <li className="data-card__more">Showing the first 200. Search to narrow the list.</li> : null}</ul> : null}
         {data && !rows.length ? <div className="data-grid__empty"><EmptyState level={3} illustration={query ? <EmptySearch size={96} /> : <EmptyBoard size={96} />}
           title={query ? 'No rows match your search' : `No ${(datasets.find(d => d.id === sheet)?.label ?? 'rows').toLowerCase()} yet`}
-          description={query ? 'Try another word, or clear the search.' : 'Rows appear here as soon as the workspace has some. Pick another sheet above.'} /></div> : null}
+          description={query ? 'Try another word, or clear the search.' : 'Rows appear here once the workspace has some. Until then, pick another sheet above.'} /></div> : null}
       </div>}
 
     <div className="data-foot">

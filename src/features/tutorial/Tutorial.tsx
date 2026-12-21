@@ -20,23 +20,23 @@ type Stop = { id: string; anchor: string; path?: string; title: string; body: st
 // Regular members and heads have different bottom bars (src/app/navigation.ts), so some stops
 // belong to one set only. Tab anchors ("tab-…") are the tab itself in the sidebar or bottom bar.
 const allStops: Stop[] = [
-  { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Everything you owe, approvals waiting on you and announcements to read land here. Start your day on this screen.',
-    memberBody: 'Your tasks, what is coming up and announcements to read land here. Start your day on this screen.' },
-  { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. Finish the work and it leaves your list. Your head sees the progress.',
-    memberBody: 'Each row has one button, like Open or Acknowledge. Finish the work and it leaves your list. Your head sees the progress.' },
+  { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Everything you owe, approvals waiting on you and announcements to read land here, so start your day on this screen.',
+    memberBody: 'Your tasks, what is coming up and announcements to read land here, so start your day on this screen.' },
+  { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. Once you finish the work, it leaves your list and your head sees the progress.',
+    memberBody: 'Each row has one button, like Open or Acknowledge. Once you finish the work, it leaves your list and your head sees the progress.' },
   // Members: Today, Tasks, Schedule, Requests, Team.
   { id: 'tasks', set: 'member', path: '/tasks', anchor: 'tab-tasks', title: 'Your tasks', body: 'Tasks lists everything assigned to you, with its due date. Mark one done and your head sees it.' },
-  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'tab-calendar', title: 'Schedule', body: 'Meetings, deadlines and event dates. Add the team calendar to see them in your own Google Calendar.' },
-  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or a hand. Not sure who? Pick what you need and it shows the person to ask. What you asked for is tracked here too.' },
+  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'tab-calendar', title: 'Schedule', body: 'Meetings, deadlines and event dates show here. If you add the team calendar, you also see them in your own Google Calendar.' },
+  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or a hand. If you are not sure who to ask, pick what you need and it shows you the right person. Your past asks are tracked here too.' },
   { id: 'team-member', set: 'member', path: '/team', anchor: 'team-people', title: 'Your team', body: 'Team has everyone on the core team, every committee and who is on point, plus the Start here guides.' },
   // Heads and admins: Today, Tasks, Schedule, Requests, Team, Desk. This tour is also the heads' intro (it replaced the separate one).
   { id: 'ask', set: 'head', path: '/work', anchor: 'tab-work', title: 'Give out the work', body: 'Tasks has your own tasks and your committee\'s. Create a task, pick who does it and when it\'s due, and it lands on their Today.' },
-  { id: 'requests', set: 'head', path: '/inbox', anchor: 'tab-requests', title: 'Requests', body: 'Work sent for your OK, requests from other committees and handovers land here. Approve it or send it back with a note. Ask another committee for a room, budget or a poster from here too.' },
-  { id: 'event', set: 'head', path: '/calendar', anchor: 'tab-event', title: 'Schedule', body: 'Meetings, deadlines and the planning chart. Event day, with the run of show and the war room, is here too.' },
-  { id: 'committee', set: 'head', path: '/team', anchor: 'team-committee', capability: 'committee.manage', title: 'Your committee', body: 'As a head, Team opens on My committee: what your members owe and what other committees asked of you.' },
-  { id: 'desk', set: 'head', path: '/desk', anchor: 'desk-admin', capability: 'admin.configure', title: 'Your desk', body: 'Admin tools live under Desk, away from everyday work: roles, imports, services and site setup.' },
-  { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. Turn on reminders so deadlines reach your phone.',
-    memberBody: 'The bell shows new tasks, replies and mentions. Turn on reminders so deadlines reach your phone.' },
+  { id: 'requests', set: 'head', path: '/inbox', anchor: 'tab-requests', title: 'Requests', body: 'Work sent for your OK, requests from other committees and handovers land here. You can approve each one or send it back with a note, and you can ask another committee for a room, budget or a poster from here too.' },
+  { id: 'event', set: 'head', path: '/calendar', anchor: 'tab-event', title: 'Schedule', body: 'Meetings, deadlines and the planning chart live here. Event day, with the run of show and the war room, is here too.' },
+  { id: 'committee', set: 'head', path: '/team', anchor: 'team-committee', capability: 'committee.manage', title: 'Your committee', body: 'As a head, Team opens on My committee, where you see what your members owe and what other committees asked of you.' },
+  { id: 'desk', set: 'head', path: '/desk', anchor: 'desk-admin', capability: 'admin.configure', title: 'Your desk', body: 'Admin tools like roles, imports, services and site setup live under Desk, so they stay out of everyday work.' },
+  { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. If you turn on reminders, deadlines reach your phone too.',
+    memberBody: 'The bell shows new tasks, replies and mentions. If you turn on reminders, deadlines reach your phone too.' },
 ]
 
 const localKey = 'tedx-tour'
@@ -192,7 +192,7 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
     onBack={() => go(index - 1)} onNext={() => go(index + 1)} onClose={() => finish(index)} />
 }
 
-const setupBody = 'The bell shows new assignments, approvals and mentions. Next: get deadlines in Telegram, so they reach you while the app is closed.'
+const setupBody = 'The bell shows new assignments, approvals and mentions. After this, get deadlines in Telegram so they reach you while the app is closed.'
 
 type Box = { top: number; left: number; width: number; height: number }
 

@@ -222,7 +222,7 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
               title={l.item} meta={l.reference+' · '+l.quantity+' '+(l.quantity===1?'unit':'units')+(l.custodian?' · '+l.borrower:'')+' · '+(l.kind==='returnable'?'Return by '+formatDay(l.dueOn):'Pickup '+formatDay(l.startsOn))}
               value={<StatusPill state={loanTone[l.state]} label={loanStates[l.state]}/>} label={'Open booking '+l.reference+', '+l.item+', '+loanStates[l.state]}/>)}
           </RowList>:<><div className="st-group__head"><h2>{workspace.steward?'Bookings you look after':'My bookings'}</h2></div>
-            <EmptyState level={3} illustration={<EmptyCalendar size={96} />} title="No bookings yet" description="Reserve an item and your bookings and return dates show up here."/></>}
+            <EmptyState level={3} illustration={<EmptyCalendar size={96} />} title="No bookings yet" description="Once you reserve an item, your bookings and return dates show up here."/></>}
           {loanPage>1||workspace.moreLoans?<div className="inventory-actions inventory-pager">
             <Button variant="secondary" size="sm" disabled={!!choice||loanPage===1} pending={loud&&pressed==='loans-prev'} pendingLabel="Loading…" onClick={()=>{setPressed('loans-prev');changeLoanPage(v=>v-1)}}>Previous</Button>
             <Button variant="secondary" size="sm" disabled={!!choice||!workspace.moreLoans} pending={loud&&pressed==='loans-next'} pendingLabel="Loading…" onClick={()=>{setPressed('loans-next');changeLoanPage(v=>v+1)}}>Next</Button>
@@ -251,7 +251,7 @@ function LoanSummary({loan:l,item,term,termQuery,choose,editing,editable}:{
       <p>{l.location} · {item?.custodian?'In charge: '+item.custodian:'Needs someone in charge'}</p>
       {l.custodian?<p>Borrower {l.borrower}{!l.borrowerActive?' · no longer on the roster':''}</p>:null}
       {l.state==='reserved'?<p className="inventory-muted">{l.custodian&&!canIssue(l)?'Check the pickup date and that the borrower is still on the roster before handing it over.':
-        'Collect it at pickup. The person in charge records the handover.'}</p>:null}
+        'Collect it at pickup, and the person in charge will record the handover.'}</p>:null}
       {l.kind==='returnable'&&l.state!=='reserved'&&l.state!=='cancelled'?<dl className="inventory-balance">
         <div><dt>Still out</dt><dd className="tnum">{l.outstanding}</dd></div><div><dt>Returned</dt><dd className="tnum">{l.returned}</dd></div>
         {l.damaged?<div><dt>Damaged</dt><dd className="tnum">{l.damaged}</dd></div>:null}

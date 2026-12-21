@@ -69,14 +69,14 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
         <Disclosure title="Access to remove from outgoing members"><fieldset><legend>Roles</legend>{checks('role_',w.roles)}</fieldset><fieldset><legend>Record access</legend>{checks('grant_',w.grants)}</fieldset></Disclosure>
       </>:null}
       {edit.kind==='nominate'?<>
-        <p>The person in charge can place holds and add corrections, but can't open Budget, evaluation or file contents. They need the right role in next term first.</p>
+        <p>The person in charge can place holds and add corrections, but can't open Budget, evaluation or file contents. Before that, they need the right role in next term.</p>
         {choice('authority','Incoming person in charge',setup?.authorities.map(a=>({id:a.id,name:a.name+' · '+categoryName(a.category)}))??[])}
         {!setup?.authorities.length?<p>No one is eligible yet. Start next term and give someone the person in charge role in Administration, then come back.</p>:null}
         {authority?<fieldset><legend>Records for {categoryName(authority.category)}</legend>{checks('work_',authority.category==='prism'?(setup?.privateRoots??[]).map(r=>({id:r.id,name:r.reference})):w.work.filter(x=>x.classification===authority.category).map(x=>({id:x.id,name:(x.reference?x.reference+' · ':'')+x.title})))}</fieldset>:null}
       </>:null}
-      {edit.kind==='freeze'?<p>Freezing stops normal edits to this term. Every committee and item needs an outcome first.</p>:null}
+      {edit.kind==='freeze'?<p>Freezing stops normal edits to this term, so every committee and item needs an outcome first.</p>:null}
       {edit.kind==='archive'?<p>This starts or resumes the archive export. The archive operator then exports records and files and test-restores them before the archive can be checked.</p>:null}
-      {edit.kind==='verify'?<p>Checks the exported files and test restore. It fails if any record is missing or changed.</p>:null}
+      {edit.kind==='verify'?<p>This checks the exported files and the test restore, and it fails if any record is missing or changed.</p>:null}
       {edit.kind==='complete'?<p>Do this once everyone you named has accepted. It archives the term and removes the outgoing access you picked.</p>:null}
       {edit.kind==='acceptRecords'?<p>By accepting, you take responsibility for these records and any carried-over work.</p>:null}
       {edit.kind==='acceptCustody'?<p>By accepting, you agree to manage holds and corrections for these private records until the end date. You won't see their contents.</p>:null}

@@ -46,11 +46,11 @@ function stepFor(item: TaskItem, me: string | null, people: TaskPeople, done: nu
   const canAccept = item.state === 'ready_for_review' && movesFor(item).includes('done')
   // A review task back in progress with a note on it went to the reviewer and came back.
   const sentBack = item.state === 'in_progress' && item.taskType !== 'ordinary' && !!item.evidence
-  if (item.archivedAt) return { tone: 'neutral', icon: <CircleDot />, title: 'Archived', body: <p>This task is archived. Nothing more to do here.</p> }
+  if (item.archivedAt) return { tone: 'neutral', icon: <CircleDot />, title: 'Archived', body: <p>This task is archived, so there's nothing more to do here.</p> }
   if (item.state === 'cancelled') return { tone: 'neutral', icon: <CircleDot />, title: 'Cancelled', body: <p>No one needs to work on this any more.</p> }
   if (item.state === 'done') return item.ownerId === me
-    ? { tone: 'ok', icon: <CheckCircle2 />, title: 'Done', body: <p>Does another committee need this next? You can hand it off to them below.</p>, go: { label: 'Hand it off', to: 'together' } }
-    : { tone: 'ok', icon: <CheckCircle2 />, title: 'Done', body: <p>Nothing more to do here.</p> }
+    ? { tone: 'ok', icon: <CheckCircle2 />, title: 'Done', body: <p>If another committee needs this next, you can hand it off to them below.</p>, go: { label: 'Hand it off', to: 'together' } }
+    : { tone: 'ok', icon: <CheckCircle2 />, title: 'Done', body: <p>There's nothing more to do here.</p> }
   if (item.state === 'blocked') return mine
     ? { tone: 'warn', icon: <Flag />, title: 'You said you\'re stuck', body: <><p>{item.blockedReason ? <>What's in the way: <b>{item.blockedReason}</b>. </> : null}{cap(tell.short)} can see it.</p><p>{item.dependencyBlocked ? 'It also waits on another task to finish. ' : ''}When it's sorted, press <b>Back to work</b>.</p></>, go: item.dependencyBlocked ? { label: 'See what it waits on', to: 'needs' } : undefined }
     : { tone: 'warn', icon: <Flag />, title: `${who ?? 'The person on it'} is stuck`, body: <p>{item.blockedReason ? <>What's in the way: <b>{item.blockedReason}</b>. </> : null}{item.canManage ? 'Post an update to help, or reassign it.' : 'Post an update if you can help.'}</p>, go: { label: 'Post an update', to: 'updates' } }
@@ -63,7 +63,7 @@ function stepFor(item: TaskItem, me: string | null, people: TaskPeople, done: nu
   if (item.state === 'todo') {
     if (mine) return { tone: 'neutral', icon: <PlayCircle />, title: 'Start when you\'re ready', body: <p>Press <b>Start work</b> so {tell.short} {tell.many ? 'know' : 'knows'} you're on it.{total ? ` Then tick the ${total} checklist ${total === 1 ? 'item' : 'items'} as you go.` : ''}</p> }
     if (!item.assigneeId && item.canManage && item.canEdit) return { tone: 'warn', icon: <UserPlus />, title: 'No one is on this yet', body: <p>Assign someone so it shows up on their Today.</p>, go: { label: 'Assign someone', run: onAssign } }
-    return { tone: 'neutral', icon: <CircleDot />, title: 'Not started yet', body: <p>{who ?? 'The person on it'} hasn't started. Updates show up below.</p> }
+    return { tone: 'neutral', icon: <CircleDot />, title: 'Not started yet', body: <p>{who ?? 'The person on it'} hasn't started yet. Once they do, updates show up below.</p> }
   }
   // In progress.
   if (!mine) return { tone: 'neutral', icon: <PlayCircle />, title: `${who ?? 'Someone'} is working on it`, body: <p>{total ? `${done} of ${total} checklist items done. ` : ''}Updates show up below.</p> }
@@ -127,7 +127,7 @@ export function DueSheet({ open, item, api, termId, onClose, onSaved, onConflict
       <Button block pendingLabel="Saving…" successLabel="Saved" onClick={() => save()}>Save date</Button>
       <Button block variant="quiet" onClick={onClose}>Cancel</Button>
     </SheetActions>}>
-    <TextField id={'due-' + item.id} type="date" label="Aim to finish by" hint="Any time that day, up to 11:59 PM Manila time." value={value} error={error || undefined}
+    <TextField id={'due-' + item.id} type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." value={value} error={error || undefined}
       onChange={e => { setValue(e.target.value); setError('') }} />
   </Sheet>
 }

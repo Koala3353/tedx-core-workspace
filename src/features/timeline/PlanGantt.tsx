@@ -204,7 +204,7 @@ export function PlanGantt({rows,term,today,canEdit,deps,units,scope,committee,pl
   if(!save||!row||draft===valueOf(row,col))return
   const v=draft.trim()
   let patch:PlanPatch|null=null
-  if(col==='title'){if(!v){toast('A row needs a name. Nothing was changed.',{tone:'error'});return}patch={title:v}}
+  if(col==='title'){if(!v){toast('A row needs a name, so nothing was changed.',{tone:'error'});return}patch={title:v}}
   else if(col==='notes')patch={notes:v?v.slice(0,500):null}
   else if(col==='owner'&&v)patch={ownerId:v}
   else if(col==='status')patch={status:v}
@@ -293,7 +293,7 @@ export function PlanGantt({rows,term,today,canEdit,deps,units,scope,committee,pl
    const from=Math.max(0,daysBetween(origin,ext.start)),to=Math.min(days,daysBetween(origin,ext.end)+1)
    if(to<=0||from>=days)bar=<span className={'plan-edge plan-edge--'+(to<=0?'before':'after')}>{to<=0?'Before the term':'After the term'}</span>
    else bar=<span className={'plan-bar plan-tone-'+tone(row)+(ext.estimated?' plan-bar--estimated':'')+(row.overdue&&!p?' plan-bar--late':'')+(p?' plan-bar--live':'')} style={{left:from*dayW,width:Math.max(dayW,(to-from)*dayW)}} data-handle={can?'move':undefined}
-    title={p?undefined:editing&&!can&&canEnd?'Work in review or done keeps its start date. You can still drag the end.':describeDates(ext.estimated?null:ext.start,ext.end)+(ext.estimated?', start not set':'')}>
+    title={p?undefined:editing&&!can&&canEnd?'Work in review or done keeps its start date, but you can still drag the end.':describeDates(ext.estimated?null:ext.start,ext.end)+(ext.estimated?', start not set':'')}>
     {can?<span className="plan-handle plan-handle--start" data-handle="start" aria-hidden="true"/>:null}{can||canEnd?<span className="plan-handle plan-handle--end" data-handle="end" aria-hidden="true"/>:null}
     {p?<span className="plan-tip" role="status">{describeDates(p.start,p.end)}</span>:null}
    </span>

@@ -42,7 +42,7 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
   async function move(task: TaskItem, to: TaskState) {
     if (!api.execute || busy) return
     if (to === 'cancelled') {
-      const ok = await confirmSheet({ title: 'Delete this task?', body: 'It leaves everyone\'s list. The history stays, and a head can bring it back later.', confirmLabel: 'Delete task', cancelLabel: 'Keep it', tone: 'danger' })
+      const ok = await confirmSheet({ title: 'Delete this task?', body: 'It leaves everyone\'s list, but the history stays and a head can bring it back later.', confirmLabel: 'Delete task', cancelLabel: 'Keep it', tone: 'danger' })
       if (!ok) return
     }
     setBusy(true)
@@ -51,7 +51,7 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
     setBusy(false)
     if (ref.current) ref.current.open = false
     setLoaded({ state: 'idle' })
-    if (!result.ok) toast(result.error.kind === 'stale_version' || result.error.kind === 'conflict' ? 'Someone just changed this task. Try again.' : result.error.message, { tone: 'error' })
+    if (!result.ok) toast(result.error.kind === 'stale_version' || result.error.kind === 'conflict' ? 'Someone just changed this task. Please try again.' : result.error.message, { tone: 'error' })
     else toast(to === 'cancelled' ? 'Task deleted.' : to === 'ready_for_review' ? 'Sent for review.' : `Moved to ${stateLabel(to)}.`)
     onChanged()
   }
@@ -69,7 +69,7 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
     <summary className="icon-button" aria-label={`Change status of ${title}`} title="Change status"><MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" /></summary>
     <div className="overflow-menu__items" role="group" aria-label={`Change status of ${title}`}>
       {loaded.state === 'loading' ? <p className="field-hint">Checking what you can change...</p> : null}
-      {loaded.state === 'error' ? <p className="field-hint">Couldn't load this task. Open it instead.</p> : null}
+      {loaded.state === 'error' ? <p className="field-hint">Couldn't load this task, so open it instead.</p> : null}
       {loaded.state === 'none' ? <p className="field-hint">You can't change this task.</p> : null}
       {task ? <>
         {moves.map(to => <button key={to} type="button" className={link} disabled={busy} onClick={() => void move(task, to)}>
@@ -77,7 +77,7 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
         {finishInside ? <Link className={link} to={'/tasks/' + id}>Tick the checklist to finish</Link> : null}
         {stuck ? <Link className={link} to={'/tasks/' + id}>I'm stuck...</Link> : null}
         {canDelete ? <button type="button" className={link} disabled={busy} onClick={() => void move(task, 'cancelled')}>Delete task</button> : null}
-        {!moves.length && !finishInside && !stuck && !canDelete ? <p className="field-hint">Nothing to change here. Open the task for more.</p> : null}
+        {!moves.length && !finishInside && !stuck && !canDelete ? <p className="field-hint">There's nothing to change here. Open the task to see more.</p> : null}
       </> : null}
     </div>
   </details>

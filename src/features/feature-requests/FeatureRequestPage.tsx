@@ -80,7 +80,7 @@ function FeatureRequestBody({ api, termId, heading, basePath, prefill, role }: {
   if (load.state === 'loading') return <div className="fr-page">{heading}<Skeleton rows={4} label="Loading your requests" /></div>
   if (load.state === 'error') {
     if (load.error instanceof FeatureRequestsUnavailable) return <div className="fr-page">{heading}<StageEmptyState framed art="noRequests" title="Not switched on yet"
-      description="Requests are not ready in this workspace yet. For now, email the developer." action={emailDeveloper} /></div>
+      description="Requests aren't ready in this workspace yet, so for now, email the developer." action={emailDeveloper} /></div>
     return <div className="fr-page">{heading}<InlineError title="Your requests did not load" onRetry={refresh} /></div>
   }
   const data = load.data
@@ -213,7 +213,7 @@ function RequestForm({ api, termId, developerName, prefill, role, onSent }: { ap
         placeholder={bug ? 'Example: Save button does nothing on the budget form' : message ? 'Example: Where is the stage plot?' : 'Example: Let heads copy a task to another committee'}
         onChange={e => setTitle(e.currentTarget.value)} error={errors.title} />
       <TextAreaField id="fr-details" label={bug ? 'What happened?' : message ? 'Your question or message' : 'What would you like?'} rows={4} maxLength={4000} required value={details}
-        hint={bug ? 'Include any error message you saw.' : message ? 'Say what you were trying to do. Replies come here.' : 'Describe it however you like. Add as much detail as you want, every bit helps.'}
+        hint={bug ? 'Include any error message you saw.' : message ? 'Say what you were trying to do. Replies come here.' : 'Describe it however you like. The more detail you add, the more it helps.'}
         onChange={e => setDetails(e.currentTarget.value)} error={errors.details} />
 
       {bug ? <>
@@ -275,7 +275,7 @@ function TechnicalDetails({ d, includeLogs, developerName, onOpen, onIncludeLogs
         <p className="fr-pre fr-wrap fr-tech__trigger">{d.trigger.message}</p>
       </div> : null}
       <SwitchRow title="Include recent logs" checked={includeLogs} onChange={onIncludeLogs}
-        onText={`Sending ${counts} from this visit`} offText="Not sending logs. Device basics are still sent." />
+        onText={`Sending ${counts} from this visit`} offText="Logs aren't sent, but device basics still are." />
       {includeLogs ? <DiagnosticsLogs d={d} /> : null}
     </div>
   </Disclosure>

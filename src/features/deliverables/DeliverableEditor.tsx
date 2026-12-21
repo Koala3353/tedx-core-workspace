@@ -64,14 +64,14 @@ export function DeliverableActionSheet({ api, id, context, action, open, onClose
     return true
   }
   return <Sheet open={open} onClose={onClose} title={actionLabels[action]}
-    description={action === 'submit' ? 'A head of the lead committee checks it against what counts as done.' : action === 'accept' ? 'Accepting closes it. Check the work against every "what counts as done" item first.' : action === 'cancel' ? 'It leaves every list. The record stays.' : undefined}
+    description={action === 'submit' ? 'A head of the lead committee checks it against what counts as done.' : action === 'accept' ? 'Accepting closes it, so check the work against every "what counts as done" item first.' : action === 'cancel' ? 'It leaves every list, but the record stays.' : undefined}
     footer={<SheetActions>
       <Button block variant={action === 'cancel' ? 'danger' : 'primary'} pendingLabel="Saving…" successLabel={actionSuccess[action]} onClick={() => go()}>{actionLabels[action]}</Button>
       <Button block variant="quiet" onClick={onClose}>Back</Button>
     </SheetActions>}>
     <div className="dv-sheet">
-      <TextField id={fid + '-note'} label="Note" hint="Shown in the history so others can follow." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
-      {needsEvidence ? <TextAreaField id={fid + '-evidence'} label="What was delivered" hint="Links and a line about each." maxLength={4000} value={evidence} onChange={e => { setEvidence(e.target.value); setError('') }} /> : null}
+      <TextField id={fid + '-note'} label="Note" hint="This shows in the history so others can follow." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
+      {needsEvidence ? <TextAreaField id={fid + '-evidence'} label="What was delivered" hint="Add links, with a line about each one." maxLength={4000} value={evidence} onChange={e => { setEvidence(e.target.value); setError('') }} /> : null}
       {action === 'accept' ? <Checkbox checked={ack} onChange={e => { setAck(e.target.checked); setError('') }} label="I checked the final work against every &quot;what counts as done&quot; item." /> : null}
       {error ? <p className="field-error" role="alert"><AlertTriangle aria-hidden="true" />{error}</p> : null}
     </div>
@@ -194,7 +194,7 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
     }
     if (!id) void celebrate(button, 'create')
     form.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
-    toast(id ? 'Deliverable saved.' : proposal ? 'Proposed. Your committee head will review it.' : 'Deliverable created.')
+    toast(id ? 'Deliverable saved.' : proposal ? 'Proposal sent, and your committee head will review it.' : 'Deliverable created.')
     onSaved(savedId!)
   }
 
@@ -203,12 +203,12 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
     {context.queue.length ? <div className="td-note"><AlertTriangle aria-hidden="true" /><div><p><b>These need a new owner:</b></p>
       <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
     <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
-    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="Shown to everyone who can see this deliverable." />
+    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
     <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => { leadTouched.current = true; setLead(e.target.value) }}>
       {context.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
     </SelectField>
     {!id && (!canManage || propose) ? <p className="field-hint">This goes to the {context.units.find(u => u.id === lead)?.name ?? 'committee'} head to approve.</p> : null}
-    {!id && canManage ? <Checkbox checked={propose} onChange={e => setPropose(e.target.checked)} label="Send it as my proposal" hint="Untick to create it straight away as a head." /> : null}
+    {!id && canManage ? <Checkbox checked={propose} onChange={e => setPropose(e.target.checked)} label="Send it as my proposal" hint="Untick this to create it straight away as a head." /> : null}
     <div className="form-field"><label htmlFor="deliverable-owner">Owner (required)</label>
       <PersonPicker id="deliverable-owner" name="ownerId" required defaultValue={d?.ownerId ?? context.memberId} disabled={!!id && !context.manager || !id && (!canManage || propose)}
         options={personOptions(context.owners, { selfId: context.memberId, leadingOptions: d && !context.owners.some(o => o.id === d.ownerId) ? [{ value: d.ownerId, label: 'Current owner (no longer active)' }] : [] })} /></div>
@@ -220,16 +220,16 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
       </SelectField>
       : <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-production, Event week." />}
     <TextField id="deliverable-due" name="dueOn" type="date" label="Aim to finish by" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
-      hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day, up to 11:59 PM Manila time.'} />
+      hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day counts, up to 11:59 PM Manila time.'} />
     <TextAreaField id="deliverable-outcome" name="outcome" label="Outcome" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="What it makes possible for the event." />
-    <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="One item per line works well. The head checks against this." />
+    <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="One item per line works well, since the head checks the work against this." />
     <TextAreaField id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
     {!id ? <SelectField id="deliverable-visibility" name="classification" label="Who can see it" defaultValue="restricted" hint="Heads and PMs can always see it.">
       <option value="restricted">Only the people working on it</option><option value="ordinary">All core members</option>
     </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
-    {id && boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label">Show on board</p><p className="field-hint">Puts it on an event board with its date and status.</p>
+    {id && boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label">Show on board</p><p className="field-hint">This puts it on an event board with its date and status.</p>
       <BoardSwitches idPrefix={formId + '-board'} value={boardValue} available={boards.available} disabled={!boards.canEdit || busy} onChange={next => { setBoardValue(next); recompute(next) }} /></div> : null}
-    {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="Needed when you change the details. Helps others follow changes to the date, owner or what counts as done." /> : null}
+    {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="You need this when you change the details, because it helps others follow changes to the date, owner or what counts as done." /> : null}
   </fieldset>
 
   if (!id) return <section className="tl-create dv-create" aria-label="New deliverable"><h2>New deliverable</h2>
@@ -259,7 +259,7 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
     {others.length ? <section className="te-other" aria-label="Other actions">
       {others.map(a => <Button key={a} variant={a === 'cancel' ? 'danger' : 'secondary'} onClick={() => { void (async () => {
         if (dirty) { toast('Save or discard your changes first.', { tone: 'info' }); return }
-        if (a === 'cancel' && !await confirmSheet({ title: 'Cancel this deliverable?', body: 'It leaves every list. The record stays, and a head can look it up later.', confirmLabel: 'Continue', cancelLabel: 'Keep it', tone: 'danger' })) return
+        if (a === 'cancel' && !await confirmSheet({ title: 'Cancel this deliverable?', body: 'It leaves every list, but the record stays and a head can look it up later.', confirmLabel: 'Continue', cancelLabel: 'Keep it', tone: 'danger' })) return
         setOther(a)
       })() }}>{actionLabels[a]}</Button>)}
     </section> : null}

@@ -10,7 +10,7 @@ export type PlanPatch={start?:string|null;due?:string|null;title?:string;ownerId
 export type PlanDeps={termId:string;timeline:TimelineApi;tasks?:TasksApi;deliverables?:DeliverableCommands}
 
 const fail=(kind:CommandError['kind'],message:string):CommandResult<never>=>({ok:false,error:{kind,message,retryable:false}})
-const stale=()=>fail('stale_version','Someone else changed this while you were planning. The chart now shows their version. Try again.')
+const stale=()=>fail('stale_version','Someone else changed this while you were planning. The chart now shows their version. Please try again.')
 
 /** Plain words for a status in the planning sheet. Tasks and deliverables use different workflows. */
 export const statusLabel:Record<string,string>={todo:'Not started',in_progress:'In progress',blocked:'Stuck',ready_for_review:'In review',done:'Done',cancelled:'Cancelled',proposed:'Proposed',draft:'Not started',submitted:'In review',accepted:'Done'}
@@ -38,7 +38,7 @@ export async function applyPlanPatch(deps:PlanDeps,row:PlanRow,patch:PlanPatch):
  const ownerChange=patch.ownerId!==undefined&&patch.ownerId!==row.owner.id
  const statusChange=patch.status!==undefined&&patch.status!==row.status
  const planChange=(patch.notes!==undefined&&patch.notes!==row.notes)||(patch.progress!==undefined&&patch.progress!==row.progress)
- if(dueChange&&row.dueAt)return fail('validation_failed','This one is due at a set time. Change it on its own page.')
+ if(dueChange&&row.dueAt)return fail('validation_failed','This one is due at a set time, so change it on its own page.')
  if(dueChange&&patch.due===null&&(patch.start??row.plannedStartOn))return fail('validation_failed','Clear the start date first, or keep an end date.')
  const newStart=patch.start!==undefined?patch.start:row.plannedStartOn,newDue=patch.due!==undefined?patch.due:row.dueOn
  if(newStart&&newDue&&newStart>newDue)return fail('validation_failed','The start date has to be on or before the end date.')
@@ -59,7 +59,7 @@ export async function applyPlanPatch(deps:PlanDeps,row:PlanRow,patch:PlanPatch):
   if(!authoring?.data||!authoring.editable)return fail('permission_denied','You can\'t change this deliverable here. Open it to see why.')
   if(authoring.version!==version)return stale()
  }
- if(needsRecord&&row.type==='contribution')return fail('permission_denied','Work for another committee is agreed between committees. Change it from the request.')
+ if(needsRecord&&row.type==='contribution')return fail('permission_denied','Work for another committee is agreed between committees, so change it from the request.')
 
  async function step(run:()=>Promise<CommandResult<{version:number}>>){const r=await run();if(r.ok)version=r.value.version;return r}
  const start=()=>step(async()=>{const r=await deps.timeline.save(row.id,newStart??null,version,key());return r.ok?{ok:true,value:{version:r.value.version}}:r})

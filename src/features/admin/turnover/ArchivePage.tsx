@@ -41,7 +41,7 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
     {id?<TurnoverBack to={archivePath(term)}>Work archive</TurnoverBack>:<TurnoverBack to={'/?term='+term}>Overview</TurnoverBack>}
     <header className="turnover-head">
       <h1>{id?'Archived work':'Work archive'}</h1>
-      <p>Work handed over to you from a past term.</p>
+      <p>This is the work handed over to you from past terms.</p>
     </header>
     {checking?<Skeleton rows={id?2:3} label="Loading archive"/>:null}
     {failed?<InlineError title="Couldn't load the archive" description="Check your connection and try again." onRetry={load}/>:null}
@@ -50,10 +50,10 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
       <ArchiveFacts record={record}/>
       <p className="record-text">{record.body}</p>
       <p className="turnover-note">Saved from {record.sourceTerm}. To correct it, contact the handover person in charge.</p>
-    </Card>:<StageEmptyState framed art="noAccess" title="Can't open this record" description="It may not have been handed over to you. Ask the handover person in charge."
+    </Card>:<StageEmptyState framed art="noAccess" title="Can't open this record" description="It may not have been handed over to you, so ask the handover person in charge."
       action={<Link className="button button--secondary" to={archivePath(term)}>Back to the archive</Link>}/>):null}
     {!checking&&!failed&&!id&&result?<>
-      {!result.items.length?<StageEmptyState framed art="nothingAssigned" title="No archived work" description="Work handed over to you from past terms appears here. Missing something? Ask the handover person in charge."/>:
+      {!result.items.length?<StageEmptyState framed art="nothingAssigned" title="No archived work" description="Work handed over to you from past terms appears here. If something is missing, ask the handover person in charge."/>:
         <RowList label="Archived work">{result.items.map(w=><Row key={w.id} icon={<FileText/>} to={archivePath(term,w.id)} title={w.title}
           meta={<>{facts(w)}<span className="turnover-row-sub">{w.summary}</span></>} label={'Open '+w.title}/>)}</RowList>}
       {page>1||result.hasMore?<nav className="turnover-pages" aria-label="Archive pages">

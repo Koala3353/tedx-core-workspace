@@ -10,19 +10,19 @@ const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one :
 export const itemCopy: Record<SetupItemKey, ItemCopy> = {
   members: {
     icon: Users, title: 'Check your member list', action: 'Open the committee page', href: page,
-    todo: unit => `No members are listed in ${unit.name} besides its heads yet. A project manager adds them.`,
+    todo: unit => `No members are listed in ${unit.name} besides its heads yet, so ask a project manager to add them.`,
   },
   links: {
     icon: Link2, title: "Add your committee's links", action: 'Add links', href: page,
-    todo: () => 'Your Drive folder, sheets and forms, one tap away for members.',
+    todo: () => 'Put your Drive folder, sheets and forms one tap away for members.',
   },
   meeting: {
     icon: CalendarPlus, title: 'Put your first meeting on the calendar', action: 'Open the calendar', href: () => '/calendar',
-    todo: () => 'Members see it on Today and get a reminder.',
+    todo: () => 'Once it is on the calendar, members see it on Today and get a reminder.',
   },
   deliverable: {
     icon: Package, title: 'Plan your first deliverable', action: 'Open deliverables', href: () => '/deliverables',
-    todo: () => 'Something your committee owns, with a due date, so it shows on the timeline.',
+    todo: () => 'Pick something your committee owns and give it a due date, so it shows on the timeline.',
   },
   member_tasks: {
     icon: ListTodo, title: 'Give each member a first task', action: 'Create a task', href: () => '/tasks?new=1',
@@ -77,7 +77,7 @@ export function taskPeopleLabel(unit: CommitteeSetup, item: SetupItem, myId: str
 export function notSignedInLine(unit: CommitteeSetup): string | null {
   const waiting = unit.heads.filter(h => !h.signedIn)
   if (!waiting.length) return null
-  return `${namesWithYou(waiting, null)} ${waiting.length === 1 ? "hasn't" : "haven't"} signed in yet. They join the shared tasks once they do.`
+  return `${namesWithYou(waiting, null)} ${waiting.length === 1 ? "hasn't" : "haven't"} signed in yet, but they join the shared tasks once they do.`
 }
 
 /** Spoken and shown progress, e.g. "3 of 5 done". */

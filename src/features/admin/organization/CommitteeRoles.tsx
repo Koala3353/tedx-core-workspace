@@ -71,7 +71,7 @@ export function CommitteeRoles({ api, data, term, identity, refresh }: {
   }
 
   return <Panel title="Committee and leadership positions">
-    <p>Each person's position this term, from the approved roster. Heads manage their own committee. VP HRTD, PMs and WebDev Heads also get workspace administration. Extra access on top of a position is in <Link to="/admin/access">Roles &amp; access</Link>.</p>
+    <p>This is each person's position this term, taken from the approved roster. Heads manage their own committee, while VP HRTD, PMs and WebDev Heads also get workspace administration. Extra access on top of a position is in <Link to="/admin/access">Roles &amp; access</Link>.</p>
     <div className="auth-actions">
       <Button variant="primary" disabled={!canEdit || !hasMembers} onClick={() => setSelection({ seat: null, remove: false })}>Give someone a position</Button>
     </div>

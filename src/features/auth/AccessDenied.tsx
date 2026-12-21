@@ -67,7 +67,7 @@ export function AccessDenied({ email, method, onSignOut }: { email?: string; met
       <ol>
         <li>Check you used your <strong>@student.ateneo.edu</strong> address.</li>
         <li>Ask your PM to check you're on this term's roster with this exact email.</li>
-        <li>Still stuck? Message the developer. Your email, the time and how you signed in are filled in for you.</li>
+        <li>If you are still stuck, message the developer. Your email, the time and how you signed in are filled in for you.</li>
       </ol>
     </div>
     {problem ? <p className="si-note si-note--alert" role="alert">{problem}</p> : null}

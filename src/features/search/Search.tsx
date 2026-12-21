@@ -16,7 +16,7 @@ import './search.css'
 export function Search({ api }: { api: SearchApi }) {
   const c = useRouteLoaderData('workspace') as WorkspaceContext
   return isGuest(c)
-    ? <><PageHeading title="Find" /><p>Search isn't available for guests. Use the links that were shared with you.</p></>
+    ? <><PageHeading title="Find" /><p>Search isn't available for guests, so use the links that were shared with you.</p></>
     : <SearchBody key={c.termId + c.termMembershipId} api={api} term={c.termId} member={c.memberId} />
 }
 
@@ -107,7 +107,7 @@ function SearchBody({ api, term, member }: { api: SearchApi; term: string; membe
   let index = -1
 
   return <div className="find-page">
-    <PageHeading title="Find" description="Find tasks, people, committees, events, announcements, guides, files and links you can see. Your own work comes first." />
+    <PageHeading title="Find" description="Find tasks, people, committees, events, announcements, guides, files and links you can see, with your own work first." />
     <form className="find-page__form" role="search" onSubmit={event => { event.preventDefault(); setAttempt(n => n + 1) }}>
       <label className="visually-hidden" htmlFor={inputId}>Search the workspace</label>
       <div className="find-page__box">
@@ -131,10 +131,10 @@ function SearchBody({ api, term, member }: { api: SearchApi; term: string; membe
     <p className="visually-hidden" role="status" aria-live="polite">{status}</p>
 
     {found.status === 'error' ? <InlineError title={found.denied ? "You can't search right now" : "Couldn't search"}
-      description={found.denied ? 'Sign in again, then try once more.' : 'Check your connection. Your search is kept.'}
+      description={found.denied ? 'Sign in again, then try once more.' : 'Your search is kept while you check your connection.'}
       onRetry={found.denied ? undefined : () => setAttempt(n => n + 1)} noDeveloper={found.denied} /> : null}
 
-    {trimmed.length === 1 ? <p className="find-page__note">Keep typing. Search starts at two letters.</p> : null}
+    {trimmed.length === 1 ? <p className="find-page__note">Keep typing, because search starts at two letters.</p> : null}
 
     {noMatches ? <StageEmptyState level={2} art="noMatches" title={`No matches for "${trimmed.length > 40 ? trimmed.slice(0, 40) + '…' : trimmed}"`}
       description={filter !== 'all' ? `Nothing in ${filterLabel}. Try All, check the spelling, or use fewer words.` : 'Check the spelling, try fewer words, or search by reference, like TASK-012. Private request details and file contents are never searched.'}
@@ -167,6 +167,6 @@ function SearchBody({ api, term, member }: { api: SearchApi; term: string; membe
       </section>)}
     </div> : null}
 
-    <HowThisWorks><p>Results follow the same rules as the rest of the app: you only see what you could already open. Your own tasks and your committee come first, then things due soon and things you open often. Private request details, profiles, email addresses and file contents are never searched. Press Ctrl K or Cmd K anywhere to search without leaving the page.</p></HowThisWorks>
+    <HowThisWorks><p>Results follow the same rules as the rest of the app, so you only see what you could already open. Your own tasks and your committee come first, then things due soon and things you open often. Private request details, profiles, email addresses and file contents are never searched. Press Ctrl K or Cmd K anywhere to search without leaving the page.</p></HowThisWorks>
   </div>
 }

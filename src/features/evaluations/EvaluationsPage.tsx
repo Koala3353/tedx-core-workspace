@@ -83,7 +83,7 @@ function EvaluationBody({api,term,caseId,view}:{api:EvaluationsApi;term:string;c
   return <div className="evaluations">
     <div ref={focus} tabIndex={-1} className="prism-anchor">
       <PageHeading title={view==='summary'?'My released summary':view==='feedback'?'My feedback form':'Check-ins (PRISM)'}
-        description="Private feedback to help each other grow. It's separate from tasks and from formal complaints."/>
+        description="This is private feedback to help each other grow, and it's separate from tasks and from formal complaints."/>
     </div>
     {checking&&!w?<LoadingState title="Opening check-ins"/>:null}
     {failed?<ErrorState title="Couldn't load check-ins" description="Check your connection and try again. What you typed is kept."
@@ -106,8 +106,8 @@ function EvaluationBody({api,term,caseId,view}:{api:EvaluationsApi;term:string;c
               <div className="prism-line">{own?<><StatusPill state={own.state}/><span className="prism-muted">Version {own.revision}</span></>:<p>You haven't submitted feedback yet.</p>}</div>
               {!edit?<div className="prism-actions"><Button onClick={()=>setMode('submit')}>{own?'Update my feedback':'Write feedback'}</Button>
                 {own?.state==='submitted'?<EvaluationAction {...actions} id={r.caseId} command={{term,kind:'submit',caseId:r.caseId,revision:own.revision,answers:null,withdraw:true}}
-                  label="Withdraw my feedback" notice="Feedback withdrawn. Earlier versions are still kept." danger
-                  confirm={{title:'Withdraw your feedback?',body:'Reviewers stop seeing it. Earlier versions are still kept for the retention period.'}}/>:null}</div>:null}
+                  label="Withdraw my feedback" notice="Feedback withdrawn, but earlier versions are still kept." danger
+                  confirm={{title:'Withdraw your feedback?',body:'Reviewers stop seeing it, but earlier versions are still kept for the retention period.'}}/>:null}</div>:null}
             </Card>
             {own?.history?.length?<Disclosure title="Earlier versions" meta={own.history.length}>{own.history.map(h=><article className="prism-entry" key={h.revision}>
               <h3>Version {h.revision} <StatusPill state={h.state}/></h3><p className="prism-muted">{date(h.at)}</p>
@@ -135,7 +135,7 @@ function EvaluationBody({api,term,caseId,view}:{api:EvaluationsApi;term:string;c
                 {r.releaseDrafts.map(d=><article className="prism-entry" key={d.id}>
                   <h3>{d.published?'Released summary':d.current?'Summary draft':'Older draft'} {d.published?<StatusPill state="published" label="Released"/>:null}</h3>
                   <p className="record-text">{d.summary}</p>
-                  <p className="prism-muted">{d.own?'Written by you. Another reviewer releases it.':'Written by another reviewer'}</p>
+                  <p className="prism-muted">{d.own?'You wrote this, so another reviewer releases it.':'Written by another reviewer'}</p>
                   {releasable?.id===d.id&&!edit?<Button onClick={()=>{setDraftId(d.id);setMode('publishRelease')}}>Review and release to {r.subject}</Button>:null}
                 </article>)}
               </Card>
@@ -163,7 +163,7 @@ function EvaluationBody({api,term,caseId,view}:{api:EvaluationsApi;term:string;c
             <Link className="button button--secondary" to={'/privacy?term='+term}>Privacy rights and requests</Link>
             {help?<a className="button button--quiet" href={help.complaintsUrl} target="_blank" rel="noreferrer">School complaint process</a>:null}
           </div>
-          {!help?<p className="prism-muted">The school complaint link isn't set up yet. Ask through Privacy rights and requests.</p>:null}
+          {!help?<p className="prism-muted">The school complaint link isn't set up yet, so ask through Privacy rights and requests instead.</p>:null}
         </Disclosure>
       </>}
     </div>:null}
@@ -195,7 +195,7 @@ function ExportRecord({api,term,caseId,grants,checking}:{api:EvaluationsApi;term
     }catch{if(live.current){setError('Couldn\'t download your copy. The approval may have changed. Reload the page and try again.');toast('Couldn\'t download your copy.',{tone:'error'})}return false}
   }
   return <Disclosure title="Download a copy" meta={grants.length||undefined}><p>You can download a copy of your record once the person who runs PRISM approves it. Keep the copy private.</p>
-    {!grants.length?<p className="prism-muted">No download approved yet. Ask through Privacy rights and requests.</p>:grants.map(g=><div className="prism-line" key={g.id}>
+    {!grants.length?<p className="prism-muted">No download is approved yet, so ask through Privacy rights and requests.</p>:grants.map(g=><div className="prism-line" key={g.id}>
       <span>Approved · available until {date(g.expiresAt)}</span><Button variant="secondary" size="sm" disabled={checking} pendingLabel="Preparing…" successLabel="Downloaded" onClick={()=>download(g.id)}>Download my copy</Button></div>)}
     {error?<p role="alert" className="field-error">{error}</p>:null}</Disclosure>
 }
@@ -223,11 +223,11 @@ function Custody(actions:Actions){
             label="Revoke download approval" notice="Download approval revoked."
             confirm={{title:'Revoke this download approval?',body:'The person can no longer download their copy. You can approve a new download later.'}}/></div>)}
       </article>)}</section>)}
-      {report?<section className="prism-section" aria-label="Term report"><h3>Term report</h3><p className="prism-muted">Shows only whether at least five people received a summary this term. No themes, scores, names or exact counts.</p>
-        <p>{report.state==='published'?'Published: 5 or more people. Locked on '+date(report.at!):report.state==='suppressed'?
-          'Not published: fewer than five people. No smaller count is shown.':report.state==='not_ready'?'Available once every round has closed and its release date has passed.':'Ready to publish. You can publish this once.'}</p>
+      {report?<section className="prism-section" aria-label="Term report"><h3>Term report</h3><p className="prism-muted">This only shows whether at least five people received a summary this term, so it has no themes, scores, names or exact counts.</p>
+        <p>{report.state==='published'?'Published, because 5 or more people received a summary. Locked on '+date(report.at!):report.state==='suppressed'?
+          'Not published, because fewer than five people received a summary. No smaller count is shown.':report.state==='not_ready'?'Available once every round has closed and its release date has passed.':'Ready to publish. You can publish this once.'}</p>
         {report.state==='ready'?<EvaluationAction {...actions} saved={saved} id="cohort-report" command={{term,kind:'report'}} label="Publish term report"
-          notice="Term report published and locked." confirm={{title:'Publish the term report?',body:'You can only publish it once. After that it is locked.'}}/>:null}
+          notice="Term report published and locked." confirm={{title:'Publish the term report?',body:'You can only publish it once, and after that it is locked.'}}/>:null}
       </section>:null}
     </>:null}
   </Disclosure>

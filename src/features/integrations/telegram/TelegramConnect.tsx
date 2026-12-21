@@ -34,7 +34,7 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=fals
       setStatus(value);setLoadError(false)
       if(value.state==='linked'){
         // Tell the rest of the page (the reminder card, Settings rows) that reminders changed.
-        if(wasLinked.current===false){setNotice('Telegram is connected. Alerts will arrive there.');announceAlertsChanged()}
+        if(wasLinked.current===false){setNotice('Telegram is connected, so alerts will arrive there.');announceAlertsChanged()}
         setUrl('');setWatchUntil(0)
       }
       if(value.attempt==='expired'&&value.state!=='linked'){setUrl('');setWatchUntil(0)}
@@ -74,7 +74,7 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=fals
     setBusy('unlink');setError('');setNotice('')
     try{
       await api.run(term,{action:'unlink',hash:null,key:crypto.randomUUID()})
-      setNotice('Telegram is disconnected. You won\'t get alerts there.')
+      setNotice('Telegram is disconnected, so you won\'t get alerts there anymore.')
       check()
     }catch{setError('Couldn\'t disconnect Telegram. Try again.')}
     finally{setBusy('')}
@@ -85,11 +85,11 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=fals
     setBusy('test');setError('');setNotice('')
     try{
       const {sentNow}=await api.sendTest(term)
-      setNotice(sentNow?'Test message sent. Check Telegram.':'Test message queued. It should arrive within 15 minutes.')
+      setNotice(sentNow?'Test message sent. Check Telegram.':'Test message queued, and it should arrive within 15 minutes.')
       check()
     }catch(cause){
       const code=codeOf(cause)
-      setError(code==='rate_limited'?'You just sent one. Wait a minute, then try again.'
+      setError(code==='rate_limited'?'You just sent one, so wait a minute and then try again.'
         :code==='not_linked'?'Telegram isn\'t connected anymore. Connect it again.'
           :'Couldn\'t send a test message. Try again.')
       if(code==='not_linked')check()
@@ -106,13 +106,13 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=fals
   const testLine=status.test==='failed'?'The last test message didn\'t go through. Try again, or reconnect Telegram.'
     :status.test==='uncertain'?'Telegram didn\'t confirm the last test message. Check the chat.'
       :status.test==='waiting'?'A test message is waiting to go out.':''
-  const issueLine=!linked?'':status.issue==='retry'?'Telegram asked us to slow down. The next alert will go out shortly.'
+  const issueLine=!linked?'':status.issue==='retry'?'Telegram asked us to slow down, so the next alert will go out shortly.'
     :status.issue==='uncertain'?'Telegram didn\'t confirm the last alert. Check the workspace for updates.'
-      :status.issue==='failed'?'The last Telegram alert couldn\'t be delivered. Your updates are still in the workspace.':''
+      :status.issue==='failed'?'The last Telegram alert couldn\'t be delivered, but your updates are still in the workspace.':''
   return <div className="telegram-connect">
     {compact&&!linked&&!url&&status.state!=='relink'?null:<p role="status">{linked?<>Connected{status.name?<> as <strong>{status.name}</strong></>:null}. Alerts also arrive in Telegram.</>
       :status.state==='relink'?'Telegram stopped receiving alerts (the bot was blocked, stopped or the chat was deleted). Connect again to turn them back on.'
-        :url?'Open Telegram and press Start. This page updates once it\'s connected.'
+        :url?'Open Telegram and press Start, and this page updates once it\'s connected.'
           :'Get a short Telegram message with a button back to the item.'}</p>}
     {issueLine?<p className="muted">{issueLine}</p>:null}
     {linked&&testLine&&!notice?<p className="muted">{testLine}</p>:null}
@@ -125,7 +125,7 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=fals
         <Button variant="quiet" size="sm" disabled={!!busy} onClick={()=>connect()}>Get a new link</Button>
       </>:<Button variant="secondary" size="sm" pendingLabel="Starting…" onClick={()=>connect()}>{status.state==='relink'?'Connect Telegram again':'Connect Telegram'}</Button>}
     </div>
-    {url&&!watchUntil?<p className="muted">Still not connected? The link lasts 8 minutes. Get a new link and try again.</p>:null}
+    {url&&!watchUntil?<p className="muted">If it isn't connected yet, get a new link and try again, since each link lasts 8 minutes.</p>:null}
     {notice?<p className="telegram-connect__note telegram-connect__note--ok" role="status">{notice}</p>:null}
     {error?<p className="telegram-connect__note" role="alert">{error}</p>:null}
   </div>

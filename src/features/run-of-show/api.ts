@@ -66,7 +66,7 @@ function commandError(error: unknown) {
   const message = error && typeof error === 'object' ? (error as { message?: unknown }).message : undefined
   const mapped = mapCommandError(error)
   if (typeof message === 'string' && problems[message]) return { ...mapped, message: problems[message] }
-  if (mapped.kind === 'stale_version') return { ...mapped, message: 'Someone else just changed the show. The latest version is loaded. Check it and press again.' }
+  if (mapped.kind === 'stale_version') return { ...mapped, message: 'Someone else just changed the show, so the latest version is loaded. Check it, then press again.' }
   if (mapped.kind === 'permission_denied') return { ...mapped, message: 'Only StageMan heads and admins can change the run of show.' }
   return mapped
 }
@@ -93,7 +93,7 @@ export function createRunOfShowApi(ready: ReturnType<typeof createSupabaseClient
     try {
       const { data, error } = await (await rpc())(name, args)
       if (error) return { ok: false, error: commandError(error) }
-      if (!validRunOfShow(data)) return { ok: false, error: { kind: 'unexpected', message: 'The show could not be confirmed. Reload and check it.', retryable: false } }
+      if (!validRunOfShow(data)) return { ok: false, error: { kind: 'unexpected', message: 'The show could not be confirmed, so reload and check it.', retryable: false } }
       return { ok: true, value: data }
     } catch (error) { return { ok: false, error: commandError(error) } }
   }

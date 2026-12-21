@@ -75,10 +75,10 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
   const [first, ...rest] = actionable
 
   return <div className="ov">
-    <PageHeading title="Overview" description="Everything on you and waiting on others, with owners and next steps." />
+    <PageHeading title="Overview" description="See what's on you and what's waiting on others, with owners and next steps." />
     <Countdown variant="overview" />
 
-    {error ? <InlineError title="Your work did not load" description="Check your connection, then try again. Shortcuts below still work." onRetry={() => setReload(n => n + 1)} />
+    {error ? <InlineError title="Your work did not load" description="Check your connection, then try again. Meanwhile, the shortcuts below still work." onRetry={() => setReload(n => n + 1)} />
       : !result ? <Skeleton rows={4} label="Loading your work" />
         : <>
           <p className="ov-updated" role="status">Updated {formatTime(result.refreshedAt)}, Manila time{result.hasMore ? '. Showing the first 50 items. Open Tasks or Work for the rest.' : ''}</p>

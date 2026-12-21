@@ -95,19 +95,19 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
 
   let hint: ReactNode
   if (!context) hint = null
-  else if (asHead) hint = 'Sample data. This is what a committee head’s tabs look like. Nothing here is real.'
-  else if (!canViewRealMember(context)) hint = <>Sample data. Committee heads can preview their own members; admins who can also manage roles can preview anyone.{requestedId ? ' The member in this link is not shown.' : null}</>
-  else if (!api) hint = 'Sample data. Real members are not available in this build.'
+  else if (asHead) hint = 'This is sample data showing what a committee head’s tabs look like, so nothing here is real.'
+  else if (!canViewRealMember(context)) hint = <>This is sample data. Committee heads can preview their own members, and admins who can also manage roles can preview anyone.{requestedId ? ' The member in this link is not shown.' : null}</>
+  else if (!api) hint = 'This is sample data, because real members are not available in this build.'
   else if (!roster) hint = 'Loading the member list.'
-  else if (!roster.ok) hint = roster.reason === 'not_deployed' ? 'Sample data. Previewing a real member is not set up yet.'
-    : roster.reason === 'denied' ? 'Sample data. Committee heads can preview their own members; admins who can also manage roles can preview anyone.'
-      : 'The member list did not load. Showing sample data.'
-  else if (notFound) hint = admin ? 'That link does not match anyone on this term’s roster. Showing sample data.' : 'That person is not a member of your committee, so they are not shown. Showing sample data.'
+  else if (!roster.ok) hint = roster.reason === 'not_deployed' ? 'This is sample data, because previewing a real member is not set up yet.'
+    : roster.reason === 'denied' ? 'This is sample data. Committee heads can preview their own members, and admins who can also manage roles can preview anyone.'
+      : 'The member list did not load, so this shows sample data.'
+  else if (notFound) hint = admin ? 'That link does not match anyone on this term’s roster, so this shows sample data.' : 'That person is not a member of your committee, so they are not shown and this is sample data.'
   else if (member) hint = admin
-    ? `Read-only. Nothing you do here changes ${member.name}’s work. Today and Tasks show their real data; other tabs show samples.`
-    : `Read-only. Nothing you do here changes ${member.name}’s work. Today and Tasks show their real data; anything from outside your committee is hidden.`
-  else if (!admin && roster.value.length === 0) hint = 'Sample data. Your committee has no regular members yet. Once members join, you can preview their real Today and Tasks here.'
-  else hint = admin ? 'Sample data. Pick a person to see their real Today and Tasks, read-only.' : 'Sample data. Pick someone from your committee to see their real Today and Tasks, read-only.'
+    ? `This is read-only, so nothing you do here changes ${member.name}’s work. Today and Tasks show their real data, while other tabs show samples.`
+    : `This is read-only, so nothing you do here changes ${member.name}’s work. Today and Tasks show their real data, but anything from outside your committee is hidden.`
+  else if (!admin && roster.value.length === 0) hint = 'This is sample data, since your committee has no regular members yet. Once members join, you can preview their real Today and Tasks here.'
+  else hint = admin ? 'This is sample data. Pick a person to see their real Today and Tasks, read-only.' : 'This is sample data. Pick someone from your committee to see their real Today and Tasks, read-only.'
   const retry = live && roster && !roster.ok && roster.reason === 'unavailable'
 
   let content: ReactNode
@@ -173,14 +173,14 @@ function Gate<V extends PreviewView>({ outcome, member, onRetry, onSample, child
 }) {
   if (!outcome) return <Skeleton rows={3} label={`Loading ${member.name}’s view`} />
   if (!outcome.ok) {
-    if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet. Use the sample member for now."
+    if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet, so use the sample member for now."
       action={<Button variant="secondary" onClick={onSample}>Use the sample member</Button>} />
-    if (outcome.reason === 'denied') return <StageEmptyState art="noAccess" title="You can't preview this person" description="Heads can preview the regular members of their own committee. Admins who can also manage roles can preview anyone." />
+    if (outcome.reason === 'denied') return <StageEmptyState art="noAccess" title="You can't preview this person" description="Heads can preview the regular members of their own committee, and admins who can also manage roles can preview anyone." />
     return <InlineError title="This view did not load" description="Check your connection, then try again." onRetry={onRetry} />
   }
   const result = outcome.value
   if (result.state === 'not_signed_in_yet') return <StageEmptyState art="noAccess" title={`${member.name} has not signed in yet`}
-    description="Their pages fill in after their first sign-in. Pick someone else, or send a sign-in reminder from Team setup."
+    description="Their pages fill in after their first sign-in. Until then, pick someone else or send a sign-in reminder from Team setup."
     action={<Link className="button button--secondary" to="/team/setup">Open Team setup</Link>} />
   if (result.state === 'unavailable') return <StageEmptyState art="noAccess" title={`${member.name} can’t open this page`} description="Their account does not have access to it right now." />
   return <>{children(result as Ready<V>)}</>
@@ -237,8 +237,8 @@ function PreviewWork({ api, termId, member, onSample, title }: Shared & { title:
   const work = usePreview(api, termId, member.membershipId, 'work', epoch)
   const retry = () => setEpoch(n => n + 1)
   return <div className="hub view-as">
-    <PageHeading title={title} description={`What is on ${member.name}, read-only.`} />
-    <p className="view-as-actions">Read-only. They can also <Locked>ask a committee</Locked> and <Locked>add a task</Locked> here.</p>
+    <PageHeading title={title} description={`This is what is on ${member.name}, read-only.`} />
+    <p className="view-as-actions">This view is read-only. They can also <Locked>ask a committee</Locked> and <Locked>add a task</Locked> here.</p>
     <div title={lockedHint}>
       <Gate outcome={today} member={member} onRetry={retry} onSample={onSample}>{ready => {
         const now = new Date()

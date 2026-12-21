@@ -17,10 +17,10 @@ type Shared = {
 }
 
 const failureText = {
-  not_deployed: "Team setup isn't switched on yet. The database update is pending.",
+  not_deployed: "Team setup isn't switched on yet because the database update is pending.",
   denied: 'Only project managers can add people.',
   invalid: 'Something in the list could not be read. Check the rows and try again.',
-  unavailable: "Couldn't reach the workspace. Your entries are kept. Check your connection and try again.",
+  unavailable: "Couldn't reach the workspace, but your entries are kept. Check your connection and try again.",
 } as const
 
 function ResultSummary({ result }: { result: AddResult }) {
@@ -188,7 +188,7 @@ export function PasteListDialog({ api, termId, committees, openPositions, roster
   }
 
   return <Dialog wide title="Paste a list" onClose={onClose}
-    description="Copy rows from Google Sheets and paste them here: name, email, committee, position, wave. A header row is optional."
+    description="Copy rows with name, email, committee, position and wave from Google Sheets, then paste them here. A header row is optional."
     footer={<div className="ts-importbar">
       <p className="ts-importbar__status" role="status">{!preview.rows.length ? 'Paste rows to see a preview.' : `${ready.length} ready${blocked ? `, ${blocked} need a fix` : ''}`}</p>
       <SheetActions row>

@@ -48,7 +48,7 @@ export function GrowthEditor({api,term,edit,checking,refresh,saved,close}:{
   })
   const fields=m.fields,stale=base!==currentVersion
   const success=edit.kind==='goal'?'Goal saved.':edit.kind==='share'?'Goal sharing saved.':
-    edit.kind==='schedule'?'Check-in scheduled.':edit.kind==='note'?'Check-in note saved.':'Assignment approved. Waiting for the mentee to accept.'
+    edit.kind==='schedule'?'Check-in scheduled.':edit.kind==='note'?'Check-in note saved.':'Assignment approved. Now it\'s waiting for the mentee to accept.'
   useEffect(()=>{if(error&&form.current)focusFirstInvalid(form.current)},[error])
   function change(name:string,value:string){m.change({...fields,[name]:value});setDirty(true);setError(null)}
   const err=(name:string)=>error?.field===name?error.message:undefined

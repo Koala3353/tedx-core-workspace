@@ -29,13 +29,13 @@ export function PublisherAccess({api,term,self,initial,changed}:{api:Announcemen
  }
  function stop(p:Access['publishers'][number]){
   void (async()=>{
-   if(!await confirmSheet({title:`Stop ${p.name} posting to ${p.audience}?`,body:'Announcements they already posted stay up. You can allow them again later.',confirmLabel:'Stop posting',cancelLabel:'Keep',tone:'danger'}))return
+   if(!await confirmSheet({title:`Stop ${p.name} posting to ${p.audience}?`,body:'Announcements they already posted stay up, and you can allow them again later.',confirmLabel:'Stop posting',cancelLabel:'Keep',tone:'danger'}))return
    await run({term,membershipId:p.membershipId,targetKind:p.targetKind,targetId:p.targetId,allow:false},p.name+' can no longer post to '+p.audience+'.')
   })()
  }
  return <section className="publisher-access" aria-labelledby="publisher-access-title">
   <h2 id="publisher-access-title">Who can post</h2>
-  <p className="ann-meta">PMs can always post to the Core team. Allow anyone else here, and stop it any time.</p>
+  <p className="ann-meta">PMs can always post to the Core team. You can allow anyone else here and stop it any time.</p>
   {access.publishers.length?<ul className="st-list publisher-access__list">{access.publishers.map(p=><li key={p.membershipId+p.targetKind+p.targetId}><div className="st-row">
    <span className="st-row__ic"><Avatar name={p.name} size="sm"/></span>
    <span className="st-row__txt"><span className="st-row__title">{p.name} posts to {p.audience}</span><span className="st-row__meta">Allowed by {p.allowedBy}{p.allowedAt?', '+formatDateTime(p.allowedAt):''}</span></span>

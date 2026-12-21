@@ -72,7 +72,7 @@ function BoardWork({ api, termId, config }: { api: EventBoardsApi; termId: strin
   }, [api, termId, config.id, revision])
   const refresh = () => setRevision(v => v + 1)
   if (load.state === 'loading') return <section className="board-section"><LoadingState title="Loading this board" rows={3} /></section>
-  if (load.state === 'missing') return <section className="board-section"><EmptyState level={3} illustration={<NotSwitchedOn />} title="This board isn't switched on yet" description="Ask WebDev to apply the event boards update. Then a PM can add tasks and deliverables to this board." /></section>
+  if (load.state === 'missing') return <section className="board-section"><EmptyState level={3} illustration={<NotSwitchedOn />} title="This board isn't switched on yet" description="Ask WebDev to apply the event boards update. After that, a PM can add tasks and deliverables to this board." /></section>
   if (load.state === 'error') return <section className="board-section"><ErrorState title="Couldn't load this board" description="Check your connection and try again."
     action={<Button variant="secondary" onClick={refresh}>Try again</Button>} /></section>
   const { data } = load
@@ -126,7 +126,7 @@ function RunChecklist({ config }: { config: BoardConfig }) {
   }
   return <section className="board-section" aria-labelledby={config.id + '-run'}>
     <h2 className="board-h" id={config.id + '-run'}>Run checklist</h2>
-    <p className="board-muted">Ticks are saved on this device only. Use them as your own check before the day.</p>
+    <p className="board-muted">Ticks are saved on this device only, so use them as your own check before the day.</p>
     <div className="board-checklist">
       <Checklist label="Run checklist" onToggle={toggle} items={config.checklist.map(c => ({ id: c.id, label: c.text, sub: c.owner, done: checked.includes(c.id) }))} />
     </div>
@@ -191,9 +191,9 @@ function SessionForm({ api, termId, session, onDone }: { api: EventBoardsApi; te
     const result = await api.saveSession(termId, session ?? null, values, r.id)
     setBusy(false)
     if (result.ok) { r.clear(); onDone(true, message); return true }
-    setError(result.error.kind === 'stale_version' ? 'Someone else just changed this session. Close this and open it again to see the latest.'
+    setError(result.error.kind === 'stale_version' ? 'Someone else just changed this session, so close this and open it again to see the latest.'
       : result.error.kind === 'permission_denied' ? 'Only ProgAct and Talent Management heads can change sessions.'
-      : result.error.kind === 'validation_failed' ? 'Check the times: the end must be after the start.' : 'Couldn\'t save. Try again.')
+      : result.error.kind === 'validation_failed' ? 'Check the times, because the end must be after the start.' : 'Couldn\'t save. Try again.')
     throw new Error('not saved')
   }
   function values(archived = false): SessionValues {
