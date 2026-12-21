@@ -333,6 +333,7 @@ export function DeskHub() {
       { id: 'access', to: '/admin/access', label: 'Roles & access', description: 'Give someone a role or change what a role can do', capability: 'roles.manage', icon: 'admin' },
       ...(caps.includes('admin.configure') && caps.includes('roles.manage') ? [{ id: 'data', to: '/admin/data', label: 'Data', description: 'Read-only spreadsheet view of people, positions and work', icon: 'resources' }] : []),
       { id: 'imports', to: '/admin/imports', label: 'Imports', description: 'Bring in tasks or people from a spreadsheet', capability: 'roles.manage', icon: 'resources' },
+      ...(caps.includes('admin.configure') || caps.includes('roles.manage') ? [{ id: 'nominations', icon: 'speakers' as const, to: '/event?view=nominations', label: 'Speaker nominations', description: 'The public nomination form and what people have sent' }] : []),
       { id: 'guests', to: '/guests', label: 'Guest invitations', description: 'Invite speakers and partners. Talent Relations also has them under Team.', capability: 'roles.manage' },
       { id: 'announcements', to: '/admin/announcements', label: 'Publish announcements', description: 'Write and send an announcement', capability: 'admin.configure' },
       ...(caps.includes('committee.manage') || caps.includes('admin.configure') ? [{ id: 'visibility', to: '/admin/visibility', label: 'Visibility and security', description: 'What members can see, and your devices' }] : []),

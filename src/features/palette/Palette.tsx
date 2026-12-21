@@ -41,6 +41,7 @@ const hubPages: { id: string; label: string; description: string; href: string; 
   { id: 'borrow', label: 'Borrow equipment', description: 'Inventory: equipment and borrowed items, run by Logistics', href: '/event?view=inventory', icon: 'inventory', keywords: 'inventory equipment loan logistics mic' },
   { id: 'online-contest', label: 'Online contest', description: 'What is due, who runs it and the run checklist', href: '/event/online-contest', icon: 'event.contestBoard' },
   { id: 'tedify', label: 'TEDify', description: 'Breakout sessions, what is due and the run checklist', href: '/event/tedify', icon: 'event.tedifyBoard', keywords: 'breakout' },
+  { id: 'nominations', label: 'Speaker nominations', description: 'The public nomination form and what people have sent', href: '/event?view=nominations', icon: 'speakers', keywords: 'nominate nominee nomination form responses submissions speaker' },
   { id: 'run-of-show', label: 'Run of show', description: 'The event-day running order and live stage view', href: '/event?view=run-of-show', icon: 'event.runOfShow', keywords: 'cues schedule program' },
   { id: 'visibility', label: 'Visibility and security', description: 'What members can see, and your devices', href: '/admin/visibility', icon: 'visibility', keywords: 'privacy hide calendar contacts sign out devices', anyOf: ['committee.manage', 'admin.configure'] },
   // Views inside the round 10 pages (src/app/views): findable by name even though they are not in the sidebar.

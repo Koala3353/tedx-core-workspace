@@ -1,6 +1,6 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { BellRing, Check, Mic, Phone, Plus, Star } from 'lucide-react'
+import { BellRing, Check, Inbox, Mic, Phone, Plus, Star } from 'lucide-react'
 import { Button, Card, Row, RowList, StatusPill, toast } from '../../components/stage'
 import { Skeleton } from '../../components/stage/states/Loading'
 import { EmptyState, ErrorState } from '../../components/FeedbackState'
@@ -43,6 +43,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
     <div><h2>Talent Management</h2><p>Here you'll find the speaker lineup and what the committee is working on. Your own tasks are under My Tasks.</p></div>
     {load.state === 'ready' ? <div className="talent-head__actions">
       <Link className="button button--secondary" to="/event/speakers"><Mic className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Speakers</Link>
+      <Link className="button button--secondary" to="/event?view=nominations"><Inbox className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Nominations</Link>
       {tasks.execute ? <Button icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>Add task</Button> : null}
     </div> : null}
   </header>
