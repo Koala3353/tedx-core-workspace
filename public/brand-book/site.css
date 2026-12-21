@@ -278,3 +278,6 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
   .dlg .seg { display: grid; grid-template-columns: 1fr 1fr; width: 100%; border-radius: var(--r-md); }
   .dlg .seg button { border-radius: 10px; min-height: 40px; }
 }
+/* before-and-after table on Language and tone: the old line recedes, the new one leads */
+.table .ba td:first-child { font-weight: 400; color: var(--muted); }
+.table .ba td:last-child { color: var(--ink); }

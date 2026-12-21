@@ -88,7 +88,7 @@
     main.innerHTML =
       '<section class="hero" aria-labelledby="heroTitle">' +
         '<div class="hero__copy"><p class="kicker">Brand book</p><h1 id="heroTitle">TEDxAteneodeManilaU Stage</h1>' +
-        '<p>Every colour, typeface and animation from the Core Workspace, written down so the public event site feels like the same production. Copy any piece, or hand the whole book to your AI.</p>' +
+        '<p>This book holds every colour, typeface and animation from the Core Workspace, so the public event site feels like part of the same production. You can copy any piece by hand, or hand the whole book to your AI.</p>' +
         '<div class="hero__cta"><button class="tx-btn tx-btn--primary" type="button" data-open-install>Add it to your AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
         '<ul class="hero__meta"><li><b>' + BOOK.components.length + '</b> live components</li><li><b>' + FOUND.length + '</b> foundations</li><li>Dark and light</li><li>No framework needed</li></ul></div>' +
         '<div class="hero__stage tx-stage" aria-hidden="true"><div id="heroBoot"></div></div>' +
@@ -96,9 +96,9 @@
       '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Components</h2><a href="#/c/' + BOOK.components[0].id + '">Start with the ' + esc(BOOK.components[0].name) + '</a></div><div class="groups">' + groups + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Build with AI</h2><a href="#/ai">Full guide</a></div><div class="ai3">' +
-        '<a class="tile" href="#/ai"><b>Claude Skill</b><span>One download teaches Claude Code and the Claude apps the whole system. It loads by itself whenever you build for the event.</span></a>' +
-        '<a class="tile" href="#/ai/other"><b>Cursor, v0, Lovable and others</b><span>Paste one brief and link three files. Every tool then builds with the same rules.</span></a>' +
-        '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>The same book inside Claude. Ask for access here and you will be added.</span></a>' +
+        '<a class="tile" href="#/ai"><b>Claude Skill</b><span>One download teaches Claude Code and the Claude apps the whole system, and it then loads by itself whenever you build for the event.</span></a>' +
+        '<a class="tile" href="#/ai/other"><b>Cursor, v0, Lovable and others</b><span>Paste one brief and link three files, and every tool builds with the same rules from then on.</span></a>' +
+        '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>This is the same book inside Claude. Ask for access here, and we will add you.</span></a>' +
       '</div></section>';
     var host = document.getElementById('heroBoot');
     if (host && S) { host.style.position = 'absolute'; host.style.inset = '0'; S.boot(host, { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1'); }
@@ -138,7 +138,7 @@
         '<p class="note">' + esc(c.subtitle) + '. <a href="previews/' + c.dir + '.html?theme=' + theme + '" target="_blank" rel="noopener">Open it on its own page</a>.</p>' +
       '</section>' +
       '<section class="panel" id="panel-code" role="tabpanel" aria-labelledby="tab-code"' + (tab === 'code' ? '' : ' hidden') + '>' +
-        '<p class="note">Markup and script exactly as the preview runs them. Load tokens.css, stage.css and stage.js first (see Get started).</p>' + code(c.code, 'html') +
+        '<p class="note">This is the markup and script exactly as the preview runs them. Load tokens.css, stage.css and stage.js first, as Get started explains.</p>' + code(c.code, 'html') +
       '</section>' +
       '<section class="panel prose guide" id="panel-guidelines" role="tabpanel" aria-labelledby="tab-guidelines"' + (tab === 'guidelines' ? '' : ' hidden') + '>' + c.guide + '</section>' +
       (related.length ? '<div class="related"><span>Related</span>' + related.map(function (r) { return '<a class="chip" href="#/c/' + r.id + '">' + esc(r.name) + '</a>'; }).join('') + '</div>' : '') +
@@ -193,28 +193,28 @@
     return {
       code: { label: 'Claude Code', html:
         '<ol class="steps">' +
-        '<li><h3>Install it for yourself</h3><p>Run this once in a terminal on Mac or Linux. It puts the skill where Claude Code looks for it in every project.</p>' + code(unix, 'bash') +
+        '<li><h3>Install it for yourself</h3><p>Run this once in a terminal on Mac or Linux, and it puts the skill where Claude Code looks for it in every project.</p>' + code(unix, 'bash') +
           '<p>On Windows, run this in PowerShell instead.</p>' + code(win, 'powershell') + '</li>' +
-        '<li><h3>Or share it with the whole repository</h3><p>Run this from the root of the event site repository, then commit the new <code>.claude/skills/tedx-stage</code> folder. Everyone who clones the repository then gets it too.</p>' + code(proj, 'bash') + '</li>' +
+        '<li><h3>Or share it with the whole repository</h3><p>Run this from the root of the event site repository, then commit the new <code>.claude/skills/tedx-stage</code> folder. That way, everyone who clones the repository gets it too.</p>' + code(proj, 'bash') + '</li>' +
         '<li><h3>Ask for what you need</h3><p>Start Claude Code in the project and ask in plain words, for example "Build the speakers page for the TEDx site." Claude loads the skill by itself when the task matches, so you never paste the brand in again.</p></li>' +
         '</ol>' },
       app: { label: 'Claude app', html:
         '<ol class="steps">' +
-        '<li><h3>Download the skill</h3><p>Keep the file zipped; the app reads it as it is.</p>' + download + '</li>' +
+        '<li><h3>Download the skill</h3><p>Keep the file zipped, because the app reads it as it is.</p>' + download + '</li>' +
         '<li><h3>Upload it in Settings</h3><p>On claude.ai or the desktop app, open Settings, go to Capabilities, find Skills, choose Upload skill and pick the zip. The exact wording can shift a little between versions, but Skills always sits in Settings.</p></li>' +
-        '<li><h3>Use it in any chat</h3><p>Ask, for example, "Write the sign-up page copy and markup for TEDxAteneodeManilaU." Claude picks up the skill on its own.</p></li>' +
+        '<li><h3>Use it in any chat</h3><p>Ask in plain words, for example "Write the sign-up page copy and markup for TEDxAteneodeManilaU." Claude then picks up the skill on its own.</p></li>' +
         '</ol>' },
       other: { label: 'Other AI tools', html:
         '<ol class="steps">' +
         '<li><h3>Give it the brief</h3><p>Paste this into Cursor rules, Windsurf rules, v0 or Lovable project instructions, or the first message of a chat.</p>' + code(BOOK.prompt, 'brief') + '</li>' +
         '<li><h3>Load the three files</h3><p>For a quick prototype, link them straight from this site. For the real event site, download the skill and copy its <code>assets</code> folder into the project, so the site never depends on this page.</p>' + code(links, 'html') + '</li>' +
-        '<li><h3>Point it at the full book</h3><p>Tools that can read a link get every rule, token and component from one plain-text file.</p>' + code(SITE + 'llms-full.txt', 'url') + '</li>' +
+        '<li><h3>Point it at the full book</h3><p>If your tool can read a link, this one plain-text file gives it every rule, token and component.</p>' + code(SITE + 'llms-full.txt', 'url') + '</li>' +
         '</ol>' },
       claude: { label: 'Design system', html:
         '<div class="cards2">' +
         '<div class="card"><h3>Ask for access</h3><p>The design system lives in Claude and opens only for people it is shared with. Leave your email and the web development head will add you, usually within a day.</p>' + accessForm() + '</div>' +
-        '<div class="card"><h3>Already have access?</h3><p>Open it in Claude, then tell Claude to use the TEDxAteneodeManilaU Stage design system whenever you build something for the event.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a>' +
-          '<p class="card__fine">Why a skill and not an MCP server? Everything here is fixed reference material, so there is nothing for a server to look up. A skill works offline and needs nobody to keep it running.</p></div>' +
+        '<div class="card"><h3>If you already have access</h3><p>Open it in Claude, then tell Claude to use the TEDxAteneodeManilaU Stage design system whenever you build something for the event.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a>' +
+          '<p class="card__fine">We chose a skill over an MCP server because everything here is fixed reference material, so there is nothing for a server to look up. A skill also works offline, and nobody has to keep it running.</p></div>' +
         '</div>' },
     };
   }
@@ -244,20 +244,20 @@
     if (!name) { msg.textContent = 'Please add your name, so we know who is asking.'; msg.classList.add('is-warn'); f.name.setAttribute('aria-invalid', 'true'); f.name.focus(); if (S) S.nudge(f.name); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = 'Please check your email address, because that is where access is sent.'; msg.classList.add('is-warn'); f.email.setAttribute('aria-invalid', 'true'); f.email.focus(); if (S) S.nudge(f.email); return; }
     var cfg = window.NOMINATE_CONFIG || {};
-    if (!cfg.url || !cfg.key) { msg.textContent = 'Requests are not open on this copy of the site. Message the web development head instead.'; msg.classList.add('is-warn'); return; }
+    if (!cfg.url || !cfg.key) { msg.textContent = 'Requests are not open on this copy of the site, so please message the web development head instead.'; msg.classList.add('is-warn'); return; }
     btn.disabled = true; btn.querySelector('.tx-btn__label').textContent = 'Sending';
     fetch(cfg.url.replace(/\/$/, '') + '/rest/v1/rpc/request_brand_book_access', {
       method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.key, Authorization: 'Bearer ' + cfg.key },
       body: JSON.stringify({ p_email: email, p_name: name, p_note: note || null, p_device: deviceId() })
     }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (res) {
       if (res && res.ok) {
-        f.innerHTML = '<div class="req__done"><span class="tx-status tx-status--ok">Request sent</span><p>Thanks, ' + esc(name.split(' ')[0]) + '. Once you are added, Claude sends an invite to ' + esc(email) + '. Until then, the skill on this page works the same way.</p></div>';
+        f.innerHTML = '<div class="req__done"><span class="tx-status tx-status--ok">Request sent</span><p>Thanks, ' + esc(name.split(' ')[0]) + '. Once you are added, Claude sends an invite to ' + esc(email) + '. Until then, the skill on this page does the same job.</p></div>';
         return;
       }
-      var why = { limit: 'You have sent a few requests already today, so please wait for a reply.', busy: 'A lot of requests came in at once. Please try again in a few minutes.', closed: 'Requests are paused right now. Message the web development head instead.' }[res && res.reason] || 'Please check your name and email, then try again.';
+      var why = { limit: 'You have sent a few requests already today, so please wait for a reply.', busy: 'A lot of requests came in at once, so please try again in a few minutes.', closed: 'Requests are paused right now, so please message the web development head instead.' }[res && res.reason] || 'Please check your name and email, then try again.';
       throw new Error(why);
     }).catch(function (err) {
-      msg.textContent = /^\d+$|fetch|network/i.test(err.message) ? 'That did not go through. Check your connection, then try again.' : err.message;
+      msg.textContent = /^\d+$|fetch|network/i.test(err.message) ? 'That did not go through, so check your connection and then try again.' : err.message;
       msg.classList.add('is-warn'); btn.disabled = false; btn.querySelector('.tx-btn__label').textContent = 'Request access';
     });
   });
@@ -266,22 +266,22 @@
   function downloads() {
     setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Downloads', '']]);
     var files = [
-      ['assets/tokens.css', 'tokens.css', 'Every colour, size, radius, shadow and timing as CSS variables, in dark and light.'],
-      ['assets/stage.css', 'stage.css', 'All component and motion styles. Load it after tokens.css.'],
-      ['assets/stage.js', 'stage.js', 'The motion helpers (window.TEDxStage). No dependencies.'],
+      ['assets/tokens.css', 'tokens.css', 'Every colour, size, radius, shadow and timing as CSS variables, for both dark and light.'],
+      ['assets/stage.css', 'stage.css', 'All the component and motion styles, which load after tokens.css.'],
+      ['assets/stage.js', 'stage.js', 'The motion helpers, available as window.TEDxStage, with no dependencies.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
-      ['assets/fonts/inter-latin-wght-normal.woff2', 'Inter Variable', 'Headings, buttons, labels and numbers. Open Font License.'],
-      ['assets/fonts/karla-latin-wght-normal.woff2', 'Karla Variable', 'Body text. Open Font License.'],
+      ['assets/fonts/inter-latin-wght-normal.woff2', 'Inter Variable', 'Used for headings, buttons, labels and numbers, under the Open Font License.'],
+      ['assets/fonts/karla-latin-wght-normal.woff2', 'Karla Variable', 'Used for body text, under the Open Font License.'],
       ['llms-full.txt', 'llms-full.txt', 'The whole book as plain text, for AI tools that read a link.'],
     ];
-    main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Downloads</h1><p class="lead">The logo, the fonts and every file the components need. Anyone can download these; they are public on purpose.</p></header>' +
+    main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Downloads</h1><p class="lead">Here are the logo, the fonts and every file the components need. Anyone can download them, because they are public on purpose.</p></header>' +
       '<section class="sect"><div class="sect__head"><h2>Logo</h2></div>' +
         '<div class="logos"><figure class="logos__dark"><img src="assets/tedx-logo-on-dark.png" alt="TEDxAteneodeManilaU logo with a white name"><figcaption><span>For dark grounds and every stage</span><a class="tx-btn tx-btn--inverse tx-btn--sm" href="assets/tedx-logo-on-dark.png" download>Download PNG</a></figcaption></figure>' +
         '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo with a near-black name"><figcaption><span>For light grounds</span><a class="tx-btn tx-btn--secondary tx-btn--sm" href="assets/tedx-logo-on-light.png" download>Download PNG</a></figcaption></figure></div>' +
         '<p class="note">Both are 2087 by 322 pixels with a transparent background. Use them as they are: never redraw, retype or recolour the logo, and keep the licence line on every page that shows it.</p></section>' +
       '<section class="sect"><div class="sect__head"><h2>Claude Skill</h2></div><div class="dl"><a class="tx-btn tx-btn--primary" href="' + BOOK.zip + '" download>Download the skill (.zip)</a>' +
         (BOOK.drive ? '<a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.drive) + '" target="_blank" rel="noopener">Open it in Google Drive</a>' : '') +
-        '</div><p class="note">It holds everything below plus the rules and every component. See <a href="#/ai">Use with AI</a> for how to install it.</p></section>' +
+        '</div><p class="note">It holds everything below, along with the rules and every component. To install it, follow the steps in <a href="#/ai">Use with AI</a>.</p></section>' +
       '<section class="sect"><div class="sect__head"><h2>Files</h2></div><ul class="files">' +
         files.map(function (f) { return '<li><div><b>' + esc(f[1]) + '</b><span>' + esc(f[2]) + '</span></div><a class="tx-btn tx-btn--secondary tx-btn--sm" href="' + f[0] + '" download>Download</a></li>'; }).join('') +
       '</ul></section>';
@@ -290,7 +290,7 @@
   function aiPage(sub) {
     setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Use with AI', '']]);
     var g = guides();
-    main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Use with AI</h1><p class="lead">Give your AI the rules once and every page it builds already looks like TEDxAteneodeManilaU. Pick your tool below; nobody needs to sign in.</p></header>' +
+    main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Use with AI</h1><p class="lead">Give your AI the rules once, and every page it builds will already look like TEDxAteneodeManilaU. Pick your tool below, and note that nobody needs to sign in.</p></header>' +
       '<section class="sect" id="code"><div class="sect__head"><h2>Claude Code</h2></div>' + g.code.html + '</section>' +
       '<section class="sect" id="app"><div class="sect__head"><h2>Claude app</h2></div>' + g.app.html + '</section>' +
       '<section class="sect" id="other"><div class="sect__head"><h2>Cursor, v0, Lovable and other tools</h2></div>' + g.other.html + '</section>' +
@@ -335,7 +335,7 @@
     }).filter(function (r) { return r.score; }).sort(function (a, b) { return b.score - a.score; }).slice(0, 12).map(function (r) { return r.x; });
     active = 0;
     results.innerHTML = items.length ? items.map(function (x, i) { return '<li><a href="' + x.h + '" role="option" aria-selected="' + (i === 0) + '"><b>' + esc(x.t) + '</b><span>' + esc(x.k) + '</span></a></li>'; }).join('')
-      : '<li class="empty">Nothing matches "' + esc(q.value) + '". Try a component name, like countdown.</li>';
+      : '<li class="empty">Nothing matches "' + esc(q.value) + '", so try a component name instead, like countdown.</li>';
   }
   function openSearch() { q.value = ''; runSearch(); if (!sd.open) sd.showModal(); q.focus(); }
   q.addEventListener('input', runSearch);
@@ -361,6 +361,7 @@
     var h = location.hash || '#/';
     var m, parts = h.replace(/^#\/?/, '').split('/');
     if (parts[0] === 'c' && (m = byId(BOOK.components, parts[1]))) { component(m, parts[2] || 'preview'); markNav('#/c/' + m.id); }
+    else if (parts[0] === 'f' && parts[1] === 'voice') { location.replace('#/f/language'); return; }
     else if (parts[0] === 'f' && (m = byId(FOUND, parts[1]))) { page(m); markNav('#/f/' + m.id); }
     else if (parts[0] === 'start') { page(byId(BOOK.pages, 'start')); markNav('#/start'); }
     else if (parts[0] === 'ai') { aiPage(parts[1]); markNav('#/ai'); }

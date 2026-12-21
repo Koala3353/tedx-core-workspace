@@ -28,7 +28,15 @@ The look is a stage at curtain-up: a black house, one warm spotlight, a speaker 
 
 ## Copy
 
-Warm, plain, second person, present tense, sentence case. Join ideas with transitional words so sentences flow: "Doors open at 1 PM, and the first talk starts at 2." Buttons are verb first, two to four words: "Get your ticket", "Save my seat", "See the programme". Errors say what to do: "Please add your name, so we can print it on your ticket." Dates: "Saturday, 17 April 2027"; times: "2:00 PM", Manila time. Event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
+Read `references/language.md` before writing any words on the page; it is the full guide, with examples. In short, write as a warm, plain host speaking to "you", in sentence case and the present tense.
+
+- Write full sentences, and join related ideas with a transition word (and, also, so, because, but, though, then, once, if, when), so the reader never has to guess how two ideas connect: "Seats are limited, so we hold each one for 15 minutes."
+- Never stack clipped fragments such as "Optional. Saved automatically. Free." Vary the transitions too, because leaning on ", so" every time becomes its own pattern.
+- Lead each block with what the reader gets or must do, keep paragraphs to two or three sentences, and use lists only for parallel items.
+- Labels stay short: buttons are verb first and two to four words ("Get your ticket", "Save my seat"), and headings are short phrases with no full stop.
+- Errors say what to do next, kindly: "Please add your name, so we can print it on your ticket." Empty states say when things will appear.
+- Turn questions used as openers into "If" sentences: "If you are still stuck, message us on Instagram."
+- Dates read "Saturday, 17 April 2027" and times "2:00 PM", in Manila time. The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
 
 ## Page recipe
 
@@ -40,7 +48,7 @@ Warm, plain, second person, present tense, sentence case. Join ideas with transi
 
 ## Components and helpers
 
-See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing. Tokens and their usage notes are in `references/tokens.json`.
+See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing, and `references/language.md` for how to write the words. Tokens and their usage notes are in `references/tokens.json`.
 
 | Need | Use |
 |---|---|

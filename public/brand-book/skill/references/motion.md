@@ -1,13 +1,13 @@
 # Motion
 
-Every animation in the Core Workspace portal, with its timing, plus the new variations built for the public site. Use the helper or class named in each row; do not hand-roll new curves.
+This page lists every animation in the Core Workspace portal with its timing, plus the new variations built for the public site. Use the helper or class named in each row rather than hand-rolling new curves.
 
 ## Principles
 
-1. **Light, focus, curtain.** Things arrive the way a stage comes alive: the light comes up, the subject sharpens out of a blur, a curtain or mask uncovers it. Nothing bounces in from off screen.
-2. **Fast to respond, slow to settle.** Feedback starts within 110ms; entrances settle over 700 to 900ms on `ease-stage`.
-3. **Springs for anything the hand touches.** Press, toggle, tab, sheet: physical springs (`spring-snappy`, `spring-settle`, `spring-soft`, `spring-pop`), so interruptions feel natural.
-4. **One showpiece per view.** A title sequence, an x reveal or a word-by-word headline, never two at once.
+1. **Light, focus, curtain.** Things arrive the way a stage comes alive: the light comes up, the subject sharpens out of a blur, and a curtain or mask uncovers it. Nothing bounces in from off screen.
+2. **Fast to respond, slow to settle.** Feedback starts within 110ms, while entrances settle over 700 to 900ms on `ease-stage`.
+3. **Springs for anything the hand touches.** Presses, toggles, tabs and sheets use physical springs (`spring-snappy`, `spring-settle`, `spring-soft`, `spring-pop`), so interruptions feel natural.
+4. **One showpiece per view.** Use a title sequence, an x reveal or a word-by-word headline, but never two at once.
 5. **Reduced motion keeps fades and drops movement.**
 
 ## Curves and durations
@@ -25,7 +25,7 @@ Every animation in the Core Workspace portal, with its timing, plus the new vari
 | `spring-soft` | stiffness 260, damping 26 | sheets, cards and accordions opening; `d-soft` 500ms |
 | `spring-pop` | stiffness 520, damping 16 | a tick or icon popping in, small things only; `d-pop` 770ms |
 
-The four springs are CSS `linear()` curves in `components/bundle.css`, with a cubic-bezier fallback for older browsers. For script-driven springs use `TEDxStage.spring(from, to, onFrame, { k, c })`.
+The four springs are CSS `linear()` curves in `components/bundle.css`, with a cubic-bezier fallback for older browsers. For script-driven springs, use `TEDxStage.spring(from, to, onFrame, { k, c })`.
 
 ## Brand sequences
 
@@ -82,8 +82,8 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 ## Reduced motion
 
-- Under `prefers-reduced-motion: reduce`, spring durations become 0ms and `d-base` and `d-fast` become 120ms.
-- Reveals become a 160ms fade. The title sequence is a still frame that fades up. The x fades in already locked.
-- The stage light stands still and its haze is hidden. Skeleton sweeps hide. Confetti, nudges and the follow light are skipped.
+- Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
+- Reveals become a 160ms fade, the title sequence becomes a still frame that fades up, and the x fades in already locked.
+- The stage light stands still and its haze is hidden. Skeleton sweeps are hidden too, while confetti, nudges and the follow light are skipped.
 - Spinners slow down rather than stop, so people can still tell something is happening.
-- Script motion listens for the setting changing (`TEDxStage.onReduced`) and stops or starts with it.
+- Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.

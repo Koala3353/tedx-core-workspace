@@ -10,21 +10,21 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 - [Skill zip](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-skill.zip)
 
 ## Components
-- [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Logo.html): The supplied lockup on dark and light grounds, and how to place it.
-- [Stage light](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/StageLight.html): The spotlight background in five moods, for heroes and big moments.
-- [Title sequence](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TitleSequence.html): The opening title: bars part, the light strikes, and the logo comes into focus.
-- [X reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/XReveal.html): The red x from the logo, locking into place as a motion mark.
-- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Button.html): Pill buttons in four strengths, with a press spring and a busy-to-done morph.
-- [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Tabs.html): A sliding pill for switching views, and an underline version for pages.
-- [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Accordion.html): Questions and answers that open on a soft spring, for the FAQ.
-- [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Agenda.html): The day's programme, with the session on stage now picked out by the light.
-- [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Card.html): Surfaces for grouping content, from a resting card to the hero card.
-- [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Countdown.html): Days to the event as a chip, a big number, or rolling digits on the stage.
-- [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/EmptyState.html): A stage line drawing and one kind sentence for when there is nothing yet.
-- [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SpeakerCard.html): Speaker portraits that the spotlight finds on hover.
-- [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Status.html): Small pills that pair a dot or icon with a word, including live.
-- [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Reveal.html): Scroll entrances: rise, focus, wipe, curtain and spotlight, plus word by word.
-- [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Skeleton.html): Placeholder rows with a spotlight sweep while content loads.
-- [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SignUpForm.html): Fields, amber errors, consent and a button that turns into a saved seat.
-- [Ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Ticket.html): The confirmation ticket that drops in after someone signs up.
-- [Toast](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Toast.html): Short confirmations that spring up from the bottom and leave on their own.
+- [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Logo.html): The supplied lockup on dark and light grounds, with the rules for placing it.
+- [Stage light](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/StageLight.html): The spotlight background in five moods, for heroes and other big moments.
+- [Title sequence](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TitleSequence.html): The opening title, where the bars part, the light strikes and the logo comes into focus.
+- [X reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/XReveal.html): The red x from the logo, which locks into place as a motion mark.
+- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Button.html): Pill buttons in four strengths, with a press spring and a busy state that turns into done.
+- [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Tabs.html): A sliding pill for switching views, and an underlined version for pages.
+- [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Accordion.html): Questions and answers that open on a soft spring, which suits the FAQ.
+- [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Agenda.html): The day's programme, where the light picks out the session that is on stage now.
+- [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Card.html): Surfaces that group related content, from a resting card up to the hero card.
+- [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Countdown.html): The days to the event, shown as a chip, a big number or rolling digits on the stage.
+- [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/EmptyState.html): A stage line drawing and one kind sentence, for when there is nothing to show yet.
+- [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SpeakerCard.html): Speaker portraits that the spotlight finds when you hover over them.
+- [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Status.html): Small pills that pair a dot or icon with a word, so status never relies on colour alone.
+- [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Reveal.html): Scroll entrances that rise, focus, wipe, open like a curtain or arrive in the spotlight, plus a word-by-word title.
+- [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Skeleton.html): Placeholder rows that a spotlight sweeps across while content loads.
+- [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SignUpForm.html): Fields with amber errors and a consent line, ending in a button that turns into a saved seat.
+- [Ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Ticket.html): The confirmation ticket that drops in once someone signs up.
+- [Toast](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Toast.html): Short confirmations that spring up from the bottom and then leave on their own.

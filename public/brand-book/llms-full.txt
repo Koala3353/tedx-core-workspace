@@ -28,7 +28,15 @@ The look is a stage at curtain-up: a black house, one warm spotlight, a speaker 
 
 ## Copy
 
-Warm, plain, second person, present tense, sentence case. Join ideas with transitional words so sentences flow: "Doors open at 1 PM, and the first talk starts at 2." Buttons are verb first, two to four words: "Get your ticket", "Save my seat", "See the programme". Errors say what to do: "Please add your name, so we can print it on your ticket." Dates: "Saturday, 17 April 2027"; times: "2:00 PM", Manila time. Event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
+Read `references/language.md` before writing any words on the page; it is the full guide, with examples. In short, write as a warm, plain host speaking to "you", in sentence case and the present tense.
+
+- Write full sentences, and join related ideas with a transition word (and, also, so, because, but, though, then, once, if, when), so the reader never has to guess how two ideas connect: "Seats are limited, so we hold each one for 15 minutes."
+- Never stack clipped fragments such as "Optional. Saved automatically. Free." Vary the transitions too, because leaning on ", so" every time becomes its own pattern.
+- Lead each block with what the reader gets or must do, keep paragraphs to two or three sentences, and use lists only for parallel items.
+- Labels stay short: buttons are verb first and two to four words ("Get your ticket", "Save my seat"), and headings are short phrases with no full stop.
+- Errors say what to do next, kindly: "Please add your name, so we can print it on your ticket." Empty states say when things will appear.
+- Turn questions used as openers into "If" sentences: "If you are still stuck, message us on Instagram."
+- Dates read "Saturday, 17 April 2027" and times "2:00 PM", in Manila time. The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
 
 ## Page recipe
 
@@ -40,7 +48,7 @@ Warm, plain, second person, present tense, sentence case. Join ideas with transi
 
 ## Components and helpers
 
-See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing. Tokens and their usage notes are in `references/tokens.json`.
+See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing, and `references/language.md` for how to write the words. Tokens and their usage notes are in `references/tokens.json`.
 
 | Need | Use |
 |---|---|
@@ -66,104 +74,185 @@ See `references/components.md` for every component: what it is, what you provide
 
 TEDxAteneodeManilaU looks like a stage at curtain-up: a black house, one warm spotlight, a speaker in the light and a strip of red carpet at their feet. Everything here comes from the Core Workspace portal, the team's own app, so the public event site and the portal feel like one production. Use it for the event info pages, speaker pages, programme and sign-up.
 
-Event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University. Doors open at 1:00 PM Manila time (UTC+8).
+The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM Manila time (UTC+8).
 
 ## Using this system
 
-- Load `tokens.css`, then `components/bundle.css`, then `components/bundle.js` (it defines `window.TEDxStage`; no dependencies, no framework). Every class is prefixed `tx-`.
-- Fonts are self-hosted: `fonts/inter-latin-wght-normal.woff2` (Inter Variable, 100 to 900) and `fonts/karla-latin-wght-normal.woff2` (Karla Variable, 200 to 800). In a Vite or Next project, install `@fontsource-variable/inter` and `@fontsource-variable/karla` instead.
-- Set `data-theme="dark"` on `<html>` by default. Light exists and is complete, but the public site is dark-first.
-- Building with an AI tool? Read the **Use with AI** section: it has a ready-made Claude Skill and a paste-in prompt for Cursor, v0, Lovable and others.
+- Load `tokens.css`, then `components/bundle.css`, then `components/bundle.js`. The script defines `window.TEDxStage` and needs no dependencies or framework, and every class is prefixed `tx-`.
+- Fonts are self-hosted as `fonts/inter-latin-wght-normal.woff2` (Inter Variable, 100 to 900) and `fonts/karla-latin-wght-normal.woff2` (Karla Variable, 200 to 800). In a Vite or Next project, install `@fontsource-variable/inter` and `@fontsource-variable/karla` instead.
+- Set `data-theme="dark"` on `<html>` by default. The light theme exists and is complete, but the public site is dark-first.
+- If you are building with an AI tool, read the **Use with AI** section, which has a ready-made Claude Skill and a paste-in prompt for Cursor, v0, Lovable and others.
 
 ## Content fundamentals
 
-The voice is a friendly host on the mic: warm, plain, and a little proud of the speakers, never hyped.
+The voice is a friendly host on the mic: warm, plain and a little proud of the speakers, but never hyped. We write full sentences to "you" and join related ideas with transition words such as and, but, because, then and once, so we write "Doors open at 1 PM, and the first talk starts at 2." rather than "Doors 1 PM. Talks 2 PM."
 
-- **Sentences, not fragments.** Join ideas with transitional words (so, but, because, then, once). Write "Doors open at 1 PM, and the first talk starts at 2." rather than "Doors 1 PM. Talks 2 PM."
-- **Second person, present tense.** "You'll get your ticket by email." The team is "we".
-- **Sentence case everywhere**, including buttons and headings. Never all caps, except the seat code on a ticket.
-- **Buttons: verb first, two to four words.** "Get your ticket", "Save my seat", "See the programme", "Watch the talks". Never "Submit", "Click here" or "Learn more".
-- **No emoji. No em dashes.** Use a comma, a colon or a new sentence. No exclamation marks except inside a quote.
-- **Errors say what to do, kindly.** "Please add your name, so we can print it on your ticket." Never "Invalid input".
-- **Dates and times:** "Saturday, 17 April 2027" and "2:00 PM". Always Manila time. Countdowns say "117 days to go", "1 day to go", "Event day".
-- **Name and licence, exactly.** The event is "TEDxAteneodeManilaU" (one word, that casing). Every page with the logo carries the line "This independent TEDx event is operated under license from TED." Speakers are named as they write their own names.
-- **Avoid:** "revolutionary", "unleash", "journey", "elevate", "game-changing", "dive in", stats nobody asked for, and filler like "In today's world".
+Use sentence case everywhere, including buttons and headings. Buttons start with a verb and run two to four words, such as "Get your ticket" or "Save my seat", while errors kindly say what to do next, as in "Please add your name, so we can print it on your ticket." Dates and times read "Saturday, 17 April 2027" and "2:00 PM", always in Manila time.
+
+The event is always "TEDxAteneodeManilaU", written as one word with that casing, and every page with the logo carries the line "This independent TEDx event is operated under license from TED." We also avoid emoji, em dashes, exclamation marks and hype words. The **Language and tone** page has the full guide, with examples for each kind of text.
 
 ## Visual foundations
 
 ### Colour
 
-- The house is `app-bg` (#0b0b0c). Surfaces step up in lightness: `s1` cards and fields, `s2` raised cards and sheets, `s3` secondary buttons, `s4` the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
-- Text: `ink` for headings and body, `ink-2` for supporting copy, `muted` for captions. All three clear 4.5:1 on every surface in both themes.
-- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view: the primary button (or, on a ticket, the stub). It also appears in the logo, the countdown dot, progress hairlines and the carpet glow. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
+- The house is `app-bg` (#0b0b0c), and surfaces step up in lightness from there: `s1` for cards and fields, `s2` for raised cards and sheets, `s3` for secondary buttons and `s4` for the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
+- Text uses `ink` for headings and body, `ink-2` for supporting copy and `muted` for captions. All three clear 4.5:1 on every surface in both themes.
+- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button, or the stub on a ticket. It also appears in the logo, the countdown dot, progress hairlines and the carpet glow. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
 - **Errors are amber** (`warn`), never red, so red always means "the brand" or "do this".
-- Status never relies on hue: `ok`, `warn` and `info` always come with an icon and a word.
+- Status never relies on hue alone, because `ok`, `warn` and `info` always come with an icon and a word.
 - **The stage** (`stage-black` #050505, `stage-light` warm white, `stage-carpet`) is always black in both themes. Wrap any stage moment in `.tx-stage`, which also resets the text colours to white.
 
 ### Type
 
-- Inter (display) for headings, buttons, labels, chips and every number; Karla (body) for reading text. Inter weights: 600 labels, 700 buttons and card titles, 800 headlines. Karla at 400.
-- Headlines are tight: `stage-title` 88px / 0.95 / -0.04em and `display` 64px / 1.0 / -0.04em (both fluid, see their usage notes), `h1` 40px / 1.05 / -0.025em. Balance heading lines with `text-wrap: balance`.
+- Inter (display) sets headings, buttons, labels, chips and every number, while Karla (body) sets reading text. Inter uses 600 for labels, 700 for buttons and card titles and 800 for headlines, and Karla sits at 400.
+- Headlines are tight: `stage-title` is 88px / 0.95 / -0.04em and `display` is 64px / 1.0 / -0.04em (both are fluid, as their usage notes explain), and `h1` is 40px / 1.05 / -0.025em. Balance heading lines with `text-wrap: balance`.
 - Numbers are always tabular (`font-variant-numeric: tabular-nums`).
-- Reading width 52 to 68ch. Nothing smaller than 12px; captions are 13px.
+- Keep the reading width between 52 and 68ch. Nothing is smaller than 12px, and captions are 13px.
 
 ### Space, shape and layout
 
-- A 4px base: `sp-1` 4 to `sp-9` 64px. Cards pad 16 to 24px; sections sit `sp-8` (phones) to `sp-9` (laptops) apart. Page gutters are `clamp(16px, 4vw, 40px)`.
-- Radii: `r-sm` 12px fields, `r-md` 16px toasts, `r-lg` 22px cards, `r-xl` 28px hero cards and stage frames, `r-pill` buttons, chips and tabs. Nothing is square.
-- Every control is at least `tap` (44px) tall; primary buttons are 48px, hero buttons 56px.
-- Public-site page rhythm: a stage hero (StageLight, headline, one red button), then alternating house sections. One stage per viewport, one red button per view.
+- Spacing sits on a 4px base, from `sp-1` (4px) to `sp-9` (64px). Cards pad 16 to 24px, and sections sit `sp-8` (phones) to `sp-9` (laptops) apart. Page gutters are `clamp(16px, 4vw, 40px)`.
+- Radii are `r-sm` 12px for fields, `r-md` 16px for toasts, `r-lg` 22px for cards, `r-xl` 28px for hero cards and stage frames, and `r-pill` for buttons, chips and tabs. Nothing is square.
+- Every control is at least `tap` (44px) tall, while primary buttons are 48px and hero buttons 56px.
+- A public-site page opens with a stage hero (StageLight, a headline and one red button), then alternates house sections. Keep to one stage per viewport and one red button per view.
 
 ### Motion
 
-Motion is theatre lighting, not confetti: lights come up, things come into focus, the curtain opens. Full catalogue in the **Motion** section. The essentials:
+Motion is theatre lighting, not confetti: lights come up, things come into focus and the curtain opens. The full catalogue is in the **Motion** section, and these are the essentials.
 
-- Entrances use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`), 700 to 900ms, staggered 75ms. Interface feedback uses the four springs in `bundle.css`: `spring-snappy` (tabs, press release), `spring-settle` (toggles, values landing), `spring-soft` (sheets, cards opening), `spring-pop` (a tick appearing).
-- Press: scale to 0.97 in `d-press` (110ms), spring back. Hover changes colour only, and only with a mouse.
+- Entrances use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms. Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
+- A press scales to 0.97 in `d-press` (110ms) and springs back. Hover changes colour only, and only with a mouse.
 - Animate only `transform`, `opacity`, `filter`, `clip-path` and stroke dash offsets.
-- Loops (the beam breathing, the glint, haze) pause when off screen or when the tab is hidden.
-- **Reduced motion is designed, not switched off:** "keep fades, drop movement". Spring durations drop to 0ms and fades cap at 120 to 160ms; the title sequence becomes a still frame; confetti, nudges and the follow light are skipped. Every helper in `bundle.js` already does this.
+- Loops such as the beam breathing, the glint and the haze pause when they are off screen or when the tab is hidden.
+- **Reduced motion is designed, not switched off:** we keep fades and drop movement. Spring durations drop to 0ms and fades cap at 120 to 160ms, the title sequence becomes a still frame, and confetti, nudges and the follow light are skipped. Every helper in `bundle.js` already does this.
 
 ### Focus and states
 
-- Focus ring: 2px solid `focus` (white on dark), 3px offset, on every interactive element. Never remove it.
-- Fields focus to an `ink` border plus 1px ring. Invalid fields get a `warn` border and ring, an error line with an icon, and one 4px nudge.
-- Disabled is 42% opacity; prefer explaining why something is unavailable.
+- The focus ring is 2px solid `focus` (white on dark) with a 3px offset, on every interactive element, and it is never removed.
+- Fields focus to an `ink` border plus a 1px ring. Invalid fields get a `warn` border and ring, an error line with an icon, and one 4px nudge.
+- Disabled controls sit at 42% opacity, though it is better to explain why something is unavailable.
 
 ## Iconography
 
-- The portal uses **Lucide** icons (MIT): 24px grid, `stroke-width` 1.75 in navigation and 2.2 in status pills, round caps and joins, `currentColor`. Use the same set (`lucide` or `lucide-react`) on the public site; the previews here draw the few they need inline in that style.
-- Icons sit at 18px in buttons and rows, 14px in status pills, 23px in tab bars.
-- No emoji anywhere, as icons or decoration. No icon-in-a-circle feature grids.
-- Illustrations are the stage line drawings (see EmptyState): 1.4px `ink-2` strokes under a soft cone, with the carpet as the only red.
+- The portal uses **Lucide** icons (MIT) on a 24px grid, with `stroke-width` 1.75 in navigation and 2.2 in status pills, round caps and joins, and `currentColor`. Use the same set (`lucide` or `lucide-react`) on the public site, while the previews here draw the few they need inline in that style.
+- Icons sit at 18px in buttons and rows, 14px in status pills and 23px in tab bars.
+- Never use emoji anywhere, whether as icons or as decoration, and avoid icon-in-a-circle feature grids.
+- Illustrations are the stage line drawings (see EmptyState), drawn in 1.4px `ink-2` strokes under a soft cone, with the carpet as the only red.
 
 ## Imagery
 
-- Speakers: real portraits, head and shoulders, shot against dark or plain grounds. Shown black and white until the light finds them (SpeakerCard). Never stock photos, never AI-generated faces.
-- Event photos: available light, the stage and the audience, real moments. Darken behind text with a gradient toward `stage-black`, never a coloured overlay.
-- No gradients other than the light itself (beam, pool, carpet, hero corner glow). No purple, no glassy blobs.
+- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the light finds them (SpeakerCard), and we never use stock photos or AI-generated faces.
+- Event photos use available light and show the stage, the audience and real moments. Darken behind text with a gradient toward `stage-black`, never a coloured overlay.
+- Use no gradients other than the light itself (the beam, pool, carpet and hero corner glow), and no purple or glassy blobs.
 
 ## Logo
 
-Supplied artwork only: `assets/Logos/tedx-logo-on-dark.png` (white name) and `tedx-logo-on-light.png` (near-black name), 2087 by 322. Never redraw, retype or recolour it. Details in the Logo component.
+Use the supplied artwork only: `assets/Logos/tedx-logo-on-dark.png` (white name) and `tedx-logo-on-light.png` (near-black name), both 2087 by 322. Never redraw, retype or recolour it, and see the Logo component for the details.
 
 ## Intentional additions
 
-The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion and are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, and the **wipe**, **curtain** and **spotlight** reveals.
+The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, and the **wipe**, **curtain** and **spotlight** reveals.
+
+
+---
+
+# Language and tone
+
+We write the way a good host talks to a room before the lights go down. The voice is warm and plain, it is a little proud of the speakers, and it never shouts. This page sets out how that sounds on the event site, in emails and in captions, and it is the same standard the Core Workspace now follows.
+
+## The voice in one breath
+
+Write as a friendly person on the team who knows the answer and wants you to get there quickly. Speak to the reader as "you" and to the team as "we". Stay calm when something goes wrong, and stay modest when something goes right. If a sentence would sound strange read aloud at the venue, rewrite it until it sounds like something a person would say.
+
+## Sentences that flow
+
+The most common problem in our old copy was a chain of clipped phrases, such as "Optional. Helps others follow. Saved automatically." Each fragment is short, but together they read like a form, so the reader has to work out how the ideas connect. We now write full sentences and join related ideas with a transition word, so the reader never has to guess the link.
+
+- **To add an idea,** use *and*, *also* or *too*: "Doors open at 1 PM, and the first talk starts at 2."
+- **To show a result,** use *so*: "Seats are limited, so we hold each one for 15 minutes."
+- **To give a reason,** use *because* or *since*: "Bring your ticket on your phone, because we scan it at the door."
+- **To set up a contrast,** use *but*, *though* or *while*: "The programme is fixed, but the speaker order may change."
+- **To show order,** use *first*, *then*, *after that* or *once*: "Once you sign up, we email your ticket within a few minutes."
+- **To set a condition,** use *if* or *when*: "If you are still stuck, message us on Instagram."
+
+Do not lean on one transition. Our first rewrite of the portal used ", so" more than 200 times, which became a new pattern of its own. Read the paragraph back, and if the same joining word appears twice in a row, change one of them or split the sentence.
+
+## A clear structure
+
+Clear structure matters as much as smooth sentences, because most people skim before they read.
+
+1. **Lead with what matters to the reader.** The first sentence of any block says what the reader gets or must do; background comes after.
+2. **Keep one idea to a sentence and two or three sentences to a paragraph.** A paragraph longer than four lines on a phone should become two.
+3. **Use headings as signposts.** A heading names the topic in a few words, in sentence case, and the text under it explains.
+4. **Use lists only for parallel items,** such as steps or options. Each item is a full sentence, or a bold lead-in followed by a full sentence, as in this list.
+5. **Put the action last.** After reading the text, the reader's eye should land on the button that does the thing.
+
+## What each kind of text sounds like
+
+| Kind of text | How to write it | Example |
+|---|---|---|
+| Button | A verb first, two to four words, and say what happens | Save my seat |
+| Heading | A short label in sentence case, with no full stop | Meet the speakers |
+| Lead paragraph | One or two full sentences that tell the reader why this matters | Eight talks, one afternoon, and a room full of people who came to listen. |
+| Helper text | One full sentence that answers the question the field raises | We send your ticket to this address, so check it twice. |
+| Error | Say what happened and what to do next, kindly, and never blame | Please add your name, so we can print it on your ticket. |
+| Empty state | Say why it is empty and when that will change | When the speakers are confirmed, they will show up here first. |
+| Confirmation | Say what is now true and what happens next | Your seat is saved, and your ticket is on its way to your inbox. |
+| Countdown | Plain words with the number | 117 days to go |
+
+Short text is fine in its place: buttons, headings, labels, table cells and status pills are labels, not sentences. The rule about full sentences applies to anything the reader reads as prose.
+
+## Before and after
+
+These pairs come from the wording pass on the Core Workspace, and they show the habit we want.
+
+| Before | After |
+|---|---|
+| Optional. Helps others follow what changed. | This is optional, but it helps others follow what changed. |
+| Still stuck? Message the developer. | If you are still stuck, message the developer. |
+| Installing. Look for the TEDx icon on your home screen. | Installing now, so look for the TEDx icon on your home screen. |
+| Nothing on the calendar for the next three weeks. | There's nothing on the calendar for the next three weeks. |
+| Your items could not load. The lists below still work. | Your items could not load, but the lists below still work. |
+| The link may be old, or the page moved. Nothing is wrong with your account. | The link may be old, or the page moved, but nothing is wrong with your account. |
+| Dark: The stage look. Easy on the eyes at night. | The stage look, which is easy on the eyes at night. |
+
+Notice that none of the "after" lines adds information. They only make the connection between the ideas explicit, which is what makes them easier to read.
+
+## Things we do not write
+
+- **No emoji, no em dashes and no exclamation marks.** Use a comma, a colon or a new sentence instead of a dash, and let the words carry the excitement.
+- **No questions as openers,** such as "Not sure who?" or "Ready to start?". Turn them into an "If" sentence.
+- **No hype or filler,** such as "revolutionary", "unleash", "journey", "elevate", "game-changing", "dive in" or "In today's world".
+- **No stacked fragments or slogans,** such as "Learn. Grow. Inspire." A tagline can be one short line, but it still has to be a sentence or a clear phrase.
+- **No blame in errors,** such as "Invalid input" or "You entered the wrong date". Say what to do instead.
+- **No "Click here", "Submit" or "Learn more".** Say where the link goes or what the button does.
+
+## Details that keep us consistent
+
+- **Case:** use sentence case everywhere, including buttons and headings. Only a ticket's seat code is in capitals.
+- **The name:** write "TEDxAteneodeManilaU" as one word with that casing, and name speakers exactly as they write their own names.
+- **Dates and times:** write "Saturday, 17 April 2027" and "2:00 PM", always in Manila time. Write "17 April" in running text rather than "17/04".
+- **Numbers:** use numerals for counts, times and prices, and write "1 day to go" in the singular.
+- **Contractions:** use them where a person would ("you're", "we'll", "it's"), because they keep the tone warm.
+- **Licence line:** every page that shows the logo carries this line word for word: "This independent TEDx event is operated under license from TED."
+
+## A quick check before you publish
+
+Read the text aloud once. If you pause to work out how two sentences connect, add the transition word. If you run out of breath, split the sentence. If the first sentence does not tell the reader what they get, move the important part to the front. Finally, check that there are no emoji, em dashes or exclamation marks anywhere on the page.
 
 
 ---
 
 # Motion
 
-Every animation in the Core Workspace portal, with its timing, plus the new variations built for the public site. Use the helper or class named in each row; do not hand-roll new curves.
+This page lists every animation in the Core Workspace portal with its timing, plus the new variations built for the public site. Use the helper or class named in each row rather than hand-rolling new curves.
 
 ## Principles
 
-1. **Light, focus, curtain.** Things arrive the way a stage comes alive: the light comes up, the subject sharpens out of a blur, a curtain or mask uncovers it. Nothing bounces in from off screen.
-2. **Fast to respond, slow to settle.** Feedback starts within 110ms; entrances settle over 700 to 900ms on `ease-stage`.
-3. **Springs for anything the hand touches.** Press, toggle, tab, sheet: physical springs (`spring-snappy`, `spring-settle`, `spring-soft`, `spring-pop`), so interruptions feel natural.
-4. **One showpiece per view.** A title sequence, an x reveal or a word-by-word headline, never two at once.
+1. **Light, focus, curtain.** Things arrive the way a stage comes alive: the light comes up, the subject sharpens out of a blur, and a curtain or mask uncovers it. Nothing bounces in from off screen.
+2. **Fast to respond, slow to settle.** Feedback starts within 110ms, while entrances settle over 700 to 900ms on `ease-stage`.
+3. **Springs for anything the hand touches.** Presses, toggles, tabs and sheets use physical springs (`spring-snappy`, `spring-settle`, `spring-soft`, `spring-pop`), so interruptions feel natural.
+4. **One showpiece per view.** Use a title sequence, an x reveal or a word-by-word headline, but never two at once.
 5. **Reduced motion keeps fades and drops movement.**
 
 ## Curves and durations
@@ -181,7 +270,7 @@ Every animation in the Core Workspace portal, with its timing, plus the new vari
 | `spring-soft` | stiffness 260, damping 26 | sheets, cards and accordions opening; `d-soft` 500ms |
 | `spring-pop` | stiffness 520, damping 16 | a tick or icon popping in, small things only; `d-pop` 770ms |
 
-The four springs are CSS `linear()` curves in `components/bundle.css`, with a cubic-bezier fallback for older browsers. For script-driven springs use `TEDxStage.spring(from, to, onFrame, { k, c })`.
+The four springs are CSS `linear()` curves in `components/bundle.css`, with a cubic-bezier fallback for older browsers. For script-driven springs, use `TEDxStage.spring(from, to, onFrame, { k, c })`.
 
 ## Brand sequences
 
@@ -238,11 +327,11 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 ## Reduced motion
 
-- Under `prefers-reduced-motion: reduce`, spring durations become 0ms and `d-base` and `d-fast` become 120ms.
-- Reveals become a 160ms fade. The title sequence is a still frame that fades up. The x fades in already locked.
-- The stage light stands still and its haze is hidden. Skeleton sweeps hide. Confetti, nudges and the follow light are skipped.
+- Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
+- Reveals become a 160ms fade, the title sequence becomes a still frame that fades up, and the x fades in already locked.
+- The stage light stands still and its haze is hidden. Skeleton sweeps are hidden too, while confetti, nudges and the follow light are skipped.
 - Spinners slow down rather than stop, so people can still tell something is happening.
-- Script motion listens for the setting changing (`TEDxStage.onReduced`) and stops or starts with it.
+- Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.
 
 
 ---
@@ -253,13 +342,13 @@ Each entry: the guidelines, then working markup from its live preview.
 
 ## Accordion
 
-FAQ and other "more detail if you want it" content. The body opens by animating `grid-template-rows` from 0fr to 1fr on `spring-soft`; the text fades and rises 4px after a 60ms delay; the chevron turns 180 degrees on `spring-snappy`. The **numbered** variant puts a tabular 01, 02, 03 in the gutter that turns red when open.
+The accordion holds FAQs and other content that people can open when they want more detail. The body opens by animating `grid-template-rows` from 0fr to 1fr on `spring-soft`. The text then fades and rises 4px after a 60ms delay, and the chevron turns 180 degrees on `spring-snappy`. The **numbered** variant puts a tabular 01, 02, 03 in the gutter, and each number turns red when its row is open.
 
-**What you provide:** `.tx-acc__item` blocks, each a `<button class="tx-acc__btn" aria-expanded>` followed by `.tx-acc__body > .tx-acc__inner > div`. Call `TEDxStage.accordion(el, { single })`; closed bodies are made `inert`.
+**What you provide:** a set of `.tx-acc__item` blocks, each made of a `<button class="tx-acc__btn" aria-expanded>` followed by `.tx-acc__body > .tx-acc__inner > div`. Call `TEDxStage.accordion(el, { single })`, and it makes closed bodies `inert`.
 
-**Rules:** questions are written the way people ask them ("Can I get a refund?"). Answers are one to three sentences and lead with the answer. Rows are at least 56px tall.
+**Rules:** write questions the way people ask them ("Can I get a refund?"). Answers run one to three sentences and lead with the answer, and rows are at least 56px tall.
 
-**Reduced motion:** opens instantly.
+**Reduced motion:** the body opens instantly, with no movement.
 
 ```html
 <div class="tx-frame">
@@ -279,13 +368,13 @@ TEDxStage.accordion('#a1'); TEDxStage.accordion('#a2', { single: true });
 
 ## Agenda
 
-The programme as one list on `s1`. Times are Inter 700 with tabular figures and a small AM/PM under them; the session in progress gets a red-tinted row and a red bar that grows down its left edge, plus a live "On stage" status. Finished sessions dim to `muted`.
+The agenda shows the programme as one list on `s1`. Times are set in Inter 700 with tabular figures and a small AM/PM under them. The session in progress gets a red-tinted row, a red bar that grows down its left edge and a live "On stage" status, while finished sessions dim to `muted`.
 
-**What you provide:** an ordered list of sessions (time, title, one line of detail, optional status). Mark the current one with `data-now` and finished ones with `data-past`, computed from Manila time (UTC+8).
+**What you provide:** an ordered list of sessions, each with a time, a title, one line of detail and an optional status. Mark the current session with `data-now` and finished ones with `data-past`, computed from Manila time (UTC+8).
 
-**Rules:** use 12-hour times ("2:00 PM"), never 24-hour. One `data-now` at most. On phones the status moves under the title.
+**Rules:** use 12-hour times ("2:00 PM"), never 24-hour, and mark one `data-now` at most. On phones, the status moves under the title.
 
-_Intentional addition: the portal has no public-site equivalent, so this was designed for the event site from the portal's tokens and motion._
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
 ```html
 <div class="tx-frame">
@@ -303,17 +392,17 @@ _Intentional addition: the portal has no public-site equivalent, so this was des
 
 ## Button
 
-A pill with Inter 700 at 16px. The red primary is the one thing on the page you want people to do.
+The button is a pill set in Inter 700 at 16px. The red primary marks the one thing on the page you want people to do.
 
-**What you provide:** a `<button>` or `<a>` with `tx-btn` plus one variant: `--primary`, `--secondary`, `--quiet`, `--inverse`. Sizes `--sm` (36px), default (48px, 44px on laptops is fine), `--lg` (56px, hero only). `--block` for full width on phones.
+**What you provide:** a `<button>` or `<a>` with `tx-btn` plus one variant: `--primary`, `--secondary`, `--quiet` or `--inverse`. The sizes are `--sm` (36px), the default (48px, though 44px on laptops is fine) and `--lg` (56px, for the hero only), and `--block` makes it full width on phones.
 
 **Rules**
-- **Exactly one red button per view.** A second action is `--secondary` or `--quiet`. On the stage, the secondary is `--inverse`.
-- Label: sentence case, verb first, two to four words: "Get your ticket", "Save my seat", "See the programme". No "Click here", no "Submit", no exclamation marks.
-- Press scales to 0.97 in 110ms and springs back on `spring-snappy`. Hover only changes colour (and only on a mouse).
-- For anything that talks to a server use `TEDxStage.morph(button, promise, { doneLabel })`: the pill collapses to a circle with a spinner, then springs out green with a drawn tick and the done label, holds 1.4s and returns. A failure nudges it side to side (240ms) and leaves it as it was; show the error text beside it.
-- Disabled is 42% opacity with no shadow. Prefer explaining why over disabling.
-- Focus ring: 2px `focus`, 3px offset.
+- **Exactly one red button per view.** A second action is `--secondary` or `--quiet`, and on the stage the secondary is `--inverse`.
+- Labels are in sentence case, start with a verb and run two to four words, such as "Get your ticket", "Save my seat" or "See the programme". Never use "Click here", "Submit" or exclamation marks.
+- A press scales to 0.97 in 110ms and springs back on `spring-snappy`. Hover only changes colour, and only on a mouse.
+- For anything that talks to a server, use `TEDxStage.morph(button, promise, { doneLabel })`. The pill collapses to a circle with a spinner, then springs out green with a drawn tick and the done label, holds 1.4s and returns. A failure nudges it side to side (240ms) and leaves it as it was, so put the error text beside it.
+- A disabled button is 42% opacity with no shadow, though explaining why is better than disabling.
+- The focus ring is 2px `focus` with a 3px offset.
 
 ```html
 <div class="tx-frame">
@@ -340,11 +429,11 @@ document.getElementById('m2').onclick = function () { S.morph(this, new Promise(
 
 ## Card
 
-Surfaces that group one idea. `.tx-card` (s1, `r-lg` 22px, `e1`), `.tx-card--raised` (s2, `e2`), add `.tx-card--lift` when the whole card is a link: it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 28px, `e3`) carries a soft red light in its top-right corner and is used once per page for the most important card.
+Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 22px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 28px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
 
-**What you provide:** content; a heading (`h3`, Inter 700 19px) then one or two lines in `ink-2`. Padding is fluid, 16 to 24px.
+**What you provide:** the content, which is a heading (`h3`, Inter 700 19px) followed by one or two lines in `ink-2`. Padding is fluid, from 16 to 24px.
 
-**Rules:** no coloured left borders, no icons in circles above the title, no nested cards. Depth comes from a lighter surface and the 1px top highlight in the shadow, never from borders.
+**Rules:** use no coloured left borders, no icons in circles above the title and no nested cards. Depth comes from a lighter surface and the 1px top highlight in the shadow, never from borders.
 
 ```html
 <div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
@@ -359,16 +448,16 @@ Surfaces that group one idea. `.tx-card` (s1, `r-lg` 22px, `e1`), `.tx-card--rai
 
 ## Countdown
 
-Three sizes of the same promise. **Chip** (`.tx-chip`): a pill with a 6px red dot, "117 days to go", for headers. **Hero number** (`.tx-count`): Inter 800 up to 72px, tabular, over a 2px red rule. **Rolling** (`.tx-roll`): each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms); on load every digit starts at 0 and rolls up together, then the seconds tick.
+The countdown comes in three sizes that all make the same promise. The **chip** (`.tx-chip`) is a pill with a 6px red dot that reads "117 days to go", for headers. The **hero number** (`.tx-count`) is Inter 800 up to 72px, tabular, over a 2px red rule. In the **rolling** version (`.tx-roll`), each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms). On load, every digit starts at 0 and they all roll up together, and then the seconds tick.
 
-**What you provide:** the target time (doors open: `2027-04-17T13:00:00+08:00`) and elements marked `data-d`, `data-h`, `data-m`, `data-s`. Call `TEDxStage.countdown(el, iso)`.
+**What you provide:** the target time, which is doors open (`2027-04-17T13:00:00+08:00`), and elements marked `data-d`, `data-h`, `data-m` and `data-s`. Then call `TEDxStage.countdown(el, iso)`.
 
 **Rules**
 - Always count in Manila time, whatever the visitor's time zone.
-- Write "1 day to go", "117 days to go" and "Event day". Never "0 days".
-- The ticking version stops updating while the tab is hidden and has `role="timer"`; screen readers get the value, not every tick.
+- Write "1 day to go", "117 days to go" and "Event day", but never "0 days".
+- The ticking version stops updating while the tab is hidden and has `role="timer"`, so screen readers get the value rather than every tick.
 
-**Reduced motion:** digits change in place without rolling.
+**Reduced motion:** the digits change in place without rolling.
 
 ```html
 <div class="tx-frame">
@@ -395,15 +484,15 @@ S.countdown('#cd', '2027-04-17T13:00:00+08:00');
 
 ## EmptyState
 
-When there is nothing to show, show a small stage instead: a soft spotlight cone, a red carpet ellipse (the only red), and a single object drawn in 1.4px `ink-2` lines. The lines draw themselves in one after another (1s each, 120ms apart), the cone fades down, the carpet settles on `spring-settle`, and a burst pops in last.
+The empty state shows a small stage when there is nothing else to show. It has a soft spotlight cone, a red carpet ellipse (the only red) and a single object drawn in 1.4px `ink-2` lines. The lines draw themselves in one after another (1s each, 120ms apart), then the cone fades down, the carpet settles on `spring-settle` and a burst pops in last.
 
-**What you provide:** an SVG on `viewBox 0 0 200 140` using the classes `ln` (with `pathLength="1"`), `dsh`, `cone`, `carpet`, `pop`; a title (Inter 700 18px) that says what is missing; one sentence that says what happens next; at most one button. Call `TEDxStage.drawArt(svg)`.
+**What you provide:** an SVG on `viewBox 0 0 200 140` that uses the classes `ln` (with `pathLength="1"`), `dsh`, `cone`, `carpet` and `pop`. Add a title (Inter 700 18px) that says what is missing, one sentence that says what happens next and at most one button, then call `TEDxStage.drawArt(svg)`.
 
-**Scenes the portal already has:** clipboard (nothing assigned), check with burst (all done), paper plane (no requests), calendar dots (nothing that day), microphone on a stand (no announcements), magnifier (no matches), struck cloud (offline), one lit person and two dashed (no one matches), stanchions and rope (no access).
+**Scenes the portal already has:** you can reuse the clipboard (nothing assigned), the check with a burst (all done), the paper plane (no requests), the calendar dots (nothing that day), the microphone on a stand (no announcements), the magnifier (no matches), the struck cloud (offline), one lit person with two dashed (no one matches), and the stanchions and rope (no access).
 
-**Rules:** never two red buttons. Write the title as a plain fact and the body as what happens next, not as an apology.
+**Rules:** never use two red buttons. Write the title as a plain fact and the body as what happens next, not as an apology.
 
-**Reduced motion:** the drawing is shown complete.
+**Reduced motion:** the drawing is shown complete, with no draw-in.
 
 ```html
 <div class="tx-frame">
@@ -432,14 +521,14 @@ var a = TEDxStage.drawArt('#art'); document.querySelector('[data-replay]').oncli
 
 ## Logo
 
-The official TEDxAteneodeManilaU lockup: "TEDx" in TED red attached to the event name at the same height, with the superscript x. It is supplied artwork (2087 by 322 PNG, transparent); never redraw it, retype it, recolour it, or set it in a font.
+The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. It is supplied artwork (a 2087 by 322 transparent PNG), so never redraw it, retype it, recolour it or set it in a font.
 
-**What you provide:** nothing but a width. Use the dark-ink file (`tedx-logo-on-dark.png`, white name) on `app-bg` dark and on any `tx-stage`; use the light-ink file (`tedx-logo-on-light.png`, near-black name) on light grounds. The `.tx-logo` wrapper swaps them by `data-theme` and forces the white one inside `.tx-stage`.
+**What you provide:** you only need to give it a width. Use the dark-ink file (`tedx-logo-on-dark.png`, white name) on `app-bg` dark and on any `tx-stage`, and use the light-ink file (`tedx-logo-on-light.png`, near-black name) on light grounds. The `.tx-logo` wrapper swaps them by `data-theme` and forces the white one inside `.tx-stage`.
 
 **Rules**
-- Alt text is always `TEDxAteneodeManilaU, x = independently organized TED event`. The second image is `aria-hidden`.
-- Minimum width 176px on phones, 212px in a header. Clear space on every side equals the height of the x.
-- Never place it on red, on a photo without a scrim, or inside a pill. Never animate the letters apart; the only sanctioned motion is the Title sequence and the x reveal.
+- The alt text is always `TEDxAteneodeManilaU, x = independently organized TED event`, and the second image is `aria-hidden`.
+- The minimum width is 176px on phones and 212px in a header. Clear space on every side equals the height of the x.
+- Never place it on red, on a photo without a scrim or inside a pill. Never animate the letters apart either, because the only sanctioned motion is the Title sequence and the x reveal.
 - Every page that shows the logo also carries the licence line, word for word: "This independent TEDx event is operated under license from TED." Set it in `caption` and `muted`.
 
 ```html
@@ -457,7 +546,7 @@ The official TEDxAteneodeManilaU lockup: "TEDx" in TED red attached to the event
 
 ## Reveal
 
-How things arrive as the visitor scrolls. All use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`), 700 to 900ms, staggered 75ms by `--i`.
+Reveals control how things arrive as the visitor scrolls. All of them use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms by `--i`.
 
 | Attribute | What it does | Use for |
 |---|---|---|
@@ -468,9 +557,9 @@ How things arrive as the visitor scrolls. All use `ease-stage` (`cubic-bezier(0.
 | `data-tx-reveal="spot"` | the lights come up on it | the one thing a section is about |
 | `TEDxStage.words(el)` | each word rises from behind a mask | one hero headline per page |
 
-**What you provide:** the attribute (and `--i` for order), then one call to `TEDxStage.reveal(root)` after render. It uses one IntersectionObserver and unobserves after entry.
+**What you provide:** the attribute, plus `--i` for order, and then one call to `TEDxStage.reveal(root)` after render. It uses one IntersectionObserver and stops observing each element once it has entered.
 
-**Rules:** content above the fold must not wait for a reveal; put reveals on what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the stage hero.
+**Rules:** content above the fold must not wait for a reveal, so keep reveals for what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the stage hero.
 
 **Reduced motion:** everything fades in over 160ms with no movement.
 
@@ -494,17 +583,17 @@ document.querySelector('[data-replay]').onclick = function () { document.querySe
 
 ## SignUpForm
 
-The sign-up and ticket form for the public site, built from the portal's controls. Fields are 48px tall on `s1` with a `line-strong` border; focus turns the border to `ink` with a 1px ring (no red). Errors are **amber** (`warn`), never red, appear under the field with an icon, are linked by `aria-describedby`, and the field nudges 4px side to side once. The checkbox fills green on `spring-pop` and draws its tick; the switch knob stretches while pressed and lands on `spring-settle`. Submit uses the button morph, and success ends with confetti.
+This is the sign-up and ticket form for the public site, and it is built from the portal's controls. Fields are 48px tall on `s1` with a `line-strong` border, and focus turns the border to `ink` with a 1px ring rather than red. Errors are **amber** (`warn`), never red. They appear under the field with an icon and are linked by `aria-describedby`, and the field nudges 4px side to side once. The checkbox fills green on `spring-pop` and draws its tick, and the switch knob stretches as it is pressed, then lands on `spring-settle`. Submit uses the button morph, and success ends with confetti.
 
-**What you provide:** the fields you need (keep it to name, email and at most two more), real `autocomplete` values, the consent text, and the submit handler as a promise.
+**What you provide:** the fields you need, keeping it to name, email and at most two more, with real `autocomplete` values. Also provide the consent text and the submit handler as a promise.
 
 **Rules**
-- Label every field above it; placeholders are examples, not labels.
-- Validate on submit, not while typing. Move focus to the first broken field. Write errors as what to do: "Please add your name, so we can print it on your ticket."
+- Label every field above it, because placeholders are examples, not labels.
+- Validate on submit rather than while people type, and move focus to the first broken field. Write errors as what to do: "Please add your name, so we can print it on your ticket."
 - Never ask for anything the event does not need. Consent is its own unticked checkbox.
-- The submit label says what they get: "Save my seat", "Get my ticket", never "Submit".
+- The submit label says what they get, such as "Save my seat" or "Get my ticket", and never "Submit".
 
-**Reduced motion:** no nudge, no confetti, no morph spring; states still change.
+**Reduced motion:** there is no nudge, confetti or morph spring, but the states still change.
 
 ```html
 <div class="tx-frame" style="max-width:440px">
@@ -543,13 +632,13 @@ f.onsubmit = function (ev) {
 
 ## Skeleton
 
-Placeholder rows in the shape of what is coming, with a soft spotlight that sweeps across them every 1.7s instead of a flat shimmer.
+The skeleton shows placeholder rows in the shape of what is coming, with a soft spotlight that sweeps across them every 1.7s instead of a flat shimmer.
 
-**What you provide:** the number of rows and their rough shape (avatar, title, meta). Give the container `role="status"` and an `aria-label` that says what is loading.
+**What you provide:** the number of rows and their rough shape, such as an avatar, a title and meta. Give the container `role="status"` and an `aria-label` that says what is loading.
 
-**Rules:** wait 300ms before showing a skeleton and keep it at least 500ms once shown, so fast loads never flash. Match the real layout's heights so nothing jumps when content lands.
+**Rules:** wait 300ms before showing a skeleton and keep it at least 500ms once shown, so fast loads never flash. Match the real layout's heights too, because then nothing jumps when content lands.
 
-**Reduced motion:** the sweep is hidden; the shapes stay.
+**Reduced motion:** the sweep is hidden, but the shapes stay.
 
 ```html
 <div class="tx-frame"><div class="tx-skel" role="status" aria-label="Loading speakers">
@@ -564,15 +653,15 @@ Placeholder rows in the shape of what is coming, with a soft spotlight that swee
 
 ## SpeakerCard
 
-A 4:5 portrait card. At rest the photo is black and white and slightly dark, as if the speaker is waiting in the wings; on hover or focus a narrow spotlight cone falls on them, the photo warms to colour, scales to 1.06 over 900ms (`ease-stage`), the card lifts 4px, and the talk title rises in red. On touch screens the talk title is always shown.
+The speaker card is a 4:5 portrait card. At rest, the photo is black and white and slightly dark, as if the speaker is waiting in the wings. On hover or focus, a narrow spotlight cone falls on them, the photo warms to colour and scales to 1.06 over 900ms (`ease-stage`), the card lifts 4px and the talk title rises in red. On touch screens, the talk title is always shown.
 
-**What you provide:** the photo (a real portrait, cropped head and shoulders, at least 800px tall, no cutouts), name, role and organisation, and the talk title. The whole card is one link to the speaker's page.
+**What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
-**Rules:** the name is Inter 800 19px white on a bottom gradient; keep it to the person's name as they write it. Never use stock photos or AI faces. Grid: `repeat(auto-fit, minmax(148px, 1fr))`, gap 16 to 24px. Enter with `data-tx-reveal="rise"` and a `--i` stagger.
+**Rules:** the name is Inter 800 19px in white on a bottom gradient, and it stays the person's name as they write it. Never use stock photos or AI faces. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
 
-**Reduced motion:** no scale or lift; the colour change still happens.
+**Reduced motion:** there is no scale or lift, but the colour change still happens.
 
-_Intentional addition: the portal has no public-site equivalent, so this was designed for the event site from the portal's tokens and motion._
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
 ```html
 <div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
@@ -590,21 +679,21 @@ TEDxStage.reveal(document.body);
 
 ## StageLight
 
-The house background of every big moment: a black stage, one warm tungsten beam from above, drifting haze motes, a pool of light on the floor and the red carpet glow at the foot. It is the visual idea behind the whole brand: a single speaker, lit, with the audience in the dark.
+The stage light is the house background of every big moment: a black stage, one warm tungsten beam from above, drifting haze motes, a pool of light on the floor and the red carpet glow at the foot. It is the visual idea behind the whole brand, which is a single speaker, lit, with the audience in the dark.
 
-**What you provide:** a positioned container with the `tx-stage` class and a height. Call `TEDxStage.stageLight(el, { haze, swing, rig, dim, pool, breathe, follow })`. Content sits on top; the light is `z-index: -1` and `aria-hidden`.
+**What you provide:** a positioned container with the `tx-stage` class and a height. Call `TEDxStage.stageLight(el, { haze, swing, rig, dim, pool, breathe, follow })`. Content sits on top, while the light sits at `z-index: -1` and is `aria-hidden`.
 
 **Variations**
-- **Steady** (default): the public-site hero, sign-up and ticket pages.
-- **Breathe**: the beam widens and brightens over 7s. For pages people sit on (a live-stream page, the countdown).
-- **Swing + rig**: the lamp hangs from a rig and searches side to side over 6.5s; the pool follows. Only for "not found".
-- **Dim**: the lamp flickers on a stepped curve and settles at 55%. Only for errors and offline.
-- **Follow** (new): the beam, pool and carpet ease toward the pointer over 900ms. Use on one hero per site at most, laptops only.
+- **Steady** (default): use it for the public-site hero, sign-up and ticket pages.
+- **Breathe**: the beam widens and brightens over 7s, which suits pages people sit on, such as a live-stream page or the countdown.
+- **Swing + rig**: the lamp hangs from a rig and searches side to side over 6.5s while the pool follows. Use it only for "not found".
+- **Dim**: the lamp flickers on a stepped curve and settles at 55%. Use it only for errors and offline.
+- **Follow** (new): the beam, pool and carpet ease toward the pointer over 900ms. Use it on one hero per site at most, and only on laptops.
 
 **Rules**
-- Always on `stage-black`, in both themes. Text on the stage uses `.tx-stage`'s own white ink.
-- One stage light per viewport. Never under body copy longer than three lines.
-- The light pauses itself when off screen.
+- The light always sits on `stage-black`, in both themes. Text on the stage uses `.tx-stage`'s own white ink.
+- Use one stage light per viewport, and never put one under body copy longer than three lines.
+- The light pauses itself when it is off screen.
 
 **Reduced motion:** the beam and pool stand still and the haze is hidden.
 
@@ -627,11 +716,11 @@ document.querySelectorAll('[data-v]').forEach(function (el) {
 
 ## Status
 
-A 26px pill in Inter 600 13px that states where something stands. Tones: `--live` (red tint with a pulsing dot: open now, on stage now), `--ok`, `--warn`, `--info`, neutral, and `--line` (outlined).
+The status pill is a 26px pill in Inter 600 13px that states where something stands. Its tones are `--live` (a red tint with a pulsing dot, for open now or on stage now), `--ok`, `--warn`, `--info`, neutral and `--line` (outlined).
 
-**What you provide:** one to three words and a 14px icon (stroke 2.2) or the dot.
+**What you provide:** one to three words, plus either a 14px icon (stroke 2.2) or the dot.
 
-**Rules:** colour never carries meaning alone: there is always a word, and success and warning also have distinct icons. Danger is never a red fill; red as a fill belongs to the primary button. The live dot pulses only while something really is live.
+**Rules:** colour never carries meaning alone, so there is always a word, and success and warning also have distinct icons. Danger is never a red fill, because red as a fill belongs to the primary button. The live dot pulses only while something really is live.
 
 ```html
 <div class="tx-frame"><div class="tx-row">
@@ -649,11 +738,11 @@ A 26px pill in Inter 600 13px that states where something stands. Tones: `--live
 
 ## Tabs
 
-Two kinds. **Segmented** (`.tx-tabs`): a pill track on `fill-2` with a raised pill (`s4`, `e2`) that slides to the chosen tab on `spring-snappy`; use for two to four views of the same content (Morning / Afternoon). **Underline** (`.tx-utabs`): a 2px red rule that grows from the centre; use for page sections.
+Tabs come in two kinds. The **segmented** kind (`.tx-tabs`) is a pill track on `fill-2` with a raised pill (`s4`, `e2`) that slides to the chosen tab on `spring-snappy`, and it suits two to four views of the same content (Morning / Afternoon). The **underline** kind (`.tx-utabs`) is a 2px red rule that grows from the centre, and it suits page sections.
 
-**What you provide:** buttons with `role="tab"`, `aria-selected`, and `aria-controls` pointing at `role="tabpanel"` elements. Call `TEDxStage.tabs(el)`; it wires clicks, Arrow, Home and End keys, panel visibility and the pill.
+**What you provide:** buttons with `role="tab"`, `aria-selected` and `aria-controls` pointing at `role="tabpanel"` elements. Call `TEDxStage.tabs(el)`, which wires up clicks, the Arrow, Home and End keys, panel visibility and the pill.
 
-**Rules:** labels are one or two words. Never more than five tabs; past that, use a select. The pill is placed without animation on first paint so nothing slides on load. Panels enter with a 6px rise.
+**Rules:** labels are one or two words, and there are never more than five tabs. Past that, use a select instead. The pill is placed without animation on first paint, which means nothing slides on load, and panels enter with a 6px rise.
 
 ```html
 <div class="tx-frame">
@@ -672,15 +761,15 @@ TEDxStage.tabs('#t1'); TEDxStage.tabs('#t2');
 
 ## Ticket
 
-The confirmation that appears once a sign-up succeeds: a raised card with two punched notches and a perforated red stub carrying the seat. It drops in from 24px below with a slight tilt that straightens over 900ms on `ease-stage`.
+The ticket is the confirmation that appears once a sign-up succeeds: a raised card with two punched notches and a perforated red stub carrying the seat. It drops in from 24px below with a slight tilt that straightens over 900ms on `ease-stage`.
 
-**What you provide:** the name, the date and time, the venue, and the seat or ticket code. If there is a QR code, put it on the main part, at least 160px, with a "Save to phone" action under the ticket.
+**What you provide:** the name, the date and time, the venue, and the seat or ticket code. If there is a QR code, put it on the main part at no less than 160px, with a "Save to phone" action under the ticket.
 
 **Rules:** the stub is the one red fill on this view, so the actions under it are secondary or quiet. Do not drop it in twice.
 
-**Reduced motion:** it fades in.
+**Reduced motion:** the ticket fades in, with no drop or tilt.
 
-_Intentional addition: the portal has no public-site equivalent, so this was designed for the event site from the portal's tokens and motion._
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
 ```html
 <div class="tx-frame" style="max-width:460px">
@@ -697,18 +786,18 @@ document.querySelector('[data-replay]').onclick = function () { var t = document
 
 ## TitleSequence
 
-The opener the portal plays while it loads, and the one the public site should play on the first visit to the home page. It reads as a stage at curtain-up: letterbox bars part like a shutter, a spotlight strikes from above with one flicker, a warm floor pool grows, the logo comes into focus from a blur while a soft mask wipes it on left to right, then a red bloom breathes behind the x and a glint crosses the logo every 4.8 seconds.
+The title sequence is the opener the portal plays while it loads, and the public site should play it on the first visit to the home page. It reads as a stage at curtain-up. Letterbox bars part like a shutter, a spotlight strikes from above with one flicker and a warm floor pool grows. The logo then comes into focus from a blur while a soft mask wipes it on left to right, and finally a red bloom breathes behind the x as a glint crosses the logo every 4.8 seconds.
 
-**What you provide:** a container with a height (it fills it) and optionally `mode`. Call `TEDxStage.boot(el, { mode: 'full' | 'short' })`.
+**What you provide:** a container with a height, which the sequence fills, and optionally a `mode`. Call `TEDxStage.boot(el, { mode: 'full' | 'short' })`.
 
-**Beats (full):** bars 1000ms `ease-shutter` from 250ms; beam strike 1100ms from 400ms; pool 1200ms from 550ms; logo focus 1000ms + wipe 950ms from 550ms; bloom 900ms from 770ms; then breathe (5.2s), push (9s, scale 1.03) and glint (4.8s) loop.
+**Beats (full):** first, the bars part over 1000ms on `ease-shutter`, starting at 250ms. The beam strikes at 400ms and lasts 1100ms, and the pool of light follows at 550ms over 1200ms. At the same moment, the logo comes into focus over 1000ms while its wipe runs 950ms, and the bloom starts at 770ms and lasts 900ms. After that, three loops keep the stage alive: breathe (5.2s), push (9s, scale 1.03) and glint (4.8s).
 
 **When**
-- `full` on the first visit only. Store a flag (`localStorage['tedx-intro-seen']`) and play `short` after that: bars skipped, a 520ms focus.
-- Never on every route change; never block content longer than 1.7s. Fade the whole stage out over 420ms (`cubic-bezier(0.4,0,0.2,1)`) while the mark scales to 1.06.
-- Pause on `visibilitychange`; wait for the logo to decode before starting so it never plays on a blank image.
+- Play `full` on the first visit only. Store a flag (`localStorage['tedx-intro-seen']`) and play `short` after that, which skips the bars and uses a 520ms focus.
+- Never play it on every route change, and never block content for longer than 1.7s. Fade the whole stage out over 420ms (`cubic-bezier(0.4,0,0.2,1)`) while the mark scales to 1.06.
+- Pause on `visibilitychange`, and wait for the logo to decode before starting, so it never plays on a blank image.
 
-**Reduced motion:** a still frame fades up; only the beam breathes. No bars, wipe, push or glint.
+**Reduced motion:** a still frame fades up, and only the beam breathes. There are no bars, wipe, push or glint.
 
 ```html
 <div style="display:grid;gap:12px;padding:16px">
@@ -725,11 +814,11 @@ document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = func
 
 ## Toast
 
-A dark pill-cornered bar (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds, and slips away. Bottom of the screen on phones, bottom right (400px) on laptops.
+The toast is a dark bar with pill corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. It sits at the bottom of the screen on phones and at the bottom right (400px) on laptops.
 
-**What you provide:** one sentence that confirms what just happened, and optionally one action ("Undo", "View"). Call `TEDxStage.toast(message, { action, onAction })`.
+**What you provide:** one sentence that confirms what just happened and, optionally, one action ("Undo", "View"). Call `TEDxStage.toast(message, { action, onAction })`.
 
-**Rules:** only for confirmations. Errors that need a fix stay next to what caused them. No toasts on page load. One at a time is best; never more than three.
+**Rules:** use toasts only for confirmations, since errors that need a fix stay next to what caused them. Never show a toast on page load. One at a time is best, and there should never be more than three.
 
 ```html
 <div class="tx-frame"><div class="tx-row">
@@ -745,13 +834,13 @@ document.getElementById('t2').onclick = function () { S.toast('Added to your cal
 
 ## XReveal
 
-The x from the logo as a standalone motion mark, taken from the portal's welcome cinematic. Two red blades (`polygon 0,0 34,0 100,100 66,100` and its mirror) slide in along their own strokes from opposite corners, lock with a small overshoot (`ease-lock`), the mark pulses to 1.07 once, and a red glow flares and fades.
+The x reveal is the x from the logo as a standalone motion mark, taken from the portal's welcome cinematic. Two red blades (`polygon 0,0 34,0 100,100 66,100` and its mirror) slide in along their own strokes from opposite corners and lock with a small overshoot (`ease-lock`). Then the mark pulses to 1.07 once, and a red glow flares and fades.
 
-**What you provide:** an empty element; set its size with `--x-size` (default 120px). Call `TEDxStage.xReveal(el, { delay })`; it returns `{ replay }`.
+**What you provide:** an empty element, sized with `--x-size` (default 120px). Call `TEDxStage.xReveal(el, { delay })`, which returns `{ replay }`.
 
-**When:** a section break on the public site ("Speakers", "Tickets are open"), the moment a sign-up succeeds, a loading state longer than a second. Once per view. Never as decoration that loops.
+**When:** use it for a section break on the public site ("Speakers", "Tickets are open"), the moment a sign-up succeeds, or a loading state longer than a second. Use it once per view, and never as decoration that loops.
 
-**Do not** draw the x in other colours, rotate it, or use it as a bullet. It is always `logo-red` on a dark ground.
+**Do not** draw the x in other colours, rotate it or use it as a bullet. It is always `logo-red` on a dark ground.
 
 **Reduced motion:** the x fades in over 500ms, already locked.
 
