@@ -191,7 +191,7 @@
 .plan-key--late { background: var(--ink-2); box-shadow: 0 0 0 2px var(--accent); }
 .plan-key--today { width: 2px; height: 14px; border-radius: 1px; background: var(--accent); }
 .plan-scroll { max-height: 72vh; }
-.plan-grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
+.plan-grid { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 1px; /* fixed layout needs a width, else browsers size columns to content; the columns set the real width */ font-variant-numeric: tabular-nums; font-size: var(--fs-sm); }
 .plan { --w-title: 15rem; --w-date: 5.5rem; --w-status: 7.25rem; }
 .plan-col--title { width: var(--w-title); } .plan-col--notes { width: 12rem; } .plan-col--owner { width: 9rem; }
 .plan-col--start, .plan-col--end { width: var(--w-date); } .plan-col--status { width: var(--w-status); } .plan-col--progress { width: 6.5rem; }
