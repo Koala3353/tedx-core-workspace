@@ -1,12 +1,14 @@
 // Shared HTML layout for every workspace email. Table-based with inline styles so Gmail, Apple Mail and
 // Outlook all render it, single column, max 560px wide.
 //
-// Dark mode: Gmail on iOS and Android ignores prefers-color-scheme and inverts colours itself (partly on
-// Android, fully on iOS). The palette is chosen to survive that: off-white and near-black instead of pure
-// #fff/#000, mid-tone borders that stay visible either way, a text-only logo, and a TEDx red (#EB0028) whose
-// luminance gives about 4.6:1 contrast against both white and black text, so the button label stays
-// readable whether or not Gmail flips it. Apple Mail and others get the TEDx dark palette (black ground,
-// white type, red accent) from the prefers-color-scheme block; no inversion happens there, so pure black is safe.
+// Fixed dark theme, matching the workspace (black ground, raised cards, white type, TEDx red). It is dark in
+// every mail app, light mode included, and is built to come through each app's own dark mode unchanged:
+// - Apple Mail and iOS Mail: color-scheme is declared dark only, so they leave it alone.
+// - Gmail on Android and Outlook mobile only darken light colours; nothing here is light except type.
+// - Gmail on iOS inverts every colour. Backgrounds are repeated as background-image gradients, which it does
+//   not touch, and text sits inside the gmail-screen/gmail-diff blend pair, which flips inverted type back.
+//   The red button keeps its gradient; if its white label is flipped to black it still reads (about 4.6:1).
+// - Outlook.com rewrites colours under [data-ogsc]/[data-ogsb]; those rules pin them back.
 //
 // Every dynamic value goes through esc(); callers pass plain text, never HTML.
 
@@ -23,6 +25,8 @@ export type Detail=
 export type EmailLayout={
   subject:string
   preheader:string
+  // A short label above the heading, like the chips in the workspace ("Due today", "New task").
+  eyebrow?:{label:string;tone?:'accent'}
   heading:string
   body:Paragraph[]
   detail?:Detail
@@ -32,9 +36,14 @@ export type EmailLayout={
 }
 
 const RED='#EB0028'
-// Neutral greys with no warm tint, so Gmail's inversion lands on TEDx black rather than brown.
-const PAGE='#f2f2f2',CARD='#fcfcfc',INK='#1a1a1a',MUTED='#5c5c5c',LINE='#c4c4c4',BOX='#f0f0f0',BOX_LINE='#b3b3b3'
+// The workspace's dark tokens (src/styles/tokens.css), as solid colours because mail apps drop rgba borders.
+const PAGE='#0b0b0c',CARD='#141416',BOX='#1a1a1d',CHIP='#212125',LINE='#2a2a2f',INK='#f5f5f2',INK2='#cbcbc6',MUTED='#9a9a94'
 const SANS="Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+const BODY="Karla,Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+// A background Gmail on iOS will not invert: the colour again as a flat gradient image.
+const fill=(c:string)=>`background-color:${c};background-image:linear-gradient(${c},${c})`
+// Text wrapped so Gmail on iOS flips its inversion back (see the styles in renderEmail). Other apps ignore it.
+const keep=(html:string)=>`<div class="gmail-screen"><div class="gmail-diff">${html}</div></div>`
 const MONO="'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono','Courier New',monospace"
 
 export function esc(value:string):string {
@@ -43,84 +52,110 @@ export function esc(value:string):string {
 
 function inline(part:Paragraph):string {
   const parts=Array.isArray(part)?part:[part]
-  return parts.map(p=>typeof p==='string'?esc(p):`<strong class="tx" style="font-weight:600;color:${INK}">${esc(p.strong)}</strong>`).join('')
+  return parts.map(p=>typeof p==='string'?esc(p):`<strong class="tx" style="font-weight:700;color:${INK}">${esc(p.strong)}</strong>`).join('')
 }
 
 function paragraphs(list:Paragraph[]):string {
-  return list.map(p=>`<p class="tx" style="margin:0 0 16px;font-family:${SANS};font-size:16px;line-height:26px;color:${INK}">${inline(p)}</p>`).join('')
+  return list.map(p=>`<p class="t2" style="margin:0 0 16px;font-family:${BODY};font-size:16px;line-height:26px;color:${INK2}">${inline(p)}</p>`).join('')
 }
 
 function detail(d:Detail):string {
   if(d.kind==='code') {
     // Plain text so it can be selected and copied; letter-spacing does not add characters to the copy.
     return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
-<td class="box" align="center" bgcolor="${BOX}" style="background:${BOX};border:1px solid ${BOX_LINE};border-radius:10px;padding:20px 12px">
+<td class="box" align="center" bgcolor="${BOX}" style="${fill(BOX)};border:1px solid ${LINE};border-radius:16px;padding:22px 12px">${keep(`
 <div class="mt" style="font-family:${SANS};font-size:13px;line-height:18px;color:${MUTED};margin:0 0 8px">${esc(d.label)}</div>
-<div class="tx" style="font-family:${MONO};font-size:36px;line-height:44px;font-weight:700;letter-spacing:8px;padding-left:8px;color:${INK};-webkit-user-select:all;user-select:all">${esc(d.code)}</div>
+<div class="tx" style="font-family:${MONO};font-size:36px;line-height:44px;font-weight:700;letter-spacing:8px;padding-left:8px;color:${INK};-webkit-user-select:all;user-select:all">${esc(d.code)}</div>`)}
 </td></tr></table>`
   }
   const rows=d.rows.map(([label,value],i)=>`<tr>
-<td class="mt ln" style="padding:12px 0;${i?`border-top:1px solid ${LINE};`:''}font-family:${SANS};font-size:15px;line-height:22px;color:${MUTED}">${esc(label)}</td>
-<td class="tx ln" align="right" style="padding:12px 0 12px 12px;${i?`border-top:1px solid ${LINE};`:''}font-family:${SANS};font-size:16px;line-height:22px;font-weight:600;color:${INK};word-break:break-word;overflow-wrap:anywhere">${esc(value)}</td>
+<td class="mt" style="padding:13px 0;${i?`border-top:1px solid ${LINE};`:''}font-family:${SANS};font-size:14px;line-height:22px;color:${MUTED}">${keep(esc(label))}</td>
+<td class="tx" align="right" style="padding:13px 0 13px 12px;${i?`border-top:1px solid ${LINE};`:''}font-family:${SANS};font-size:15px;line-height:22px;font-weight:600;color:${INK};word-break:break-word;overflow-wrap:anywhere">${keep(esc(value))}</td>
 </tr>`).join('')
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="${BOX}" style="margin:8px 0 24px;background:${BOX};border:1px solid ${BOX_LINE};border-radius:10px">
-<tr><td style="padding:4px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr></table>`
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="${BOX}" style="margin:4px 0 24px;${fill(BOX)};border:1px solid ${LINE};border-radius:16px">
+<tr><td style="padding:3px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${rows}</table></td></tr></table>`
 }
 
 function button(b:{label:string;href:string}):string {
-  // 13px + 18px + 13px padding plus a 1px border gives a 46px tap target. The gradient background-image
-  // repeats the solid red because Gmail's dark mode inverts background colours but not background images.
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 20px"><tr>
-<td align="center" bgcolor="${RED}" style="background:${RED};background-image:linear-gradient(${RED},${RED});border-radius:8px">
-<a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:13px 28px;border:1px solid ${RED};background-image:linear-gradient(${RED},${RED});border-radius:8px;font-family:${SANS};font-size:16px;line-height:18px;font-weight:600;color:#ffffff;text-decoration:none">${esc(b.label)}</a>
-</td></tr></table>
-${b.href.startsWith('mailto:')?'':`<p class="mt" style="margin:0 0 16px;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED};word-break:break-all">Or open this link: <a class="mt" href="${esc(b.href)}" target="_blank" style="color:${MUTED};text-decoration:underline">${esc(b.href)}</a></p>`}`
+  // A pill like the workspace's main button. 14px + 20px + 14px padding gives a 48px tap target.
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px"><tr>
+<td align="center" bgcolor="${RED}" style="${fill(RED)};border-radius:999px">
+<a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:14px 30px;${fill(RED)};border-radius:999px;font-family:${SANS};font-size:16px;line-height:20px;font-weight:700;color:#ffffff;text-decoration:none">${esc(b.label)}&nbsp;&nbsp;&rarr;</a>
+</td></tr></table>`
+}
+
+// Under everything else in the card, for mail apps that block the button.
+function fallback(href:string):string {
+  return href.startsWith('mailto:')?'':keep(`<p class="mt" style="margin:4px 0 12px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED};word-break:break-all">If the button doesn't work, open this link: <a class="mt" href="${esc(href)}" target="_blank" style="color:${MUTED};text-decoration:underline">${esc(href)}</a></p>`)
+}
+
+function eyebrow(e:{label:string;tone?:'accent'}):string {
+  // Urgent labels are a solid red pill with white type, like the button, so they need no Gmail fix.
+  // Red text is kept outside the fix because it breaks red (Gmail's inversion keeps red red anyway).
+  const accent=e.tone==='accent'
+  const bg=accent?RED:CHIP
+  const label=`<span class="${accent?'':'t2'}" style="color:${accent?'#ffffff':INK2}">${esc(e.label)}</span>`
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr>
+<td class="${accent?'':'chip'}" bgcolor="${bg}" style="${fill(bg)};border-radius:999px;padding:5px 12px;font-family:${SANS};font-size:13px;line-height:18px;font-weight:700;color:${accent?'#ffffff':INK2}">${accent?label:keep(label)}</td>
+</tr></table>`
 }
 
 export function renderEmail(e:EmailLayout):string {
   // Zero-width padding keeps inbox previews from pulling in body text after the preheader.
   const pad='&#847;&zwnj;&nbsp;'.repeat(40)
   return `<!doctype html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" style="color-scheme:dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="x-apple-disable-message-reformatting">
 <meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
 <title>${esc(e.subject)}</title>
 <style>
-:root{color-scheme:light dark;supported-color-schemes:light dark}
+:root{color-scheme:dark;supported-color-schemes:dark}
 body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-@media (max-width:600px){.px{padding-left:20px!important;padding-right:20px!important}.outer{padding:16px 8px!important}}
-@media (prefers-color-scheme:dark){
-.bg{background:#000000!important}
-.card{background:#111111!important;border-color:#333333!important}
-.tx{color:#ffffff!important}
-.mt{color:#a6a6a6!important}
-.ln{border-color:#333333!important}
-.box{background:#000000!important;border-color:#3d3d3d!important}
-}
+a{color:inherit}
+@media (max-width:600px){.px{padding-left:22px!important;padding-right:22px!important}.outer{padding:14px 8px 24px!important}.h1{font-size:24px!important;line-height:30px!important}}
+/* Gmail on iOS: undo its full colour inversion on text. */
+u + .body .gmail-screen{background:#000;mix-blend-mode:screen}
+u + .body .gmail-diff{background:#000;mix-blend-mode:difference}
+/* Outlook.com dark mode: keep the designed colours. */
+[data-ogsc] .tx{color:${INK}!important}
+[data-ogsc] .t2{color:${INK2}!important}
+[data-ogsc] .mt{color:${MUTED}!important}
+[data-ogsb] .bg{background-color:${PAGE}!important}
+[data-ogsb] .card{background-color:${CARD}!important}
+[data-ogsb] .box{background-color:${BOX}!important}
+[data-ogsb] .chip{background-color:${CHIP}!important}
 </style>
 </head>
-<body class="bg" style="margin:0;padding:0;background:${PAGE}">
+<body class="body bg" bgcolor="${PAGE}" style="margin:0;padding:0;${fill(PAGE)}">
 <div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${PAGE}">${esc(e.preheader)}${pad}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" bgcolor="${PAGE}" style="background:${PAGE}">
-<tr><td class="outer" align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" bgcolor="${PAGE}" style="${fill(PAGE)}">
+<tr><td class="outer" align="center" style="padding:28px 12px 36px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
-<tr><td class="px" style="padding:0 4px 16px;font-family:${SANS};font-size:20px;line-height:28px;font-weight:700;letter-spacing:-0.2px"><span style="color:${RED};font-weight:800">TEDx</span><span class="tx" style="color:${INK}">AteneodeManilaU</span></td></tr>
-<tr><td class="card px" bgcolor="${CARD}" style="background:${CARD};border:1px solid ${LINE};border-radius:12px;padding:32px 32px 16px">
-<h1 class="tx" style="margin:0 0 16px;font-family:${SANS};font-size:24px;line-height:31px;font-weight:700;letter-spacing:-0.3px;color:${INK}">${esc(e.heading)}</h1>
-${paragraphs(e.body)}
+<tr><td class="px" style="padding:4px 6px 18px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-family:${SANS};font-size:20px;line-height:24px;font-weight:800;letter-spacing:-0.3px;color:${RED}">TEDx</td>
+<td style="font-family:${SANS};font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.3px">${keep(`<span class="tx" style="color:${INK}">AteneodeManilaU</span>`)}</td>
+</tr><tr><td colspan="2" style="padding-top:2px;font-family:${SANS};font-size:11px;line-height:16px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="color:${RED};font-weight:700;font-family:${SANS};font-size:11px;line-height:16px">x</td>
+<td style="font-family:${SANS};font-size:11px;line-height:16px">${keep(`<span class="mt" style="color:${MUTED}">&nbsp;= independently organized TED event</span>`)}</td>
+</tr></table></td></tr></table></td></tr>
+<tr><td class="card px" bgcolor="${CARD}" style="${fill(CARD)};border:1px solid ${LINE};border-radius:22px;padding:30px 30px 14px">
+${e.eyebrow?eyebrow(e.eyebrow):''}
+${keep(`<h1 class="tx h1" style="margin:0 0 14px;font-family:${SANS};font-size:26px;line-height:32px;font-weight:800;letter-spacing:-0.5px;color:${INK}">${esc(e.heading)}</h1>
+${paragraphs(e.body)}`)}
 ${e.detail?detail(e.detail):''}
 ${e.button?button(e.button):''}
-${e.after?paragraphs(e.after):''}
+${e.after?keep(paragraphs(e.after)):''}
+${e.button?fallback(e.button.href):''}
 </td></tr>
-<tr><td class="px" style="padding:20px 4px 8px">
-<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:20px;font-weight:600;color:${MUTED}">${esc(SIGNATURE)}</p>
-<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">${esc(e.reason)}</p>
-<p class="mt" style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">${esc(LICENSE_LINE)}</p>
+<tr><td class="px" style="padding:22px 6px 8px">${keep(`
+<p class="t2" style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:20px;font-weight:600;color:${INK2}">${esc(SIGNATURE)}</p>
+<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED}">${esc(e.reason)}</p>
+<p class="mt" style="margin:0;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED}">${esc(LICENSE_LINE)}</p>`)}
 </td></tr>
 </table>
 </td></tr>

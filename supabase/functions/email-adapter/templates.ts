@@ -83,11 +83,11 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
       const when=left===0?'today':'in 2 days'
       return compose(type as ReminderType,(left===0?'Due today: ':'Due in 2 days: ')+clean(title,80),
         [`Hi, your ${kind} "${title}" is due ${when} (${due}).`,
-          `If it's on track, nothing to do. If something's blocking it, flag it early so your head can help.`],link,
-        {preheader:`"${clean(title,80)}" is due ${when}, ${due}.`,heading:left===0?'Due today':'Due in 2 days',
+          `If it's on track, there's nothing else you need to do. But if something is blocking it, flag it early so your head can help.`],link,
+        {preheader:`"${clean(title,80)}" is due ${when}, ${due}.`,eyebrow:{label:kind==='deliverable'?'Deliverable':'Task',...(left===0?{tone:'accent' as const}:{})},heading:left===0?'Due today':'Due in 2 days',
           body:[[`Hi, your ${kind} `,{strong:title},` is due ${when}.`]],
           detail:{kind:'facts',rows:[['Due',due]]},
-          after:["If it's on track, nothing to do. If something's blocking it, flag it early so your head can help."],button:open})
+          after:["If it's on track, there's nothing else you need to do. But if something is blocking it, flag it early so your head can help."],button:open})
     }
     case 'task_overdue':
     case 'deliverable_overdue': {
@@ -95,11 +95,11 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
       if(!title||!due||left===null)return null
       return compose(type as ReminderType,'Overdue: '+clean(title,80),
         [`Hi, your ${kind} "${title}" was due on ${due} and is still open.`,
-          `If it's done, mark it complete. If the deadline needs to move, update it or let your head know.`],link,
-        {preheader:`"${clean(title,80)}" was due ${due} and is still open.`,heading:`This ${kind} is overdue`,
+          `If it's already done, mark it complete. Otherwise, if the deadline needs to move, change it or let your head know.`],link,
+        {preheader:`"${clean(title,80)}" was due ${due} and is still open.`,eyebrow:{label:-left===1?'1 day late':`${-left} days late`,tone:'accent'},heading:`This ${kind} is overdue`,
           body:[[`Hi, your ${kind} `,{strong:title},' is still open.']],
-          detail:{kind:'facts',rows:[['Was due',due],['Days overdue',String(-left)]]},
-          after:["If it's done, mark it complete. If the deadline needs to move, update it or let your head know."],button:open})
+          detail:{kind:'facts',rows:[['Was due',due]]},
+          after:["If it's already done, mark it complete. Otherwise, if the deadline needs to move, change it or let your head know."],button:open})
     }
     case 'work_assigned': {
       // New task or deliverable for this member (migration 20261130210000_email_work_assigned).
@@ -109,12 +109,12 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
       if(!what||!title||(c.dueOn!==null&&c.dueOn!==undefined&&!due))return null
       const button=what==='deliverable'?'Open deliverable':'Open task'
       const lines=[`Hi, you have a new ${what}: "${title}".`,
-        ...(due?[`It's due ${due}.`]:[]),'Open it to see the details and get started.']
+        ...(due?[`It's due ${due}.`]:[]),'Open it to see the details, and then you can get started.']
       return compose(type as ReminderType,`New ${what} for you: `+clean(title,80),lines,link,
         {preheader:due?`"${clean(title,80)}" is due ${due}.`:`"${clean(title,80)}" is now yours.`,
-          heading:`You have a new ${what}`,body:[[`Hi, you have a new ${what}: `,{strong:title},'.']],
+          eyebrow:{label:'Assigned to you'},heading:`You have a new ${what}`,body:[[`Hi, you have a new ${what}: `,{strong:title},'.']],
           ...(due?{detail:{kind:'facts' as const,rows:[['Due',due] as [string,string]]}}:{}),
-          after:['Open it to see the details and get started.'],button})
+          after:['Open it to see the details, and then you can get started.'],button})
     }
     case 'portal_update': {
       // Every other workspace update (app_private.notification_detail, migration 20261208180000): a request,
@@ -134,7 +134,7 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
       const lines=[title?`Hi, ${lower}: "${title}".`:`Hi, ${lower}.`,...facts.map(([k,v])=>`${k}: ${v}`),
         ...(quote?['',`"${quote}"`]:[])]
       return compose(type as ReminderType,title?headline+': '+clean(title,80):headline,lines,link,
-        {preheader:quote?`"${clean(quote,90)}"`:title?`"${clean(title,80)}"`:'Open it in the workspace to see the details.',heading:headline,
+        {preheader:quote?`"${clean(quote,90)}"`:title?`"${clean(title,80)}"`:'Open it in the workspace to see the details.',eyebrow:{label:'Update'},heading:headline,
           body:title?[['Hi, ',{strong:title},'.']]:['Hi, there is an update for you.'],
           ...(facts.length?{detail:{kind:'facts' as const,rows:facts}}:{}),
           after:quote?[`"${quote}"`]:[],button:updateButton(c.path as string,headline)})
@@ -142,19 +142,19 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
     case 'approval_waiting':
       return compose(type as ReminderType,'A request is waiting for your review',
         ['Hi, a request assigned to you has been waiting for your review for over a day.',
-          'Open it to approve, decline, or ask for changes.'],link,
-        {preheader:'It has been waiting for over a day.',heading:'A request is waiting for your review',
+          'When you open it, you can approve it, decline it or ask for changes.'],link,
+        {preheader:'It has been waiting for over a day.',eyebrow:{label:'Waiting for you',tone:'accent'},heading:'A request is waiting for your review',
           body:['Hi, a request assigned to you has been waiting for your review for over a day.',
-            'Open it to approve, decline, or ask for changes.'],button:'Review request'})
+            'When you open it, you can approve it, decline it or ask for changes.'],button:'Review request'})
     case 'announcement_unacknowledged': {
       const title=clean(c.title,160)
       if(!title)return null
       return compose(type as ReminderType,"Confirm you've read: "+clean(title,80),
         [`Hi, the announcement "${title}" asks everyone to confirm they've read it, and we haven't seen yours yet.`,
-          'Open it to confirm.'],link,
-        {preheader:`"${clean(title,80)}" asks everyone to confirm they've read it.`,heading:"Confirm you've read this",
+          'Open it, and then press the button to confirm.'],link,
+        {preheader:`"${clean(title,80)}" asks everyone to confirm they've read it.`,eyebrow:{label:'Announcement'},heading:"Confirm you've read this",
           body:[['Hi, the announcement ',{strong:title}," asks everyone to confirm they've read it, and we haven't seen yours yet."],
-            'Open it to confirm.'],button:'Open announcement'})
+            'Open it, and then press the button to confirm.'],button:'Open announcement'})
     }
     case 'event_countdown': {
       const left=count(c.daysLeft,1,30),date=day(c.eventDate)
@@ -163,60 +163,60 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
       return compose(type as ReminderType,heading,
         [left===1?`Hi, event day is tomorrow, ${date}. Thank you for everything you've put in.`
           :`Hi, ${left} days to go until event day on ${date}.`,
-          left===1?'Check the workspace for any last-minute updates.':"Now's a good time to check what's still open on your plate."],link,
-        {preheader:`Event day is ${date}.`,heading,
+          left===1?'Before you head out, check the workspace for any last-minute updates.':"So now is a good time to check what's still open on your plate."],link,
+        {preheader:`Event day is ${date}.`,eyebrow:{label:'Event day, '+date,...(left===1?{tone:'accent' as const}:{})},heading,
           body:[left===1?"Hi, event day is tomorrow. Thank you for everything you've put in.":`Hi, ${left} days to go until event day.`],
           detail:{kind:'facts',rows:[['Event day',date],['Days to go',String(left)]]},
-          after:[left===1?'Check the workspace for any last-minute updates.':"Now's a good time to check what's still open on your plate."],
+          after:[left===1?'Before you head out, check the workspace for any last-minute updates.':"So now is a good time to check what's still open on your plate."],
           button:'Open the workspace'})
     }
     case 'digest':
-      return compose(type as ReminderType,'Workspace updates',['Hi, you have workspace updates waiting.','Sign in to open your notifications.'],link,
-        {preheader:'Sign in to open your notifications.',heading:'You have workspace updates',
-          body:['Hi, you have workspace updates waiting.','Sign in to open your notifications.'],button:'Open the workspace'})
+      return compose(type as ReminderType,'Workspace updates',['Hi, there are new updates waiting for you in the workspace.','Sign in to see what changed.'],link,
+        {preheader:'Sign in to see what changed.',eyebrow:{label:'Notifications'},heading:'You have workspace updates',
+          body:['Hi, there are new updates waiting for you in the workspace.','Sign in to see what changed.'],button:'Open the workspace'})
     case 'welcome':
       return compose(type as ReminderType,'Welcome to the TEDxAteneodeManilaU core workspace',
         ["You've been added to the TEDxAteneodeManilaU core workspace. Sign in with your school Google account:"],link,
-        {preheader:'Sign in with your school Google account to get started.',heading:'Welcome to the core workspace',
+        {preheader:'Sign in with your school Google account to get started.',eyebrow:{label:'Core team'},heading:'Welcome to the core workspace',
           body:["You've been added to the TEDxAteneodeManilaU core workspace, where the team keeps tasks, deadlines and announcements.",
             'Sign in with your school Google account to get started.'],
-          after:['Install it to your home screen when prompted.'],button:'Sign in'},
-        ROSTER_FOOTER,['','Install it to your home screen when prompted.'])
+          after:['When your phone offers to install it, say yes, so it opens like an app.'],button:'Sign in'},
+        ROSTER_FOOTER,['','When your phone offers to install it, say yes, so it opens like an app.'])
     case 'nudge_sign_in':
       return compose(type as ReminderType,'Sign in to the TEDx core workspace',
         ['Hi, your team is already working in the TEDxAteneodeManilaU core workspace.',
           'Sign in with your school Google account to see your tasks and announcements:'],link,
-        {preheader:'Your team is already working there.',heading:'Your team is already in the workspace',
+        {preheader:'Your team is already working there.',eyebrow:{label:'Getting set up'},heading:'Your team is already in the workspace',
           body:['Hi, your team is already working in the TEDxAteneodeManilaU core workspace.',
             'Sign in with your school Google account to see your tasks and announcements.'],button:'Sign in'},ROSTER_FOOTER)
     case 'nudge_install':
       return compose(type as ReminderType,'Add the workspace to your home screen',
         ['Open the workspace on your phone and choose Install (or Add to Home Screen).',
-          'Your tasks and announcements are then one tap away.'],link,
-        {preheader:'Your tasks and announcements, one tap away.',heading:'Add the workspace to your home screen',
+          'After that, your tasks and announcements are one tap away.'],link,
+        {preheader:'Your tasks and announcements, one tap away.',eyebrow:{label:'Getting set up'},heading:'Add the workspace to your home screen',
           body:['Open the workspace on your phone and choose Install (or Add to Home Screen).',
-            'Your tasks and announcements are then one tap away.'],button:'Open the workspace'},ROSTER_FOOTER)
+            'After that, your tasks and announcements are one tap away.'],button:'Open the workspace'},ROSTER_FOOTER)
     case 'nudge_tutorial':
       return compose(type as ReminderType,'Take the 2-minute workspace tour',
         ['The workspace tour takes about two minutes and shows where your tasks, deadlines and announcements live.',
-          'It starts when you open the workspace.'],link,
-        {preheader:'See where your tasks, deadlines and announcements live.',heading:'Take the 2-minute workspace tour',
+          'It starts on its own the first time you open the workspace.'],link,
+        {preheader:'See where your tasks, deadlines and announcements live.',eyebrow:{label:'Getting set up'},heading:'Take the 2-minute workspace tour',
           body:['The workspace tour takes about two minutes and shows where your tasks, deadlines and announcements live.',
-            'It starts when you open the workspace.'],button:'Start the tour'},ROSTER_FOOTER)
+            'It starts on its own the first time you open the workspace.'],button:'Start the tour'},ROSTER_FOOTER)
     case 'nudge_reminders':
       return compose(type as ReminderType,'Turn on workspace reminders',
         ['Turn on email or Telegram reminders in the workspace so you hear about deadlines before they slip.',
-          'You can change this any time in your notification settings.'],link,
-        {preheader:'Hear about deadlines before they slip.',heading:'Turn on workspace reminders',
+          'If you change your mind, you can switch them off any time in Settings.'],link,
+        {preheader:'Hear about deadlines before they slip.',eyebrow:{label:'Getting set up'},heading:'Turn on workspace reminders',
           body:['Turn on email or Telegram reminders in the workspace so you hear about deadlines before they slip.',
-            'You can change this any time in your notification settings.'],button:'Open the workspace'},ROSTER_FOOTER)
+            'If you change your mind, you can switch them off any time in Settings.'],button:'Open the workspace'},ROSTER_FOOTER)
     case 'nudge_telegram':
       return compose(type as ReminderType,'Get your deadlines in Telegram',
         ['Connect Telegram in the workspace and you get a message the day before something is due, and when someone needs your OK.',
-          'It takes three taps: open the workspace, choose Connect Telegram, then press Start in Telegram.'],link,
-        {preheader:'A message the day before something is due.',heading:'Get your deadlines in Telegram',
+          'It only takes three taps: open the workspace, choose Connect Telegram, and then press Start in Telegram.'],link,
+        {preheader:'A message the day before something is due.',eyebrow:{label:'Reminders'},heading:'Get your deadlines in Telegram',
           body:['Connect Telegram in the workspace and you get a message the day before something is due, and when someone needs your OK.',
-            'It takes three taps: open the workspace, choose Connect Telegram, then press Start in Telegram.'],button:'Connect Telegram'},ROSTER_FOOTER)
+            'It only takes three taps: open the workspace, choose Connect Telegram, and then press Start in Telegram.'],button:'Connect Telegram'},ROSTER_FOOTER)
     case 'weekly_digest': {
       const due=count(c.dueThisWeek,0,10000),late=count(c.overdue,0,10000),meetings=count(c.meetings,0,10000)
       if(due===null||late===null||meetings===null)return null
@@ -232,11 +232,11 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
         lines.push(`- ${committee} on track: ${pct}%`)
         rows.push([`${committee} on track`,`${pct}%`])
       }
-      lines.push('','Open the workspace to plan your week.')
+      lines.push('','Open the workspace to plan the rest of your week.')
       return compose(type as ReminderType,late>0?`Your week ahead (${late} overdue)`:'Your week ahead',lines,link,
         {preheader:`${plural(due,'item','items')} due this week, ${late} overdue, ${plural(meetings,'meeting','meetings')}.`,
-          heading:'Your week ahead',body:["Hi, here's your week in the workspace."],detail:{kind:'facts',rows},
-          after:['Open the workspace to plan your week.'],button:'Plan your week'})
+          eyebrow:{label:'Weekly summary'},heading:'Your week ahead',body:["Hi, here's your week in the workspace."],detail:{kind:'facts',rows},
+          after:['Open the workspace to plan the rest of your week.'],button:'Plan your week'})
     }
   }
   return null
