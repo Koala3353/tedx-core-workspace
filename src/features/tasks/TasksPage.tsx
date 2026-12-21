@@ -57,6 +57,9 @@ export function TasksPage({ api, exportCsv, committee = false, mineOnly = false 
   }, [params, setParams])
   // Search, committee and status narrow every view on the server. "Committee tasks" is already a view here.
   const myUnits = useMyUnits(api.list ? api.myUnits : undefined, context.termId)
+  // In the Committee view a new task is for the committee you head, not a personal one (UX proposal 2026-12).
+  const headOf = committee ? myUnits.units.find(u => u.head)?.id : undefined
+  const committeeDefault = headOf ? { leadUnitId: headOf } : undefined
   const filter = useServerFilters({ storageKey: 'tasks:' + context.termId, keys: filterKeys })
   const unitIds = resolveUnits(filter.values.unit, myUnits.units)
   const filters: ServerFilters = { q: filter.query, units: unitIds, states: filter.values.state ? [filter.values.state] : undefined }
@@ -106,7 +109,7 @@ export function TasksPage({ api, exportCsv, committee = false, mineOnly = false 
       <p>{mineOnly ? 'Tasks assigned to you.' : committee ? 'Your committee\'s tasks, and what\'s shared with you or you created.' : 'What you\'re working on and what\'s shared with you.'}</p>
     </header>
     {creating && canCreate ? <section className="tl-create" aria-label="New task"><h2>New task</h2>
-      <TaskEditor api={api} termId={context.termId} prefill={prefill} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} /></section> : null}
+      <TaskEditor api={api} termId={context.termId} prefill={prefill ?? committeeDefault} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} /></section> : null}
     {api.list && !mineOnly ? <div className="tl-chips" role="group" aria-label="Which tasks">
       {views.map(([value, label]) => <button key={value} type="button" className="tl-chip" aria-pressed={view === value} onClick={() => showView(value)}>
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Bell, BellRing, Check, Copy, Mail, Minus, MonitorSmartphone, Moon, Send, Sun } from 'lucide-react'
 import { Button, Switch } from '../../components/stage'
 import { TelegramConnect } from '../integrations/telegram/TelegramConnect'
+import { useTelegramStatus } from '../reach/useTelegramStatus'
 import { PendingButton } from '../../components/PendingButton'
 import { toast } from '../../components/Toast'
 import { celebrate } from '../../components/celebrate/celebrate'
@@ -141,6 +142,9 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
   const emailId = useId(), deviceId = useId()
   const pending = recommendedPending(c)
   const bothOn = c.email === 'on' && c.device === 'on'
+  const telegramStatus = useTelegramStatus(api?.telegram, termId)
+  // Telegram leads when this workspace has the bot (or the person is already linked).
+  const telegram = !!api?.telegram && !!termId && !!telegramStatus && (telegramStatus.bot || telegramStatus.state !== 'unlinked')
   const label = pending.email && pending.device ? 'Turn on both' : pending.email ? 'Turn on email reminders' : 'Turn on this device'
 
   function deviceProblem(result: RecommendedResult['device']): string {
@@ -200,10 +204,18 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
 
   const switchable = (state: string) => state === 'on' || state === 'off'
   return <>
-    <StepHeading id={headingId} lead="Deadlines and requests reach you even when the workspace is closed. We recommend turning on both email and this device.">Notifications</StepHeading>
+    <StepHeading id={headingId} lead={telegram ? 'Hear about deadlines and requests while the workspace is closed. Telegram is the quickest: one tap, and messages arrive where you already chat.'
+      : 'Deadlines and requests reach you even when the workspace is closed. We recommend turning on both email and this device.'}>Notifications</StepHeading>
+
+    {telegram && api?.telegram && termId ? <div className="setup-telegram setup-telegram--first">
+      <span className="setup-telegram__head"><Send className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /><strong>Telegram</strong><Recommended /></span>
+      <p className="setup-telegram__why">A message the day before something is due, and when someone needs your OK, with a button back to it.</p>
+      <TelegramConnect api={api.telegram} term={termId} compact />
+    </div> : null}
+    {telegram ? <h3 className="setup-sub">Email and this device</h3> : null}
 
     {pending.email || pending.device || busy === 'both' ? <div className="setup-recommend" ref={button}>
-      <PendingButton className="button button--inverse button--block setup-recommend__button" pending={busy === 'both'} pendingLabel="Turning on…" disabled={!!busy && busy !== 'both'} onClick={() => both()}>
+      <PendingButton className={'button button--block setup-recommend__button ' + (telegram ? 'button--secondary' : 'button--inverse')} pending={busy === 'both'} pendingLabel="Turning on…" disabled={!!busy && busy !== 'both'} onClick={() => both()}>
         <BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />{label}
       </PendingButton>
       {pending.device ? <p className="setup-recommend__hint">Your browser will ask to allow notifications. Choose Allow.</p> : null}
@@ -213,7 +225,7 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
       <li className="setup-channel">
         <Mail className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="setup-channel__text">
-          <strong id={emailId}>Email reminders <Recommended /></strong>
+          <strong id={emailId}>Email reminders {telegram ? null : <Recommended />}</strong>
           <span>Work due soon or overdue, approvals waiting on you and announcements to acknowledge, sent to your sign-in email.</span>
           <span className="setup-channel__state" id={emailId + '-state'} data-state={c.email}>{c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available'}{c.email === 'unavailable' ? '. ' + (c.emailNote || 'Email isn\'t ready for you yet.') + ' Ask a PM if this looks wrong.' : c.emailNote ? '. ' + c.emailNote : ''}</span>
         </span>
@@ -222,13 +234,13 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
       <li className="setup-channel">
         <MonitorSmartphone className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
         <span className="setup-channel__text">
-          <strong id={deviceId}>This device <Recommended /></strong>
+          <strong id={deviceId}>This device {telegram ? null : <Recommended />}</strong>
           <span>A notification on this phone or computer when you're assigned work, something is due soon or overdue, or an approval needs you. Quiet from 10 PM to 7 AM.</span>
           <span className="setup-channel__state" id={deviceId + '-state'} data-state={c.device}>{deviceText[c.device]}</span>
         </span>
         {switchable(c.device) ? <Switch checked={c.device === 'on'} label="Notifications on this device" describedBy={deviceId + '-state'} disabled={!!busy} onChange={() => void flipDevice()} /> : <span />}
         {c.device === 'ios-install' ? <div className="setup-channel__more">
-          <p className="muted">Add the workspace to your Home Screen (the step before this one), open it from there, and turn this on in Settings, under Alerts and reminders. You can keep going now.</p>
+          <p className="muted">Add the workspace to your Home Screen (a later step shows how), open it from there, and turn this on in Settings, under Email and this phone. Telegram and email work without it.</p>
         </div> : c.device === 'blocked' ? <div className="setup-channel__more">
           <ol className="setup-howto">
             <li>Open this site's settings: tap the icon left of the web address, or find Site settings in your browser menu.</li>
@@ -260,10 +272,6 @@ export function NotificationsStep({ headingId, api, termId }: StepProps & { api?
       </fieldset>
     </details>
 
-    {api?.telegram && termId ? <div className="setup-telegram">
-      <span className="setup-telegram__head"><Send className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /><strong>Telegram</strong><span className="setup-telegram__opt">Optional</span></span>
-      <TelegramConnect api={api.telegram} term={termId} hideWhenUnavailable />
-    </div> : null}
     <p className="setup-status" role="status">{busy && busy !== 'both' ? 'Saving…' : notice}</p>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
     {!api ? <p className="muted">Preview only. Nothing here is saved.</p> : null}

@@ -3,8 +3,10 @@
 .mcal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
 .mcal-head > div { min-width: 0; }
 .mcal-head h1 { margin: 0 0 4px; overflow-wrap: normal; }
-.mcal-head > .button { flex: none; white-space: nowrap; }
-@media (max-width: 30rem) { .mcal-head > .button { min-height: 44px; padding-inline: 16px; } }
+.mcal-head > .button, .mcal-head__actions .button { flex: none; white-space: nowrap; }
+.mcal-head > div.mcal-head__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; flex: none; }
+.mcal-head__actions .team-calendar { display: contents; }
+@media (max-width: 30rem) { .mcal-head > .button, .mcal-head__actions .button { min-height: 44px; padding-inline: 16px; } }
 .mcal-sub { margin: 0; color: var(--muted); font-size: var(--fs-body); }
 .mcal-muted { color: var(--muted); }
 

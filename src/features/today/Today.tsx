@@ -14,6 +14,7 @@ import type { Deliverable, DeliverablesApi } from '../deliverables/api'
 import type { TasksApi } from '../tasks/api'
 import { lazyExport } from '../../lib/appUpdate'
 import { InstallBanner } from '../install/InstallBanner'
+import { ReachCard } from '../reach/ReachCard'
 import { replayTour } from '../tutorial/events'
 import { onPageReturn } from '../../lib/pageReturn'
 import { buildSections, type TodayItem, type TodaySections } from './model'
@@ -82,7 +83,7 @@ function heroTaskRead(api: TasksApi, id: string) {
   return { name: 'today.heroTask', args: [id], load: () => api.detail!(id) }
 }
 
-const verbFor = (item: TodayItem) => item.kind !== 'task' ? 'Open' : item.state === 'in_progress' ? 'Continue' : item.state === 'todo' ? 'Start' : 'Open'
+const verbFor = (item: TodayItem) => item.kind !== 'task' ? 'Open' : item.state === 'in_progress' ? 'Continue' : 'Open'
 const stateWords = (item: TodayItem) => item.kind === 'deliverable' ? 'Deliverable'
   : item.kind === 'handoff' ? 'Handoff ' + item.who : item.kind === 'request' ? 'Request ' + item.who
     : item.state === 'in_progress' ? 'You started this' : item.state === 'blocked' ? "You're stuck on this" : item.state === 'todo' ? 'Not started yet' : ''
@@ -227,6 +228,9 @@ function TodayBody({ context }: { context: MemberContext }) {
   const summary = !sections ? date : needs === 0 ? `${date} · nothing needs you` : `${date} · ${needs} ${needs === 1 ? 'thing needs' : 'things need'} you`
   const live = sections?.comingUp.filter(item => item.live) ?? []
   const upcoming = sections?.comingUp.filter(item => !item.live) ?? []
+  // Something late or due by the day after tomorrow brings back a closed reminder card.
+  const soon = Date.now() + 3 * 86_400_000
+  const urgent = !!sections && (sections.overdue.length > 0 || sections.week.some(item => item.sortAt > 0 && item.sortAt <= soon))
   const allDone = !!sections && !next && !okCount && !sections.toRead.length && !sections.overdue.length && !sections.week.length && !sections.incoming.length
 
   return <div className="today">
@@ -251,6 +255,7 @@ function TodayBody({ context }: { context: MemberContext }) {
         : data.overviewError || !sections ? <ErrorState title="Today didn't load" description="Check your connection, then try again." action={<Button variant="secondary" onClick={() => setEpoch(n => n + 1)}>Try again</Button>} />
           : <>
             {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight /> : null}
+            {next || sections.week.length || sections.overdue.length ? <ReachCard where="today" urgent={urgent} /> : null}
             <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
             {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
             <ToRead items={sections.toRead} onRead={acknowledge} />
@@ -263,9 +268,9 @@ function TodayBody({ context }: { context: MemberContext }) {
             <TodaySection title="Happening now" items={live} />
             <LayoutSections layout={mine.layout} items={data.overview?.items ?? []} label="Your sections"
               waiting={sections.waiting.length ? <TodaySection title="Waiting on others" items={sections.waiting} /> : null}
-              calendar={upcoming.length ? <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Calendar</Link>} /> : null} />
+              calendar={upcoming.length ? <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Schedule</Link>} /> : null} />
             <TodaySection title="Later" items={without(sections.later)} collapsible />
-            {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/work">See everything in Work</Link>.</p> : null}
+            {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/work">See all your tasks</Link>.</p> : null}
           </>}
     </div>
     <InstallBanner />

@@ -146,3 +146,10 @@
   .setup-look, .setup-later, .setup-skip, .setup-back, .setup-choice__tick { transition: none; }
 }
 .setup-summary li[data-na] .setup-summary__mark { background: var(--fill-2); box-shadow: none; color: var(--muted); }
+/* Telegram leads the Notifications step (UX proposal 2026-12). */
+.setup-telegram--first { margin-bottom: 4px; }
+.setup-telegram--first .setup-badge { margin-left: auto; }
+.setup-telegram__why { margin: 0; color: var(--ink-2, var(--muted)); }
+.setup-telegram--first .telegram-connect { display: grid; gap: 8px; }
+.setup-telegram--first .telegram-connect p { margin: 0; }
+.setup-sub { margin: 14px 0 0; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); }

@@ -343,13 +343,12 @@ function TalentRoute({ api, tasks }: { api: NonNullable<AuthGateway['speakerPort
   return <TalentDashboardPage key={context.termId} api={api} tasks={tasks} termId={context.termId} />
 }
 
-/** Schedule (/calendar): the month, the agenda and the planning Gantt. Members keep the name of their Calendar tab. */
+/** Schedule (/calendar): the month, the agenda and the planning Gantt. Everyone calls it Schedule (UX proposal 2026-12). */
 function SchedulePage({ gateway }: { gateway: AuthGateway }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const guest = !context || isGuest(context)
-  const member = !guest && tabSetFor({ audience: 'core', capabilities: context.capabilities as NavigationCapability[] }) === 'member'
   const timeline = !guest ? gateway.timeline : undefined
-  return <ScheduleHub title={member || guest ? 'Calendar' : 'Schedule'}
+  return <ScheduleHub title={guest ? 'Calendar' : 'Schedule'}
     month={() => gateway.calendar ? <CalendarPage api={gateway.calendar} /> : <Unavailable title="Calendar" />}
     agenda={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'list', param: 'agenda' }} /> : undefined}
     gantt={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'gantt', param: 'gantt' }} /> : undefined} />

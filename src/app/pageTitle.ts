@@ -58,15 +58,14 @@ const subPages: [RegExp, (labels: (href: string, fallback: string) => string) =>
 
 // Members reach some pages from a different tab than heads do, so "up" goes to their tab.
 const memberParents: [RegExp, { label: string; href: string }][] = [
-  [/^\/team\/ask$/, { label: 'Help', href: '/help' }],
-  [/^\/requests\/mine$/, { label: 'Help', href: '/help' }],
+  [/^\/team\/ask$/, { label: 'Requests', href: '/help' }],
+  [/^\/requests\/mine$/, { label: 'Requests', href: '/help' }],
 ]
 
 /** Title and parent for the header, from the visible (possibly re-worded) navigation. */
 export function pageTitleFor(path: string, items: readonly { href: string; label: string }[] = navigationItems, set: TabSet = 'head'): PageTitle {
   const clean = path.length > 1 ? path.replace(/\/$/, '') : path
-  // Members call the Schedule page by their tab's name, Calendar.
-  const title = set === 'member' && clean === '/calendar' ? { title: 'Calendar' } : headTitleFor(path, items)
+  const title = headTitleFor(path, items)
   const parent = set === 'member' ? memberParents.find(([pattern]) => pattern.test(clean))?.[1] : undefined
   if (!parent) return title
   return { ...title, parent: { href: parent.href, label: items.find(item => item.href === parent.href)?.label ?? parent.label } }

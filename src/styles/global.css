@@ -468,3 +468,10 @@ label:has(> select.fin-authority-select) > select { font-weight: 400; }
 /* The address breaks only after the @ (a <wbr> sits there), never mid-name. */
 .dev-contact__mail { justify-self: start; max-width: 100%; color: var(--ink-2); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: break-word; }
 @media (prefers-reduced-motion: reduce) { .dev-contact__btn { transition: none; } }
+
+/* Breadcrumb: never break a word ("Tea / m"); the current page name truncates instead. */
+.current-location { overflow-wrap: normal; white-space: nowrap; }
+.current-location__parent { flex: none; }
+.current-location > [aria-current="page"] { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Narrow laptop windows: the countdown (also on Today) gives its room to the page name. */
+@media (min-width: 48rem) and (max-width: 73.75rem) { .workspace-header .header-countdown { display: none; } }

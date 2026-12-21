@@ -21,9 +21,12 @@ import './setup-wizard.css'
  */
 const slots = ['welcome', 'profile', 'notifications', 'look', 'install', 'done', 'notifications'] as const
 type StepId = typeof slots[number]
-const sequence: readonly StepId[] = ['welcome', 'profile', 'notifications', 'look', 'install', 'done']
-/** On iPhone and iPad, notifications only work from the Home Screen app, so Install comes first. */
-const iosSequence: readonly StepId[] = ['welcome', 'profile', 'install', 'notifications', 'look', 'done']
+// Notifications first (UX proposal 2026-12): it's the step that matters, and people who stop early should have done it.
+// After the tour, setup opens straight at Notifications: the tour already said welcome.
+const sequence: readonly StepId[] = ['welcome', 'notifications', 'profile', 'install', 'look', 'done']
+/** Same order on iPhone and iPad: Telegram and email work without installing; device alerts point to the Install step after. */
+const iosSequence: readonly StepId[] = sequence
+const afterTour = slots.indexOf('notifications')
 
 type Local = { step: number; done: boolean }
 const localKey = (who: string) => 'tedx-setup:' + who
@@ -80,7 +83,9 @@ function SetupGateKeeper({ identity }: { identity: Identity }) {
       if (done) { setSetupGate({ status: 'closed' }); return }
       setSetupGate({ status: 'open' })
       if (safeStorage.session.get(laterKey(identity.who))) return
-      setWaiting(Math.max(server?.setupStep ?? 0, local?.step ?? 0))
+      const saved = Math.max(server?.setupStep ?? 0, local?.step ?? 0)
+      // Never started: skip the welcome (the tour just gave it) and open at Notifications. Guests have no tour or Notifications step.
+      setWaiting(saved === 0 && !identity.guest ? afterTour : saved)
     })()
     return () => { live = false }
   }, [clientState, identity.guest, identity.who])

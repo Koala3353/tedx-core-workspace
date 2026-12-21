@@ -98,7 +98,7 @@ export function WorkHub({ myTasks, committee, deliverables, talent }: { myTasks?
     ...(talent && access.show ? [{ value: 'talent', label: 'Talent Management', render: talent }] : []),
     ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables, tucked: true }] : []),
   ]
-  return <ViewPage title="Work" description="Your tasks, and your committee's." label="Work views" idPrefix="work" views={views} loading={access.loading}
+  return <ViewPage title="Tasks" description="Your tasks, and your committee's." label="Task views" idPrefix="work" views={views} loading={access.loading}
     actions={<>
       <Link className="button button--secondary" to="/requests" data-tour="work-ask">Request from another committee</Link>
       {deliverables && view !== 'deliverables' ? <Link className="button button--secondary" to="/work?view=deliverables">Deliverables</Link> : null}

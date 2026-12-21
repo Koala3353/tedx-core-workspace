@@ -124,7 +124,9 @@
 .ts-tile__detail--alert { color: var(--accent-ink); }
 
 @media (min-width: 768px) {
-  .ts-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ts-stats { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); }
+  /* Six counts: two even rows of three, not four and two. */
+  .ts-stats:has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .ts-actions > .button { flex: 0 0 auto; }
   .ts-chips { margin: 0 0 var(--sp-3); padding: 0; }
 }
@@ -136,3 +138,4 @@
 .ts-file { justify-self: start; cursor: pointer; }
 .ts-file:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (min-width: 600px) { .ts-preview-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.ts-reach { margin: 0 0 var(--sp-3); font-size: var(--fs-sm); }

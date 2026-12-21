@@ -141,7 +141,7 @@ function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:bool
     <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{if(!n.read&&!locked)read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
      <span className="notif-row__ic" aria-hidden="true"><Icon/></span>
      <span className="notif-row__txt"><span className="notif-row__title">{n.subject??n.label}</span>
-      <span className="notif-row__meta">{reason}{n.actionable?<span className="notif-row__act"> · Needs you</span>:null}{n.reference?<span className="notif-row__ref"> · {n.reference}</span>:null}</span></span>
+      <span className="notif-row__meta">{reason}{n.actionable&&!n.read?<span className="notif-row__act"> · Needs you</span>:null}{n.reference?<span className="notif-row__ref"> · {n.reference}</span>:null}</span></span>
      <time className="notif-row__time" dateTime={n.at} title={formatDateTime(n.at)}>{when(n.at)}</time>
      {!n.read?<span className="notif-row__dot" aria-hidden="true"/>:null}
     </Link>

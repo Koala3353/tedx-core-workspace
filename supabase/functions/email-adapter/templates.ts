@@ -6,7 +6,7 @@ import { workspaceOrigin,type Mail } from './provider.ts'
 // Each kind has a plain-text body and an HTML body built from the shared layout (layout.ts).
 export const reminderTypes=['task_due_soon','task_overdue','deliverable_due_soon','deliverable_overdue',
   'approval_waiting','announcement_unacknowledged','event_countdown','digest','welcome','nudge_sign_in','nudge_install',
-  'nudge_tutorial','nudge_reminders','weekly_digest','work_assigned','portal_update'] as const
+  'nudge_tutorial','nudge_reminders','nudge_telegram','weekly_digest','work_assigned','portal_update'] as const
 export type ReminderType=typeof reminderTypes[number]
 
 const CONTROL=new RegExp('[\\x00-\\x1f\\x7f'+String.fromCharCode(0x2028,0x2029)+']+','g')
@@ -210,6 +210,13 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
         {preheader:'Hear about deadlines before they slip.',heading:'Turn on workspace reminders',
           body:['Turn on email or Telegram reminders in the workspace so you hear about deadlines before they slip.',
             'You can change this any time in your notification settings.'],button:'Open the workspace'},ROSTER_FOOTER)
+    case 'nudge_telegram':
+      return compose(type as ReminderType,'Get your deadlines in Telegram',
+        ['Connect Telegram in the workspace and you get a message the day before something is due, and when someone needs your OK.',
+          'It takes three taps: open the workspace, choose Connect Telegram, then press Start in Telegram.'],link,
+        {preheader:'A message the day before something is due.',heading:'Get your deadlines in Telegram',
+          body:['Connect Telegram in the workspace and you get a message the day before something is due, and when someone needs your OK.',
+            'It takes three taps: open the workspace, choose Connect Telegram, then press Start in Telegram.'],button:'Connect Telegram'},ROSTER_FOOTER)
     case 'weekly_digest': {
       const due=count(c.dueThisWeek,0,10000),late=count(c.overdue,0,10000),meetings=count(c.meetings,0,10000)
       if(due===null||late===null||meetings===null)return null

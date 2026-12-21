@@ -220,29 +220,30 @@ export function AskTedxLauncher() {
 }
 
 /**
- * Phones only (under 48rem): true while the page is being scrolled down, false after scrolling up,
- * near the top, or at the end of the page (where the bottom padding leaves it clear of content).
+ * Phones only (under 48rem): true except at the end of the page (where the bottom padding leaves it
+ * clear of content). Larger screens always show it.
  */
 function useHideOnScrollDown() {
   const [hidden, setHidden] = useState(false)
   useEffect(() => {
     const phone = window.matchMedia('(max-width: 47.99rem)')
-    let last = window.scrollY
     let frame = 0
     const update = () => {
       frame = 0
-      const y = Math.max(0, window.scrollY)
-      const end = y + window.innerHeight >= document.documentElement.scrollHeight - 24
-      const delta = y - last
-      if (!phone.matches || y < 80 || end) setHidden(false)
-      else if (delta > 6) setHidden(true)
-      else if (delta < -6) setHidden(false)
-      if (Math.abs(delta) > 6 || end || y < 80) last = y
+      const end = Math.max(0, window.scrollY) + window.innerHeight >= document.documentElement.scrollHeight - 24
+      // Anywhere else it sits on top of cards and row buttons (UX simulation 2026-12), so on phones it
+      // only shows at the end of the page, where the bottom padding leaves it clear. Ask TEDx is also
+      // on Requests and in Find.
+      setHidden(phone.matches && !end)
     }
-    const onScroll = () => { if (!frame) frame = requestAnimationFrame(update) }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    phone.addEventListener('change', onScroll)
-    return () => { window.removeEventListener('scroll', onScroll); phone.removeEventListener('change', onScroll); cancelAnimationFrame(frame) }
+    const check = () => { if (!frame) frame = requestAnimationFrame(update) }
+    // Pages grow after their data loads without a scroll, so watch the page size too.
+    const resize = new ResizeObserver(check)
+    resize.observe(document.body)
+    check()
+    window.addEventListener('scroll', check, { passive: true })
+    phone.addEventListener('change', check)
+    return () => { window.removeEventListener('scroll', check); phone.removeEventListener('change', check); resize.disconnect(); cancelAnimationFrame(frame) }
   }, [])
   return hidden
 }

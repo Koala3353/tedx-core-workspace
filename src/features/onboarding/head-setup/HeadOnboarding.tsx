@@ -28,10 +28,6 @@ const replayEvent = 'tedx:head-onboarding-replay'
 /** Shows the head onboarding again (for a "Getting started" entry in Settings). */
 export function replayHeadOnboarding(): void { window.dispatchEvent(new Event(replayEvent)) }
 
-function readSeen(memberId: string): boolean {
-  try { return window.localStorage.getItem(seenKey(memberId)) === '1' } catch { return true }
-}
-
 export function HeadSetupOnboarding({ api: given }: { api?: CommitteeSetupApi } = {}) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const fromShell = useCommitteeSetupApi()
@@ -62,7 +58,9 @@ function Gate({ api, termId, memberId, name }: { api: CommitteeSetupApi; termId:
   const tourDone = useSyncExternalStore(onTourSettled, tourSettled)
   const touring = useSyncExternalStore(onTourActive, tourActive)
   const wizardDone = useWizardOutOfTheWay(memberId)
-  const [seen, setSeen] = useState(() => readSeen(memberId))
+  // First run no longer opens this on top of the tour: the head tour now covers it (UX proposal 2026-12).
+  // It still opens from "Replay the head intro" (replayHeadOnboarding).
+  const [seen, setSeen] = useState<boolean>(true)
   const [data, setData] = useState<MyCommitteeSetup | null | undefined>(undefined)
   const ready = welcomeDone && tourDone && !touring && wizardDone
 
@@ -157,7 +155,7 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
           {step === 'assign' ? <Intro headingId={headingId} eyebrow={`Head of ${committee}`} icon={<ClipboardList size={22} strokeWidth={1.75} />}
             title={`${firstName(name)}, you lead ${committee}${coHeads.length ? ` with ${listNames(coHeads.map(h => firstName(h.name)))}` : ''}.`}
             lead="Heads do three things here. This takes under a minute.">
-            <Point n={1} title="Give out the work" text="Create tasks in Work, pick who does each one and when it's due. It lands on their Today." />
+            <Point n={1} title="Give out the work" text="Create tasks in Tasks, pick who does each one and when it's due. It lands on their Today." />
             <p className="hs-preview__label">Example</p>
             <Preview>
               <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Confirm the sound quote</b><small>A member · due Fri</small></span></span>
@@ -237,8 +235,8 @@ function SetupStep({ headingId, api, termId, memberId, onNavigate }: {
       <p className="hs-lead">{units.length && done === total
         ? 'Everything on the list is already in place. Nice.'
         : shared
-          ? 'Each one is also a task in Work, shared between the heads. Any of you can do it, and it ticks itself off once the workspace sees it done.'
-          : 'Each one is also a task in Work. It ticks itself off once the workspace sees it done.'}</p>
+          ? 'Each one is also a task in Tasks, shared between the heads. Any of you can do it, and it ticks itself off once the workspace sees it done.'
+          : 'Each one is also a task in Tasks. It ticks itself off once the workspace sees it done.'}</p>
     </div>
     {snap.status === 'loading' && !units.length ? <Skeleton rows={4} label="Loading your committee setup" />
       : snap.status === 'error' && !units.length ? <InlineError title="Your committee setup didn't load." description="Check your connection and try again." onRetry={snap.reload} />

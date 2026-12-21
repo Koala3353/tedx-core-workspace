@@ -85,3 +85,8 @@
 
 /* Count on a sidebar sub-item (the Developer portal's tickets that need the developer). */
 .nav-link__count { flex: none; min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-min); font-weight: 700; line-height: 20px; text-align: center; }
+
+/* Six tabs (heads with Desk) on narrow phones: keep "Schedule" and "Requests" from touching. */
+@media (max-width: 400px) {
+  .spot-bar__row:has(> .spot-bar__tab:nth-of-type(6)) .spot-bar__lbl { font-size: 11px; letter-spacing: -.01em; }
+}

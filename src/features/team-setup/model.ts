@@ -30,22 +30,25 @@ export const nudgeOpen: Record<NudgeKind, (p: TeamPerson) => boolean> = {
   install: p => p.signedIn && !p.installed,
   tutorial: p => p.signedIn && !p.tutorialDone,
   reminders: p => p.signedIn && !p.remindersOn,
+  telegram: p => p.signedIn && !p.telegramLinked,
 }
 export const nudgeLabels: Record<NudgeKind, { group: string; button: (n: number) => string; single: string }> = {
   sign_in: { group: 'not signed in', button: n => `Nudge ${n} not signed in`, single: 'Resend invite' },
   install: { group: 'not installed', button: n => `Nudge ${n} to install`, single: 'Nudge to install' },
   tutorial: { group: 'tutorial unfinished', button: n => `Nudge ${n} to finish the tour`, single: 'Nudge to finish the tour' },
   reminders: { group: 'reminders off', button: n => `Nudge ${n} to turn on reminders`, single: 'Nudge to turn on reminders' },
+  telegram: { group: 'no Telegram', button: n => `Nudge ${n} to connect Telegram`, single: 'Nudge to connect Telegram' },
 }
-export const nudgeKinds: NudgeKind[] = ['sign_in', 'install', 'tutorial', 'reminders']
+export const nudgeKinds: NudgeKind[] = ['sign_in', 'install', 'tutorial', 'reminders', 'telegram']
 
-export type StatusFilter = 'all' | 'not_signed_in' | 'not_installed' | 'tutorial' | 'reminders_off' | 'never_opened' | 'ready'
+export type StatusFilter = 'all' | 'not_signed_in' | 'not_installed' | 'tutorial' | 'reminders_off' | 'no_telegram' | 'never_opened' | 'ready'
 export const statusFilters: { value: StatusFilter; label: string; test: (p: TeamPerson) => boolean }[] = [
   { value: 'all', label: 'Everyone', test: () => true },
   { value: 'not_signed_in', label: 'Not signed in', test: p => !p.signedIn },
   { value: 'not_installed', label: 'Not installed', test: p => !p.installed },
   { value: 'tutorial', label: 'Tour unfinished', test: p => !p.tutorialDone },
   { value: 'reminders_off', label: 'Reminders off', test: p => !p.remindersOn },
+  { value: 'no_telegram', label: 'No Telegram', test: p => !p.telegramLinked },
   { value: 'never_opened', label: 'Never opened', test: p => !p.lastActiveAt },
   { value: 'ready', label: 'All set', test: p => p.signedIn && p.installed && p.tutorialDone && p.remindersOn },
 ]

@@ -1,7 +1,7 @@
 import type { createSupabaseClient } from '../../lib/supabase'
 
 export type Wave = 'wave1' | 'wave1_5' | 'core'
-export type NudgeKind = 'sign_in' | 'install' | 'tutorial' | 'reminders'
+export type NudgeKind = 'sign_in' | 'install' | 'tutorial' | 'reminders' | 'telegram'
 
 export type TeamPerson = {
   membershipId: string
@@ -24,6 +24,8 @@ export type TeamPerson = {
   tutorialStep: number
   remindersOn: boolean
   telegramLinked: boolean
+  /** Opened "Add the team calendar" (migration 20261222100000). False on older servers. */
+  calendarAdded: boolean
   invitedAt: string | null
 }
 
@@ -39,7 +41,9 @@ export type Position = {
 }
 /** Kept for older imports: the list is no longer limited to unheld positions. */
 export type OpenPosition = Position
-export type TeamTotals = { people: number; signedIn: number; installed: number; tutorialDone: number; remindersOn: number; neverOpened: number }
+export type TeamTotals = { people: number; signedIn: number; installed: number; tutorialDone: number; remindersOn: number; neverOpened: number
+  /** From migration 20261222100000; absent on older servers. reachSeen/reachDismissed count the reminder card. */
+  telegramLinked?: number; calendarAdded?: number; reachSeen?: number; reachDismissed?: number }
 export type TeamSetup = { people: TeamPerson[]; openPositions: Position[]; totals: TeamTotals; canAssignAll: boolean }
 export type Committee = { id: string; code: string; name: string }
 
@@ -144,7 +148,7 @@ function person(value: unknown): TeamPerson | null {
     wave: isString(v.wave) && waves.includes(v.wave) ? v.wave as Wave : null,
     accountState: v.accountState, signedIn: v.signedIn, lastSignInAt: v.lastSignInAt ?? null, lastActiveAt: v.lastActiveAt ?? null,
     installed: v.installed, tutorialDone: v.tutorialDone, tutorialStep: isCount(v.tutorialStep) ? v.tutorialStep : 0,
-    remindersOn: v.remindersOn, telegramLinked: v.telegramLinked, invitedAt: v.invitedAt ?? null,
+    remindersOn: v.remindersOn, telegramLinked: v.telegramLinked, calendarAdded: v.calendarAdded === true, invitedAt: v.invitedAt ?? null,
   }
 }
 
@@ -167,7 +171,8 @@ function parseSetup(data: unknown): TeamSetup | null {
   const t = v.totals as Record<string, unknown>
   const keys = ['people', 'signedIn', 'installed', 'tutorialDone', 'remindersOn', 'neverOpened'] as const
   if (!keys.every(key => isCount(t[key]))) return null
-  return { people: people as TeamPerson[], openPositions, totals: Object.fromEntries(keys.map(key => [key, t[key]])) as TeamTotals, canAssignAll: v.canAssignAll === true }
+  const extra = (['telegramLinked', 'calendarAdded', 'reachSeen', 'reachDismissed'] as const).filter(key => isCount(t[key]))
+  return { people: people as TeamPerson[], openPositions, totals: Object.fromEntries([...keys, ...extra].map(key => [key, t[key]])) as TeamTotals, canAssignAll: v.canAssignAll === true }
 }
 
 function parseAdd(data: unknown): AddResult | null {

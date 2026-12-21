@@ -1,6 +1,7 @@
 import { useCallback,useEffect,useRef,useState } from 'react'
 import { telegramProofHash,telegramStartCode,type TelegramApi,type TelegramStatus } from './api'
 import { Button } from '../../../components/stage'
+import { announceAlertsChanged } from '../../notifications/push'
 import '../../notifications/device-push.css'
 
 const codeOf=(error:unknown)=>error&&typeof error==='object'&&'code'in error?(error as {code:unknown}).code:undefined
@@ -12,7 +13,9 @@ const WATCH_MS=7.5*60_000,POLL_MS=3000
  * as Start is pressed and this view notices on its own. Connected shows the account, a test button and
  * Disconnect. Used in Settings > Alerts and reminders, on the Notifications page and in setup.
  */
-export function TelegramConnect({api,term,hideWhenUnavailable=false}:{api:TelegramApi;term:string;hideWhenUnavailable?:boolean}) {
+export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=false}:{api:TelegramApi;term:string;hideWhenUnavailable?:boolean
+  /** In the reminder card: the card already says why, so no intro line, and Connect is the main button. */
+  compact?:boolean}) {
   const [status,setStatus]=useState<TelegramStatus|null>(null)
   const [loadError,setLoadError]=useState(false)
   const [revision,setRevision]=useState(0)
@@ -30,7 +33,8 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false}:{api:Telegr
       if(!live)return
       setStatus(value);setLoadError(false)
       if(value.state==='linked'){
-        if(wasLinked.current===false)setNotice('Telegram is connected. Alerts will arrive there.')
+        // Tell the rest of the page (the reminder card, Settings rows) that reminders changed.
+        if(wasLinked.current===false){setNotice('Telegram is connected. Alerts will arrive there.');announceAlertsChanged()}
         setUrl('');setWatchUntil(0)
       }
       if(value.attempt==='expired'&&value.state!=='linked'){setUrl('');setWatchUntil(0)}
@@ -106,10 +110,10 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false}:{api:Telegr
     :status.issue==='uncertain'?'Telegram didn\'t confirm the last alert. Check the workspace for updates.'
       :status.issue==='failed'?'The last Telegram alert couldn\'t be delivered. Your updates are still in the workspace.':''
   return <div className="telegram-connect">
-    <p role="status">{linked?<>Connected{status.name?<> as <strong>{status.name}</strong></>:null}. Alerts also arrive in Telegram.</>
+    {compact&&!linked&&!url&&status.state!=='relink'?null:<p role="status">{linked?<>Connected{status.name?<> as <strong>{status.name}</strong></>:null}. Alerts also arrive in Telegram.</>
       :status.state==='relink'?'Telegram stopped receiving alerts (the bot was blocked, stopped or the chat was deleted). Connect again to turn them back on.'
         :url?'Open Telegram and press Start. This page updates once it\'s connected.'
-          :'Get a short Telegram message with a button back to the item.'}</p>
+          :'Get a short Telegram message with a button back to the item.'}</p>}
     {issueLine?<p className="muted">{issueLine}</p>:null}
     {linked&&testLine&&!notice?<p className="muted">{testLine}</p>:null}
     <div className="telegram-connect__actions">

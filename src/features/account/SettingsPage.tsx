@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useRouteLoaderData } from 'react-router'
-import { Bell, Clapperboard, Eye, EyeOff, Cloud, Compass, Download, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
+import { Bell, CalendarPlus, Clapperboard, Send, Eye, EyeOff, Cloud, Compass, Download, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
 import { Avatar, Button, ChoiceCards, RowList, Row, Sheet, SheetActions, confirmSheet, toast } from '../../components/stage'
 import { appPath } from '../../lib/basePath'
 import { setThemeChoice, useShellServices, useTheme, type ThemeChoice } from '../../app/shellServices'
@@ -11,20 +11,24 @@ import { isGuest, type AuthGateway, type WorkspaceContext } from '../auth/gatewa
 import { AlertSettings, alertSummary } from '../notifications/AlertSettings'
 import { useAlertChannels } from '../notifications/channels'
 import { DriveConnection } from '../integrations/drive/DriveSource'
+import { TelegramConnect } from '../integrations/telegram/TelegramConnect'
+import { TeamCalendarLink, useTeamCalendar } from '../reach/TeamCalendarLink'
+import { useTelegramStatus } from '../reach/useTelegramStatus'
 import { replayWelcome } from '../welcome/settled'
 import { replayTour } from '../tutorial/events'
+import { replayHeadOnboarding } from '../onboarding/head-setup'
 import { openSetup } from '../setup-wizard/gate'
 import { openDeveloperMessage } from '../developer-message/request'
 import { ProfileEditor } from './ProfileEditor'
 import { GuestContactEditor } from './GuestContactEditor'
 import './settings.css'
 
-type SheetId = 'profile' | 'appearance' | 'alerts' | 'install' | 'start' | 'drive' | 'help' | 'session'
+type SheetId = 'profile' | 'appearance' | 'alerts' | 'install' | 'start' | 'drive' | 'telegram' | 'calendar' | 'help' | 'session'
 
 /** Old section anchors (#install, #drive-connection, …) still open the matching sheet. */
 const anchors: Record<string, SheetId> = {
   profile: 'profile', 'guest-contacts': 'profile', appearance: 'appearance', alerts: 'alerts', notifications: 'alerts', install: 'install',
-  tour: 'start', start: 'start', connections: 'drive', 'drive-connection': 'drive', help: 'help', session: 'session',
+  tour: 'start', start: 'start', connections: 'drive', 'drive-connection': 'drive', drive: 'drive', telegram: 'telegram', calendar: 'calendar', 'team-calendar': 'calendar', help: 'help', session: 'session',
 }
 
 const looks: { value: ThemeChoice; label: string; hint: string }[] = [
@@ -56,6 +60,11 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
   const canManage = !!context && context.capabilities.includes('admin.configure')
   const hasProfile = !!context && (guest ? !!gateway.guestContacts : !!gateway.profile)
   const canMessage = !!gateway.developerMessage || import.meta.env.DEV
+  const telegramApi = !guest && termId ? notifications?.telegram : undefined
+  const telegram = useTelegramStatus(telegramApi, telegramApi ? termId : undefined)
+  const teamCalendar = useTeamCalendar(!guest ? termId : undefined)
+  const [calendarAdded, setCalendarAdded] = useState(false)
+  const appOnly = !guest && alertSummary(alerts.channels) === 'Only in the app'
 
   useEffect(() => { const next = anchors[hash.slice(1)]; if (next) setOpen(next) }, [hash])
   useEffect(() => {
@@ -64,6 +73,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     void clientState.read().then(state => {
       if (!live || !state) return
       setRole([state.position, state.committee && state.committee !== state.position ? state.committee : null].filter(Boolean).join(', '))
+      setCalendarAdded(!!state.calendarAdded)
     }).catch(() => undefined)
     return () => { live = false }
   }, [clientState, guest])
@@ -93,16 +103,27 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
         onClick={hasProfile ? show('profile') : undefined} label={hasProfile ? 'Edit your profile' : undefined} />
     </ul>
 
-    <RowList label="Look and alerts">
+    {!guest && context ? <RowList label="Connections">
+      {telegramApi && telegram && (telegram.bot || telegram.state !== 'unlinked') ? <Row icon={<Send />} title="Telegram"
+        value={telegram.state === 'linked' ? 'Connected' : 'Not connected'}
+        meta="A message before things are due" onClick={show('telegram')} /> : null}
+      {notifications && termId ? <Row icon={<Bell />} title="Email and this phone" value={alertSummary(alerts.channels)}
+        meta={appOnly ? 'Nothing reaches you while it\'s closed' : 'Reminders before things are due'}
+        onClick={show('alerts')} /> : null}
+      {teamCalendar ? <Row icon={<CalendarPlus />} title="Team calendar" value={calendarAdded ? 'Added' : undefined}
+        meta="Meetings and deadlines in Google Calendar" onClick={show('calendar')} /> : null}
+      {gateway.files?.drive ? <Row icon={<Cloud />} title="Google Drive" meta="Attach files straight from your Drive" onClick={show('drive')} /> : null}
+    </RowList> : null}
+
+    <RowList label="Look and the app">
       <Row icon={<ThemeIcon />} title="Appearance" value={looks.find(l => l.value === choice)?.label} onClick={show('appearance')} />
-      {notifications && termId ? <Row icon={<Bell />} title="Alerts and reminders" value={guest ? undefined : alertSummary(alerts.channels)}
-        meta={guest ? 'When updates reach you' : undefined} onClick={show('alerts')} /> : null}
-      <Row icon={<Download />} title="Install the app" value={isStandalone() ? 'Installed' : 'Not installed'} onClick={show('install')} />
+      {guest && notifications && termId ? <Row icon={<Bell />} title="Alerts and reminders" meta="When updates reach you" onClick={show('alerts')} /> : null}
+      <Row icon={<Download />} title="Install the app" value={isStandalone() ? 'Installed' : 'Not installed'}
+        meta={isStandalone() ? undefined : 'One tap from your home screen'} onClick={show('install')} />
     </RowList>
 
-    <RowList label="Getting started and connections">
+    <RowList label="Getting started and help">
       {context ? <Row icon={<Compass />} title="Getting started" meta={guest ? 'Run setup again' : 'The welcome, the tour and setup'} onClick={show('start')} /> : null}
-      {context && !guest && gateway.files?.drive ? <Row icon={<Cloud />} title="Connections" meta="Google Drive, to attach files" onClick={show('drive')} /> : null}
       <Row icon={<Shield />} title="Privacy and your data" meta="Read the notice or ask for a copy" to="/privacy" />
       {canSetVisibility ? <Row icon={<EyeOff />} title="Visibility and security" meta="What members can see, and your devices" to="/admin/visibility" /> : null}
       {context && canPreviewAsMember(context) ? <Row icon={<Eye />} title="Preview the member view" meta="See Today and the tabs the way a regular member does" to={memberPreviewPath} /> : null}
@@ -127,8 +148,8 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     </Sheet>
 
     {/* Alerts */}
-    {notifications && termId ? <Sheet open={open === 'alerts'} onClose={close} title="Alerts and reminders"
-      description="Updates always show in the app, under the bell. These are the extra nudges.">
+    {notifications && termId ? <Sheet open={open === 'alerts'} onClose={close} title={guest ? 'Alerts and reminders' : 'Email and this phone'}
+      description="Updates always show in the app, under the bell. These reach you when it's closed.">
       <AlertSettings alerts={alerts} api={notifications} term={termId} canManage={canManage} guest={guest} onInstall={() => setOpen('install')} />
     </Sheet> : null}
 
@@ -143,12 +164,24 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
       <RowList label="Getting started" plain>
         {!guest ? <Row icon={<Clapperboard />} title="Watch the welcome again" meta="The short welcome from your first day" onClick={() => { close(); window.setTimeout(replayWelcome, 260) }} /> : null}
         {!guest ? <Row icon={<RotateCcw />} title="Replay the tour" meta="A short walk through each tab" onClick={() => { close(); window.setTimeout(replayTour, 260) }} /> : null}
+        {!guest && context.capabilities.includes('committee.manage') ? <Row icon={<Users />} title="What heads do" meta="Assigning work, checking it and your desk, in three steps" onClick={() => { close(); window.setTimeout(replayHeadOnboarding, 260) }} /> : null}
         <Row icon={<Sparkles />} title="Set up again" meta={guest ? 'Theme and the app' : 'Profile, reminders, theme and the app'} onClick={() => { close(); window.setTimeout(openSetup, 260) }} />
       </RowList>
     </Sheet> : null}
 
-    {/* Connections */}
-    {context && !guest && gateway.files?.drive && termId ? <Sheet open={open === 'drive'} onClose={close} title="Connections" description="Link your Google Drive to attach files from it.">
+    {/* Telegram */}
+    {telegramApi && termId ? <Sheet open={open === 'telegram'} onClose={close} title="Telegram"
+      description="Get a short message the day before something is due, and when someone needs your OK. Each one has a button back to the item.">
+      <div className="settings-sheet-body"><TelegramConnect api={telegramApi} term={termId} /></div>
+    </Sheet> : null}
+
+    {/* Team calendar */}
+    {!guest && termId ? <Sheet open={open === 'calendar'} onClose={close} title="Team calendar">
+      <div className="settings-sheet-body"><TeamCalendarLink term={termId} explain /></div>
+    </Sheet> : null}
+
+    {/* Google Drive */}
+    {context && !guest && gateway.files?.drive && termId ? <Sheet open={open === 'drive'} onClose={close} title="Google Drive" description="Attach files from your Drive to tasks and deliverables, without downloading and uploading them again.">
       <div id="drive-connection" className="settings-sheet-body"><DriveConnection key={termId} api={gateway.files.drive} term={termId} /></div>
     </Sheet> : null}
 

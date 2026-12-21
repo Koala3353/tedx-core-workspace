@@ -50,3 +50,8 @@ body:has(.update-toast) .toaster { bottom: calc(var(--bottom-inset) + var(--dock
 @media (min-width: 60rem) {
   body:has(.update-toast) .toaster { bottom: calc(24px + var(--dock-h) + var(--safe-b) + 64px); }
 }
+
+/* Phones: when the Ask TEDx button shows, toasts stack above it instead of on top of it. */
+@media (max-width: 47.99rem) {
+  body:has(.ask-launcher:not([data-hidden])) .toaster { bottom: calc(var(--bottom-inset) + var(--dock-h) + 12px + 64px); }
+}

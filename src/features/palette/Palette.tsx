@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowRight, Bell, CornerDownLeft, History, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, X } from 'lucide-react'
+import { ArrowRight, Bell, CalendarPlus, CornerDownLeft, History, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, X } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { navIcon } from '../../app/navIcons'
 import type { NavigationItem } from '../../app/navigation'
@@ -164,7 +164,9 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
     const actions: (Option & { keywords: string })[] = [
       ...(canCreate ? [{ id: 'new-task', group: 'Actions', label: 'New task', detail: 'Type a title, then a committee or date', icon: icon(SquarePlus), run: () => { setMode('add'); setQuery(''); setActive(0); input.current?.focus() }, keywords: 'add create todo to do' }] : []),
       ...(member ? [{ id: 'ask', group: 'Actions', label: 'My requests', detail: 'What you asked other committees for', icon: icon(Send), run: () => go('/requests/mine'), keywords: 'ask help request room budget poster' }] : []),
-      { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Notification settings', icon: icon(Bell), run: () => go('/notifications'), keywords: 'notifications telegram email alerts' },
+      { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Email and this phone', icon: icon(Bell), run: () => go('/account#alerts'), keywords: 'notifications email alerts push' },
+      ...(member ? [{ id: 'telegram', group: 'Actions', label: 'Connect Telegram', detail: 'Get deadlines as Telegram messages', icon: icon(Send), run: () => go('/account#telegram'), keywords: 'telegram reminders alerts chat' },
+        { id: 'team-calendar', group: 'Actions', label: 'Add the team calendar', detail: 'Meetings and deadlines in your Google Calendar', icon: icon(CalendarPlus), run: () => go('/account#calendar'), keywords: 'google calendar subscribe schedule' }] : []),
       { id: 'tour', group: 'Actions', label: 'Replay the tour', detail: 'A two-minute walk through the app', icon: icon(ArrowRight), run: () => { onClose(); replayTour() }, keywords: 'help tutorial guide' },
     ]
     const pageOption = (item: typeof pages[number]): Option => {

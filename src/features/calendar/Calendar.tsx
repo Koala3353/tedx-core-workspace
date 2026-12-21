@@ -9,11 +9,12 @@ import{TextField}from '../../components/TextField'
 import{celebrate}from '../../components/celebrate'
 import{Button,Sheet,SheetActions,RowList,Row,Skeleton,StageEmptyState,confirmSheet,prefersReducedMotion,toast}from '../../components/stage'
 import{formatDayLabel,formatTime}from '../../lib/format'
-import type{WorkspaceContext}from '../auth/gateway'
+import{isGuest,type WorkspaceContext}from '../auth/gateway'
 import{useFinDecision}from '../finance/DecisionMemory'
 import{addDays,calendarDay,manilaDay,windowFor}from '../timeline/dates'
 import{eventIcs,googleCopyUrl}from './ics'
 import{CalendarSyncEvent,CalendarSyncSettings}from '../integrations/calendar/CalendarSync'
+import{TeamCalendarLink}from '../reach/TeamCalendarLink'
 import type{CalendarApi,CalendarResult,CalendarEvent,CalendarCommand}from './api'
 import{HiddenField}from '../admin/visibility/HiddenField'
 import{Facts,IconButton}from '../speaker-portal/event-ui'
@@ -119,7 +120,10 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  return <div className="mcal">
   <header className="mcal-head">
    <div><h1>Calendar</h1><p className="mcal-sub">Manila time.</p></div>
-   {canCreate?<Button icon={<Plus aria-hidden="true"/>} onClick={()=>openNew(day)}>Add event</Button>:null}
+   <div className="mcal-head__actions">
+    {!isGuest(c)?<TeamCalendarLink term={c.termId} compact/>:null}
+    {canCreate?<Button icon={<Plus aria-hidden="true"/>} onClick={()=>openNew(day)}>Add event</Button>:null}
+   </div>
   </header>
   <div className="mcal-bar">
    <div className="mcal-nav">

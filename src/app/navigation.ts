@@ -21,11 +21,12 @@ export type NavigationContext = {
 }
 
 /**
- * The bottom-bar places. Heads and admins (Desk capability or committee.manage) get Today, Work,
- * Event, Team and Desk. Regular members get Today, Tasks, Calendar, Help and Team (owner decision,
- * round 10): their work is a task list, their event is a calendar, and "who do I ask" is a tab.
+ * The bottom-bar places, in the same words for everyone (UX proposal 2026-12): Today, Tasks,
+ * Schedule, Requests and Team, plus Desk for heads and admins (Desk capability or committee.manage).
+ * Heads' Tasks opens Work (theirs and the committee's), their Requests opens the Inbox; members'
+ * Tasks is their own list and their Requests is "who do I ask" with their requests. Ids are stable.
  */
-export type TabId = 'today' | 'work' | 'event' | 'team' | 'desk' | 'tasks' | 'calendar' | 'help'
+export type TabId = 'today' | 'work' | 'event' | 'requests' | 'team' | 'desk' | 'tasks' | 'calendar' | 'help'
 export type TabSet = 'member' | 'head'
 
 export type NavigationItem = {
@@ -53,8 +54,9 @@ export type Tab = { id: TabId; label: string; href: string; description: string 
 
 export const tabs: readonly Tab[] = [
   { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
-  { id: 'work', label: 'Work', href: '/work', description: 'Your tasks and deliverables, and the inbox' },
-  { id: 'event', label: 'Event', href: '/event', description: 'Event day, and the schedule with the planning chart' },
+  { id: 'work', label: 'Tasks', href: '/work', description: 'Your tasks and your committee\'s, and deliverables' },
+  { id: 'event', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines, the planning chart and event day' },
+  { id: 'requests', label: 'Requests', href: '/inbox', description: 'Reviews, requests between committees and handovers' },
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
   { id: 'desk', label: 'Desk', href: '/desk', description: 'Budget, sign-off, check-ins, reports and admin' },
 ]
@@ -63,8 +65,8 @@ export const tabs: readonly Tab[] = [
 export const memberTabs: readonly Tab[] = [
   { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
   { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines' },
-  { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and event dates' },
-  { id: 'help', label: 'Help', href: '/help', description: 'Who to ask, and what you asked for' },
+  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and event dates' },
+  { id: 'help', label: 'Requests', href: '/help', description: 'Ask another committee, and what you asked for' },
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
 ]
 
@@ -88,18 +90,18 @@ export const navigationItems: readonly NavigationItem[] = [
   { id: 'notifications', label: 'Notifications', href: '/notifications', description: 'Updates and reminder settings', group: 'account', audiences: ['setup', 'core', 'guest'], tab: 'today' },
   { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages from the PMs and committees', group: 'workspace', audiences: member, tab: 'today' },
   // Work
-  { id: 'work', label: 'Work', href: '/work', description: 'Mine, tasks and deliverables', group: 'workspace', audiences: member, tab: 'work', hub: true, memberTab: 'tasks' },
+  { id: 'work', label: 'Tasks', href: '/work', description: 'Mine, the committee\'s and deliverables', group: 'workspace', audiences: member, tab: 'work', hub: true, memberTab: 'tasks' },
   { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], memberTab: 'tasks', memberHub: true },
   { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, memberTab: 'tasks' },
   { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member, memberTab: 'help' },
-  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, memberTab: 'help' },
+  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, tab: 'requests', memberTab: 'help' },
   { id: 'department', label: 'Inbox', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review' },
   // One inbox for heads: reviews sent to the committee, requests between committees, handovers and their own requests.
-  { id: 'inbox', label: 'Inbox', href: '/inbox', description: 'Reviews, requests between committees and handovers', group: 'workspace', audiences: core, tab: 'work' },
+  { id: 'inbox', label: 'Requests', href: '/inbox', description: 'Reviews, requests between committees and handovers', group: 'workspace', audiences: core, tab: 'requests', hub: true },
   { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core, memberTab: 'tasks' },
   // Event
-  { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member, tab: 'event', hub: true, memberTab: 'calendar' },
-  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and the planning chart', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', memberTab: 'calendar', memberHub: true },
+  { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member, tab: 'event', memberTab: 'calendar' },
+  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and the planning chart', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', hub: true, memberTab: 'calendar', memberHub: true },
   { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member },
   // Publicity sign-off left Event (owner decision D1): MCD keeps it under Desk ("signoff" below),
   // heads reach it from Today. The id stays for site wording; with no tab it shows in no tab list.
@@ -107,7 +109,7 @@ export const navigationItems: readonly NavigationItem[] = [
   { id: 'inventory', label: 'Inventory', href: '/inventory', description: 'Equipment and borrowed items', group: 'workspace', audiences: core },
   { id: 'guests', label: 'Guest invitations', href: '/guests', description: 'Invite speakers and partners as guests', group: 'role', audiences: core, capability: 'roles.manage' },
   // Help (members' tab; heads find the same things under Team and Work)
-  { id: 'help', label: 'Help', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member, memberTab: 'help', memberHub: true },
+  { id: 'help', label: 'Requests', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member, memberTab: 'help', memberHub: true },
   // Team
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and who to ask', group: 'workspace', audiences: member, tab: 'team', hub: true },
   { id: 'people', label: 'People', href: '/people', description: 'Committee contacts and the member directory', group: 'workspace', audiences: member },
@@ -188,7 +190,8 @@ export function getGuestNavigation(context: NavigationContext): NavigationItem[]
 const headPrefixes: [RegExp, TabId][] = [
   [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
   [/^\/working-together\/timeline(?:\/|$)/, 'event'],
-  [/^\/(?:work|inbox|tasks|deliverables|working-together|requests|reviews|department|search)(?:\/|$)/, 'work'],
+  [/^\/(?:inbox|working-together|requests|reviews|department)(?:\/|$)/, 'requests'],
+  [/^\/(?:work|tasks|deliverables|search)(?:\/|$)/, 'work'],
   [/^\/(?:event|calendar|inventory|guests)(?:\/|$)/, 'event'],
   [/^\/(?:team|people|committee|resources|help|guest-preview)(?:\/|$)/, 'team'],
   [/^\/(?:desk|finance|publicity|prism|feedback|mentoring|reports|admin|archive|handover|developer)(?:\/|$)/, 'desk'],

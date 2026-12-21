@@ -39,7 +39,7 @@ export function HelpHub() {
   }, [])
   return <div className="hub help-hub">
     <header className="hub-head">
-      <div><h1>Help</h1><p>Who do I ask? Pick what you need.</p></div>
+      <div><h1>Requests</h1><p>Ask another committee for something, and see what you asked for. Not sure who? Pick what you need.</p></div>
     </header>
     {member ? <WhoToAsk termId={member.termId} memberId={member.memberId} chipsRef={chips} /> : null}
     {member ? <MyRequests termId={member.termId} onAsk={focusChips} /> : null}

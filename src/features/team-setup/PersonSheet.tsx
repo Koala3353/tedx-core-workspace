@@ -97,6 +97,7 @@ export function PersonSheet({ person: p, open, api, termId, positions, caps, onC
       <Row title="Tour" chevron={false} value={<><StatusPill state={p.tutorialDone ? 'done' : p.tutorialStep > 0 ? 'in_progress' : 'not_started'} label={tutorialLabel(p)} /></>} />
       <Row title="Reminders" chevron={false} value={p.remindersOn ? <StatusPill state="done" label="On" /> : <StatusPill state="not_started" label="Off" />} />
       <Row title="Telegram" chevron={false} value={p.telegramLinked ? <StatusPill state="done" label="Linked" /> : <StatusPill state="not_started" label="Not linked" />} />
+      <Row title="Team calendar" chevron={false} value={p.calendarAdded ? <StatusPill state="done" label="Added" /> : <StatusPill state="not_started" label="Not added" />} />
       <Row title="Last active" chevron={false} value={p.lastActiveAt ? <time dateTime={p.lastActiveAt}>{timeAgo(p.lastActiveAt)}</time> : 'Never opened'} />
     </RowList>
 

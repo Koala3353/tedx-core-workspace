@@ -74,7 +74,7 @@ function Stat({ label, value, total }: { label: string; value: number; total: nu
 type Pending = { kind: NudgeKind; people: TeamPerson[] }
 type View = 'team' | 'removed'
 
-const nudgeTitles: Record<NudgeKind, string> = { sign_in: 'Not signed in', install: 'App not installed', tutorial: 'Tour not finished', reminders: 'Reminders off' }
+const nudgeTitles: Record<NudgeKind, string> = { sign_in: 'Not signed in', install: 'App not installed', tutorial: 'Tour not finished', reminders: 'Reminders off', telegram: 'No Telegram' }
 
 export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   const manager = useRosterManager()
@@ -213,7 +213,10 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
       <Stat label="Installed" value={totals.installed} total={totals.people} />
       <Stat label="Finished tour" value={totals.tutorialDone} total={totals.people} />
       <Stat label="Reminders on" value={totals.remindersOn} total={totals.people} />
+      {totals.telegramLinked !== undefined ? <Stat label="Telegram" value={totals.telegramLinked} total={totals.people} /> : null}
+      {totals.calendarAdded !== undefined ? <Stat label="Team calendar" value={totals.calendarAdded} total={totals.people} /> : null}
     </dl>
+    {totals.reachSeen ? <p className="ts-muted ts-reach">The "Get your deadlines in Telegram" card has been shown to <b className="tnum">{totals.reachSeen}</b> {totals.reachSeen === 1 ? 'person' : 'people'}. <b className="tnum">{totals.reachDismissed ?? 0}</b> pressed Not now.</p> : null}
     {totals.neverOpened ? <p className="ts-never">
       <span><b className="tnum">{totals.neverOpened}</b> never opened the app.</span>
       <Button variant="secondary" size="sm" onClick={() => { chooseView('team'); setStatus('never_opened') }}>Show {totals.neverOpened === 1 ? 'them' : 'who'}</Button>
