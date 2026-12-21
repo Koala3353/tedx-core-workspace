@@ -10,6 +10,8 @@ export default tseslint.config(
   { files: ['*.{js,ts}', 'scripts/*.ts'], languageOptions: { globals: globals.node } },
   // The public speaker nomination page: plain browser scripts (classic scripts, not modules).
   { files: ['public/nominate/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
+  // The public brand book (/brand-book/): plain browser scripts generated from brand-book/ outside this repo.
+  { files: ['public/brand-book/**/*.js'], languageOptions: { globals: globals.browser, sourceType: 'script' } },
   {
     files: ['scripts/*.cjs', 'scripts/{privacy,backup,restore,archive}/*.cjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },

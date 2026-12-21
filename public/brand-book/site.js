@@ -8,12 +8,10 @@
   var crumbs = document.getElementById('crumbs');
   var side = document.getElementById('side');
   var scrim = document.querySelector('.scrim');
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
   var SITE = new URL('.', location.href).href;
   var ZIP = SITE + BOOK.zip;
 
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function el(html) { var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; }
   function code(text, lang) {
     var wrap = /bash|powershell|url|brief/.test(lang || '');
     return '<div class="code' + (wrap ? ' code--wrap' : '') + '"><div class="code__bar"><span>' + esc(lang || 'text') + '</span><button class="copy" type="button" data-copy>Copy</button></div><pre><code>' + esc(text) + '</code></pre></div>';
@@ -36,7 +34,7 @@
   }
   function fallback(text) {
     var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
-    document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) {} t.remove();
+    document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch { /* not available here */ } t.remove();
   }
   document.addEventListener('click', function (e) {
     var b = e.target.closest('[data-copy]');
@@ -152,11 +150,11 @@
         var d = frame.contentDocument; if (!d || !d.body) return;
         var h = Math.max(c.height, Math.ceil(d.documentElement.scrollHeight));
         frame.style.height = Math.min(h, 1400) + 'px';
-      } catch (e) {}
+      } catch { /* not available here */ }
     }
     frame.addEventListener('load', function () {
       fit();
-      try { var ro = new ResizeObserver(fit); ro.observe(frame.contentDocument.body); } catch (e) {}
+      try { var ro = new ResizeObserver(fit); ro.observe(frame.contentDocument.body); } catch { /* not available here */ }
     });
     main.querySelector('[data-replay]').addEventListener('click', function () { frame.contentWindow.location.reload(); });
     main.querySelectorAll('[data-theme-set]').forEach(function (b) {
@@ -362,7 +360,6 @@
   function route() {
     var h = location.hash || '#/';
     var m, parts = h.replace(/^#\/?/, '').split('/');
-    if (S && S.reduced && document.querySelector('.tx-boot')) { /* leaving the hero */ }
     if (parts[0] === 'c' && (m = byId(BOOK.components, parts[1]))) { component(m, parts[2] || 'preview'); markNav('#/c/' + m.id); }
     else if (parts[0] === 'f' && (m = byId(FOUND, parts[1]))) { page(m); markNav('#/f/' + m.id); }
     else if (parts[0] === 'start') { page(byId(BOOK.pages, 'start')); markNav('#/start'); }
