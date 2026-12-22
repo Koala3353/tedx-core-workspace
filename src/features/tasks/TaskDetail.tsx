@@ -347,7 +347,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
             <div className="td-hero__tools">
               {!guest && item.canEdit && !item.archivedAt ? <Button variant="secondary" size="sm" icon={<Pencil size={16} aria-hidden="true" />} onClick={() => onEdit()}>Edit</Button> : null}
               {canDelete ? <button type="button" className="icon-button td-icon" aria-label="Delete task" disabled={deleting} onClick={() => void remove()}><Trash2 aria-hidden="true" /></button> : null}
-              <CopyButton value={link} label="Link" ariaLabel="Copy task link" />
+              <CopyButton value={link} label="Copy link" ariaLabel="Copy task link" />
             </div>
           </div>
           <h1 className="td-title">{item.title}</h1>

@@ -58,7 +58,8 @@ export function useRunOfShow(api: RunOfShowApi, term: string): RunOfShowSource {
 
   useEffect(() => {
     const check = () => { if (document.visibilityState !== 'hidden') void loadRef.current() }
-    check()
+    // The first read runs even in a background tab, so the page is ready when someone switches to it.
+    void loadRef.current()
     const timer = window.setInterval(check, POLL_MS)
     window.addEventListener('focus', check)
     window.addEventListener('online', check)

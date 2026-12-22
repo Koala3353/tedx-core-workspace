@@ -158,6 +158,10 @@
   .tl-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tl-bar .st-tabs { grid-row: 1; grid-column: 1 / -1; justify-self: start; max-width: calc(100% - var(--tap) - var(--sp-2)); }
   .tl-info { grid-row: 1; grid-column: 2; justify-self: end; }
+  /* No chart switch above (Agenda): the info button sits at the end of the filters instead of on a row of its own. */
+  .tl-bar:not(:has(> .st-tabs)) { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) var(--tap); }
+  .tl-bar:not(:has(> .st-tabs)) .tl-chip__ic { display: none; }
+  .tl-bar:not(:has(> .st-tabs)) > .tl-info { grid-row: 2; grid-column: 3; }
   .tl-chip { grid-row: 2; min-width: 0; justify-content: flex-start; padding-inline: 12px 10px; }
   .tl-chip__chev { margin-left: auto; }
 }

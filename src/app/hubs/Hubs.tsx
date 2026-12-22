@@ -75,7 +75,7 @@ type Render = () => ReactNode
 /**
  * Work: "My Tasks" (only what's assigned to you), "Committee" (your committee's tasks) and, for
  * Talent Management and PMs, "Talent Management". Talent Management heads use that tab instead of
- * Committee. Deliverables stays reachable (?view=deliverables, the Deliverables button) but has no tab.
+ * Committee. Deliverables is the last tab.
  * Older views redirect: mine to My Tasks, tasks to My Tasks or Committee. Route "/work?view=".
  */
 export function WorkHub({ myTasks, committee, deliverables, talent }: { myTasks?: Render; committee?: Render; deliverables?: Render; talent?: Render }) {
@@ -98,11 +98,10 @@ export function WorkHub({ myTasks, committee, deliverables, talent }: { myTasks?
     myTasks ? { value: 'my-tasks', label: 'My tasks', render: myTasks } : { value: 'my-tasks', label: 'My tasks', render: () => member ? <MyWork termId={member.termId} /> : null },
     ...(committee && !access.talentOnly ? [{ value: 'committee', label: 'Committee', render: committee }] : []),
     ...(talent && access.show ? [{ value: 'talent', label: 'Talent Management', render: talent }] : []),
-    ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables, tucked: true }] : []),
+    ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables }] : []),
   ]
   return <ViewPage title="Tasks" description="Your tasks, and your committee's." label="Task views" idPrefix="work" views={views} loading={access.loading}
     actions={<>
-      {deliverables && view !== 'deliverables' ? <Link className="button button--secondary" to="/work?view=deliverables">Deliverables</Link> : null}
       {/* Task lists have their own red New button; one red button per view. */}
       {view === 'talent' || view === 'deliverables' ? null : !myTasks ? <button className="button" type="button" onClick={() => openPalette('', 'add')}><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New task</button> : null}
     </>} />
@@ -139,8 +138,8 @@ export function InboxHub({ review, between, handovers, mine }: { review?: Render
   ]
   return <ViewPage title="Requests" description="Requests to review, what committees asked of each other, and handovers." label="Request views" idPrefix="inbox" views={views}
     actions={<>
-      {/* Inventory is Logistics' tab; everyone else borrows equipment from here. */}
-      <Link className="button button--secondary" to="/event?view=inventory">Borrow equipment</Link>
+      {/* Inventory is Logistics' tab; everyone else borrows equipment from here. On phones it is the first card under New request. */}
+      <Link className="button button--secondary view-page__wide-only" to="/event?view=inventory">Borrow equipment</Link>
       <Link className="button" to="/requests"><SquarePlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />New request</Link>
     </>} />
 }

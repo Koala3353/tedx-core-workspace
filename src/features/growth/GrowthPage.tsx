@@ -14,7 +14,7 @@ import {formatDateTime,formatDay,formatTime} from '../shared/dates'
 import './growth.css'
 import { NoAccess, NotSwitchedOn } from '../../components/illustrations'
 
-const during=(start:string,end:string)=>formatDateTime(start)+' – '+(formatDay(start)===formatDay(end)?formatTime(end):formatDateTime(end))
+const during=(start:string,end:string)=>formatDateTime(start)+' to '+(formatDay(start)===formatDay(end)?formatTime(end):formatDateTime(end))
 const states={scheduled:'Scheduled',completed:'Completed',missed:'Missed',cancelled:'Cancelled',ended:'Mentorship ended'}
 type Choice={kind:'goal';id:string|null}|{kind:'share'|'schedule'|'reschedule'|'note';id:string}
 type Actions={api:GrowthApi;term:string;checking:boolean;refresh:()=>void;saved:(notice:string)=>void}

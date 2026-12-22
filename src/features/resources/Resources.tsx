@@ -48,7 +48,7 @@ export function ResourcesHub({api,people,term,identity,guest}:{api:ResourcesApi;
     <span className="resources-step__txt"><span className="resources-step__title">{step.label}{done?<span className="visually-hidden"> (done)</span>:null}</span><span className="resources-step__link">{step.action}</span></span>
     {v&&!done&&!step.auto?<ProgressButton api={api} term={term} item={step.item} revision={1} label="Mark done" doneLabel="Done" previous={previous} refresh={refresh}/>:null}
    </li>})}</RowList>
-   {v&&!allDone?<p className="resources-note">Steps tick themselves when you open them. Start with your account, then find who to ask, and after that open your next task. To get something from another committee, go to <Link to="/help">Help</Link> and send a request. The work stays yours until the other committee accepts your request.</p>:null}
+   {v&&!allDone?<p className="resources-note">Steps tick themselves when you open them. Start with your account, then find who to ask, and after that open your next task. To get something from another committee, go to <Link to="/help">Requests</Link> and send a request. The work stays yours until the other committee accepts your request.</p>:null}
    {v?<div className="resources-tour"><Button variant="quiet" size="sm" icon={<RotateCcw size={16} aria-hidden="true"/>} onClick={()=>replayTour()}>Replay the tour</Button></div>:null}
   </section>
  </>}
@@ -69,7 +69,7 @@ export function ResourcesHub({api,people,term,identity,guest}:{api:ResourcesApi;
   </div>
  </Card>)}</div>}</section>
  {v.canPublishCore||v.managedUnits.length?<Disclosure title="Publishing tools" meta={v.drafts.length?String(v.drafts.length):undefined}><div className="resources-drafts"><p className="muted">Heads can publish guides for their own committee, while admins can publish for everyone.</p><Button variant="secondary" icon={<Plus/>} onClick={()=>setEdit(null)}>New guide or glossary term</Button>{v.drafts.length?<ul className="resources-draft-list">{v.drafts.map(r=><li key={r.id}><span><b>{r.label}</b><span className="muted">{r.version!==r.publishedVersion?'Unpublished changes · ':''}{r.reviewDue?'Review due':'Review '+formatDay(r.reviewOn)}</span></span><Button variant="secondary" size="sm" aria-label={'Edit '+r.label} onClick={()=>setEdit(r)}>Edit</Button></li>)}</ul>:null}{edit!==undefined&&(edit===null||v.drafts.some(r=>r.id===edit.id))?<Reveal key={edit?.id??'new'}><Author api={api} term={term} identity={identity} existing={edit} page={v} people={people} close={()=>setEdit(undefined)} refresh={refresh}/></Reveal>:null}</div></Disclosure>:null}</>:null}
- <RowList title="Who to ask"><Row icon={<LifeBuoy/>} title="Help" meta="Pick what you need and see who handles it" to="/help"/><Row icon={<Users/>} title="People" meta="Every committee's contacts" to="/people"/></RowList></>:null}
+ <RowList title="Who to ask"><Row icon={<LifeBuoy/>} title="Who do I ask" meta="Pick what you need and see who handles it" to="/help"/><Row icon={<Users/>} title="People" meta="Every committee's contacts" to="/people"/></RowList></>:null}
  <p className="resources-foot"><Link to="/privacy">Privacy notice and requests</Link></p></div>
 }
 function ProgressButton({api,term,item,revision,label,doneLabel,state='done',previous,refresh}:{api:ResourcesApi;term:string;item:string;revision:number;label:string;doneLabel:string;state?:'done'|'skipped';previous?:Progress;refresh:()=>void}){

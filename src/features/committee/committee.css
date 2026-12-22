@@ -2,7 +2,7 @@
 .committee-shell { display: grid; gap: 0; min-width: 0; max-width: 60rem; }
 .committee-shell > .page-heading { margin-bottom: var(--sp-5); }
 .committee-lead { margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); color: var(--ink-2); }
-.committee-page { display: grid; gap: var(--sp-6); min-width: 0; }
+.committee-page { margin-top: 0; display: grid; gap: var(--sp-6); min-width: 0; }
 .committee-pulse { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: 0; }
 .committee-pulse > div { min-width: 0; padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
 .committee-pulse dt { color: var(--muted); font-size: var(--fs-sm); }

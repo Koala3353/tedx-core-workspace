@@ -31,12 +31,12 @@ export function formatDateTime(value: Input, fallback = 'Not set'): string {
   return date ? formatMoment(date) : fallback
 }
 
-/** "25 Nov 2026 – 30 Jun 2027" (open-ended ranges read "From 25 Nov 2026"). */
+/** "25 Nov 2026 to 30 Jun 2027" (open-ended ranges read "From 25 Nov 2026"). */
 export function formatRange(start: string | null | undefined, end: string | null | undefined): string {
   if (!start && !end) return 'No dates set'
   if (!end) return `From ${formatDay(start)}`
   if (!start) return `Until ${formatDay(end)}`
-  return `${formatDay(start)} – ${formatDay(end)}`
+  return `${formatDay(start)} to ${formatDay(end)}`
 }
 
 /** Relative due label, same wording as Today: "Due tomorrow 6 PM", "Due Fri", "2 days late", "No due date". */

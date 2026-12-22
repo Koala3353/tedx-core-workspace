@@ -24,7 +24,8 @@
 @media (max-width: 40rem) {
   .view-page__head { align-items: flex-start; }
   .view-page__actions { width: 100%; }
-  .view-page__actions > * { flex: 1 1 auto; }
+  .view-page__actions > .view-page__wide-only { display: none; }
+  .view-page__actions > * { flex: 0 1 auto; }
 
 }
 

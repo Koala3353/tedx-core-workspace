@@ -13,7 +13,7 @@ import type { WorkspaceContext } from '../auth/gateway'
 import { deliverableSorts, filterSearch, parseFilters, type DeliverableSort, type DeliverablesApi, type DeliverableList, type Filters } from './api'
 import { readinessLabel } from './Readiness'
 import { formatDue } from '../shared/dates'
-import { Row, RowList, StatusPill } from '../../components/stage'
+import { Disclosure, Row, RowList, StatusPill } from '../../components/stage'
 import '../tasks/tasks.css'
 import './deliverables.css'
 import { DeliverableEditor } from './DeliverableEditor'
@@ -78,12 +78,12 @@ export function DeliverablesPage({ api, commands, termId, exportControl }: { api
       count={data?{shown:data.total,total:data.unfilteredTotal??data.total}:undefined}
       sort={{label:'Sort deliverables',value:filters.sort??'due',options:deliverableSorts.map(([value,label])=>({value,label})),onChange:v=>filter.set('sort',v==='due'?'':v as DeliverableSort)}}/>
     {!current ? <LoadingState title="Loading deliverables" /> : current.error ? <ErrorState title="Couldn't load deliverables" description="Check your connection and try again." action={<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Try again</button>} /> : data ? <>
-      {(data.unfilteredTotal??data.total)||formFiltered?<form ref={filterForm} key={search} onChange={e=>apply(e.currentTarget)} onSubmit={e=>{e.preventDefault();apply(e.currentTarget)}} className="deliverable-filters" aria-label="Filter deliverables">
+      {(data.unfilteredTotal??data.total)||formFiltered?<Disclosure flush title="More filters" meta={formFiltered?'On':undefined} defaultOpen={formFiltered}><form ref={filterForm} key={search} onChange={e=>apply(e.currentTarget)} onSubmit={e=>{e.preventDefault();apply(e.currentTarget)}} className="deliverable-filters" aria-label="Filter deliverables">
           <label>Phase<select name="phase" defaultValue={filters.phase}><option value="">All phases</option>{filters.phase&&!data.options.phases.includes(filters.phase)?<option value={filters.phase}>Other phase</option>:null}{data.options.phases.map(p=><option key={p}>{p}</option>)}</select></label>
           <label>Owner<PersonPicker name="owner" aria-label="Owner" defaultValue={filters.owner} onChange={()=>setTimeout(()=>{if(filterForm.current)apply(filterForm.current)})} options={[{value:'',label:'Anyone'},...(filters.owner&&!data.options.owners.some(o=>o.id===filters.owner)?[{value:filters.owner,label:'Other owner'}]:[]),...data.options.owners.map(o=>({value:o.id,label:o.name}))]}/></label>
           <div className="deliverable-toggles">{[{name:'blocked',label:'Stuck',checked:filters.blocked},{name:'overdue',label:'Overdue',checked:filters.overdue},...(filters.mine?[{name:'mine',label:'Involves my committee',checked:true}]:[]),{name:'review',label:'Waiting on a review',checked:filters.review}].map(f=><label key={f.name}><input type="checkbox" name={f.name} value="1" defaultChecked={f.checked}/>{f.label}</label>)}</div>
           {formFiltered?<div className="auth-actions"><button className="button button--quiet" type="button" onClick={clearAll}>Clear filters</button></div>:null}
-        </form>:null}
+        </form></Disclosure>:null}
       {data.items.length ? <RowList label="Deliverables">{data.items.map(item=><Row key={item.id} to={`/deliverables/${item.id}`} title={item.title}
         label={`Open ${item.title}`} meta={<span className="tl-meta"><StatusPill state={item.workflowState ?? item.readiness} label={item.workflowState ? undefined : readinessLabel(item.readiness)}/>
           <span className={item.overdue ? 'tl-row-due--late' : undefined}>{item.dueAt || item.dueOn ? formatDue(item.dueAt ?? item.dueOn) : 'No due date'}</span>

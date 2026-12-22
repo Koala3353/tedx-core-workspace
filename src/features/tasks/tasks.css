@@ -15,6 +15,8 @@
 .td-hero__top { display: flex; align-items: flex-start; gap: var(--sp-2); }
 .td-chips { display: flex; flex-wrap: wrap; gap: 6px; flex: 1; min-width: 0; padding-top: 9px; }
 .td-hero__tools { display: flex; align-items: center; gap: 4px; flex: none; }
+/* Phones: the labels get the full width, with the actions on their own row under them. */
+@media (max-width: 40rem) { .td-hero__top { flex-direction: column; } .td-chips { flex: none; } }
 .td-icon { width: var(--tap); height: var(--tap); }
 .td-icon svg { width: 20px; height: 20px; }
 .td-title { margin: 12px 0 0; font-family: var(--font-display); font-weight: 800; font-size: var(--fs-h1); letter-spacing: -0.03em; line-height: 1.08; text-wrap: balance; overflow-wrap: anywhere; }
@@ -188,7 +190,8 @@
 .td-who__late { color: var(--accent-ink) !important; }
 .td-who__change { min-height: 0; margin: 2px 0 0; font-size: var(--fs-sm); }
 .td-who__change::before { content: ''; position: absolute; inset: -12px -8px; }
-.td-who__change { position: relative; }
+.td-who__change { position: relative; margin-left: 10px; }
+.td-who__sub + .td-who__change { margin-left: 0; }
 .td-who__wide { grid-column: 1 / -1; }
 .td-who__sub { display: block; font-size: var(--fs-xs); }
 @media (min-width: 40rem) { .td-who { grid-template-columns: repeat(4, minmax(0, 1fr)); } }

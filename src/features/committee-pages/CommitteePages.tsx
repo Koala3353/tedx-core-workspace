@@ -13,7 +13,7 @@ import { findUnit, leadContacts, roleLabel, type Board, type BoardAsk, type Boar
 import { committeeContent, contentForCode, type CommitteeContent } from './content'
 import { useBoard } from './useBoard'
 import type { CommitteePagesApi } from './api'
-import { MyCommitteeLinks, QuickLinks } from '../committee-links'
+import { QuickLinks } from '../committee-links'
 import { askFor, groupRole, joinNames, leadGroup, messageHref } from '../who-to-ask/askPerson'
 import { MessageLinks } from '../who-to-ask/MessageLinks'
 import { useProjectManagers } from '../who-to-ask/useAsk'
@@ -65,7 +65,6 @@ function CommitteeIndexBody({ api, termId }: { api?: CommitteePagesApi; termId: 
     if (!units.length) return <div className="cp-page">{heading}<StageEmptyState framed art="noOneMatches" title="No committees yet" description="Committees appear here once the roster is set up." /></div>
     return <div className="cp-page">
       {heading}
-      <MyCommitteeLinks api={api} termId={termId} />
       <ul className={'cp-index ' + enter} aria-label="All committees">{units.map(unit => {
         const content = contentForCode(unit.code)
         const mine = board.deliverables.filter(d => d.unitId === unit.id && d.state !== 'cancelled')

@@ -14,7 +14,7 @@ export type Deliverable = {
 }
 export type DeliverableDetail = Deliverable & { details: { outcome: string | null; acceptanceCriteria: string | null; body: string } | null }
 export type DeliverableSort = 'due' | 'title' | 'updated' | 'committee'
-export const deliverableSorts: [DeliverableSort, string][] = [['due', 'Due date'], ['title', 'Title (A–Z)'], ['updated', 'Recently updated'], ['committee', 'Committee']]
+export const deliverableSorts: [DeliverableSort, string][] = [['due', 'Due date'], ['title', 'Title (A to Z)'], ['updated', 'Recently updated'], ['committee', 'Committee']]
 /**
  * `unit` is one committee id, or 'mine' for the viewer's own committees (resolved into `units` by the page).
  * `q`, `sort` and `units` are optional so other callers can keep passing the original fields.

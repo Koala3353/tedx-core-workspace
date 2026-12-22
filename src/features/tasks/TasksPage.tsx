@@ -6,7 +6,7 @@ import { Package, Plus } from 'lucide-react'
 import type { WorkspaceContext } from '../auth/gateway'
 import { LoadingState, ErrorState, EmptyState } from '../../components/FeedbackState'
 import { EmptyResults, ListToolbar } from '../../components/list'
-import { Button, Row, RowList, StatusPill, stateLabel } from '../../components/stage'
+import { Button, Row, RowList, Skeleton, StatusPill, stateLabel } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
 import { formatDay, formatDue } from '../shared/dates'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -111,7 +111,8 @@ export function TasksPage({ api, files, exportCsv, committee = false, mineOnly =
       <p>{mineOnly ? 'Tasks assigned to you.' : committee ? 'Your committee\'s tasks, and what\'s shared with you or you created.' : 'What you\'re working on and what\'s shared with you.'}</p>
     </header>
     {creating && canCreate ? <section className="tl-create" aria-label="New task"><h2>New task</h2>
-      <TaskEditor api={api} files={files} termId={context.termId} prefill={prefill ?? committeeDefault} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} /></section> : null}
+      {/* Wait for the viewer's committees: the form reads its starting committee once, when it opens. */}
+      {!myUnits.ready ? <Skeleton rows={4} label="Opening the form" /> : <TaskEditor api={api} files={files} termId={context.termId} prefill={{ ...prefill, leadUnitId: prefill?.leadUnitId || committeeDefault?.leadUnitId }} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} />}</section> : null}
     {api.list && !mineOnly ? <div className="tl-chips" role="group" aria-label="Which tasks">
       {views.map(([value, label]) => <button key={value} type="button" className="tl-chip" aria-pressed={view === value} onClick={() => showView(value)}>
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}

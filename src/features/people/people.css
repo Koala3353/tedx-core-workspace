@@ -28,3 +28,6 @@
 .people-rename { margin: 0 0 var(--sp-4); }
 .people-rename--open { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-radius: var(--r-md); background: var(--s2); }
 .people-rename__actions { display: flex; gap: var(--sp-2); }
+.people-who__person { position: relative; }
+/* 44px to touch without changing the line it sits in. */
+.people-who__person::after { content: ""; position: absolute; inset: -8px -4px; }

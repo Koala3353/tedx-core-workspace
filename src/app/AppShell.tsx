@@ -247,7 +247,8 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const activeTab = tabForPath(path, tabSet)
   const [sections, setSection] = useSections()
   const shownView = new URLSearchParams(location.search).get('view') ?? defaultViewOf(path, context)
-  const isShown = (view: SectionView) => { const [page, query] = view.href.split('?'); return page === path && new URLSearchParams(query).get('view') === shownView }
+  // Talent Management heads see that tab where others see Committee.
+  const isShown = (view: SectionView) => { const [page, query] = view.href.split('?'); return page === path && new URLSearchParams(query).get('view') === (path === '/work' && shownView === 'talent' ? 'committee' : shownView) }
   const guestItems = guest ? getGuestNavigation(context).map(item => items.find(x => x.id === item.id) ?? item) : []
   const title = pageTitleFor(path, worded, tabSetFor(context))
   const admin = context.capabilities.includes('admin.configure')
