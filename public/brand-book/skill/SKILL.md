@@ -5,7 +5,7 @@ description: Brand and motion system for the TEDxAteneodeManilaU public website 
 
 # TEDxAteneodeManilaU Stage
 
-The look is corporate and formal: a near-black ground, one typeface, nearly square corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
+The look is corporate and formal: a near-black ground, one typeface, softly rounded corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
 
 ## Set up (do this first)
 
@@ -20,7 +20,7 @@ The look is corporate and formal: a near-black ground, one typeface, nearly squa
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
 - Status never relies on colour alone: icon or dot plus a word.
 - Inter throughout: 600 for headings, buttons and labels, 400 for reading text, tabular numbers. Never heavier than 600, and nothing under 12px.
-- Corners are 4 to 8px. Buttons, chips and tabs use `--r-control`; `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
+- Corners are softly rounded, never sharp and never a full pill: buttons and tabs use `--r-control` (12px), fields `--r-sm` (10px), cards `--r-lg` (14px), chips and labels `--r-xs` (6px); `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
 - Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.

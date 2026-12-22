@@ -1,6 +1,6 @@
 # TEDxAteneodeManilaU Stage
 
-> Brand and motion system for the TEDxAteneodeManilaU public website. Corporate and formal: near-black ground, Inter, nearly square corners, fine rules, TED red used once per view, with stage-light motion. Plain CSS and a dependency-free script (window.TEDxStage).
+> Brand and motion system for the TEDxAteneodeManilaU public website. Corporate and formal: near-black ground, Inter, softly rounded corners, fine rules, TED red used once per view, with stage-light motion. Plain CSS and a dependency-free script (window.TEDxStage).
 
 Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/assets/tokens.css, https://koala3353.github.io/tedx-core-workspace/brand-book/assets/stage.css, https://koala3353.github.io/tedx-core-workspace/brand-book/assets/stage.js. Set <html data-theme="dark">.
 

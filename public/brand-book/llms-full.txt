@@ -5,7 +5,7 @@ description: Brand and motion system for the TEDxAteneodeManilaU public website 
 
 # TEDxAteneodeManilaU Stage
 
-The look is corporate and formal: a near-black ground, one typeface, nearly square corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
+The look is corporate and formal: a near-black ground, one typeface, softly rounded corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
 
 ## Set up (do this first)
 
@@ -20,7 +20,7 @@ The look is corporate and formal: a near-black ground, one typeface, nearly squa
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
 - Status never relies on colour alone: icon or dot plus a word.
 - Inter throughout: 600 for headings, buttons and labels, 400 for reading text, tabular numbers. Never heavier than 600, and nothing under 12px.
-- Corners are 4 to 8px. Buttons, chips and tabs use `--r-control`; `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
+- Corners are softly rounded, never sharp and never a full pill: buttons and tabs use `--r-control` (12px), fields `--r-sm` (10px), cards `--r-lg` (14px), chips and labels `--r-xs` (6px); `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
 - Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.
@@ -128,7 +128,7 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 ### Space, shape and layout
 
 - Spacing sits on a 4px base, from `sp-1` (4px) to `sp-9` (64px). Cards pad 16 to 24px, and sections sit `sp-8` (phones) to `sp-9` (laptops) apart. Page gutters are `clamp(16px, 4vw, 40px)`.
-- Corners are nearly square: `r-control` 4px for buttons, chips, labels and tabs, `r-sm` 4px for fields, `r-md` 6px for toasts, `r-lg` 6px for cards, and `r-xl` 8px for hero cards and stage frames. `r-pill` is reserved for switches and progress tracks.
+- Corners are softly rounded: `r-control` 12px for buttons and tabs, `r-xs` 6px for chips and status labels, `r-sm` 10px for fields, `r-md` 12px for toasts, `r-lg` 14px for cards, and `r-xl` 18px for hero cards and stage frames. Nothing has sharp corners, and buttons are never full pills. `r-pill` is reserved for switches and progress tracks.
 - Prefer rules to boxes. Lists, indexes and tables sit directly on the ground with a strong rule above and fine rules between rows, while cards are kept for content that must stand apart.
 - Every control is at least `tap` (44px) tall, while primary buttons are 48px and hero buttons 56px.
 - A public-site page opens with a stage hero (StageLight, a headline and one red button), then continues with ruled sections. Keep to one stage per viewport and one red button per view.
@@ -411,7 +411,7 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 
 ## Button
 
-The button has nearly square 4px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. The red primary marks the one thing on the page you want people to do.
+The button has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. The red primary marks the one thing on the page you want people to do.
 
 **What you provide:** a `<button>` or `<a>` with `tx-btn` plus one variant: `--primary`, `--secondary`, `--quiet` or `--inverse`. The sizes are `--sm` (36px), the default (48px, though 44px on laptops is fine) and `--lg` (56px, for the hero only), and `--block` makes it full width on phones.
 
@@ -533,7 +533,7 @@ menu.addEventListener('click', function (e) { var b = e.target.closest('button')
 
 ## Card
 
-Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 6px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 8px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
+Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 18px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
 
 **What you provide:** the content, which is a heading (`h3`, Inter 600 19px) followed by one or two lines in `ink-2`. Padding is fluid, from 16 to 24px.
 
@@ -1829,7 +1829,7 @@ document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = func
 
 ## Toast
 
-The toast is a dark bar with 6px corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. It sits at the bottom of the screen on phones and at the bottom right (400px) on laptops.
+The toast is a dark bar with 12px corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. It sits at the bottom of the screen on phones and at the bottom right (400px) on laptops.
 
 **What you provide:** one sentence that confirms what just happened and, optionally, one action ("Undo", "View"). Call `TEDxStage.toast(message, { action, onAction })`.
 
@@ -2422,32 +2422,32 @@ document.getElementById('plain').onclick = function () { S.toast('Link copied, s
   "tokens": [
    {
     "name": "r-xs",
-    "value": "3px",
-    "usage": "Checkboxes, small tiles."
+    "value": "6px",
+    "usage": "Checkboxes, status labels, chips and tags."
    },
    {
     "name": "r-control",
-    "value": "4px",
-    "usage": "Buttons, chips, status labels and tabs."
+    "value": "12px",
+    "usage": "Buttons, tabs and segmented controls."
    },
    {
     "name": "r-sm",
-    "value": "4px",
+    "value": "10px",
     "usage": "Form fields, icon buttons."
    },
    {
     "name": "r-md",
-    "value": "6px",
+    "value": "12px",
     "usage": "Toasts, disclosure buttons, inline errors."
    },
    {
     "name": "r-lg",
-    "value": "6px",
+    "value": "14px",
     "usage": "Cards and lists."
    },
    {
     "name": "r-xl",
-    "value": "8px",
+    "value": "18px",
     "usage": "Hero cards, sheets, the stage frame."
    },
    {

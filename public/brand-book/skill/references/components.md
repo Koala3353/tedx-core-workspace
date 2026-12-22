@@ -54,7 +54,7 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 
 ## Button
 
-The button has nearly square 4px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. The red primary marks the one thing on the page you want people to do.
+The button has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. The red primary marks the one thing on the page you want people to do.
 
 **What you provide:** a `<button>` or `<a>` with `tx-btn` plus one variant: `--primary`, `--secondary`, `--quiet` or `--inverse`. The sizes are `--sm` (36px), the default (48px, though 44px on laptops is fine) and `--lg` (56px, for the hero only), and `--block` makes it full width on phones.
 
@@ -176,7 +176,7 @@ menu.addEventListener('click', function (e) { var b = e.target.closest('button')
 
 ## Card
 
-Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 6px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 8px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
+Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 18px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
 
 **What you provide:** the content, which is a heading (`h3`, Inter 600 19px) followed by one or two lines in `ink-2`. Padding is fluid, from 16 to 24px.
 
@@ -1472,7 +1472,7 @@ document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = func
 
 ## Toast
 
-The toast is a dark bar with 6px corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. It sits at the bottom of the screen on phones and at the bottom right (400px) on laptops.
+The toast is a dark bar with 12px corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. It sits at the bottom of the screen on phones and at the bottom right (400px) on laptops.
 
 **What you provide:** one sentence that confirms what just happened and, optionally, one action ("Undo", "View"). Call `TEDxStage.toast(message, { action, onAction })`.
 

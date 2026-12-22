@@ -128,7 +128,7 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
 @media (hover: hover) { .utabs button:hover { color: var(--ink); } }
 .tools { display: flex; align-items: center; gap: 8px; }
 .seg { display: inline-flex; padding: 3px; border-radius: var(--r-control); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
-.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink-2); font: 600 13.5px/1 var(--font-display); cursor: pointer; transition: background var(--d-snappy) var(--spring-snappy), color var(--d-fast) var(--ease-out); }
+.seg button { min-height: 36px; padding: 0 14px; border: 0; border-radius: calc(var(--r-control) - 3px); background: none; color: var(--ink-2); font: 600 13.5px/1 var(--font-display); cursor: pointer; transition: background var(--d-snappy) var(--spring-snappy), color var(--d-fast) var(--ease-out); }
 .seg button[aria-pressed="true"], .seg button[aria-selected="true"] { background: var(--s3); color: var(--ink); box-shadow: var(--e1); }
 .stagebox { position: relative; border-radius: var(--r-xl); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
 .stagebox iframe { display: block; width: 100%; border: 0; background: transparent; transition: height var(--d-soft) var(--spring-soft); }

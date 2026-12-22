@@ -92,12 +92,12 @@
   --sp-8: 48px;
   --sp-9: 64px;
   --tap: 44px;
-  --r-xs: 3px;
-  --r-control: 4px;
-  --r-sm: 4px;
-  --r-md: 6px;
-  --r-lg: 6px;
-  --r-xl: 8px;
+  --r-xs: 6px;
+  --r-control: 12px;
+  --r-sm: 10px;
+  --r-md: 12px;
+  --r-lg: 14px;
+  --r-xl: 18px;
   --r-pill: 999px;
   --d-press: 110ms;
   --d-fast: 160ms;
