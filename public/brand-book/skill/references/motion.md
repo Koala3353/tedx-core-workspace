@@ -55,6 +55,17 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | List stagger (portal) | 8px rise, 30ms apart, first six items | lists appearing |
 | Ticket drop (new) | 24px rise with a 2 degree tilt that straightens, 900ms | sign-up confirmation |
 
+## Scroll scenes (new)
+
+Use at most two of these on one page, because each one asks for the reader's full attention.
+
+| Name | Motion | Helper |
+|---|---|---|
+| Lit text | words brighten in turn from the moment the passage enters until it reaches the centre, and stay lit | `litText(el)` |
+| Curtain open | the picture opens from the centre to full width and settles from 1.1 to its true scale | `curtainOpen(el)` |
+| Session stack | cards stay in place, and a covered card dims and recedes to 0.97 | `sessionStack(el)` |
+| Section index | lines lengthen near the pointer in 220ms, and the current one is full | `sectionIndex(nav)` |
+
 ## Feedback
 
 | Name | Motion | Helper |
@@ -70,6 +81,10 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count })` |
 | Registration finish | the form lifts away, the light strikes at 0.2s, the ticket rises at 0.9s, the seat is stamped at 1.7s with confetti, and a glint crosses at 2.05s | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
+| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and gains its colour | `lineUp(el)` |
+| Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
+| Programme board (new) | letters flip through three to six others in 80ms each, 28ms apart, and only where the text differs | `board(el).set(text)` |
+| Time wheel (new) | the wheel turns with the finger and settles on a value | `timeWheel(el)` |
 | Live dot | a red ring pulses out every 1.8s | `.tx-status--live` |
 
 ## Loading

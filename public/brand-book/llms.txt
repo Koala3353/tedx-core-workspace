@@ -73,6 +73,7 @@ Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy 
 - [Date range picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/DateRangePicker.md): The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band.
 - [Select](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Select.md): The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
 - [Time picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimePicker.md): The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
+- [Time wheel](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimeWheel.md): Three wheels for choosing a time by touch, which suit forms on phones.
 
 ### Overlays
 
@@ -98,12 +99,19 @@ Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy 
 - [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Card.md): Surfaces that group related content, from a resting card up to the hero card.
 - [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Countdown.md): The time remaining until the event, shown as a label, a large figure or rolling digits.
 - [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): A line drawing and one explanatory sentence, for sections with no content yet.
+- [Programme board](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ProgrammeBoard.md): A board of flipping letters that shows what is on stage and what follows.
+- [Section index](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SectionIndex.md): A numbered index for long pages, which follows the section being read.
+- [Session stack](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SessionStack.md): Session cards that stay in place and stack, so that every title remains in view.
 - [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteFooter.md): The footer and the 'What is TEDx?' text that TED requires on the homepage.
 - [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits that move from black and white to colour as the light reaches them.
+- [Speaker line-up](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LineUp.md): Speaker portraits side by side, in which the chosen one widens and gains its colour.
 - [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
+- [Tear-off ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TearTicket.md): The ticket with a stub that tears off along its perforation, for checking in at the door.
 
 ### Motion
 
+- [Curtain open](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/CurtainOpen.md): A wide picture that opens from the centre to full width as the reader scrolls.
+- [Lit text](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LitText.md): A short passage whose words brighten one after another as the reader scrolls.
 - [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Reveal.md): Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.
 - [Text effects](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextEffects.md): Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
 

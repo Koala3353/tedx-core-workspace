@@ -103,6 +103,13 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch`, `TEDxStage.nudge(input)` |
 | Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, stage, light, ticket, confetti and calendar file. It restores the form if the request fails |
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
+| Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
+| Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
+| Wide picture that opens on scroll | `.tx-curtain` + `TEDxStage.curtainOpen(el)`; the title stays above the photograph |
+| What is on stage now | `TEDxStage.board(el, { cols, lines })`, then `.set(text)` when the programme moves on |
+| Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |
+| Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
+| Check-in at the door | `TEDxStage.tearTicket(ticket, { button, onTear })`; always include the button |
 | Success | `.tx-ticket.is-new`, `TEDxStage.celebrate(el)`, `TEDxStage.toast(msg)` |
 | Status | `.tx-status` + `--live|--ok|--warn|--info|--line` |
 | Loading / empty | `.tx-skel`, `.tx-empty` + `TEDxStage.drawArt(svg)` |
@@ -116,7 +123,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Form validation | `TEDxStage.validateForm(form, { fields, groups, summary })` then `.check()` on submit; `TEDxStage.shake(el)` for a wrong field. Errors are amber, never red, and each one is a full sentence |
 | One-time code | `TEDxStage.otp(el, { length: 6, onComplete })`, `TEDxStage.resend(btn, { seconds: 30 })` |
 | File upload | `TEDxStage.fileDrop(el, { accept, maxBytes, onFiles })` |
-| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.formatDate(d)` |
+| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |
@@ -264,7 +271,7 @@ The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila Univers
 - Load `tokens.css`, then `components/bundle.css`, then `components/bundle.js`. The script defines `window.TEDxStage` and needs no dependencies or framework, and every class is prefixed `tx-`.
 - Fonts are self-hosted as `fonts/inter-latin-opsz-normal.woff2` (Inter Variable with optical sizes, 100 to 900). In a Vite or Next project, install `@fontsource-variable/inter` and import `@fontsource-variable/inter/opsz.css` instead.
 - Set `data-theme="dark"` on `<html>` by default. The light theme exists and is complete, but the public site is dark-first.
-- If you are building with an AI tool, read the **Use with AI** section, which has a ready-made Claude Skill and a paste-in prompt for Cursor, v0, Lovable and others.
+- If you are building with an AI tool, read the **Use with AI** section, which has one skill for Claude, ChatGPT and Gemini, and a brief for every other tool.
 
 ## Content fundamentals
 
@@ -341,7 +348,7 @@ TED sets rules for every TEDx website, and they are listed on the **TEDx rules**
 
 ## Intentional additions
 
-The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, and the **wipe**, **curtain** and **spotlight** reveals.
+The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, the **wipe**, **curtain** and **spotlight** reveals, and the eight scenes: **LitText**, **LineUp**, **TearTicket**, **CurtainOpen**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**.
 
 
 ---
@@ -492,6 +499,17 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | List stagger (portal) | 8px rise, 30ms apart, first six items | lists appearing |
 | Ticket drop (new) | 24px rise with a 2 degree tilt that straightens, 900ms | sign-up confirmation |
 
+## Scroll scenes (new)
+
+Use at most two of these on one page, because each one asks for the reader's full attention.
+
+| Name | Motion | Helper |
+|---|---|---|
+| Lit text | words brighten in turn from the moment the passage enters until it reaches the centre, and stay lit | `litText(el)` |
+| Curtain open | the picture opens from the centre to full width and settles from 1.1 to its true scale | `curtainOpen(el)` |
+| Session stack | cards stay in place, and a covered card dims and recedes to 0.97 | `sessionStack(el)` |
+| Section index | lines lengthen near the pointer in 220ms, and the current one is full | `sectionIndex(nav)` |
+
 ## Feedback
 
 | Name | Motion | Helper |
@@ -507,6 +525,10 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count })` |
 | Registration finish | the form lifts away, the light strikes at 0.2s, the ticket rises at 0.9s, the seat is stamped at 1.7s with confetti, and a glint crosses at 2.05s | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
+| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and gains its colour | `lineUp(el)` |
+| Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
+| Programme board (new) | letters flip through three to six others in 80ms each, 28ms apart, and only where the text differs | `board(el).set(text)` |
+| Time wheel (new) | the wheel turns with the finger and settles on a value | `timeWheel(el)` |
 | Live dot | a red ring pulses out every 1.8s | `.tx-status--live` |
 
 ## Loading
@@ -900,6 +922,53 @@ S.countdown('#cd', '2027-04-17T13:00:00+08:00');
 ```
 
 
+# CurtainOpen
+
+The curtain opens a wide picture from the centre outward as it is scrolled into view. It begins at about half its width with rounded corners, and it reaches full width, with square corners, at the centre of the screen. The picture itself settles from 1.1 to its true scale.
+
+**What you provide:** a `.tx-curtain` with a title in `.tx-curtain__head`, a `figure` holding the picture in `.tx-curtain__photo`, and a `figcaption`. Then call `TEDxStage.curtainOpen(el)`. Give the section the full width of the page, and supply a photograph at least 2000px wide.
+
+**Rules**
+- The title is placed above the picture and never on it, because TED does not permit text on photographs. The caption credits the photographer.
+- Use our own event or venue photographs, never images from TED conferences. The drawing in the example is only a placeholder.
+- Use it once on a page, since a second curtain weakens the first.
+
+**Reduced motion:** the picture is shown at full width from the start. The same applies when scripts are unavailable.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<style>
+  .demo { height: 400px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .tx-curtain { padding: 150px 0 12px; }
+</style>
+<div class="tx-frame" style="max-width:660px">
+  <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
+    <section class="tx-curtain" id="cu">
+      <div class="tx-curtain__head"><h2 class="h1" style="margin:0">The stage at Leong Hall</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The curtain opens as the reader scrolls, and the picture reaches full width at the centre of the screen.</p></div>
+      <figure><div class="tx-curtain__photo"><svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Placeholder drawing of a lit stage in front of rows of seats"><defs><linearGradient id="bm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e8" stop-opacity=".75"/><stop offset="1" stop-color="#fff4e8" stop-opacity=".06"/></linearGradient><linearGradient id="wl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1b1817"/><stop offset="1" stop-color="#3a302c"/></linearGradient></defs><rect width="1600" height="900" fill="url(#wl)"/><path d="M0 0h260c-20 220-60 420-150 620H0zM1600 0h-260c20 220 60 420 150 620h110z" fill="#4a1a20"/><path d="M80 0c0 230-20 420-60 620M170 0c-6 230-40 420-90 620M1520 0c0 230 20 420 60 620M1430 0c6 230 40 420 90 620" stroke="#2c0f13" stroke-width="10" fill="none"/><path d="M760 0h80l230 640H530z" fill="url(#bm)"/><path d="M110 620h1380l110 110H0z" fill="#574338"/><ellipse cx="800" cy="668" rx="270" ry="34" fill="#a3202f"/><circle cx="800" cy="478" r="26" fill="#171312"/><path d="M764 650l10-116q26-22 52 0l10 116z" fill="#171312"/><g fill="#0f0d0d"><rect x="-10" y="760" width="88" height="120" rx="26"/><rect x="94" y="760" width="88" height="120" rx="26"/><rect x="198" y="760" width="88" height="120" rx="26"/><rect x="302" y="760" width="88" height="120" rx="26"/><rect x="406" y="760" width="88" height="120" rx="26"/><rect x="510" y="760" width="88" height="120" rx="26"/><rect x="614" y="760" width="88" height="120" rx="26"/><rect x="718" y="760" width="88" height="120" rx="26"/><rect x="822" y="760" width="88" height="120" rx="26"/><rect x="926" y="760" width="88" height="120" rx="26"/><rect x="1030" y="760" width="88" height="120" rx="26"/><rect x="1134" y="760" width="88" height="120" rx="26"/><rect x="1238" y="760" width="88" height="120" rx="26"/><rect x="1342" y="760" width="88" height="120" rx="26"/><rect x="1446" y="760" width="88" height="120" rx="26"/><rect x="1550" y="760" width="88" height="120" rx="26"/><rect x="-62" y="838" width="88" height="120" rx="26"/><rect x="42" y="838" width="88" height="120" rx="26"/><rect x="146" y="838" width="88" height="120" rx="26"/><rect x="250" y="838" width="88" height="120" rx="26"/><rect x="354" y="838" width="88" height="120" rx="26"/><rect x="458" y="838" width="88" height="120" rx="26"/><rect x="562" y="838" width="88" height="120" rx="26"/><rect x="666" y="838" width="88" height="120" rx="26"/><rect x="770" y="838" width="88" height="120" rx="26"/><rect x="874" y="838" width="88" height="120" rx="26"/><rect x="978" y="838" width="88" height="120" rx="26"/><rect x="1082" y="838" width="88" height="120" rx="26"/><rect x="1186" y="838" width="88" height="120" rx="26"/><rect x="1290" y="838" width="88" height="120" rx="26"/><rect x="1394" y="838" width="88" height="120" rx="26"/><rect x="1498" y="838" width="88" height="120" rx="26"/><rect x="1602" y="838" width="88" height="120" rx="26"/></g></svg></div><figcaption>A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
+    </section>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
+</div>
+<script>
+var S = window.TEDxStage;
+S.curtainOpen('#cu');
+/* demo only: scrolls the box so the effect can be seen without a wheel */
+var box = document.getElementById('box');
+document.querySelector('[data-replay]').onclick = function () {
+  var from = performance.now(), end = box.scrollHeight - box.clientHeight;
+  if (S.reduced()) { box.scrollTop = end; return; }
+  (function go(now) { var p = Math.min(1, (now - from) / 2600); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
+};
+box.scrollTop = 150;
+</script>
+```
+
+
 # DatePicker
 
 The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
@@ -1184,6 +1253,94 @@ function sample(name, type, bytes, cb) {
 document.getElementById('demo-ok').onclick = function () { sample('maria-santos-headshot.png', 'image/png', 1400000, function (f) { drop.add([f]); }); };
 document.getElementById('demo-bad').onclick = function () { sample('nomination-letter.pdf', 'application/pdf', 220000, function (f) { drop.add([f]); }); };
 document.getElementById('demo-big').onclick = function () { sample('stage-photo-raw.png', 'image/png', 7800000, function (f) { drop.add([f]); }); };
+</script>
+```
+
+
+# LineUp
+
+The line-up presents the speakers side by side as narrow portraits in black and white. The chosen portrait widens over 580ms on `ease-stage` and gains its colour, while the name, role and talk appear below it.
+
+**What you provide:** a `.tx-lineup__strip` with `role="tablist"`, one `.tx-lineup__p` button with `role="tab"` for each speaker, and a matching panel in `.tx-lineup__info`. Then call `TEDxStage.lineUp(el, { onChange })`. Mark the first speaker to show with `aria-selected="true"`.
+
+**Rules**
+- Nothing is placed on the photographs, because TED does not permit it. Names therefore stay below the strip, and each photographer is credited on the page.
+- Use it for four to seven speakers. For more, use a grid of SpeakerCards.
+- Photographs are real portraits at least 800px tall, with the face near the centre, because the narrow state shows only the middle of the picture.
+- Pointing at a portrait chooses it on a laptop, and a tap does so on a phone. The arrow keys, Home and End move between speakers. On narrow screens, the strip scrolls sideways when the portraits do not fit.
+
+**Reduced motion:** the widths change at once, and only the colour fades.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<div class="tx-frame">
+  <div class="tx-lineup" id="lu">
+    <div class="tx-lineup__strip" role="tablist" aria-label="Speakers">
+      <button class="tx-lineup__p" role="tab" id="lt0" aria-controls="lp0" aria-selected="false" aria-label="Speaker one"><svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="200" fill="#2f2a28"/><circle cx="80" cy="78" r="33" fill="#a98a78"/><path d="M18 200c4-46 30-72 62-72s58 26 62 72z" fill="#5b4640"/></svg></button>
+      <button class="tx-lineup__p" role="tab" id="lt1" aria-controls="lp1" aria-selected="false" aria-label="Speaker two"><svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="200" fill="#262b2e"/><circle cx="84" cy="78" r="33" fill="#8f7a6c"/><path d="M22 200c4-46 30-72 62-72s58 26 62 72z" fill="#3f5561"/></svg></button>
+      <button class="tx-lineup__p" role="tab" id="lt2" aria-controls="lp2" aria-selected="true" aria-label="Speaker three"><svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="200" fill="#2e2b26"/><circle cx="78" cy="78" r="33" fill="#b39a80"/><path d="M16 200c4-46 30-72 62-72s58 26 62 72z" fill="#6b5a3c"/></svg></button>
+      <button class="tx-lineup__p" role="tab" id="lt3" aria-controls="lp3" aria-selected="false" aria-label="Speaker four"><svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="200" fill="#282a30"/><circle cx="82" cy="78" r="33" fill="#9c7f70"/><path d="M20 200c4-46 30-72 62-72s58 26 62 72z" fill="#4a4c66"/></svg></button>
+      <button class="tx-lineup__p" role="tab" id="lt4" aria-controls="lp4" aria-selected="false" aria-label="Speaker five"><svg viewBox="0 0 160 200" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="160" height="200" fill="#2b2a2a"/><circle cx="79" cy="78" r="33" fill="#a58c7c"/><path d="M17 200c4-46 30-72 62-72s58 26 62 72z" fill="#5a5050"/></svg></button>
+    </div>
+    <div class="tx-lineup__info">
+      <div role="tabpanel" id="lp0" aria-labelledby="lt0"><p class="tx-lineup__name">Speaker one</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the first talk</p></div>
+      <div role="tabpanel" id="lp1" aria-labelledby="lt1"><p class="tx-lineup__name">Speaker two</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the second talk</p></div>
+      <div role="tabpanel" id="lp2" aria-labelledby="lt2"><p class="tx-lineup__name">Speaker three</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the third talk</p></div>
+      <div role="tabpanel" id="lp3" aria-labelledby="lt3"><p class="tx-lineup__name">Speaker four</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fourth talk</p></div>
+      <div role="tabpanel" id="lp4" aria-labelledby="lt4"><p class="tx-lineup__name">Speaker five</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fifth talk</p></div>
+    </div>
+  </div>
+</div>
+<script>
+TEDxStage.lineUp('#lu');
+</script>
+```
+
+
+# LitText
+
+Lit text is a short passage whose words brighten one after another as the reader scrolls, as if a light were moving along the line. A word that has been lit stays lit, so the reader may scroll back without losing it.
+
+**What you provide:** one paragraph with the class `.tx-lit`, then `TEDxStage.litText(el)`. The first word lights as the passage enters the screen, and the last one lights when the passage reaches the centre; links or emphasis inside the paragraph are kept.
+
+**Rules**
+- Use it once on a page, for the theme statement or a similar passage of 20 to 50 words. Longer text becomes slow to read.
+- Never use it for information that people need, such as the date, the venue or a price, because unlit words are deliberately faint.
+- Leave clear space above and below, so that the passage is the only thing on the screen while it lights.
+
+**Reduced motion:** the whole passage is lit from the start. It is also fully lit when scripts are unavailable.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<style>
+  .demo { height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .pad { padding: 330px 28px 80px; }
+  .tx-lit { margin-inline: auto; font-size: clamp(22px, 4vw, 32px); }
+</style>
+<div class="tx-frame">
+  <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
+    <div class="pad"><p class="tx-lit" id="lit">Every idea begins in the dark, as a question that one person cannot set aside. On this stage, it is given a light, a voice and eighteen minutes, and then it belongs to everyone in the room.</p></div>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
+</div>
+<script>
+var S = window.TEDxStage;
+S.litText('#lit');
+/* demo only: scrolls the box so the effect can be seen without a wheel */
+var box = document.getElementById('box');
+document.querySelector('[data-replay]').onclick = function () {
+  var from = performance.now(), end = box.scrollHeight - box.clientHeight;
+  if (S.reduced()) { box.scrollTop = end; return; }
+  (function go(now) { var p = Math.min(1, (now - from) / 3600); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
+};
+box.scrollTop = 170;
 </script>
 ```
 
@@ -1540,6 +1697,45 @@ S.menu('#mt', '#mm', { onSelect: function (v) { (v === 'report' ? S.toaster.info
 ```
 
 
+# ProgrammeBoard
+
+The programme board shows what is on stage in letters that flip over, as they do on the boards in older railway stations. Only the letters that differ are turned, and they settle from left to right in about one second.
+
+**What you provide:** an element containing the first line of text, then `TEDxStage.board(el, { cols, lines })`. It returns `set(text)`, which turns the board to the new text. `cols` is the longest row, 20 by default, and `lines` reserves the height so that the page does not move when a longer title arrives.
+
+**Rules**
+- Call `set()` only when the programme moves on. A board that flips for decoration soon becomes tiring.
+- Place it on the event day page or on a lobby screen, together with the Agenda, which carries the full programme.
+- Keep titles under 40 characters. Long titles wrap between words, and narrow phones use shorter rows.
+- Write the text in its usual case, so that "TEDxAteneodeManilaU" keeps its correct form.
+- Screen readers receive the plain text rather than the separate letters. If the change should be announced, place the board in an element with `aria-live="polite"`.
+
+**Reduced motion:** the new text fades in, and nothing flips.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="max-width:560px">
+  <div class="tx-board">
+    <div><p class="tx-board__label">On stage now</p><div id="now">Session one: Beginnings</div></div>
+    <div><p class="tx-board__label">Next, at <span id="at">3:15 PM</span></p><div id="next">Break in the lobby</div></div>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Show the next session</button>
+</div>
+<script>
+var S = window.TEDxStage, i = 0;
+var day = [['2:00 PM', 'Session one: Beginnings'], ['3:15 PM', 'Break in the lobby'], ['3:35 PM', 'Session two: Turning points'], ['5:00 PM', 'Closing remarks'], ['5:15 PM', 'Doors close']];
+var now = S.board('#now', { cols: 20, lines: 2 }), next = S.board('#next', { cols: 20, lines: 2 });
+document.querySelector('[data-replay]').onclick = function () {
+  i = (i + 1) % (day.length - 1);
+  now.set(day[i][1]); next.set(day[i + 1][1]); document.getElementById('at').textContent = day[i + 1][0];
+};
+</script>
+```
+
+
 # Progress
 
 Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
@@ -1661,6 +1857,59 @@ document.querySelector('[data-replay]').onclick = function () { document.querySe
 ```
 
 
+# SectionIndex
+
+The section index lists the parts of a long page as numbered lines. The lines near the pointer lengthen, and the section being read is marked with a full red line and stronger text, so it never relies on colour alone.
+
+**What you provide:** a `nav` with the class `.tx-index` and an accessible name, holding an ordered list of links to the `id` of each section. Then call `TEDxStage.sectionIndex(nav)`. The numbers are added by the stylesheet.
+
+**Rules**
+- Use it on pages with four to eight sections, and give each link the same words as its heading.
+- Add `.tx-index--page` to fix it to the left edge of the page. It is hidden below 1280px, where there is no room beside the text, so the page must also work without it.
+- Give each section a `scroll-margin-top` equal to the height of a fixed header.
+- The red line is a hairline, so it may appear in the same view as the red button.
+
+**Reduced motion:** the lines keep their length, and only the current section is marked.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<style>
+  .demo { height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 40px; align-items: center; }
+  .demo { scroll-behavior: smooth; }
+  .demo section { padding: 24px 24px 90px; }
+  .demo section:last-child { padding-bottom: 170px; }
+  @media (max-width: 600px) { .cols { grid-template-columns: minmax(0, 1fr); } .demo { height: 220px; } }
+  @media (prefers-reduced-motion: reduce) { .demo { scroll-behavior: auto; } }
+</style>
+<div class="tx-frame">
+  <div class="cols">
+    <nav class="tx-index" id="ix" aria-label="On this page"><ol>
+      <li><a href="#about">About the event</a></li>
+      <li><a href="#speakers">Speakers</a></li>
+      <li><a href="#programme">Programme</a></li>
+      <li><a href="#venue">Venue</a></li>
+      <li><a href="#questions">Questions</a></li>
+    </ol></nav>
+    <div class="demo" id="box" tabindex="0" role="region" aria-label="Example page">
+    <section id="about"><h3 class="h2" style="margin:0 0 8px">About the event</h3><p style="margin:0;color:var(--ink-2)">The event brings together speakers from different fields for one afternoon of short talks.</p></section>
+    <section id="speakers"><h3 class="h2" style="margin:0 0 8px">Speakers</h3><p style="margin:0;color:var(--ink-2)">Each speaker presents one idea in eighteen minutes or less.</p></section>
+    <section id="programme"><h3 class="h2" style="margin:0 0 8px">Programme</h3><p style="margin:0;color:var(--ink-2)">The afternoon has three sessions, with a break after the first.</p></section>
+    <section id="venue"><h3 class="h2" style="margin:0 0 8px">Venue</h3><p style="margin:0;color:var(--ink-2)">The event takes place at Leong Hall, Ateneo de Manila University.</p></section>
+    <section id="questions"><h3 class="h2" style="margin:0 0 8px">Questions</h3><p style="margin:0;color:var(--ink-2)">Answers to the most frequent questions are provided here.</p></section>
+    </div>
+  </div>
+</div>
+<script>
+TEDxStage.sectionIndex('#ix');
+</script>
+```
+
+
 # Select
 
 The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
@@ -1718,6 +1967,56 @@ S.tags('#tags', { max: 3, listLabel: 'Talks you picked', listboxLabel: 'Talks', 
   'Designing calmer cities', 'What rice farmers know about risk', 'The quiet power of public libraries', 'Learning to code at 60',
   'Why Manila floods, and what helps', 'Music as memory', 'Small kitchens, big ideas', 'Reading the jeepney map'
 ] });
+</script>
+```
+
+
+# SessionStack
+
+The session stack presents each session as a card that stays in place while the next one slides over it. The heading of every earlier card remains visible above, so the reader keeps the whole day in view while reading one session at a time. A covered card dims and recedes slightly.
+
+**What you provide:** an ordered list with the class `.tx-stack`. Each item has a `.tx-stack__head`, with the time and title, and a `.tx-stack__body`. Then call `TEDxStage.sessionStack(el)`. Set `--from` to the height of a fixed page header plus 16px.
+
+**Rules**
+- Use it for three to five sessions. For individual talks, use the Agenda.
+- Keep each title to one line on a phone, because only the first 58px of a covered card is shown.
+- No ancestor may have `overflow: hidden`, since that prevents the cards from staying in place.
+- If a card is too tall for the screen, the list remains an ordinary list, so that nothing is hidden. Moving keyboard focus into a covered card brings it back into view.
+
+**Reduced motion:** the cards form an ordinary list and do not stack.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<style>
+  .demo { height: 420px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .demo { padding: 0 16px; }
+  .tx-stack { padding: 90px 0 90px; gap: 40px; }
+</style>
+<div class="tx-frame" style="max-width:620px">
+  <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
+    <ol class="tx-stack" id="st">
+      <li><div class="tx-stack__head"><span class="tx-stack__time">2:00 PM</span><h3 class="tx-stack__title">Session one: Beginnings</h3></div><div class="tx-stack__body"><p>Three talks on how an idea is first noticed, and on the people who chose to follow it.</p><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
+      <li><div class="tx-stack__head"><span class="tx-stack__time">3:35 PM</span><h3 class="tx-stack__title">Session two: Turning points</h3></div><div class="tx-stack__body"><p>Four talks and a performance about the moment at which a plan changes direction.</p><p style="font-size:14px;color:var(--muted)">Four talks, 80 minutes</p></div></li>
+      <li><div class="tx-stack__head"><span class="tx-stack__time">5:15 PM</span><h3 class="tx-stack__title">Session three: What follows</h3></div><div class="tx-stack__body"><p>Three talks on carrying an idea out of the hall and into the week after the event.</p><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
+    </ol>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
+</div>
+<script>
+var S = window.TEDxStage;
+S.sessionStack('#st');
+/* demo only: scrolls the box so the effect can be seen without a wheel */
+var box = document.getElementById('box');
+document.querySelector('[data-replay]').onclick = function () {
+  var from = performance.now(), end = box.scrollHeight - box.clientHeight;
+  if (S.reduced()) { box.scrollTop = end; return; }
+  (function go(now) { var p = Math.min(1, (now - from) / 3000); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
+};
+box.scrollTop = 150;
 </script>
 ```
 
@@ -2095,6 +2394,44 @@ TEDxStage.tabs('#t1'); TEDxStage.tabs('#t2');
 ```
 
 
+# TearTicket
+
+This is the Ticket with a stub that tears away along its perforation. The stub turns from its lower corner as it is dragged, and once it has been pulled 72px it comes free and rests beside the ticket, with the seat still readable. If it is released earlier, it returns to its place.
+
+**What you provide:** the markup of the Ticket component, a button, and `TEDxStage.tearTicket(el, { button, onTear })`. The function returns `tear()` and `reset()`. Use `onTear` to record the check-in and to state the result in an element with `role="status"`.
+
+**Rules**
+- Always include the button, because dragging is not possible for everyone.
+- Use it for one meaningful moment, such as checking in at the door. Tearing is presented as final, so never use it for something that people may wish to undo.
+- If the check-in has to reach a server, wait for the reply before stating that it succeeded, and call `reset()` with an explanation if it fails.
+- The stub is the one red fill in the view, so the button beside it is secondary.
+
+**Reduced motion:** the stub moves to its torn position at once, without turning on the way.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="max-width:480px">
+  <div class="tx-ticket" id="tk">
+    <div class="tx-ticket__main"><span class="tx-cap" id="cap">Admit one</span><strong style="font-family:var(--font-display);font-size:20px;letter-spacing:-0.02em">Juan dela Cruz</strong><span style="color:var(--ink-2);font-size:14px">Saturday, 17 April 2027, 1:00 PM</span><span style="color:var(--muted);font-size:13px">Leong Hall, Ateneo de Manila University</span></div>
+    <div class="tx-ticket__stub"><span><small>SEAT</small><b>B14</b></span></div>
+  </div>
+  <div class="tx-row" style="justify-content:center"><button class="tx-btn tx-btn--secondary" type="button" id="tear">Tear off the stub</button><button class="tx-btn tx-btn--quiet" type="button" id="again" hidden>Start again</button></div>
+  <p class="tx-hint" id="said" role="status" style="margin:0;text-align:center">Drag the stub to the right, or use the button.</p>
+</div>
+<script>
+var said = document.getElementById('said'), again = document.getElementById('again'), cap = document.getElementById('cap');
+var ticket = TEDxStage.tearTicket('#tk', { button: '#tear', onTear: function () {
+  cap.textContent = 'Checked in'; again.hidden = false;
+  said.textContent = 'Seat B14 is checked in. Please keep the stub until the event ends.';
+} });
+again.onclick = function () { ticket.reset(); cap.textContent = 'Admit one'; again.hidden = true; document.getElementById('tear').focus(); said.textContent = 'Drag the stub to the right, or use the button.'; };
+</script>
+```
+
+
 # TextEffects
 
 Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
@@ -2324,6 +2661,39 @@ var slots = S.timeSlots('#slots', { onChange: say });
 say('09:00', document.querySelector('[data-value="09:00"]'));
 S.timeField('#tf', { step: 15, onChange: function (mins, label) {
   document.getElementById('to').innerHTML = mins < 13 * 60 ? 'You will arrive at <b>' + label + '</b>, before the doors open at 1:00 PM.' : 'You will arrive at <b>' + label + '</b>, after the doors open at 1:00 PM.';
+} });
+</script>
+```
+
+
+# TimeWheel
+
+The time wheel sets the hour, the minute and the half of the day on three wheels that turn under the finger and settle on a value. It is the third form of the TimePicker, and it suits phones, where a wheel is easier to use than a small field.
+
+**What you provide:** an empty `div` with `aria-labelledby`, then `TEDxStage.timeWheel(el, { step, value, onChange })`. `value` is given in minutes after midnight, and `onChange(minutes, label)` receives the same number and a label such as "1:15 PM". The function returns `get()` and `set(minutes)`.
+
+**Rules**
+- Use it on phones, ideally inside a sheet, and use the time field on laptops, where typing is faster.
+- Where only certain times are available, use the slot grid instead, because a wheel cannot show that a time is full.
+- State the chosen time in words below the wheel, together with "Manila time (UTC+8)".
+- Each wheel is a `spinbutton`. The Up and Down keys change the value, Left and Right move between the wheels, and the numbers, A and P may be typed.
+
+**Reduced motion:** the numbers stay flat, and the wheel moves to a value without gliding.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="justify-items:center">
+  <span class="tx-label" id="tl">Arrival time</span>
+  <div id="tw" aria-labelledby="tl" aria-describedby="th"></div>
+  <p class="tx-hint" id="th" style="margin:0;text-align:center">Scroll each wheel, or use the arrow keys. All times are in Manila time (UTC+8).</p>
+  <p id="to" role="status" style="margin:0;text-align:center;color:var(--ink-2)">You will arrive at 1:15 PM.</p>
+</div>
+<script>
+TEDxStage.timeWheel('#tw', { step: 5, value: 13 * 60 + 15, onChange: function (minutes, label) {
+  document.getElementById('to').textContent = 'You will arrive at ' + label + '.';
 } });
 </script>
 ```

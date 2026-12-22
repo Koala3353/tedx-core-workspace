@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SectionIndex</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
+<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
+<link rel="stylesheet" href="../preview.css?v=202612222214">
+<script src="../assets/stage.js?v=202612222214"></script>
+<style>
+  .demo { height: 320px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .cols { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px 40px; align-items: center; }
+  .demo { scroll-behavior: smooth; }
+  .demo section { padding: 24px 24px 90px; }
+  .demo section:last-child { padding-bottom: 170px; }
+  @media (max-width: 600px) { .cols { grid-template-columns: minmax(0, 1fr); } .demo { height: 220px; } }
+  @media (prefers-reduced-motion: reduce) { .demo { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<div class="tx-frame">
+  <div class="cols">
+    <nav class="tx-index" id="ix" aria-label="On this page"><ol>
+      <li><a href="#about">About the event</a></li>
+      <li><a href="#speakers">Speakers</a></li>
+      <li><a href="#programme">Programme</a></li>
+      <li><a href="#venue">Venue</a></li>
+      <li><a href="#questions">Questions</a></li>
+    </ol></nav>
+    <div class="demo" id="box" tabindex="0" role="region" aria-label="Example page">
+    <section id="about"><h3 class="h2" style="margin:0 0 8px">About the event</h3><p style="margin:0;color:var(--ink-2)">The event brings together speakers from different fields for one afternoon of short talks.</p></section>
+    <section id="speakers"><h3 class="h2" style="margin:0 0 8px">Speakers</h3><p style="margin:0;color:var(--ink-2)">Each speaker presents one idea in eighteen minutes or less.</p></section>
+    <section id="programme"><h3 class="h2" style="margin:0 0 8px">Programme</h3><p style="margin:0;color:var(--ink-2)">The afternoon has three sessions, with a break after the first.</p></section>
+    <section id="venue"><h3 class="h2" style="margin:0 0 8px">Venue</h3><p style="margin:0;color:var(--ink-2)">The event takes place at Leong Hall, Ateneo de Manila University.</p></section>
+    <section id="questions"><h3 class="h2" style="margin:0 0 8px">Questions</h3><p style="margin:0;color:var(--ink-2)">Answers to the most frequent questions are provided here.</p></section>
+    </div>
+  </div>
+</div>
+<script>
+TEDxStage.sectionIndex('#ix');
+</script>
+</body>
+</html>

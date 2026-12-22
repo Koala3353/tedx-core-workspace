@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LitText</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
+<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
+<link rel="stylesheet" href="../preview.css?v=202612222214">
+<script src="../assets/stage.js?v=202612222214"></script>
+<style>
+  .demo { height: 340px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .pad { padding: 330px 28px 80px; }
+  .tx-lit { margin-inline: auto; font-size: clamp(22px, 4vw, 32px); }
+</style>
+</head>
+<body>
+<div class="tx-frame">
+  <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
+    <div class="pad"><p class="tx-lit" id="lit">Every idea begins in the dark, as a question that one person cannot set aside. On this stage, it is given a light, a voice and eighteen minutes, and then it belongs to everyone in the room.</p></div>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
+</div>
+<script>
+var S = window.TEDxStage;
+S.litText('#lit');
+/* demo only: scrolls the box so the effect can be seen without a wheel */
+var box = document.getElementById('box');
+document.querySelector('[data-replay]').onclick = function () {
+  var from = performance.now(), end = box.scrollHeight - box.clientHeight;
+  if (S.reduced()) { box.scrollTop = end; return; }
+  (function go(now) { var p = Math.min(1, (now - from) / 3600); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
+};
+box.scrollTop = 170;
+</script>
+</body>
+</html>

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TearTicket</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
+<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
+<link rel="stylesheet" href="../preview.css?v=202612222214">
+<script src="../assets/stage.js?v=202612222214"></script></head>
+<body>
+<div class="tx-frame" style="max-width:480px">
+  <div class="tx-ticket" id="tk">
+    <div class="tx-ticket__main"><span class="tx-cap" id="cap">Admit one</span><strong style="font-family:var(--font-display);font-size:20px;letter-spacing:-0.02em">Juan dela Cruz</strong><span style="color:var(--ink-2);font-size:14px">Saturday, 17 April 2027, 1:00 PM</span><span style="color:var(--muted);font-size:13px">Leong Hall, Ateneo de Manila University</span></div>
+    <div class="tx-ticket__stub"><span><small>SEAT</small><b>B14</b></span></div>
+  </div>
+  <div class="tx-row" style="justify-content:center"><button class="tx-btn tx-btn--secondary" type="button" id="tear">Tear off the stub</button><button class="tx-btn tx-btn--quiet" type="button" id="again" hidden>Start again</button></div>
+  <p class="tx-hint" id="said" role="status" style="margin:0;text-align:center">Drag the stub to the right, or use the button.</p>
+</div>
+<script>
+var said = document.getElementById('said'), again = document.getElementById('again'), cap = document.getElementById('cap');
+var ticket = TEDxStage.tearTicket('#tk', { button: '#tear', onTear: function () {
+  cap.textContent = 'Checked in'; again.hidden = false;
+  said.textContent = 'Seat B14 is checked in. Please keep the stub until the event ends.';
+} });
+again.onclick = function () { ticket.reset(); cap.textContent = 'Admit one'; again.hidden = true; document.getElementById('tear').focus(); said.textContent = 'Drag the stub to the right, or use the button.'; };
+</script>
+</body>
+</html>

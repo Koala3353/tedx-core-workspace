@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-align="top">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TimeWheel</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
+<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
+<link rel="stylesheet" href="../preview.css?v=202612222214">
+<script src="../assets/stage.js?v=202612222214"></script></head>
+<body>
+<div class="tx-frame" style="justify-items:center">
+  <span class="tx-label" id="tl">Arrival time</span>
+  <div id="tw" aria-labelledby="tl" aria-describedby="th"></div>
+  <p class="tx-hint" id="th" style="margin:0;text-align:center">Scroll each wheel, or use the arrow keys. All times are in Manila time (UTC+8).</p>
+  <p id="to" role="status" style="margin:0;text-align:center;color:var(--ink-2)">You will arrive at 1:15 PM.</p>
+</div>
+<script>
+TEDxStage.timeWheel('#tw', { step: 5, value: 13 * 60 + 15, onChange: function (minutes, label) {
+  document.getElementById('to').textContent = 'You will arrive at ' + label + '.';
+} });
+</script>
+</body>
+</html>

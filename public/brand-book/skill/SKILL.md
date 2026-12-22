@@ -103,6 +103,13 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch`, `TEDxStage.nudge(input)` |
 | Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, stage, light, ticket, confetti and calendar file. It restores the form if the request fails |
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
+| Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
+| Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
+| Wide picture that opens on scroll | `.tx-curtain` + `TEDxStage.curtainOpen(el)`; the title stays above the photograph |
+| What is on stage now | `TEDxStage.board(el, { cols, lines })`, then `.set(text)` when the programme moves on |
+| Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |
+| Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
+| Check-in at the door | `TEDxStage.tearTicket(ticket, { button, onTear })`; always include the button |
 | Success | `.tx-ticket.is-new`, `TEDxStage.celebrate(el)`, `TEDxStage.toast(msg)` |
 | Status | `.tx-status` + `--live|--ok|--warn|--info|--line` |
 | Loading / empty | `.tx-skel`, `.tx-empty` + `TEDxStage.drawArt(svg)` |
@@ -116,7 +123,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Form validation | `TEDxStage.validateForm(form, { fields, groups, summary })` then `.check()` on submit; `TEDxStage.shake(el)` for a wrong field. Errors are amber, never red, and each one is a full sentence |
 | One-time code | `TEDxStage.otp(el, { length: 6, onComplete })`, `TEDxStage.resend(btn, { seconds: 30 })` |
 | File upload | `TEDxStage.fileDrop(el, { accept, maxBytes, onFiles })` |
-| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.formatDate(d)` |
+| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |

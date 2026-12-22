@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProgrammeBoard</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
+<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
+<link rel="stylesheet" href="../preview.css?v=202612222214">
+<script src="../assets/stage.js?v=202612222214"></script></head>
+<body>
+<div class="tx-frame" style="max-width:560px">
+  <div class="tx-board">
+    <div><p class="tx-board__label">On stage now</p><div id="now">Session one: Beginnings</div></div>
+    <div><p class="tx-board__label">Next, at <span id="at">3:15 PM</span></p><div id="next">Break in the lobby</div></div>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Show the next session</button>
+</div>
+<script>
+var S = window.TEDxStage, i = 0;
+var day = [['2:00 PM', 'Session one: Beginnings'], ['3:15 PM', 'Break in the lobby'], ['3:35 PM', 'Session two: Turning points'], ['5:00 PM', 'Closing remarks'], ['5:15 PM', 'Doors close']];
+var now = S.board('#now', { cols: 20, lines: 2 }), next = S.board('#next', { cols: 20, lines: 2 });
+document.querySelector('[data-replay]').onclick = function () {
+  i = (i + 1) % (day.length - 1);
+  now.set(day[i][1]); next.set(day[i + 1][1]); document.getElementById('at').textContent = day[i + 1][0];
+};
+</script>
+</body>
+</html>
