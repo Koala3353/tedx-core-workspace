@@ -13,6 +13,7 @@ import type { CalendarEvent } from '../calendar/api'
 import type { Deliverable, DeliverablesApi } from '../deliverables/api'
 import type { TasksApi } from '../tasks/api'
 import { lazyExport } from '../../lib/appUpdate'
+import { MyCommitteeLinks } from '../committee-links'
 import { InstallBanner } from '../install/InstallBanner'
 import { ReachCard } from '../reach/ReachCard'
 import { replayTour } from '../tutorial/events'
@@ -266,6 +267,7 @@ function TodayBody({ context }: { context: MemberContext }) {
             <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />
             <TodaySection title="Sent to you" items={without(sections.incoming)} />
             <TodaySection title="Happening now" items={live} />
+            <MyCommitteeLinks api={gateway?.committeePages} termId={termId} />
             <LayoutSections layout={mine.layout} items={data.overview?.items ?? []} label="Your sections"
               waiting={sections.waiting.length ? <TodaySection title="Waiting on others" items={sections.waiting} /> : null}
               calendar={upcoming.length ? <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Schedule</Link>} /> : null} />

@@ -206,7 +206,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files }:
       {options.units.some(u => u.id === audience && u.canManage) ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
       <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
       {files ? <TextField id="task-link" name="link" type="url" inputMode="url" maxLength={2048} label="Link to the work (optional)"
-        hint="Paste a Google Drive, Docs, Sheets, Slides or Canva link, and it shows on the task. You can add more links later."
+        hint="Paste a link to a Drive folder or file, a Google Doc, Sheet or Form, or a Canva design, and it shows on the task. You can add more links later."
         error={linkError || undefined} onChange={() => setLinkError('')} /> : null}
       <div className="te-more">
         <Disclosure title="More options" flush>

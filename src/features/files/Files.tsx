@@ -134,7 +134,7 @@ function FileEditor({ api, workId, page, onSaved, uploadsOnly, guardPending }: {
     <fieldset disabled={locked} className="fl__fs">
       {!uploadsOnly ? <div className="fl__quick">
         <div className="fl__quickrow">
-          <TextField id={fid + '-url'} name="url" type="url" inputMode="url" maxLength={2048} label="Add a link" hint="Paste a Google Drive, Docs, Sheets, Slides or Canva link, then press Add link." onChange={() => setError('')} />
+          <TextField id={fid + '-url'} name="url" type="url" inputMode="url" maxLength={2048} label="Add a link" hint="Paste a link to a Drive folder or file, a Google Doc, Sheet or Form, or a Canva design, then press Add link." onChange={() => setError('')} />
           <TextField id={fid + '-name'} name="name" maxLength={160} label="Name it (optional)" hint="For example Run sheet. If you leave this empty, we use the file type." />
         </div>
         <Disclosure title="More details" flush>

@@ -27,7 +27,7 @@ function saveMessage(error: CommandError, adding: boolean): string {
   if (error.kind === 'stale_version') return 'Someone else changed this link a moment ago, so close this and check the latest version.'
   if (error.kind === 'permission_denied') return 'Only this committee\'s heads and the PMs can change its links.'
   if (error.kind === 'quota_limit') return 'This committee already has 50 links, so remove one before adding another.'
-  if (error.kind === 'validation_failed') return 'Check the title and link, because links must start with https://.'
+  if (error.kind === 'validation_failed') return 'Check the name and link, because links must start with https://.'
   return adding ? 'The link wasn\'t added. Check your connection and try again.' : 'Your changes weren\'t saved. Check your connection and try again.'
 }
 
@@ -35,7 +35,13 @@ function saveMessage(error: CommandError, adding: boolean): string {
  * The committee's quick links, pinned first. Members see the list; heads and full admins can add,
  * edit, pin, reorder and remove. Renders nothing for people outside the committee.
  */
-export function QuickLinks({ api, termId, unitId, unitName, compact = false }: { api?: CommitteeLinksApi; termId: string; unitId: string; unitName: string; compact?: boolean }) {
+export function QuickLinks({ api, termId, unitId, unitName, compact = false, openForm = 0, primaryAdd = false }: {
+  api?: CommitteeLinksApi; termId: string; unitId: string; unitName: string; compact?: boolean
+  /** Above 0 opens the add form for people who can add; a new number opens it again. */
+  openForm?: number
+  /** Team > Links, where adding a link is the page's main action. */
+  primaryAdd?: boolean
+}) {
   const [epoch, setEpoch] = useState(0)
   const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -54,6 +60,13 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
   const links = data ? ordered(data.links) : []
   const filter = useListFilter(links, { text: l => [l.title, l.note, domainOf(l.url)] })
   const focusAfter = useRef<string | null>(null)
+  const canManage = !!data?.canManage, roomLeft = !!data && data.links.length < data.limit
+  const opened = useRef(0)
+  useEffect(() => {
+    if (!openForm || opened.current === openForm || !canManage || !roomLeft) return
+    opened.current = openForm
+    setEditing('new')
+  }, [openForm, canManage, roomLeft])
   const request = useRequest()
 
   const scrolled = useRef(false)
@@ -70,10 +83,10 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
     target?.focus()
   })
 
-  if (!api || !current) return api && !compact ? <section className="quick-links" aria-busy="true" aria-label="Quick links"><Skeleton rows={2} label="Loading quick links" /></section> : null
+  if (!api || !current) return api && !compact ? <section className="quick-links" aria-busy="true" aria-label="Committee links"><Skeleton rows={2} label="Loading committee links" /></section> : null
   if (current.read?.kind === 'denied' || current.read?.kind === 'unavailable') return null
   if (current.failed || !data) return <section className="quick-links" aria-labelledby={'ql-' + unitId}>
-    <h2 id={'ql-' + unitId} className="quick-links__title">Quick links</h2>
+    <h2 id={'ql-' + unitId} className="quick-links__title">Committee links</h2>
     <InlineError title="The links didn't load" description="The rest of the page still works." onRetry={() => setEpoch(n => n + 1)} noDeveloper />
   </section>
 
@@ -107,8 +120,8 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
   const headingId = 'ql-' + unitId
   return <section className={'quick-links' + (compact ? ' quick-links--compact' : '')} aria-labelledby={headingId} id={compact ? undefined : 'quick-links'}>
     <div className="quick-links__head">
-      <h2 id={headingId} className="quick-links__title">Quick links{compact ? <span className="muted"> · {unitName}</span> : null}</h2>
-      {data.canManage && editing !== 'new' ? <Button variant="secondary" size="sm" className="quick-links__add" disabled={full}
+      <h2 id={headingId} className="quick-links__title">{primaryAdd ? unitName + ' links' : <>Committee links{compact ? <span className="muted"> · {unitName}</span> : null}</>}</h2>
+      {data.canManage && editing !== 'new' && links.length ? <Button variant={primaryAdd ? 'primary' : 'secondary'} size="sm" className="quick-links__add" disabled={full}
         icon={<Plus size={16} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setEditing('new')}>Add link</Button> : null}
     </div>
     {full && data.canManage ? <p className="quick-links__full">This committee has {data.limit} links, the most it can keep. Remove one to add another.</p> : null}
@@ -116,8 +129,9 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false }: {
 
     {!links.length && editing !== 'new' ? <StageEmptyState level={3} compact framed icon={<Link2 strokeWidth={1.75} />} title="No links yet"
       description={data.canManage
-        ? 'Use Add link to save the drive folders, trackers and group chats your committee uses, and everyone in the committee sees them here.'
-        : `${unitName} heads add drive folders, trackers and group chats here. Ask them if you need one.`}
+        ? 'Add the Drive folder, trackers and group chats your committee uses, and everyone in the committee will see them here.'
+        : `${unitName} heads add Drive folders, trackers and group chats here. Ask them if you need one.`}
+      action={data.canManage ? <Button variant={primaryAdd ? 'primary' : 'secondary'} icon={<Plus size={18} strokeWidth={1.75} aria-hidden="true" />} onClick={() => setEditing('new')}>Add the first link</Button> : undefined}
       /> : null}
 
     {links.length > 8 ? <ListToolbar filter={filter} label={`Search ${unitName} links`} placeholder="Search links" noun={['link', 'links']} sticky={false} /> : null}
@@ -196,9 +210,10 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const check = checkUrl(url)
-    const cleanTitle = title.trim()
+    // Left empty, the name comes from the link itself ("Drive folder", "Google Sheet").
+    const cleanTitle = title.trim() || suggestTitle(url)
     setUrlError(check.ok ? '' : check.message)
-    setTitleError(cleanTitle ? '' : 'Give the link a short title.')
+    setTitleError(cleanTitle || !check.ok ? '' : 'Give the link a short name, so people know what it opens.')
     if (!check.ok || !cleanTitle) return
     setUrl(check.url)
     void run({ title: cleanTitle, url: check.url, note: note.trim() || null, pinned }, submitterOf(event), false)
@@ -206,8 +221,8 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
 
   return <form className="quick-links__form" onSubmit={submit} noValidate aria-label={link ? `Edit ${link.title}` : 'Add a link'}>
     <div className="form-field">
-      <label htmlFor={id + '-url'}>Link (required)</label>
-      <input ref={first} id={id + '-url'} type="url" inputMode="url" autoComplete="off" spellCheck={false} placeholder="https://drive.google.com/..."
+      <label htmlFor={id + '-url'}>Link</label>
+      <input ref={first} id={id + '-url'} type="url" inputMode="url" autoComplete="off" spellCheck={false} placeholder="Paste a Drive folder, tracker or group chat link"
         maxLength={2100} value={url} aria-invalid={urlError ? true : undefined} aria-describedby={urlError ? id + '-url-error' : undefined}
         onChange={e => { setUrl(e.target.value); if (urlError) setUrlError('') }}
         onPaste={e => prefill(e.clipboardData.getData('text'))}
@@ -215,14 +230,15 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
       {urlError ? <p className="field-error" id={id + '-url-error'}>{urlError}</p> : null}
     </div>
     <div className="form-field">
-      <label htmlFor={id + '-title'}>Title (required)</label>
-      <input id={id + '-title'} maxLength={TITLE_MAX} value={title} aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? id + '-title-error' : undefined}
+      <label htmlFor={id + '-title'}>Name</label>
+      {link ? null : <p className="field-hint" id={id + '-title-hint'}>If you leave this empty, we name it after the kind of link.</p>}
+      <input id={id + '-title'} maxLength={TITLE_MAX} value={title} aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? id + '-title-error' : link ? undefined : id + '-title-hint'}
         onChange={e => { titleTouched.current = true; setTitle(e.target.value); if (titleError) setTitleError('') }} />
       {titleError ? <p className="field-error" id={id + '-title-error'}>{titleError}</p> : null}
     </div>
     <div className="form-field">
-      <label htmlFor={id + '-note'}>Note</label>
-      <p className="field-hint" id={id + '-note-hint'}>This is optional. Say what it's for or who keeps it up to date.</p>
+      <label htmlFor={id + '-note'}>Note (optional)</label>
+      <p className="field-hint" id={id + '-note-hint'}>Say what it's for, or who keeps it up to date.</p>
       <input id={id + '-note'} maxLength={NOTE_MAX} value={note} aria-describedby={id + '-note-hint'} onChange={e => setNote(e.target.value)} />
     </div>
     <label className="quick-links__check"><input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} /> Pin to the top</label>
@@ -251,23 +267,25 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
     return () => { live = false }
   }, [key])
   const current = settled(state, key)
-  const units = current?.value?.units ?? []
+  // Members can't add links, so an empty list would only be noise for them.
+  const units = (current?.value?.units ?? []).filter(u => u.links.length || u.canManage)
   if (!units.length) return null
+  const page = (unitId: string, add = false) => '/team?view=links&unit=' + unitId + (add ? '&add=1' : '')
   return <section className="my-links" aria-labelledby="my-links-title">
-    <h2 id="my-links-title" className="quick-links__title">Your committee's links</h2>
-    <div className="my-links__grid">{units.map(u => <Card key={u.unitId} className="my-links__unit">
-      <h3>{u.name}</h3>
-      {!u.links.length ? <StageEmptyState level={3} compact title="No links yet" description={u.canManage ? 'Add the drive folders, trackers and group chats your committee uses.' : 'Your committee heads add drive folders and trackers here.'} />
-        : <ul className="my-links__list">{u.links.map(l => <li key={l.id}>
+    <h2 id="my-links-title" className="today-section__title">Committee links</h2>
+    <div className="my-links__grid">{units.map(u => <Card key={u.unitId} className="my-links__unit" aria-label={u.name + ' links'}>
+      {units.length > 1 ? <h3>{u.name}</h3> : null}
+      {u.links.length ? <ul className="my-links__list">{u.links.map(l => <li key={l.id}>
           <a href={l.url} target="_blank" rel="noopener noreferrer">
             <span>{l.title}<span className="visually-hidden"> (opens in a new tab)</span></span>
             <ExternalLink className="icon" size={14} strokeWidth={1.75} aria-hidden="true" />
           </a>
           <span className="quick-links__domain">{domainOf(l.url)}</span>
-        </li>)}</ul>}
-      <Link className="button button--secondary button--sm my-links__all" to={'/team/committees/' + encodeURIComponent(u.code) + '#quick-links'}>
-        {u.total > u.links.length ? `All ${u.total} links` : u.canManage ? 'Manage links' : 'Committee page'}<ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" />
-      </Link>
+        </li>)}</ul> : <p className="my-links__none">Add your Drive folder, trackers and group chats, so {u.name} can open them from here.</p>}
+      <div className="my-links__acts">
+        {u.canManage ? <Link className="button button--secondary button--sm" to={page(u.unitId, true)}><Plus size={16} strokeWidth={1.75} aria-hidden="true" />Add link</Link> : null}
+        {u.links.length ? <Link className="button button--quiet button--sm" to={page(u.unitId)}>{u.total > u.links.length ? `See all ${u.total}` : u.canManage ? 'Manage' : 'See all'}<ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" /></Link> : null}
+      </div>
     </Card>)}</div>
   </section>
 }

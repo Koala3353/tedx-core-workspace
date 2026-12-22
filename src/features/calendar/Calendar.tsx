@@ -105,6 +105,17 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  const draftBase=!inputError&&good?.scope===scope?good.value:null,selectedItem=draftBase?.items.find(e=>e.key===selected),sync=member?api.sync:undefined
  const openItem=open&&draftBase?draftBase.items.find(e=>e.key===open.key)??null:null
  function openNew(date:string|null){setOpen(null);setDraftDay(date);setSelected('new')}
+ // "Add" in the header opens the form here with ?compose=1. The server says who may add events.
+ const compose=search.get('compose')==='1',canAdd=!!draftBase?.canCreate
+ useEffect(()=>{
+  if(!compose||!draftBase)return
+  // Deferred a frame, like the event links above.
+  const frame=requestAnimationFrame(()=>{
+   if(canAdd){setOpen(null);setDraftDay(todayKey);setSelected('new')}else setNotice('Only committee heads and PMs can add events, so ask your head to put this one on the schedule.')
+   setSearch(p=>{const next=new URLSearchParams(p);next.delete('compose');return next},{replace:true})
+  })
+  return()=>cancelAnimationFrame(frame)
+ },[compose,draftBase,canAdd,todayKey,setSearch])
  function openEdit(k:string){setOpen(null);setDraftDay(null);setSelected(k)}
  function closeEditor(){setSelected(null);setDraftDay(null)}
  const unitName=unit?v?.units.find(u=>u.id===unit)?.name??'One committee':''
@@ -329,12 +340,18 @@ function FilterSheet({open,onClose,month,unit,units,onMonth,onUnit}:{open:boolea
  </Sheet>
 }
 
+/** Who a new event is for to begin with: a head's own committee, or everyone for PMs, who manage many. */
+function startsFor(r:CalendarResult):{visibility:CalendarEvent['visibility'];unit:string}{
+ if(r.managedUnits.length===1||(r.managedUnits.length&&!r.canPublishCore))return{visibility:'unit',unit:r.managedUnits.length===1?r.managedUnits[0].id:''}
+ return{visibility:r.canPublishCore?'core':'restricted',unit:''}
+}
+
 function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{api:CalendarApi;term:string;result:CalendarResult;event?:CalendarEvent;month:string;day:string|null;onClose:()=>void;onSaved:(key:string)=>void}){
- const first=day??month+'-01',formId=useId(),m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??'restricted',unit:e?.unitId??'',allDay:e?.allDay===false?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:datetime(e?.startsAt??null),endsAt:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false),[open,setOpen]=useState(true)
+ const first=day??month+'-01',formId=useId(),m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??startsFor(r).visibility,unit:e?.unitId??startsFor(r).unit,allDay:e?.allDay===false?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:datetime(e?.startsAt??null),endsAt:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false),[open,setOpen]=useState(true)
  const field=(name:string,label:string,type='text',max=2000,hint?:string)=><TextField id={'event-'+name} label={label} type={type} value={m.fields[name]} maxLength={max} disabled={m.locked} hint={hint} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}/>
  const select=(name:string,label:string,options:ReactNode)=><div className="form-field"><label htmlFor={'event-'+name}>{label}</label><select id={'event-'+name} disabled={m.locked} value={m.fields[name]} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}>{options}</select></div>
  const busy=m.busy||landing
- async function save(retry=false,from?:HTMLElement|null){setError('');let command:CalendarCommand|undefined;if(!retry){try{const f=m.fields,allDay=f.allDay==='yes';if(!f.title.trim()||!f.reason.trim())throw Error();command={term,id:e?.key.split(':')[1]??null,version:e?.version??0,values:{title:f.title,description:f.description,location:f.location,visibility:f.visibility,unitId:f.visibility==='unit'?f.unit||null:null,allDay,startOn:allDay?calendarDay(f.startOn):null,endOn:allDay?addDays(calendarDay(f.lastOn),1):null,startsAt:allDay?null:new Date(f.startsAt+':00+08:00').toISOString(),endsAt:allDay?null:new Date(f.endsAt+':00+08:00').toISOString(),state:f.state,coreSafe:f.coreSafe==='yes',reason:f.reason}}}catch{setError('Add a title, a reason, and a valid start and end in Manila time.');const f=m.fields,miss=!f.title.trim()?'event-title':!f.reason.trim()?'event-reason':f.allDay==='yes'?'event-startOn':'event-startsAt';requestAnimationFrame(()=>{const el=document.getElementById(miss);el?.scrollIntoView({block:'center'});el?.focus({preventScroll:true})});return false}}const receipt=await m.run(command);if(!receipt)return false;setLanding(true);await celebrate(from,'save');setOpen(false);onSaved(receipt.key);return true}
+ async function save(retry=false,from?:HTMLElement|null){setError('');let command:CalendarCommand|undefined;if(!retry){try{const f=m.fields,allDay=f.allDay==='yes',reason=f.reason.trim()||(e?'':'Added to the schedule');if(!f.title.trim()||!reason||(f.visibility==='unit'&&!f.unit)||(f.visibility==='core'&&f.coreSafe!=='yes'))throw Error();command={term,id:e?.key.split(':')[1]??null,version:e?.version??0,values:{title:f.title,description:f.description,location:f.location,visibility:f.visibility,unitId:f.visibility==='unit'?f.unit||null:null,allDay,startOn:allDay?calendarDay(f.startOn):null,endOn:allDay?addDays(calendarDay(f.lastOn),1):null,startsAt:allDay?null:new Date(f.startsAt+':00+08:00').toISOString(),endsAt:allDay?null:new Date(f.endsAt+':00+08:00').toISOString(),state:f.state,coreSafe:f.coreSafe==='yes',reason}}}catch{const f=m.fields,miss=!f.title.trim()?'event-title':f.visibility==='unit'&&!f.unit?'event-unit':f.visibility==='core'&&f.coreSafe!=='yes'?'event-coreSafe':e&&!f.reason.trim()?'event-reason':f.allDay==='yes'?'event-startOn':'event-startsAt';setError(miss==='event-title'?'Give the event a title first.':miss==='event-unit'?'Choose which committee this event is for.':miss==='event-coreSafe'?'Tick the box to confirm this event is fine for everyone to see.':miss==='event-reason'?'Say why you are changing this, because people see it in the event history.':'Check the start and end, because one of them is missing or not a valid date.');requestAnimationFrame(()=>{const el=document.getElementById(miss);el?.scrollIntoView({block:'center'});el?.focus({preventScroll:true})});return false}}const receipt=await m.run(command);if(!receipt)return false;setLanding(true);await celebrate(from,'save');setOpen(false);onSaved(receipt.key);return true}
  const close=()=>{if(!busy){setOpen(false);onClose()}}
  return <Sheet open={open} onClose={close} dismissible={!busy} wide title={e?'Edit event':'New event'} description="Deadlines from tasks are changed in the task itself. A location here does not book a room."
   footer={<SheetActions>{m.pending?<Button block disabled={m.busy} onClick={ev=>save(true,ev.currentTarget)} pendingLabel="Saving…">Try saving again</Button>:<Button block type="submit" form={formId} pending={busy} pendingLabel="Saving…">Save event</Button>}<button type="button" className="button button--quiet button--block" disabled={m.busy} onClick={close}>Cancel</button></SheetActions>}>
@@ -342,15 +359,15 @@ function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{a
    {error||m.error?<p role="alert" className="field-error">{error||m.error}</p>:null}
    {m.pending?<p className="mcal-retry" role="status">We couldn't confirm this was saved. Your answers are locked, so trying again sends exactly the same change.</p>:null}
    {field('title','Title','text',240)}
-   <div className="form-field"><label htmlFor="event-description">Description <span className="mcal-muted">Optional</span></label><textarea id="event-description" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>
-   {field('location','Location','text',1000,'People can see this, but it does not reserve a room.')}
-   {select('visibility','Who can see it',<><option value="restricted">Only people with access to the linked work</option>{r.managedUnits.length?<option value="unit">Committee</option>:null}{r.canPublishCore?<option value="core">All core members</option>:null}</>)}
-   {m.fields.visibility==='unit'?select('unit','Committee',<><option value="">Choose a committee</option>{r.managedUnits.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</>):null}
-   {m.fields.visibility==='core'?<label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/><span>This event has only schedule details everyone can see, with nothing private from Finance, feedback or mentoring.</span></label>:null}
    <label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.allDay==='yes'} onChange={ev=>m.change({...m.fields,allDay:ev.target.checked?'yes':'no'})}/><span>All day</span></label>
    <div className="mcal-editor__pair">{m.fields.allDay==='yes'?<>{field('startOn','First day','date')}{field('lastOn','Last day','date')}</>:<>{field('startsAt','Starts','datetime-local')}{field('endsAt','Ends','datetime-local')}</>}</div>
-   {select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (hidden from the calendar)</option></>)}
-   {field('reason','Why are you adding or changing this?','text',2000,'This is kept in the event history.')}
+   {select('visibility','Who can see it',<>{r.canPublishCore?<option value="core">Everyone in the core team</option>:null}{r.managedUnits.length?<option value="unit">One committee</option>:null}<option value="restricted">{e?'Only people with access to the linked work':'Only me for now'}</option></>)}
+   {m.fields.visibility==='unit'?select('unit','Committee',<><option value="">Choose a committee</option>{r.managedUnits.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</>):null}
+   {m.fields.visibility==='core'?<label className="mcal-check"><input id="event-coreSafe" type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/><span>I checked that this is fine for everyone to see, with nothing private from Finance, feedback or mentoring.</span></label>:null}
+   {field('location','Location','text',1000,'People can see this, but it does not reserve a room.')}
+   <div className="form-field"><label htmlFor="event-description">Description <span className="mcal-muted">Optional</span></label><textarea id="event-description" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>
+   {e?select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (hidden from the calendar)</option></>):null}
+   {e?field('reason','Why are you changing this?','text',2000,'This is kept in the event history.'):null}
   </form>
  </Sheet>
 }

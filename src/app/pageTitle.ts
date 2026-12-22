@@ -17,7 +17,7 @@ const subPages: [RegExp, (labels: (href: string, fallback: string) => string) =>
   [new RegExp(`^/requests/services/${id}/preview$`), () => ({ title: 'Form preview', parent: up('/requests', 'Request from another committee') })],
   [new RegExp(`^/requests/services/${id}$`), () => ({ title: 'Service details', parent: up('/requests', 'Request from another committee') })],
   [new RegExp(`^/requests/${id}/${id}$`), () => ({ title: 'Request', parent: { label: 'My requests', href: '/requests/mine' } })],
-  [new RegExp(`^/reviews/${id}/${id}$`), () => ({ title: 'Review', parent: up('/reviews', 'Inbox') })],
+  [new RegExp(`^/reviews/${id}/${id}$`), () => ({ title: 'Review', parent: up('/reviews', 'Requests') })],
   [new RegExp(`^/finance/reviews/${id}/${id}$`), () => ({ title: 'Budget review', parent: up('/finance', 'Budget') })],
   [new RegExp(`^/finance/${id}/${id}$`), () => ({ title: 'Budget request', parent: up('/finance', 'Budget') })],
   [new RegExp(`^/publicity/${id}/${id}$`), () => ({ title: 'Publicity item', parent: up('/publicity', 'Publicity sign-off') })],

@@ -49,7 +49,14 @@
 .my-links__list a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); color: var(--ink); font-weight: 600; text-decoration: none; }
 .my-links__list a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .my-links__list .quick-links__domain { font-size: var(--fs-xs); }
-.my-links__all { align-self: flex-start; margin-top: auto; }
+.my-links__none { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.my-links__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: auto; }
+
+/* Team > Links. */
+.links-page { display: grid; gap: var(--sp-4); min-width: 0; }
+.links-page__lead { margin: 0; max-width: 60ch; color: var(--ink-2); }
+.links-page__pick { margin: 0; max-width: 24rem; }
+.links-page__pick select { inline-size: 100%; }
 
 @media (max-width: 47.99rem) {
   .quick-links__remove { margin-left: 0; }

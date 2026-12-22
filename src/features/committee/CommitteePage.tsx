@@ -75,7 +75,7 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
   const readOptions = tasks?.options
   const again = () => setReload(n => n + 1)
   const units = useLoaded(termId + ':units', reload, readOptions ? () => readOptions(termId).then(o => (o?.units ?? []).filter(u => u.canManage).map(({ id, name }) => ({ id, name }))) : null)
-  const heading = <PageHeading title="My committee" description="See who owes what, along with your quick links, deliverables and incoming requests." />
+  const heading = <PageHeading title="My committee" description="See who owes what, along with your links, deliverables and incoming requests." />
   if (!readOptions) return <div className="committee-shell">{heading}<StageEmptyState framed art="offline" title="Couldn't load your committee" description="The connection isn't available right now. Please try again later." action={<Link className="button button--secondary" to="/">Go to Today</Link>} /></div>
   if (!units) return <div className="committee-shell">{heading}<Skeleton rows={4} label="Loading your committees" /></div>
   if (units.error || !units.value) return <div className="committee-shell">{heading}<InlineError title="Couldn't load your committees" description="Check your connection, then try again." onRetry={again} /></div>

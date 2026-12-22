@@ -90,3 +90,28 @@
 @media (max-width: 400px) {
   .spot-bar__row:has(> .spot-bar__tab:nth-of-type(6)) .spot-bar__lbl { font-size: 11px; letter-spacing: -.01em; }
 }
+
+/* Sidebar sections: the name opens the page, the arrow shows what is inside without leaving. */
+.nav-section { position: relative; }
+.nav-section > .nav-link--tab { padding-right: 44px; }
+.nav-section__toggle { position: absolute; top: 2px; right: 2px; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); cursor: pointer; }
+.nav-section__toggle svg { transform: rotate(-90deg); transition: transform var(--d-fast) var(--ease-out); }
+.nav-section__toggle[aria-expanded="true"] svg { transform: none; }
+.nav-section__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .nav-section__toggle:hover { color: var(--ink); background: var(--fill-2); } }
+.navigation-sub[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .nav-section__toggle svg { transition: none; } }
+
+/* "Add" in the header: white pill on laptops, a round button on phones. Red stays with the page's own action. */
+.add-menu__button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-family: var(--font-display); font-size: .875rem; font-weight: 700; cursor: pointer; transition: transform var(--d-press) var(--ease-out); }
+.add-menu__button:active { transform: scale(.97); }
+.add-menu__button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (max-width: 60rem) {
+  .add-menu__button { position: relative; width: 36px; min-height: 36px; margin: 0 4px; padding: 0; }
+  /* 44px to touch, 36px to look at. */
+  .add-menu__button::after { content: ""; position: absolute; inset: -4px; }
+  .add-menu__label { display: none; }
+  /* Anchored to the screen edge, so the menu never runs off a narrow phone. */
+  .add-menu { position: static; }
+  .add-menu .menu__list { left: auto; right: 8px; width: min(288px, calc(100vw - 16px)); max-width: none; }
+}

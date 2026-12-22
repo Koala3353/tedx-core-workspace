@@ -38,10 +38,26 @@ export async function validateFile(name:string,mime:string,bytes:Uint8Array){
  else {const text=new TextDecoder('latin1').decode(bytes);const normalized=text.replace(/#([0-9a-f]{2})/gi,(_,hex)=>String.fromCharCode(parseInt(hex,16)));if(!/^%PDF-1\.[0-7][\r\n]/.test(text)||! /%%EOF\s*$/.test(text)||!text.includes('startxref')||!text.includes('xref')||/\/(JavaScript|JS|OpenAction|AA|Launch|EmbeddedFile|Filespec|RichMedia|XFA|AcroForm|Encrypt|ObjStm|URI)\b/i.test(normalized)||text.indexOf('%%EOF')!==text.lastIndexOf('%%EOF'))throw new FileFault()}
  return{mime,size:bytes.length,sha256:await digest(bytes)}
 }
+/**
+ * Tidies a Google Drive, Docs, Sheets, Slides, Forms, Drawings or Canva link into one plain form, or
+ * throws. Folders, shared drives, account numbers (/u/1/) and share links without /edit or /view all
+ * work. app_private.working_link_url_ok repeats the final check, so change both together.
+ */
+const WORKING_URL=/^https:\/\/(drive\.google\.com\/(file\/d\/[A-Za-z0-9_-]+\/(view|edit)|drive\/folders\/[A-Za-z0-9_-]+|open\?id=[A-Za-z0-9_-]+)|docs\.google\.com\/((document|spreadsheets|presentation|drawings)\/d\/[A-Za-z0-9_-]+\/(edit|view)|forms\/d\/(e\/[A-Za-z0-9_-]+\/viewform|[A-Za-z0-9_-]+\/(edit|viewform)))|www\.canva\.com\/design\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)?\/(edit|view))$/
 export function workingUrl(raw:string):string{
  let u:URL;try{u=new URL(raw)}catch{throw new FileFault()}
  if(u.protocol!=='https:'||u.username||u.password||u.port)throw new FileFault()
- const url=u.origin+u.pathname
- if(!/^https:\/\/(drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/(view|edit)|docs\.google\.com\/(document|spreadsheets|presentation)\/d\/[A-Za-z0-9_-]+\/(edit|view)|www\.canva\.com\/design\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)?\/(edit|view))$/.test(url))throw new FileFault()
+ let path=u.pathname
+ if(u.hostname==='drive.google.com'||u.hostname==='docs.google.com'){
+  path=path.replace(/^\/a\/[A-Za-z0-9.-]+\//,'/').replace(/\/u\/\d+(?=\/)/,'').replace(/\/+$/,'')
+  if(u.hostname==='drive.google.com'){
+   // Older share links keep the id in the query: /open?id=, /uc?id= and /folderview?id=.
+   const id=/^\/(open|uc|folderview)$/.test(path)?u.searchParams.get('id')??'':''
+   if(/^[A-Za-z0-9_-]+$/.test(id))path=path==='/folderview'?'/drive/folders/'+id:'/open?id='+id
+   path=path.replace(/^\/drive\/mobile\/folders\//,'/drive/folders/').replace(/^(\/file\/d\/[^/]+)(\/preview)?$/,'$1/view')
+  }else path=path.replace(/^(\/(?:document|spreadsheets|presentation|drawings)\/d\/[^/]+)(\/(?:preview|copy|htmlview|mobilebasic))?$/,'$1/edit').replace(/^(\/forms\/d\/e\/[^/]+)(\/formResponse)?$/,'$1/viewform').replace(/^(\/forms\/d\/(?!e\/)[^/]+)$/,'$1/edit')
+ }
+ const url=u.origin+path
+ if(url.length>2048||!WORKING_URL.test(url))throw new FileFault()
  return url
 }

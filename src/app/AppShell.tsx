@@ -3,7 +3,7 @@ import '../styles/motion.css'
 import '../styles/shell.css'
 import { Toaster } from '../components/Toast'
 import { NotificationBadge } from '../features/notifications/Notifications'
-import { Bug, ChevronLeft, CircleUser, Code2, Eye, LogOut, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
+import { Bug, ChevronDown, ChevronLeft, CircleUser, Code2, Eye, LogOut, Moon, PenLine, Search, Settings, Sun } from 'lucide-react'
 import { CONTACT_PATH, openDeveloperMessage, registerContactDeveloper } from '../features/developer-message/request'
 import { recordRoute, startDiagnostics } from '../lib/diagnostics'
 import { TedxLockup, developerContact, licenseLine } from '../components/TedxLockup'
@@ -11,10 +11,11 @@ import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon, tabIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
-import { Suspense, isValidElement, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react'
+import { Suspense, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { useDeveloperBadge } from '../features/developer-portal/status'
-import { getGuestNavigation, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type TabId } from './navigation'
+import { AddMenu } from './AddMenu'
+import { defaultViewOf, getGuestNavigation, getSectionViews, getTabItems, getVisibleNavigation, getVisibleTabs, setupNavigation, tabForPath, tabSetFor, type NavigationContext, type NavigationItem, type SectionView, type TabId } from './navigation'
 import { pageTitleFor } from './pageTitle'
 import { useShellServices, useTheme } from './shellServices'
 import { appPath } from '../lib/basePath'
@@ -48,7 +49,7 @@ type AppShellProps = {
 
 // Sidebar memory: a section link reopens the tab you last used there (for this browser tab's session),
 // e.g. Work goes back to Tasks > Committee tasks instead of the default tab. One-off params are dropped.
-const transientParams = ['new', 'compose', 'title', 'due', 'committee', 'person', 'focus', 'page']
+const transientParams = ['new', 'compose', 'add', 'title', 'due', 'committee', 'person', 'focus', 'page']
 function rememberSection(pathname: string, search: string) {
   try {
     const params = new URLSearchParams(search)
@@ -74,6 +75,29 @@ function SubLink({ item, count }: { item: NavigationItem; count?: number }) {
   </NavLink>
 }
 
+/** A view of a page (`?view=`). It is current when the address shows that view, or opens on it by default. */
+function ViewLink({ view, current }: { view: SectionView; current: boolean }) {
+  const Icon = navIcon(view.icon)
+  return <Link className={`nav-link nav-link--sub${current ? ' active' : ''}`} to={view.href} aria-current={current ? 'page' : undefined}>
+    <Icon className="icon" size={16} strokeWidth={1.5} aria-hidden="true" />
+    <span className="nav-link__label">{view.label}</span>
+  </Link>
+}
+
+const sectionsKey = 'nav-sections'
+/** Which sidebar sections the person opened or closed by hand; the section you are in is open unless you closed it. */
+function useSections() {
+  const [state, setState] = useState<Record<string, boolean>>(() => {
+    try { const v = JSON.parse(sessionStorage.getItem(sectionsKey) ?? '{}') as unknown; return v && typeof v === 'object' ? v as Record<string, boolean> : {} } catch { return {} }
+  })
+  const set = (id: string, open: boolean) => setState(previous => {
+    const next = { ...previous, [id]: open }
+    try { sessionStorage.setItem(sectionsKey, JSON.stringify(next)) } catch { /* storage off: kept until reload */ }
+    return next
+  })
+  return [state, set] as const
+}
+
 function TabLink({ id, label, href, active, compact = false }: { id: TabId; label: string; href: string; active: boolean; compact?: boolean }) {
   const Icon = tabIcon(id)
   return <Link className={`nav-link nav-link--tab${active ? ' active' : ''}`} to={remembered(href)} aria-current={active ? 'page' : undefined} data-tour={'tab-' + id}>
@@ -88,17 +112,6 @@ function PlainLink({ item, compact = false }: { item: NavigationItem; compact?: 
     <Icon className="icon" size={compact ? 22 : 18} strokeWidth={1.5} aria-hidden="true" />
     <span className="nav-link__label">{item.label}</span>
   </NavLink>
-}
-
-const phoneQuery = '(max-width: 60rem)'
-function subscribePhone(listener: () => void) {
-  const query = window.matchMedia(phoneQuery)
-  query.addEventListener('change', listener)
-  return () => query.removeEventListener('change', listener)
-}
-/** True at the bottom-bar breakpoint (phones and small tablets). */
-function usePhone(): boolean {
-  return useSyncExternalStore(subscribePhone, () => window.matchMedia(phoneQuery).matches, () => false)
 }
 
 type Spring = { x: number; v: number; t: number; k: number; c: number }
@@ -232,8 +245,9 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const tabs = getVisibleTabs(context)
   const tabSet = tabSetFor(context)
   const activeTab = tabForPath(path, tabSet)
-  const phone = usePhone()
-  const subItems = activeTab ? getTabItems(context, activeTab, items) : []
+  const [sections, setSection] = useSections()
+  const shownView = new URLSearchParams(location.search).get('view') ?? defaultViewOf(path, context)
+  const isShown = (view: SectionView) => { const [page, query] = view.href.split('?'); return page === path && new URLSearchParams(query).get('view') === shownView }
   const guestItems = guest ? getGuestNavigation(context).map(item => items.find(x => x.id === item.id) ?? item) : []
   const title = pageTitleFor(path, worded, tabSetFor(context))
   const admin = context.capabilities.includes('admin.configure')
@@ -245,7 +259,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   // Page trail for ticket diagnostics (path only, ids hidden). startDiagnostics is a no-op after main.tsx ran it.
   useEffect(() => { startDiagnostics(); recordRoute(location.pathname) }, [location.pathname])
   useEffect(() => canContact ? registerContactDeveloper({ path: () => here, go: (to, state) => void navigate(to, { state }) }) : undefined, [canContact, navigate, here])
-  // On phones the header keeps the logo, search, bell and avatar; a header action (View as member) moves into the menu.
+  // The header keeps what everyone uses every day; a header action (View as member) lives in the account menu.
   const headerLink = isValidElement<{ to?: unknown; children?: unknown }>(headerAction) && typeof headerAction.props.to === 'string' && typeof headerAction.props.children === 'string'
     ? { to: headerAction.props.to, label: headerAction.props.children } : null
 
@@ -280,7 +294,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
     { kind: 'link', label: 'Settings', to: destination('/account'), icon: <Settings size={16} strokeWidth={1.75} /> },
     // An explicit toggle is remembered; until then the device preference applies.
     { kind: 'action', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />, onSelect: () => setThemeChoice(theme === 'dark' ? 'light' : 'dark') },
-    ...(phone && headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
+    ...(headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
     ...(developerBadge.developer ? [{ kind: 'link' as const, label: developerBadge.attention ? `Developer portal (${developerBadge.attention} need you)` : 'Developer portal', to: '/developer', icon: <Code2 size={16} strokeWidth={1.75} /> }] : []),
     // One way to reach the developer: bugs, ideas and questions all go to Request a feature (an email for guests).
     ...(canContact ? [{ kind: 'link' as const, label: 'Report a bug or request a feature', to: `${CONTACT_PATH}?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }]
@@ -308,16 +322,26 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
           </div>
           <nav aria-label="Workspace" className="desktop-navigation">
             {guest ? <ul className="navigation-group">{guestItems.map(item => <li key={item.id}><PlainLink item={item} /></li>)}</ul>
-              : <ul className="navigation-group navigation-tabs">{tabs.map(tab => <li key={tab.id}>
-                <TabLink id={tab.id} label={tab.label} href={destination(tab.href)} active={activeTab === tab.id} />
-                {activeTab === tab.id && subItems.length ? <ul className="navigation-sub" aria-label={tab.label + ' pages'}>{subItems.map(item => <li key={item.id}><SubLink item={item} count={item.id === 'developer' ? developerBadge.attention : undefined} /></li>)}</ul> : null}
-              </li>)}</ul>}
+              : <ul className="navigation-group navigation-tabs">{tabs.map(tab => {
+                const views = getSectionViews(context, tab.id), pages = getTabItems(context, tab.id, items)
+                const more = views.length + pages.length > 0
+                const open = more && (sections[tab.id] ?? activeTab === tab.id)
+                return <li key={tab.id} className={more ? 'nav-section' : undefined}>
+                  <TabLink id={tab.id} label={tab.label} href={destination(tab.href)} active={activeTab === tab.id} />
+                  {more ? <button type="button" className="nav-section__toggle" aria-expanded={open} aria-controls={'nav-' + tab.id} aria-label={(open ? 'Hide ' : 'Show ') + tab.label + ' pages'}
+                    onClick={() => setSection(tab.id, !open)}><ChevronDown size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
+                  {more ? <ul className="navigation-sub" id={'nav-' + tab.id} hidden={!open} aria-label={tab.label + ' pages'}>
+                    {views.map(view => <li key={view.id}><ViewLink view={{ ...view, href: destination(view.href), label: presentation?.labels[view.id] ?? view.label }} current={isShown(view)} /></li>)}
+                    {pages.map(item => <li key={item.id}><SubLink item={item} count={item.id === 'developer' ? developerBadge.attention : undefined} /></li>)}
+                  </ul> : null}
+                </li>
+              })}</ul>}
           </nav>
           <div className="sidebar-footer">
             <div className="dev-contact">
-              <p>Something not working, or a question? Tell {developerContact.name}, our {developerContact.role}.{canContact ? null : <> Email the address below.</>}</p>
+              <p>If something isn't working or you have a question, tell {developerContact.name}, our {developerContact.role}.{canContact ? null : <> Email the address below.</>}</p>
               {canContact ? <button type="button" className="dev-contact__btn" onClick={() => openDeveloperMessage()}>Contact the developer</button> : null}
-              <a className="dev-contact__mail" href={`mailto:${developerContact.email}`}>{developerContact.email.split('@')[0]}<wbr />@{developerContact.email.split('@').slice(1).join('@')}</a>
+              {canContact ? null : <a className="dev-contact__mail" href={`mailto:${developerContact.email}`}>{developerContact.email.split('@')[0]}<wbr />@{developerContact.email.split('@').slice(1).join('@')}</a>}
             </div>
             <p className="license-line">{licenseLine}</p>
           </div>
@@ -335,8 +359,9 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
               {live ? <span className="visually-hidden" role="status">{checking ? 'Checking current access. Your edits stay here while actions are paused.' : ''}</span> : null}
               {signOutError ? <span className="access-check access-check--error" role="alert">Sign-out failed. Please try again from Settings.</span> : null}
               <CountdownChip className="header-countdown" />
-              {headerAction && !(phone && headerLink) ? <span className="header-action">{headerAction}</span> : null}
-              {!memberPreviewPath ? <button className="header-search" type="button" onClick={() => openPalette()} aria-label={`Find or add (${shortcut})`} aria-keyshortcuts="Meta+K Control+K" data-tour="search">
+              {headerAction && !headerLink ? <span className="header-action">{headerAction}</span> : null}
+              {!guest && !preview && !memberPreviewPath ? <AddMenu capabilities={context.capabilities} /> : null}
+              {!memberPreviewPath ? <button className="header-search" type="button" onClick={() => openPalette()} aria-label={`Find anything (${shortcut})`} aria-keyshortcuts="Meta+K Control+K" data-tour="search">
                 <Search className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /><span className="header-search__label">Find</span><kbd className="header-search__kbd">{shortcut}</kbd>
               </button> : null}
               {!memberPreviewPath ? <span className="bell" data-tour="bell"><NotificationBadge /></span> : null}

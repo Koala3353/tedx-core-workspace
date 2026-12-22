@@ -55,7 +55,7 @@ export type Tab = { id: TabId; label: string; href: string; description: string 
 export const tabs: readonly Tab[] = [
   { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
   { id: 'work', label: 'Tasks', href: '/work', description: 'Your tasks and your committee\'s, and deliverables' },
-  { id: 'event', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines, the planning chart and event day' },
+  { id: 'event', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines, the Gantt chart and event day' },
   { id: 'requests', label: 'Requests', href: '/inbox', description: 'Reviews, requests between committees and handovers' },
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
   { id: 'desk', label: 'Desk', href: '/desk', description: 'Budget, sign-off, check-ins, reports and admin' },
@@ -69,6 +69,56 @@ export const memberTabs: readonly Tab[] = [
   { id: 'help', label: 'Requests', href: '/help', description: 'Ask another committee, and what you asked for' },
   { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
 ]
+
+/** A view of a page (`?view=`), listed under its section in the sidebar and in Find. */
+export type SectionView = { id: string; label: string; href: string; description: string; icon: string; keywords?: string }
+
+/**
+ * The views inside each section, so the sidebar can list every place without opening it first.
+ * Views that depend on the viewer's committee (Speakers, Talent Management, Inventory) stay on their
+ * page's own tabs. Keep labels the same as the tabs in src/app/hubs/Hubs.tsx.
+ */
+export function getSectionViews(context: NavigationContext, tab: TabId): SectionView[] {
+  if (context.audience === 'guest') return []
+  const can = (...wanted: NavigationCapability[]) => wanted.some(capability => context.capabilities.includes(capability))
+  const head = can('committee.manage')
+  switch (tab) {
+    case 'work': return [
+      { id: 'my-tasks', label: 'My tasks', href: '/work?view=my-tasks', description: 'Tasks assigned to you', icon: 'tasks' },
+      { id: 'committee-tasks', label: 'Committee tasks', href: '/work?view=committee', description: 'Everything your committee is working on', icon: 'work', keywords: 'assign team members' },
+      { id: 'deliverables', label: 'Deliverables', href: '/work?view=deliverables', description: 'Event outputs and who owns them', icon: 'deliverables' },
+    ]
+    case 'tasks': return [
+      { id: 'my-tasks', label: 'My tasks', href: '/tasks?view=assigned', description: 'Tasks assigned to you', icon: 'tasks' },
+      { id: 'committee-tasks', label: 'Committee tasks', href: '/tasks?view=unit', description: 'Everything your committee is working on', icon: 'work' },
+    ]
+    case 'event': case 'calendar': return [
+      { id: 'month', label: 'Calendar', href: '/calendar?view=month', description: 'Meetings, deadlines and event dates by month', icon: 'calendar', keywords: 'schedule month meeting events' },
+      { id: 'agenda', label: 'Agenda', href: '/calendar?view=agenda', description: 'Committee work as a dated list', icon: 'agenda', keywords: 'list timeline' },
+      { id: 'gantt', label: 'Gantt chart', href: '/calendar?view=gantt', description: 'Committee work laid out over the weeks', icon: 'timeline', keywords: 'planning chart timeline plan weeks' },
+    ]
+    case 'requests': return [
+      ...(can('department.review') ? [{ id: 'to-review', label: 'To review', href: '/inbox?view=review', description: 'Requests waiting for your OK', icon: 'inbox', keywords: 'approve inbox' }] : []),
+      { id: 'between', label: 'Between committees', href: '/inbox?view=between', description: 'What committees asked of each other', icon: 'working' },
+      { id: 'handovers', label: 'Handovers', href: '/inbox?view=handovers', description: 'Finished work passed between committees', icon: 'deliverables', keywords: 'handoff pass on' },
+      { id: 'my-requests', label: 'My requests', href: '/inbox?view=mine', description: 'What you asked other committees for', icon: 'department' },
+    ]
+    case 'team': return [
+      ...(head ? [{ id: 'my-committee', label: 'My committee', href: '/team?view=committee', description: 'Who owes what in the committee you lead', icon: 'committee', keywords: 'members workload' }] : []),
+      { id: 'links', label: 'Committee links', href: '/team?view=links', description: 'Drive folders, trackers and group chats', icon: 'links', keywords: 'quick links drive folder gdrive google sheet tracker group chat messenger add link files resources' },
+      { id: 'people', label: 'People', href: '/team?view=people', description: 'Everyone in the core team and how to reach them', icon: 'people', keywords: 'directory contacts members' },
+      { id: 'committees', label: 'Committees', href: '/team?view=committees', description: 'What each committee does and who leads it', icon: 'team.committeePages', keywords: 'teams departments heads' },
+      ...(tabSetFor(context) === 'head' ? [{ id: 'who-to-ask', label: 'Who do I ask', href: '/team?view=ask', description: 'Who to ask about a poster, a room, money or anything else', icon: 'team.whoToAsk', keywords: 'help contact' }] : []),
+    ]
+    default: return []
+  }
+}
+
+/** The view a page opens with when its address has no `?view=`. */
+export function defaultViewOf(path: string, context: NavigationContext): string | null {
+  return path === '/work' ? 'my-tasks' : path === '/tasks' ? 'assigned' : path === '/calendar' ? 'month' : path === '/team' ? (context.capabilities.includes('committee.manage') ? 'committee' : 'people')
+    : path === '/inbox' ? (context.capabilities.includes('department.review') ? 'review' : 'between') : null
+}
 
 /** Any one of these shows the Desk tab. */
 export const deskCapabilities: readonly NavigationCapability[] = ['finance.review', 'mcd.review', 'feedback.review', 'department.review', 'reports.view', 'admin.configure', 'roles.manage', 'mentoring.view']
@@ -90,18 +140,18 @@ export const navigationItems: readonly NavigationItem[] = [
   { id: 'notifications', label: 'Notifications', href: '/notifications', description: 'Updates and reminder settings', group: 'account', audiences: ['setup', 'core', 'guest'], tab: 'today' },
   { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages from the PMs and committees', group: 'workspace', audiences: member, tab: 'today' },
   // Work
-  { id: 'work', label: 'Tasks', href: '/work', description: 'Mine, the committee\'s and deliverables', group: 'workspace', audiences: member, tab: 'work', hub: true, memberTab: 'tasks' },
+  { id: 'work', label: 'Tasks', href: '/work', description: 'Mine, the committee\'s and deliverables', group: 'workspace', audiences: member, tab: 'work', hub: true },
   { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], memberTab: 'tasks', memberHub: true },
   { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, memberTab: 'tasks' },
   { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member, memberTab: 'help' },
   { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, tab: 'requests', memberTab: 'help' },
-  { id: 'department', label: 'Inbox', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review' },
+  { id: 'department', label: 'Requests to review', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review' },
   // One inbox for heads: reviews sent to the committee, requests between committees, handovers and their own requests.
   { id: 'inbox', label: 'Requests', href: '/inbox', description: 'Reviews, requests between committees and handovers', group: 'workspace', audiences: core, tab: 'requests', hub: true },
-  { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core, memberTab: 'tasks' },
+  { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core },
   // Event
   { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member, tab: 'event', memberTab: 'calendar' },
-  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and the planning chart', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', hub: true, memberTab: 'calendar', memberHub: true },
+  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and the Gantt chart', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', hub: true, memberTab: 'calendar', memberHub: true },
   { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member },
   // Publicity sign-off left Event (owner decision D1): MCD keeps it under Desk ("signoff" below),
   // heads reach it from Today. The id stays for site wording; with no tab it shows in no tab list.
