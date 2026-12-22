@@ -209,8 +209,8 @@
       try { var ro = new ResizeObserver(fit); ro.observe(frame.contentDocument.body); } catch { /* not available here */ }
     });
     livePreviews(main.querySelector('.related .gallery'));
-    main.querySelector('[data-copy-ai]').addEventListener('click', function () {
-      var b = this;
+    main.querySelector('[data-copy-ai]').addEventListener('click', function (e) {
+      var b = e.currentTarget;
       fetch('skill/references/components/' + c.dir + '.md').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (md) {
         copyText('Use this component from the TEDxAteneodeManilaU Stage brand system, and keep its markup and classes. The rules that always apply are at ' + SITE + 'llms.txt\n\n' + md, b);
       }).catch(function () { toast('This could not be copied. Please open the Code tab instead.'); });

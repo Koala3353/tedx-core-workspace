@@ -5,6 +5,8 @@
    references/tedx-rules.md and go through its final check. */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
+import process from 'node:process';
+import console from 'node:console';
 
 const args = process.argv.slice(2);
 const at = args.indexOf('--home');
