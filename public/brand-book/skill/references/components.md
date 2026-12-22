@@ -275,7 +275,7 @@ This is the email that an attendee receives after registering. It is also their 
 - Escape every value before placing it in the HTML, because names are typed by the public.
 - Send the email only after the registration has been saved, and attach the same calendar file that the website offers.
 - Host the images on the event site before launch, and update their addresses in the template.
-- The red stub is the only red area, so the button remains white.
+- The red stub is the only red area, so the button remains dark. A white button would lose its label in Gmail on iPhone, where dark mode reverses text colours.
 - Never add a sponsor's name or logo, and use the address only for this event.
 - Send a test to Gmail, Apple Mail and Outlook, on a phone in dark mode, before registration opens.
 
