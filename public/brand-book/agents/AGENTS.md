@@ -7,7 +7,7 @@ The look is corporate and formal: a near-black ground, one typeface, softly roun
 ## Set up (do this first)
 
 1. Copy `tedx-stage/assets/tokens.css`, `tedx-stage/assets/stage.css` and `tedx-stage/assets/stage.js` into the folders your site serves (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue (call its helpers in an effect or `onMount`).
-2. Fonts: the Inter woff2 file is in `tedx-stage/assets/fonts/` and tokens.css points at it. In an npm project you can instead `npm i @fontsource-variable/inter` and import it.
+2. Fonts: the Inter woff2 file is in `tedx-stage/assets/fonts/` and tokens.css points at it. In an npm project you can instead `npm i @fontsource-variable/inter` and import `@fontsource-variable/inter/opsz.css`.
 3. Put `data-theme="dark"` on `<html>`. The site is dark-first.
 4. Logo: copy `tedx-stage/assets/tedx-logo-on-dark.png` and `tedx-stage/assets/tedx-logo-on-light.png` (2087x322) next to `stage.css`, and `tedx-stage/assets/fonts/` next to `tokens.css`. If you move them, update the `--tx-logo` URLs at the top of `stage.css` and pass `{ logo: '/path/to/tedx-logo-on-dark.png' }` to `boot()`. Never redraw, retype or recolour the logo.
 
@@ -16,7 +16,7 @@ The look is corporate and formal: a near-black ground, one typeface, softly roun
 - Exactly ONE red-filled thing per view (`.tx-btn--primary`, or a ticket stub). Everything else is secondary, quiet or inverse.
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
 - Status never relies on colour alone: icon or dot plus a word.
-- Inter throughout: 600 for headings, buttons and labels, 400 for reading text, tabular numbers. Never heavier than 600, and nothing under 12px.
+- Inter throughout, because TED specifies it for TEDx events: 700 for headings and large numbers, 600 for buttons and labels, 400 for reading text, tabular numbers. Never heavier than 700, and nothing under 12px.
 - Corners are softly rounded, never sharp and never a full pill: buttons and tabs use `--r-control` (12px), fields `--r-sm` (10px), cards `--r-lg` (14px), chips and labels `--r-xs` (6px); `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
@@ -80,4 +80,5 @@ See `tedx-stage/references/components.md` for every component: what it is, what 
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |
+| Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--beam`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
 | Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, then `.done()` when data arrives |

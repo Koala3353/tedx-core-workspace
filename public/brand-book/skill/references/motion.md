@@ -75,7 +75,12 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 | Name | Motion | Rule |
 |---|---|---|
-| Skeleton sweep | a soft spotlight crosses the placeholder rows every 1.7s | show after 300ms, keep at least 500ms |
+| Skeleton sweep | a soft spotlight crosses the placeholders every 1.7s | `skeleton(el)` shows after 300ms and keeps for at least 500ms |
+| Ring | a tapered ring turns once every 900ms | the default for small areas |
+| Dots | three dots rise in turn, 1.2s a cycle | short waits beside text |
+| Voice | five bars move like a speaker's voice, 1.1s a cycle | audio, video and talks |
+| Spotlight | a small stage light swings from side to side, 2.4s each way | large areas and event moments |
+| Loading line | a thin line runs to 92% across the top, then completes | `pageBar()`, for page changes |
 | Spinner | conic ring, 670ms a turn | inside buttons only; slows to 1.2s under reduced motion |
 | Draw-in art | line drawing strokes draw in 120ms apart, cone fades down, carpet settles | empty states |
 | Route progress (portal) | 2px red bar grows to 92% over 2.4s | page loads longer than 120ms |

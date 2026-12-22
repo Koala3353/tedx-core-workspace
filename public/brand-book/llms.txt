@@ -11,7 +11,6 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 - [Starter kit for any coding agent](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-starter.zip): AGENTS.md, GEMINI.md, CLAUDE.md, Cursor, Copilot, Windsurf and Cline rules, plus every file
 
 ## Components
-- [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/LoadingLogo.html): The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, a red glow warms behind the x, and then a band of light passes over the artwork every few seconds until the content is ready.
 - [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Logo.html): The supplied lockup on dark and light grounds, with the rules for placing it.
 - [Stage light](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/StageLight.html): The spotlight background in five variations, for page openings and other principal moments.
 - [Title sequence](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TitleSequence.html): The opening title, in which the bars part, the light rises and the logo comes into focus.
@@ -34,6 +33,9 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 - [Progress](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Progress.html): Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
 - [Toast](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Toast.html): Brief confirmations that appear at the foot of the screen and then dismiss themselves.
 - [Toaster](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Toaster.html): The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened.
+- [Loaders](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Loaders.html): Four loading animations in five sizes, together with a loading line for page changes.
+- [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/LoadingLogo.html): The event logo coming into focus under a passing light, in three sizes, for longer waits.
+- [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Skeleton.html): Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft light while content loads.
 - [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Accordion.html): Expandable questions and answers for the FAQ, which open on a soft spring.
 - [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Agenda.html): The event programme, in which the session in progress is highlighted.
 - [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Card.html): Surfaces that group related content, from a resting card up to the hero card.
@@ -42,5 +44,4 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 - [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SpeakerCard.html): Speaker portraits that move from black and white to colour as the light reaches them.
 - [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Status.html): Compact labels that pair a mark with a word, so that status never relies on colour alone.
 - [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Reveal.html): Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.
-- [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Skeleton.html): Placeholder rows crossed by a soft light while content loads.
 - [Text effects](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TextEffects.html): Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.

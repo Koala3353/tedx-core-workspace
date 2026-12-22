@@ -178,7 +178,7 @@ menu.addEventListener('click', function (e) { var b = e.target.closest('button')
 
 Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 18px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
 
-**What you provide:** the content, which is a heading (`h3`, Inter 600 19px) followed by one or two lines in `ink-2`. Padding is fluid, from 16 to 24px.
+**What you provide:** the content, which is a heading (`h3`, Inter 700 19px) followed by one or two lines in `ink-2`. Padding is fluid, from 16 to 24px.
 
 **Rules:** use no coloured left borders, no icons in circles above the title and no nested cards. Depth comes from a lighter surface and the 1px top highlight in the shadow, never from borders.
 
@@ -257,7 +257,7 @@ sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria
 
 ## Countdown
 
-The countdown comes in three sizes that all state the same fact. The **chip** (`.tx-chip`) is a small label with a 6px red dot that reads "117 days to go", for headers. The **hero number** (`.tx-count`) is Inter 600 up to 72px, tabular, over a 2px red rule. In the **rolling** version (`.tx-roll`), each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms). On load, every digit starts at 0 and they all roll up together, and then the seconds tick.
+The countdown comes in three sizes that all state the same fact. The **chip** (`.tx-chip`) is a small label with a 6px red dot that reads "117 days to go", for headers. The **hero number** (`.tx-count`) is Inter 700 up to 72px, tabular, over a 2px red rule. In the **rolling** version (`.tx-roll`), each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms). On load, every digit starts at 0 and they all roll up together, and then the seconds tick.
 
 **What you provide:** the target time, which is doors open (`2027-04-17T13:00:00+08:00`), and elements marked `data-d`, `data-h`, `data-m` and `data-s`. Then call `TEDxStage.countdown(el, iso)`.
 
@@ -560,6 +560,65 @@ document.getElementById('demo-big').onclick = function () { sample('stage-photo-
 </script>
 ```
 
+## Loaders
+
+Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space.
+
+The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **spotlight** is a small stage light that swings from side to side, and it is kept for large areas and event moments.
+
+| Size | Class | Use |
+|---|---|---|
+| 16px | `tx-load--xs` | beside a line of text |
+| 20px | `tx-load--sm` | inside buttons and fields |
+| 28px | `tx-load--md` | inside cards, and the default |
+| 44px | `tx-load--lg` | in the middle of a section |
+| 72px | `tx-load--xl` | on a full page or a stage |
+
+**What you provide:** a `span` with `tx-load`, one type and one size, such as `<span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span>`. Dots need three empty `<i>` elements inside, and voice needs five. Wrap the loader and its text in `.tx-loading` with `role="status"`, and add `tx-loading--block` to centre both in a section. For page changes, call `var bar = TEDxStage.pageBar()`, then `bar.start()` and `bar.done()`.
+
+**Which one to use**
+- Under 300ms, show nothing, because a loader that flashes is distracting.
+- When the layout is known, use a skeleton instead, so nothing moves when the content arrives.
+- When progress can be measured, use the progress bar.
+- For the first load of the site, use the loading logo.
+
+**Rules**
+- Always say what is loading, such as "Checking seat availability", either beside the loader or in an `aria-label`.
+- Show one loader per area. Several at once compete for attention.
+- Loaders take the text colour. Red is reserved for the loading line, since it appears only for a moment.
+
+**Reduced motion:** the ring turns slowly, and the other loaders fade gently in place.
+
+_Intentional addition: the portal has the ring and the loading line, while the other types and the sizes were designed for the public site._
+
+```html
+<div class="tx-frame">
+  <div class="tx-card demo-grid">
+  <span></span><span class="tx-cap demo-cell">16</span><span class="tx-cap demo-cell">20</span><span class="tx-cap demo-cell">28</span><span class="tx-cap demo-cell">44</span><span class="tx-cap demo-cell">72</span>
+  <span class="demo-name">Ring</span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xl" aria-hidden="true"></span></span>
+  <span class="demo-name">Dots</span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xs" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--sm" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--md" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--lg" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xl" aria-hidden="true"><i></i><i></i><i></i></span></span>
+  <span class="demo-name">Voice</span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--md" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--lg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+  <span class="demo-name">Spotlight</span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--xl" aria-hidden="true"></span></span>
+  </div>
+  <div class="tx-row demo-two">
+    <div class="tx-card">
+      <p class="tx-loading" role="status"><span class="tx-load tx-load--xs tx-load--ring" aria-hidden="true"></span>Checking seat availability</p>
+      <p class="tx-loading" role="status" style="margin-top:16px"><span class="tx-load tx-load--sm tx-load--voice" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Preparing the recording</p>
+    </div>
+    <div class="tx-card demo-page" id="page">
+      <p class="tx-cap">Loading line</p>
+      <p style="margin:6px 0 14px;color:var(--ink-2)">This line runs across the top of a page while the next one loads.</p>
+      <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="go">Load a page</button>
+    </div>
+  </div>
+  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--beam" style="color:var(--stage-light)" aria-hidden="true"></span>Loading the programme</div></div>
+</div>
+<script>
+var bar = window.TEDxStage.pageBar('#page');
+document.getElementById('go').onclick = function () { bar.start(); setTimeout(bar.done, 1800); };
+</script>
+```
+
 ## Loading logo
 
 The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, a red glow warms behind the x, and then a band of light passes over the artwork every few seconds until the content is ready.
@@ -583,6 +642,10 @@ Use it wherever people wait for more than about half a second, such as the first
     <div class="tx-loader tx-loader--lg" id="l1"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
   </div>
   <div class="tx-row" style="align-items:stretch">
+    <div class="tx-card demo-card" style="flex:2 1 280px"><div class="tx-loader" id="l3"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div></div>
+    <div class="tx-card demo-card" style="flex:1 1 200px"><div class="tx-loader tx-loader--sm" id="l4"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div></div>
+  </div>
+  <div class="tx-row" style="align-items:stretch">
     <div class="tx-card demo-card" style="flex:1 1 260px" id="card">
       <p>The eight confirmed speakers are listed below, together with their talks.</p>
       <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
@@ -598,7 +661,8 @@ var S = window.TEDxStage, big = S.loader('#l1', { label: 'Loading the programme'
 var card = document.getElementById('card'), small;
 function section() { small = S.loader(card.querySelector('.tx-loader'), { label: 'Loading speakers', short: true }); setTimeout(function () { small.done(); }, 2600); }
 section();
-document.getElementById('replay').onclick = function () { big.replay(); };
+var mid = S.loader('#l3', { label: 'Standard size' }), sm = S.loader('#l4', { label: 'Small size' });
+document.getElementById('replay').onclick = function () { big.replay(); mid.replay(); sm.replay(); };
 document.getElementById('reload').onclick = function () {
   if (card.querySelector('.tx-loader')) return;
   var d = document.createElement('div'); d.className = 'tx-loader tx-loader--sm tx-loader--cover';
@@ -1098,22 +1162,67 @@ document.getElementById('f').onsubmit = function (e) {
 
 ## Skeleton
 
-The skeleton shows placeholder rows in the shape of what is coming, with a soft spotlight that sweeps across them every 1.7s instead of a flat shimmer.
+A skeleton shows placeholders in the shape of the content that is on its way, while a soft spotlight sweeps across them every 1.7s.
 
-**What you provide:** the number of rows and their rough shape, such as an avatar, a title and meta. Give the container `role="status"` and an `aria-label` that says what is loading.
+It suits lists, cards, articles and forms, because people can see what is coming and nothing moves when it arrives.
 
-**Rules:** wait 300ms before showing a skeleton and keep it at least 500ms once shown, so fast loads never flash. Match the real layout's heights too, because then nothing jumps when content lands.
+**Rows in three sizes:** `.tx-skel__row` is 64px tall. Add `tx-skel__row--sm` for 48px and `tx-skel__row--lg` for 84px, together with the matching avatar, `tx-skel__av--sm` or `tx-skel__av--lg`.
 
-**Reduced motion:** the sweep is hidden, but the shapes stay.
+**Shapes for any other layout:** combine `.tx-sk` blocks inside `.tx-skel`.
+
+| Shape | Class |
+|---|---|
+| Line of text, or a thinner one | `tx-sk`, `tx-sk tx-sk--sm` |
+| Heading | `tx-sk tx-sk--title` |
+| Portrait or picture | `tx-sk tx-sk--media` |
+| Form field | `tx-sk tx-sk--field` |
+| Button | `tx-sk tx-sk--btn` |
+| Status label | `tx-sk tx-sk--tag` |
+
+Add `tx-skel--pad` to give the container padding, or `tx-skel--bare` to remove its background. `.tx-skel__grid` lays speaker cards out in columns.
+
+**What you provide:** the skeleton, followed by the real content with the `hidden` attribute. Call `var sk = TEDxStage.skeleton(el, { label: 'Loading speakers' })`, then `sk.done(content)` once the data arrives. The helper waits 300ms before showing anything and keeps the skeleton for at least 500ms, so quick loads never flash. It also adds `role="status"` and the label.
+
+**Rules:** match the height of the real layout, show no more than about six rows, and vary the line widths so the placeholder reads as text.
+
+**Reduced motion:** the sweep is hidden, the shapes stay, and the content fades in.
 
 ```html
-<div class="tx-frame"><div class="tx-skel" role="status" aria-label="Loading speakers">
-  <div class="tx-skel__row"><span class="tx-skel__av"></span><span class="tx-skel__lines"><i></i><i></i></span></div>
-  <div class="tx-skel__row"><span class="tx-skel__av"></span><span class="tx-skel__lines"><i style="width:80%"></i><i></i></span></div>
-  <div class="tx-skel__row"><span class="tx-skel__av"></span><span class="tx-skel__lines"><i style="width:65%"></i><i></i></span></div>
-</div></div>
+<div class="tx-frame">
+  <div class="demo-sk">
+    <div><p class="tx-cap">Small rows</p><div class="tx-skel" role="status" aria-label="Loading the list">
+      <div class="tx-skel__row tx-skel__row--sm"><span class="tx-skel__av tx-skel__av--sm"></span><span class="tx-skel__lines"><i style="width:70%"></i><i></i></span></div>
+      <div class="tx-skel__row tx-skel__row--sm"><span class="tx-skel__av tx-skel__av--sm"></span><span class="tx-skel__lines"><i style="width:85%"></i><i></i></span></div>
+      <div class="tx-skel__row tx-skel__row--sm"><span class="tx-skel__av tx-skel__av--sm"></span><span class="tx-skel__lines"><i style="width:60%"></i><i></i></span></div>
+    </div></div>
+    <div><p class="tx-cap">Standard rows</p><div class="tx-skel" role="status" aria-label="Loading the list">
+      <div class="tx-skel__row"><span class="tx-skel__av"></span><span class="tx-skel__lines"><i style="width:90%"></i><i></i></span></div>
+      <div class="tx-skel__row"><span class="tx-skel__av"></span><span class="tx-skel__lines"><i style="width:72%"></i><i></i></span></div>
+    </div></div>
+    <div><p class="tx-cap">Large rows</p><div class="tx-skel" role="status" aria-label="Loading speakers">
+      <div class="tx-skel__row tx-skel__row--lg"><span class="tx-skel__av tx-skel__av--lg"></span><span class="tx-skel__lines"><i style="width:75%"></i><i></i></span></div>
+      <div class="tx-skel__row tx-skel__row--lg"><span class="tx-skel__av tx-skel__av--lg"></span><span class="tx-skel__lines"><i style="width:60%"></i><i></i></span></div>
+    </div></div>
+    <div><p class="tx-cap">Programme</p><div class="tx-skel" role="status" aria-label="Loading the programme"><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:70%"></i><i></i></span><span class="tx-sk tx-sk--tag"></span></div><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:85%"></i><i></i></span><span class="tx-sk tx-sk--tag"></span></div><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:60%"></i><i></i></span><span class="tx-sk tx-sk--tag"></span></div></div></div>
+    <div><p class="tx-cap">Article</p><div class="tx-skel tx-skel--pad" role="status" aria-label="Loading the article"><span class="tx-sk tx-sk--title"></span><span class="tx-sk"></span><span class="tx-sk" style="width:94%"></span><span class="tx-sk" style="width:98%"></span><span class="tx-sk" style="width:62%"></span></div></div>
+    <div><p class="tx-cap">Form</p><div class="tx-skel tx-skel--pad" role="status" aria-label="Loading the form"><span class="tx-sk tx-sk--field"></span><span class="tx-sk tx-sk--field"></span><span class="tx-sk tx-sk--btn"></span></div></div>
+    <div class="demo-wide"><p class="tx-cap">Speaker cards</p><div class="tx-skel tx-skel--bare" role="status" aria-label="Loading speakers"><div class="tx-skel__grid"><div><span class="tx-sk tx-sk--media"></span><span class="tx-sk" style="width:80%"></span><span class="tx-sk tx-sk--sm" style="width:55%"></span></div><div><span class="tx-sk tx-sk--media"></span><span class="tx-sk" style="width:80%"></span><span class="tx-sk tx-sk--sm" style="width:55%"></span></div><div><span class="tx-sk tx-sk--media"></span><span class="tx-sk" style="width:80%"></span><span class="tx-sk tx-sk--sm" style="width:55%"></span></div></div></div></div>
+    <div class="demo-wide"><p class="tx-cap">From loading to loaded</p>
+      <div id="slot"></div>
+      <p style="margin:12px 0 0"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Load again</button></p>
+    </div>
+  </div>
+</div>
+<template id="tpl"><div class="tx-skel"><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:40%"></i><i style="width:30%"></i></span><span class="tx-sk tx-sk--tag"></span></div><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:46%"></i><i style="width:26%"></i></span><span class="tx-sk tx-sk--tag"></span></div></div>
+<ul class="tx-agenda" hidden><li><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p></div><span class="tx-status">Up next</span></li><li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee and partner booths</p></div><span class="tx-status">20 min</span></li></ul></template>
 <script>
-
+function load() {
+  var slot = document.getElementById('slot');
+  slot.replaceChildren(document.getElementById('tpl').content.cloneNode(true));
+  var sk = window.TEDxStage.skeleton(slot.querySelector('.tx-skel'), { label: 'Loading the programme' });
+  setTimeout(function () { sk.done(slot.querySelector('.tx-agenda')); }, 2400);
+}
+document.getElementById('again').onclick = load; load();
 </script>
 ```
 
@@ -1123,7 +1232,7 @@ The speaker card is a 4:5 portrait card. At rest, the photo is black and white a
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
-**Rules:** the name is Inter 600 19px in white on a bottom gradient, and it stays the person's name as they write it. Never use stock photos or AI faces. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
+**Rules:** the name is Inter 700 19px in white on a bottom gradient, and it stays the person's name as they write it. Never use stock photos or AI faces. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
 
 **Reduced motion:** there is no scale or lift, but the colour change still happens.
 
