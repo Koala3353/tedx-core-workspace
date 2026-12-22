@@ -7,6 +7,7 @@ import { EmptyState, ErrorState } from '../../components/FeedbackState'
 import { formatDay, formatDue } from '../shared/dates'
 import { lazyExport } from '../../lib/appUpdate'
 import { directCompletionInput, type TasksApi } from '../tasks/api'
+import { NoDueDate } from '../tasks/NoDueDate'
 import { TaskQuickMenu } from '../tasks/TaskQuickMenu'
 import type { SpeakerPortalApi, SpeakerTracker, TalentDashboard, TalentTask } from '../speaker-portal/api'
 import { AssigneeChip, AssigneeChips, assigneeColour } from '../speaker-portal/SpeakerTrackerPage'
@@ -69,6 +70,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
       <div><h3>Get a reminder before your tasks are due</h3><p>Turn on email or Telegram reminders. It takes a minute, and you can turn them off any time.</p></div>
       <Link className="button button--secondary" to="/account#alerts">Turn on reminders</Link>
     </Card> : null}
+    {data.canManage ? <NoDueDate level={3} tasks={data.tasks.filter(t => t.canManage)} api={tasks} termId={termId} onSaved={refresh} /> : null}
     <Lineup speakers={speakers} canManage={data.canManage} />
     <CommitteeTasks data={data} tasks={tasks} api={api} termId={termId} onChanged={refresh} />
   </div>

@@ -4,6 +4,7 @@ import { ListChecks, Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { TasksApi, TaskSummary } from '../tasks/api'
+import { NoDueDate, readUndated } from '../tasks/NoDueDate'
 import type { Deliverable, DeliverablesApi, Filters } from '../deliverables/api'
 import type { HandoffsApi, HandoffView } from '../handoffs/api'
 import { dateLabel } from '../deliverables/DeliverableFacts'
@@ -140,6 +141,7 @@ function owes(items: TaskSummary[]) {
 function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: TasksApi; termId: string }) {
   const list = api?.list
   const result = useLoaded(termId + ':tasks', epoch, list ? () => list(termId, 1, 'unit') : null)
+  const undated = useLoaded(termId + ':undated', epoch, list ? () => readUndated(list, termId) : null)
   const enter = useListEnter(!!result?.value?.items.length)
   const items = result?.value?.items ?? []
   const open = items.filter(t => !closed.has(t.state))
@@ -152,6 +154,7 @@ function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: Tasks
       <div><dt>Waiting for your OK</dt><dd className="tnum">{open.filter(t => ['ready_for_review', 'in_review', 'submitted'].includes(t.state)).length}</dd></div>
       <div><dt>Unassigned</dt><dd className="tnum">{open.filter(t => !t.assigneeName).length}</dd></div>
     </dl> : null}
+    {api && undated?.value?.length ? <NoDueDate tasks={undated.value} api={api} termId={termId} onSaved={onRetry} /> : null}
     {people.length ? <RowList title="Who owes what" count={people.length} action={<Link to="/tasks?view=unit">See tasks</Link>}>
       {people.map(p => <Row key={p.name} icon={<Avatar name={p.name} size="sm" />} title={p.name}
         meta={[`${p.open} to do`, p.overdue ? `${p.overdue} overdue` : null, p.stuck ? `${p.stuck} stuck` : null].filter(Boolean).join(' · ')}
