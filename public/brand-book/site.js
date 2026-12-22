@@ -311,7 +311,7 @@
       ['assets/stage.css', 'stage.css', 'All the component and motion styles, which load after tokens.css.'],
       ['assets/stage.js', 'stage.js', 'The motion helpers, available as window.TEDxStage, with no dependencies.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
-      ['assets/fonts/inter-latin-opsz-normal.woff2', 'Inter Variable', 'The typeface TED specifies for TEDx events, used for all text under the Open Font License.'],
+      ['assets/fonts/inter-latin-opsz-normal.woff2', 'Inter Variable', 'The typeface TED names as its standard, used for all text under the Open Font License.'],
       ['llms-full.txt', 'llms-full.txt', 'The complete brand book as plain text, for AI tools that read a link.'],
     ];
     main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Downloads</h1><p class="lead">The logo, the typeface and every file required by the components are available below. These files are public and may be downloaded without an account.</p></header>' +

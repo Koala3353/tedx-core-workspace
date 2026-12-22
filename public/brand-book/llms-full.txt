@@ -19,7 +19,7 @@ The look is corporate and formal: a near-black ground, one typeface, softly roun
 - Exactly ONE red-filled thing per view (`.tx-btn--primary`, or a ticket stub). Everything else is secondary, quiet or inverse.
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
 - Status never relies on colour alone: icon or dot plus a word.
-- Inter throughout, because TED specifies it for TEDx events: 700 for headings and large numbers, 600 for buttons and labels, 400 for reading text, tabular numbers. Never heavier than 700, and nothing under 12px.
+- Inter throughout, because TED's organiser guide names it as the standard: 700 for headings and large numbers, 600 for buttons and labels, 400 for reading text, tabular numbers. Never heavier than 700, and nothing under 12px.
 - Corners are softly rounded, never sharp and never a full pill: buttons and tabs use `--r-control` (12px), fields `--r-sm` (10px), cards `--r-lg` (14px), chips and labels `--r-xs` (6px); `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
@@ -121,10 +121,10 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 
 ### Type
 
-- Inter is the typeface TED specifies for TEDx events, and it replaced Helvetica as the standard in 2023. It therefore sets every heading, button, label, number and paragraph. Headings and large figures use 700, which echoes the bold "TEDx" in the logo. Buttons and labels use 600, and reading text uses 400. Never set anything heavier than 700.
+- Inter is the typeface that TED's organiser guide names as its standard, although events that already use Helvetica may continue with it. Inter therefore sets every heading, button, label, number and paragraph. Headings and large figures use 700, which echoes the bold "TEDx" in the logo. Buttons and labels use 600, and reading text uses 400. Never set anything heavier than 700.
 - The font file carries optical sizes, so large headings take the tighter, more Helvetica-like display cut automatically. Leave `font-optical-sizing` at its default of `auto`.
 - Never typeset the event logo or its tagline in any font. Use the supplied artwork.
-- Headlines are measured rather than loud: `stage-title` is 72px / 1.04 / -0.03em and `display` is 56px / 1.08 / -0.03em (both are fluid, as their usage notes explain), and `h1` is 40px / 1.12 / -0.025em. Balance heading lines with `text-wrap: balance`.
+- Headlines are measured rather than loud: `stage-title` is 72px / 1.04 / -0.02em and `display` is 56px / 1.08 / -0.02em (both are fluid, as their usage notes explain), and `h1` is 40px / 1.12 / -0.015em. Balance heading lines with `text-wrap: balance`.
 - Numbers are always tabular (`font-variant-numeric: tabular-nums`).
 - Keep the reading width between 52 and 68ch. Nothing is smaller than 12px, and captions are 13px.
 
