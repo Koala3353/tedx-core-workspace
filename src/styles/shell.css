@@ -112,6 +112,6 @@
   .add-menu__button::after { content: ""; position: absolute; inset: -4px; }
   .add-menu__label { display: none; }
   /* Anchored to the screen edge, so the menu never runs off a narrow phone. */
-  .add-menu { position: static; }
-  .add-menu .menu__list { left: auto; right: 8px; width: min(288px, calc(100vw - 16px)); max-width: none; }
+  .menu.add-menu { position: static; }
+  .menu.add-menu .menu__list { left: auto; right: 8px; width: min(288px, calc(100vw - 16px)); max-width: none; }
 }

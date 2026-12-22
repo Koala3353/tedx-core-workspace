@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../lib/format'
 import { Button, Skeleton } from '../../../components/stage'
 import { AdminBar } from '../organization/AdminBack'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
@@ -18,13 +19,12 @@ type Load = { key: string; data: Dataset | null; error: DataError | null }
 
 const letter = (i: number): string => (i >= 26 ? letter(Math.floor(i / 26) - 1) : '') + String.fromCharCode(65 + (i % 26))
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
-const timeFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
 
 function display(value: Cell, column: Column): string {
   if (value === null || value === '') return ''
   if (column.type === 'bool') return value ? 'TRUE' : 'FALSE'
   if (column.type === 'date' && typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return dayFormat.format(new Date(value + 'T00:00:00Z'))
-  if (column.type === 'datetime' && typeof value === 'string' && Number.isFinite(Date.parse(value))) return timeFormat.format(new Date(value))
+  if (column.type === 'datetime' && typeof value === 'string' && Number.isFinite(Date.parse(value))) return formatDateTime(value)
   return String(value)
 }
 function compare(a: Cell, b: Cell): number {
@@ -160,7 +160,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
 
     <div className="data-foot">
       <nav className="data-tabs" aria-label="Sheets (bottom)">{datasets.map(d => <button key={d.id} type="button" className={'data-tab' + (d.id === sheet ? ' is-active' : '')} aria-current={d.id === sheet ? 'page' : undefined} onClick={() => openSheet(d.id)}>{d.label}</button>)}</nav>
-      {data ? <p className="data-foot__count">{rows.length === data.rows.length ? `${data.rows.length} rows` : `${rows.length} of ${data.rows.length} rows`}{data.truncated ? ' (first rows only)' : ''} · Read {timeFormat.format(new Date(data.readAt))}</p> : null}
+      {data ? <p className="data-foot__count">{rows.length === data.rows.length ? `${data.rows.length} rows` : `${rows.length} of ${data.rows.length} rows`}{data.truncated ? ' (first rows only)' : ''} · Read {formatDateTime(data.readAt)}</p> : null}
     </div>
     {data && record !== null && rows[record] ? <Sheet open onClose={() => setRecord(null)} title={display(rows[record][data.columns[0].key], data.columns[0]) || 'Record'} description={datasets.find(d => d.id === sheet)?.label}>
       <dl className="data-record">{data.columns.map(c => <div key={c.key}><dt>{c.label}</dt><dd>{c.type === 'bool' ? (rows[record][c.key] ? 'Yes' : 'No') : display(rows[record][c.key], c) || 'Not set'}</dd></div>)}</dl>

@@ -224,7 +224,7 @@ const syncedLabel = (at: number) => {
   if (minutes < 1) return 'Last synced just now.'
   if (minutes < 60) return `Last synced ${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago, at ${time}.`
   const sameDay = new Date(at).toDateString() === new Date(now).toDateString()
-  return sameDay ? `Last synced at ${time}.` : `Last synced ${new Date(at).toLocaleDateString('en-PH', { day: 'numeric', month: 'short', timeZone: 'Asia/Manila' })}, ${time}.`
+  return sameDay ? `Last synced at ${time}.` : `Last synced ${new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Manila' })}, ${time}.`
 }
 
 /**

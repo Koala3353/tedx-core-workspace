@@ -59,7 +59,7 @@ function narrow(board: Board, unitId: string): Board {
 
 export function WarRoomPage({ api, scope }: { api?: WarRoomApi; scope?: WarRoomScope }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
-  const heading = <EventHead title="War room" description="Every committee's deliverables, week by week, until April 17." />
+  const heading = <EventHead title="War room" description="Every committee's deliverables, week by week, until 17 April." />
   if (!context || isGuest(context)) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NoAccess />} title="Not available for guests" description="The war room is for core members." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
   return <WarRoomBody key={context.termId} api={api} termId={context.termId} heading={heading} scope={scope} />
 }
@@ -121,7 +121,7 @@ function WarRoomBody({ api, termId, heading, scope }: { api?: WarRoomApi; termId
 
 function TopStrip({ room, phase, large = false }: { room: WarRoom; phase: string; large?: boolean }) {
   const s = room.summary
-  const countdown = s.days > 0 ? { label: 'To April 17', value: `${s.days} ${s.days === 1 ? 'day' : 'days'}` }
+  const countdown = s.days > 0 ? { label: 'To 17 April', value: `${s.days} ${s.days === 1 ? 'day' : 'days'}` }
     : s.days === 0 ? { label: 'Countdown', value: 'Event day' } : { label: 'Countdown', value: 'After the event' }
   return <StatTiles large={large} items={[
     countdown,

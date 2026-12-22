@@ -19,3 +19,9 @@
 
 .team-calendar { display: grid; gap: 6px; }
 .team-calendar p { margin: 0; color: var(--muted); }
+/* On narrow phones the Schedule header shows the short name, so it fits beside Add event. */
+.team-calendar__short { display: none; }
+@media (max-width: 27rem) {
+  .mcal-head__actions .team-calendar__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .mcal-head__actions .team-calendar__short { display: inline; }
+}

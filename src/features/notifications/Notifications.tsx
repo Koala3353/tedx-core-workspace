@@ -25,7 +25,15 @@ function CenterBody({api,term,children}:{api:NotificationsApi;term:string;childr
   if(!('serviceWorker' in navigator))return;navigator.serviceWorker.addEventListener('message',listen);return()=>navigator.serviceWorker.removeEventListener('message',listen)},[api,term]);
  useEffect(()=>{if(loadedAt.current&&Date.now()-loadedAt.current>15_000)refresh()},[pathname,refresh]);
  const patch=useCallback((update:(value:NotificationPage)=>NotificationPage)=>setState(s=>s?.value?{...s,value:update(s.value)}:s),[])
- const current=settled(state,key);return <Context.Provider value={{api,term,page,setPage,value:current?.value??null,error:current?.error??false,refresh,patch}}>{children}</Context.Provider>
+ const current=settled(state,key),value=current?.value??null;
+ // Opening a task (from anywhere, not just the bell) marks the updates about it as read. Updates that
+ // arrive while the page is already open stay unread, because the person may not be looking.
+ const visit=useRef({pathname:'',at:0,done:''});
+ useEffect(()=>{if(visit.current.pathname!==pathname)visit.current={pathname,at:Date.now(),done:''};
+  const n=value?.items.find(i=>!i.read&&i.href===pathname&&Date.parse(i.at)<=visit.current.at);
+  if(!n||visit.current.done===n.id+n.version)return;visit.current.done=n.id+n.version;
+  void api.run({kind:'read',id:n.id,read:true,version:n.version,snapshot:n.snapshot},crypto.randomUUID()).then(r=>{if(r.ok)refresh()}).catch(()=>undefined)},[pathname,value,api,refresh]);
+ return <Context.Provider value={{api,term,page,setPage,value,error:current?.error??false,refresh,patch}}>{children}</Context.Provider>
 }
 /** Unread count from the already-loaded notification page; null when unavailable. No extra request. */
 export function useUnreadCount():number|null{const c=useContext(Context);return c?.value?.unread??null}

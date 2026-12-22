@@ -144,7 +144,7 @@ function Heading(){
 
 // Asks what Logistics needs and sends the request in one step (create, fill and submit through the request API).
 // "More options" opens the full request page with the same answers filled in.
-const longDay=(day:string)=>new Date(day+'T00:00:00Z').toLocaleDateString('en-US',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})
+const longDay=(day:string)=>new Date(day+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',weekday:'short',month:'short',day:'numeric'})
 function BorrowSheet({item,term,requests,resolveService,sent,close}:{item:SheetItem;term:string;requests?:RequestsApi;resolveService:()=>Promise<CatalogEntry|null>;sent:(r:RequestReceipt,title:string)=>void;close:()=>void}){
   const navigate=useNavigate(),today=manilaDay(new Date().toISOString())
   const [service,setService]=useState<CatalogEntry|null|undefined>(undefined)

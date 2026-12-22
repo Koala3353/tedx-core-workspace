@@ -112,7 +112,7 @@ function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:bool
   <ul className={('notif-list '+enter).trim()}>{rows.map(n=>{const Icon=n.kind?kindIcon(n.kind):n.label.includes('review')||n.label.includes('Deliverable')?FileCheck2:n.label.includes('reminder')?Clock:n.label.includes('mentioned')?AtSign:n.label.includes('Handoff')||n.label.includes('agreement')?Handshake:n.label.includes('request')?Inbox_:ListChecks
    const reason=[n.kind&&n.subject?n.label:'',n.owner?(isTaskNote(n)?`From ${n.owner}`:`Owner ${n.owner}`):'',n.dueOn?formatDue(n.dueOn):'',(n.count??1)>1?`${n.count} updates`:'',n.digestDay?`Digest ${formatDay(n.digestDay)}`:''].filter(Boolean).join(' · ')||n.label
    return <li key={n.id} className="notif-row" data-unread={!n.read||undefined}>
-    <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{if(!n.read&&!locked)read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
+    <Link className="notif-row__main press press--row" to={n.href} onClick={()=>{/* Item pages mark their own updates read when they open (Notifications.tsx). */if(!n.read&&!locked&&n.href.includes('?'))read(n)}} aria-label={`${n.read?'':'Unread. '}${n.subject??n.label}${n.reference?' '+n.reference:''}. ${n.action??'Open'}`}>
      <span className="notif-row__ic" aria-hidden="true"><Icon/></span>
      <span className="notif-row__txt"><span className="notif-row__title">{n.subject??n.label}</span>
       <span className="notif-row__meta">{reason}{n.actionable&&!n.read?<span className="notif-row__act"> · Needs you</span>:null}{n.reference?<span className="notif-row__ref"> · {n.reference}</span>:null}</span></span>

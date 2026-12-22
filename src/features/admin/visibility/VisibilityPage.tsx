@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../../lib/format'
 import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { CalendarDays, Clock, History, LogOut, MapPin, Megaphone, MessageCircle, UserRound, KeyRound, ShieldCheck } from 'lucide-react'
@@ -38,7 +39,6 @@ const peopleText: Record<string, { label: string; hint: string }> = {
   heads: { label: 'Only heads and admins', hint: 'Regular members see "Hidden" instead.' },
 }
 const choiceLabel = (key: SettingKey, value: string) => value === INHERIT ? 'Whole-team setting' : (key === 'people.contacts' ? peopleText : choiceText)[value]?.label ?? value
-const dateTime = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
 
 type Load = { state: 'loading' } | { state: 'error'; denied: boolean } | { state: 'ready'; data: VisibilitySettings }
 
@@ -215,7 +215,7 @@ export function VisibilityPage({ api }: { api: VisibilityApi }) {
       <RowList title="Change history" count={d.history.length} headingLevel={3}>
         {d.history.length ? d.history.slice(0, 20).map(h => <Row key={h.id} icon={<History />} chevron={false}
           title={`${short[h.key]}: ${choiceLabel(h.key, h.from)} to ${choiceLabel(h.key, h.to)}`}
-          meta={`${h.by}, ${unitName(h.unitId)}, ${dateTime.format(new Date(h.at))}`} />)
+          meta={`${h.by}, ${unitName(h.unitId)}, ${formatDateTime(h.at)}`} />)
           : <Row icon={<Clock />} chevron={false} title="No changes yet" meta="Everything is on the default settings" />}
       </RowList>
       {d.canManageOrg ? <div className="vis-foot"><p className="vis-note">Admins see every change. Heads see changes to the whole team and to their own committees.</p><Link className="button button--secondary button--sm" to="/admin/access"><KeyRound size={16} aria-hidden="true" />Roles and access</Link></div> : null}

@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../lib/format'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
 import { AlertTriangle, Bug, CircleCheck, Inbox, Lightbulb, MessageSquareText, RotateCcw, Search, Wrench } from 'lucide-react'
@@ -121,8 +122,7 @@ function OverviewPanel({ data: o, refreshing, go }: { data: DeveloperOverview; r
 
 const windows: { value: ErrorWindow; label: string }[] = [{ value: '7d', label: '7 days' }, { value: '30d', label: '30 days' }, { value: 'all', label: 'All' }]
 const errorKind: Record<ErrorGroup['kind'], string> = { error: 'Error', rejection: 'Unhandled promise', render: 'Page crash', command: 'Failed action' }
-const when = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
-const at = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : when.format(d) }
+const at = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : formatDateTime(iso) }
 
 const statusFilters: ErrorFilter[] = ['open', 'fixed', 'all']
 const statusFilterLabel: Record<ErrorFilter, string> = { open: 'Open', fixed: 'Fixed', all: 'All' }

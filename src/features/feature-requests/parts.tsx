@@ -1,3 +1,4 @@
+import { formatDateTime } from '../../lib/format'
 import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
 import { ChevronLeft, ChevronRight, ImagePlus, ImageOff, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Sheet, announce, toast } from '../../components/stage'
@@ -24,10 +25,9 @@ export function UrgencyTag({ urgency }: { urgency: FeatureUrgency }) {
   return <span className={`fr-tag fr-tag--${urgency}`}>{urgency === 'high' ? 'High urgency' : 'Low urgency'}</span>
 }
 
-const dateFormat = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short' })
-const timeFormat = new Intl.DateTimeFormat('en-PH', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })
+const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Manila' })
 export const shortDate = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : dateFormat.format(d) }
-export const dateTime = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : timeFormat.format(d) }
+export const dateTime = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : formatDateTime(iso) }
 export const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`
 
 /* ── Draft images: pick, paste, drop, camera roll ─────────────────────── */

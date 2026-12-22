@@ -116,7 +116,7 @@ function deviceLine(): string {
 
 /** An email to the developer with the same details, for people who cannot open the page. */
 export function developerMessageMailto(prefill: ContactPrefill): string {
-  const time = new Date().toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+  const time = new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', hour12: true, minute: '2-digit', timeZone: 'Asia/Manila' })
   const subject = prefill.title || (prefill.kind === 'bug' ? 'Something is broken in the TEDx workspace' : 'A question about the TEDx workspace')
   const body = [
     `Hi ${developerContact.name.split(' ')[0]},`,

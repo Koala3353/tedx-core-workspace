@@ -5,7 +5,7 @@ import { daysUntilEvent } from '../features/welcome/eventDate'
 import { eventName } from './TedxLockup'
 import './countdown.css'
 
-const eventLabel = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(eventDay + 'T00:00:00Z'))
+const eventLabel = new Intl.DateTimeFormat('en-GB', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(eventDay + 'T00:00:00Z'))
 
 /** The one shared day count (header chip, Today, sign-in and the welcome all agree). */
 const daysToEvent = () => daysUntilEvent()

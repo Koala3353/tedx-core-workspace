@@ -37,7 +37,7 @@ export function TeamCalendarLink({ term, explain = false, compact = false }: { t
     {compact ? null : <p>See every meeting, deadline and event date in your own Google Calendar, next to your classes. It updates on its own.</p>}
     <a className={'button button--sm' + (compact ? ' button--secondary' : '')} href={googleAddUrl(calendar.calendarId)} target="_blank" rel="noopener noreferrer"
       onClick={() => { void clientState?.recordReach?.('calendar') }}>
-      <CalendarPlus size={16} strokeWidth={1.75} aria-hidden="true" />Add the team calendar</a>
+      <CalendarPlus size={16} strokeWidth={1.75} aria-hidden="true" /><span className="team-calendar__long">Add the team calendar</span><span className="team-calendar__short" aria-hidden="true">Team calendar</span></a>
     {compact ? null : <p className="team-calendar__note">Opens Google Calendar with your school account. If it says you don't have access, ask a PM to share {calendar.label || 'the team calendar'} with you.</p>}
   </div>
 }

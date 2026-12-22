@@ -250,6 +250,13 @@ a.st-row:active, button.st-row:active:not(:disabled) { background: var(--fill-2)
 .st-tabs--sm .st-tabs__tab { min-height: 36px; padding: 0 13px; font-size: var(--fs-xs); }
 /* Touch: the ::after hit area is clipped by the scrolling track, so the tab itself is 44px. */
 @media (pointer: coarse) { .st-tabs__tab, .st-tabs--sm .st-tabs__tab { min-height: var(--tap); } }
+/* Narrow phones: tighter tabs, so three usually fit without scrolling. */
+@media (max-width: 27rem) { .st-tabs__tab { padding-inline: 12px; } }
+/* "More tabs this way": sits over the cut-off edge and takes no room, so nothing shifts when it appears. */
+.st-tabs__more { position: sticky; right: -4px; z-index: 2; flex: none; display: grid; place-items: center end; width: 56px; margin: -4px -4px -4px -52px; padding-right: 8px; background: linear-gradient(to right, transparent, var(--s2) 55%); color: var(--ink); cursor: pointer; }
+[data-theme='light'] .st-tabs__more { background: linear-gradient(to right, transparent, #e7e6e3 55%); }
+.st-tabs__more svg { width: 20px; height: 20px; }
+.st-tabs__more--start { right: auto; left: -4px; margin: -4px -52px -4px -4px; transform: scaleX(-1); }
 .st-tabs--block { display: flex; }
 .st-tabs--block .st-tabs__tab { flex: 1 1 0; }
 

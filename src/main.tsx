@@ -1,3 +1,8 @@
+// Base styles come before every component import, so a component's own styles win ties in the live build too.
+import './lib/fonts.css'
+import './styles/tokens.css'
+import './styles/global.css'
+import './styles/controls.css'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router'
@@ -8,10 +13,6 @@ import { isStaleBuild, watchForNewBuilds, watchForStaleBuild } from './lib/appUp
 import { installErrorReporting } from './lib/errorReport'
 import { startDiagnostics } from './lib/diagnostics'
 import { appPath, stripBase } from './lib/basePath'
-import './lib/fonts.css'
-import './styles/tokens.css'
-import './styles/global.css'
-import './styles/controls.css'
 import { installViewportVars } from './components/stage/viewport'
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

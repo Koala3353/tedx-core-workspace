@@ -14,7 +14,7 @@ import type { SignInMethod } from './gateway'
 const methodLabel = (method?: SignInMethod) => method === 'google' ? 'Google' : method === 'email' ? 'Email code' : 'Not known'
 
 export function developerMailto({ email, method, page }: { email?: string; method?: SignInMethod; page: string }): string {
-  const time = new Date().toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+  const time = new Date().toLocaleString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', hour12: true, minute: '2-digit', timeZone: 'Asia/Manila' })
   const body = [
     `Hi ${developerContact.name.split(' ')[0]},`,
     '',

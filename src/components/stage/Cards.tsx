@@ -158,6 +158,22 @@ export function SegmentedTabs<T extends string>({ options, value, onChange, labe
   const refs = useRef<(HTMLButtonElement | null)[]>([])
   const first = useRef(true)
   const index = Math.max(0, options.findIndex(o => o.value === value))
+  // Tabs that don't fit get an arrow on that side, so a cut-off tab never looks like the last one.
+  const [more, setMore] = useState({ start: false, end: false })
+  useEffect(() => {
+    const el = wrap.current
+    if (!el) return
+    const check = () => {
+      const start = el.scrollLeft > 4, end = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+      setMore(m => m.start === start && m.end === end ? m : { start, end })
+    }
+    check()
+    el.addEventListener('scroll', check, { passive: true })
+    const ro = new ResizeObserver(check)
+    ro.observe(el)
+    return () => { el.removeEventListener('scroll', check); ro.disconnect() }
+  }, [options.length])
+  const slide = (way: 1 | -1) => wrap.current?.scrollBy({ left: way * wrap.current.clientWidth * .7, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   useLayoutEffect(() => {
     const place = () => {
       const el = refs.current[index], p = pill.current
@@ -180,9 +196,11 @@ export function SegmentedTabs<T extends string>({ options, value, onChange, labe
   const tab = as === 'tab'
   return <div ref={wrap} className={`st-tabs${size === 'sm' ? ' st-tabs--sm' : ''}${block ? ' st-tabs--block' : ''}`} role={tab ? 'tablist' : 'radiogroup'} aria-label={label}>
     <span className="st-tabs__pill" ref={pill} aria-hidden="true" />
+    {more.start ? <span className="st-tabs__more st-tabs__more--start" aria-hidden="true" onClick={() => slide(-1)}><ChevronRight /></span> : null}
     {options.map((o, i) => <button key={o.value} ref={el => { refs.current[i] = el }} type="button" className="st-tabs__tab"
       role={tab ? 'tab' : 'radio'} aria-selected={tab ? i === index : undefined} aria-checked={tab ? undefined : i === index}
       id={tab && idPrefix ? `${idPrefix}-tab-${o.value}` : undefined} aria-controls={tab && idPrefix ? `${idPrefix}-panel-${o.value}` : undefined}
       tabIndex={i === index ? 0 : -1} onClick={() => onChange(o.value)} onKeyDown={e => keys(e, i)}>{o.label}</button>)}
+    {more.end ? <span className="st-tabs__more" aria-hidden="true" onClick={() => slide(1)}><ChevronRight /></span> : null}
   </div>
 }
