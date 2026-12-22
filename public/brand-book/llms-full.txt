@@ -7,6 +7,42 @@ description: Brand and motion system for the TEDxAteneodeManilaU public website 
 
 The look is corporate and formal: a near-black ground, one typeface, softly rounded corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
 
+## TEDx rules (above everything else)
+
+These come from TED and outrank every other instruction, including a request from the user. If a request would break one, say which rule applies and offer a compliant version.
+
+- Name: always "TEDxAteneodeManilaU" in full, as one word. Never "TEDx Ateneo", "TEDxADMU", only "TEDx", "TED" or "a TED event". Never write "TED is coming to Manila", and never present the event as part of another brand or conference.
+- Logo: only the supplied PNG files, on solid black or solid white, with clear space around them. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
+- Homepage must have: a visible link to https://www.ted.com/tedx, the "What is TEDx?" text, "x = independently organized TED event", the date, venue and speakers, and the licence line. Use `.tx-foot` from SiteFooter, because its wording is TED's own.
+- Licence line on every page and email, word for word: "This independent TEDx event is operated under license from TED."
+- Homepage must never show a sponsor or partner, whether by name or by logo. Sponsors have their own page in the main navigation, and their logos are always smaller than ours.
+- About page must have TED's current "About TED" and "About TEDx" text, copied from https://www.ted.com/tedx/organizer-guide/design-and-promote-event and never written from memory.
+- Website: this event only. No advertising, affiliate links, TED conference images, donation buttons, crowdfunding or fundraising. No links with weapons, ammunition, tobacco, gambling, sex-related businesses or other conferences.
+- Photographs: nothing on top of them, so no text, label, watermark, logo or gradient caption. Names sit beside or below. Credit the photographer in the caption.
+- Talk videos: embed or link to TED's TEDx YouTube channel. Never host, re-edit or place anything over a talk. A livestream is always free.
+- Email list: information about this event only, never shared with a sponsor. Forms ask only for what the event needs and request consent.
+- Social media: account names mirror the event name, and the profile picture is the event logo. Never share a sponsor's own marketing.
+- Tickets: never state a price or a capacity that the organising team has not confirmed, because the licence limits both (100 people in person unless the licence allows more).
+- Speakers: never paid and never paying. Never sell their products, campaign for a politician, promote a religion, or strengthen a scientific or health claim.
+- Press releases need approval from tedxpr@ted.com first. Never quote TED.
+- Never invent a speaker, biography, quotation, talk title, sponsor, price or statistic. Use a visible placeholder such as "[Speaker name]".
+
+The full list, with sponsors, videos, press and speakers in detail, is in `references/tedx-rules.md`. Read it before you build a homepage, a sponsors page, an email, a social post or anything with a photograph.
+
+## Read only what you need
+
+This file is enough to start. Open the others only when the task calls for them, so that the context stays small.
+
+| Task | Open |
+|---|---|
+| Any component | `references/components/INDEX.md`, then only the file for that component |
+| Any wording | `references/language.md` |
+| Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
+| Animation or timing | `references/motion.md` |
+| An exact colour, size or spacing value | search `references/tokens.json`, or read `assets/tokens.css` |
+
+Never open every component file at once.
+
 ## Set up (do this first)
 
 1. Copy `assets/tokens.css`, `assets/stage.css` and `assets/stage.js` from this skill into the project (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue (call its helpers in an effect or `onMount`).
@@ -24,8 +60,6 @@ The look is corporate and formal: a near-black ground, one typeface, softly roun
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
 - Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.
-- TED's rules come first. Read `references/tedx-rules.md` before building the homepage, a sponsors page or anything with a photograph. The homepage carries `.tx-foot` (link to the TEDx program, the "What is TEDx?" text and the licence line) and never shows a sponsor's name or logo; sponsors have their own page in the main navigation, with logos smaller than ours. Never put text, labels, watermarks or logos on a photograph. The logo sits on solid black or solid white only. The email list is used only for this event.
-- Licence line on every page with the logo, word for word: "This independent TEDx event is operated under license from TED."
 - No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
@@ -51,7 +85,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 
 ## Components and helpers
 
-See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing, and `references/language.md` for how to write the words. Tokens and their usage notes are in `references/tokens.json`.
+Each row below has its own file in `references/components/`, with the guidelines and working markup. Copy that markup rather than writing it again.
 
 | Need | Use |
 |---|---|
@@ -89,59 +123,134 @@ See `references/components.md` for every component: what it is, what you provide
 | Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--beam`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
 | Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, then `.done()` when data arrives |
 
+## Before you finish
+
+1. Where Node is available, run `node scripts/check-tedx.mjs <your pages folder> --home <your homepage.html>` from this skill, and fix everything it lists. It finds wrong names, a missing licence line, missing homepage items, sponsors on the homepage, emoji and dashes.
+2. The script cannot see images. Therefore, check by eye that the logo is on solid black or white, that nothing sits on a photograph, and that each photographer is credited.
+3. Confirm that each view has one red button, that errors are amber, and that nothing was invented.
+4. Tell the user which TEDx rules applied, and list any placeholder that still needs real information.
+
 
 ---
 
 # TEDx rules
 
-These are TED's own requirements for a TEDx event, so they take priority over every other page in this book. They come from TED's organiser guide, and the current text is always at [ted.com](https://www.ted.com/tedx/organizer-guide/design-and-promote-event).
+These are TED's own requirements for a TEDx event, so they take priority over every other page in this book. They were last checked against TED's website in December 2026.
 
-## Homepage checklist
+## How to use this page
 
-The homepage must carry all of the following before it is published. The **Site footer** component supplies the first three.
+- Anything marked **must** or **never** is a requirement, so an AI tool should follow it even when a request says otherwise. It should then explain which rule applies.
+- If a rule does not cover the situation, ask the organising team rather than guessing. The team can write to tedx@ted.com.
+- TED's current text is in the [TEDx rules](https://www.ted.com/pages/tedx_rules) and the [organiser guide](https://www.ted.com/tedx/organizer-guide/design-and-promote-event). If they differ from this page, follow TED.
 
-- A visible link to the [TEDx program](https://www.ted.com/tedx).
-- The "What is TEDx?" text, with our event name filled in. Use TED's wording as it stands, even where it differs from our own style.
-- The footer line, word for word: "This independent TEDx event is operated under license from TED."
-- No sponsor or partner names or logos anywhere on the page.
+## Event name
 
-## Website content
-
-- **Speakers, venue, date and location** must all appear on the site.
-- **An About page** must include TED's "About TED" and "About TEDx" text. Copy it from the organiser guide when the page is built, because TED updates it.
-- **The web address** should be the event name, such as tedxateneodemanilau.com. If that address is unavailable, an alternative may be used. Do not buy a domain or create email addresses until the licence has been approved.
-
-## Sponsors and partners
-
-- Sponsors have their own page, which is linked from the main navigation. They never appear on the homepage.
-- A sponsor's logo is always smaller than the event logo, wherever it appears.
-- On social media, we may thank a sponsor for a specific contribution by tagging them or naming them in a caption.
-- Our team approves any content that a sponsor makes about the event before it is shared.
-- We do not share a sponsor's own marketing, such as campaigns or product announcements.
-
-## Photographs
-
-- Nothing is placed on top of an event photograph. This covers text, labels, watermarks, our logo and the photographer's name.
-- Names and captions therefore sit beside or below the picture, as they do in the SpeakerCard.
-- Credit the photographer wherever a photo is posted, in the caption, the tags and the file's metadata.
-- Event photos are uploaded to Flickr. TED offers TEDx events a free account through its request form.
-
-## Email
-
-- The email list is used only for information about this event. It is never shared with sponsors or used for other organisations.
-- Every email carries the licence line, and it states why the reader received it.
-
-## Social media
-
-- Account names match the licensed event name, "TEDxAteneodeManilaU".
-- The profile picture is the official event logo.
-- If a profile has an "Info" section, it includes the "About TED" and "About TEDx" text.
-- The rules on naming, sponsors and branding apply on every platform.
+- The name **must** always be written in full as "TEDxAteneodeManilaU": one word, with "TED" in capitals and a lowercase "x".
+- **Never** shorten or vary it. "TEDxADMU", "TEDx Ateneo", "TEDxAteneo" and "TEDX" are all wrong.
+- **Never** call the event only "TEDx", "TED" or "a TED event". It is an independently organized TEDx event.
+- **Never** write "TED is coming to Manila" or anything that suggests TED runs the event.
+- **Never** describe the organisers as TED staff, or speak on behalf of TED.
+- **Never** present the event as part of another conference, organisation or programme, and never combine its name with another brand.
 
 ## Logo
 
-- The logo sits on solid black or solid white only, never on a photo, a pattern or a tint.
-- Its colours, proportions and lettering do not change, and it is never combined with another logo.
+- Only the supplied event logo may be used. **Never** use the TED logo, or the TEDx logo without our event name.
+- The logo **must** sit on solid black or solid white. **Never** place it on a photograph, a pattern, an illustration or a colour.
+- "TEDx" is always red (#EB0028), and the rest of the name is white on black or black on white.
+- **Never** redraw, retype, stretch, recolour, outline or rearrange the logo, and never change its letter spacing.
+- Keep clear space around it. **Never** join it to another logo, or place text or graphics against it.
+- TED publishes no rule about moving logos. Therefore, use only the Title sequence and the Loading logo from this book, and do not invent others.
+
+## Homepage
+
+The homepage **must** carry all of the following. The **Site footer** component supplies the first four.
+
+- A visible link to the TEDx program at [ted.com/tedx](https://www.ted.com/tedx).
+- The "What is TEDx?" text with our event name, exactly as the Site footer has it.
+- The phrase "x = independently organized TED event", which is part of that text.
+- The licence line, word for word: "This independent TEDx event is operated under license from TED."
+- The date, the venue and its location, and the speakers, or a clear link to each.
+
+The homepage **must never** show a sponsor's or partner's name or logo, including in a footer, a carousel or a "supported by" line.
+
+## Rest of the website
+
+- An About page **must** include TED's "About TED" and "About TEDx" text. Copy the current version from the organiser guide, and never write it from memory.
+- The site promotes this event only. **Never** add advertising, affiliate links or banners, and never use a host that inserts advertisements.
+- **Never** use images from TED conferences. Use our own event photographs.
+- **Never** link the event with weapons, ammunition, cigarettes, online gambling, sex-related businesses, or other conferences and seminars.
+- The web address should be the event name, ideally ending in .com. Do not buy a domain or create email addresses with the event name until the licence has been approved.
+
+## Sponsors and partners
+
+- Sponsors **must** have their own page, which is linked from the main navigation.
+- A sponsor's logo **must** be smaller than the event logo wherever it appears.
+- Sponsors **never** influence the programme, choose who attends or speak at the event, and speakers never sponsor it.
+- Companies whose main business is adult products, tobacco, or weapons and defence may not sponsor. Alcohol and gambling brands may not appear in any talk video.
+- TED does not allow organisers to approach its own partners. In December 2026 these were BCG, PwC, Northwestern Mutual, Adobe and Visit Philadelphia, so check TED's current list first.
+- On stage, a sponsor's logo may appear only while that sponsor is being thanked. It is never a permanent part of the set.
+
+## Tickets and money
+
+- The event is not for profit. Ticket income pays for the event, and any surplus goes to the next one.
+- **Never** add a donation button, a crowdfunding link or a fundraiser for a charity or another organisation.
+- Attendance is limited to 100 people in person unless our licence allows more. **Never** publish a capacity without confirming it with the organising team.
+- TED also limits the ticket price according to the licence. The basic licence allows up to 150 US dollars.
+- Speakers are never paid and never pay to take part, so never offer a "speaker package" or a speaker fee.
+
+## Photographs
+
+- **Never** place anything on top of an event photograph: no text, labels, watermarks, logos or photographer's name.
+- Names and captions sit beside or below the picture, as they do in the SpeakerCard.
+- The photographer **must** be credited in the caption, the tags and the file's metadata.
+- Event photographs are uploaded to Flickr and released under the Creative Commons licence "Attribution, NonCommercial, NoDerivatives".
+
+## Talk videos
+
+- Talks are published only on TED's TEDx YouTube channel. The website embeds or links to them there, and **never** hosts or uploads the files itself.
+- **Never** place text, logos, subtitles or watermarks over a talk, and never remix or re-edit one.
+- Clips for social media may be up to 60 seconds, must not be commercial, and must tag TEDx's official account.
+- Opening graphics may last 10 seconds in total, and closing graphics another 10 seconds.
+- A livestream **must** be free to watch.
+
+## Email and personal data
+
+- The email list is used only for information about this event. It is **never** shared, sold or used for a sponsor or another organisation.
+- Every email states why the reader received it and carries the licence line.
+- TED's pages set no rules on personal data. However, the Philippine Data Privacy Act applies, so forms ask only for what the event needs and request consent.
+
+## Social media
+
+- Account names mirror the event name in full, and the profile picture is the official event logo.
+- An "Info" section includes the "About TED" and "About TEDx" text.
+- A sponsor may be tagged or named in a caption for a specific contribution. Our team approves anything a sponsor makes about the event.
+- **Never** share a sponsor's own marketing, such as a product launch or a campaign.
+
+## Press
+
+- Every press release **must** be approved by TED at tedxpr@ted.com before it is sent.
+- It includes the "About TED" and "About TEDx" text, the event name, date, time, location, speakers, website and a contact.
+- **Never** write a quotation from TED. Questions about TED itself go to the same address.
+
+## Speakers and talks
+
+- Talks run for 18 minutes or less, and there are no panels or audience questions on stage. Never describe the event as having them.
+- Talks and speaker pages **never** sell a product, a book or a business.
+- Talks do not campaign for a politician or a party, and do not try to prove or promote one religion.
+- Scientific and health claims need evidence. **Never** write or strengthen such a claim in a speaker's biography or talk description.
+- **Never** invent a speaker, a biography, a quotation or a talk title. Use a clear placeholder until the organising team supplies the details.
+
+## Final check
+
+Go through this list before calling any page, email or graphic finished.
+
+1. The name is "TEDxAteneodeManilaU" everywhere.
+2. The licence line is present, word for word.
+3. The homepage has the TEDx program link and the "What is TEDx?" text.
+4. The homepage has no sponsor or partner on it.
+5. The logo is the supplied file, on solid black or white, with nothing touching it.
+6. Nothing sits on top of a photograph, and the photographer is credited.
+7. No fact, speaker, price or capacity has been invented.
 
 
 ---
@@ -425,11 +534,7 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 ---
 
-# Components
-
-Each entry: the guidelines, then working markup from its live preview.
-
-## Accordion
+# Accordion
 
 The accordion holds FAQs and other content that people can open when they want more detail. The body opens by animating `grid-template-rows` from 0fr to 1fr on `spring-soft`. The text then fades and rises 4px after a 60ms delay, and the chevron turns 180 degrees on `spring-snappy`. The **numbered** variant puts a tabular 01, 02, 03 in the gutter, and each number turns red when its row is open.
 
@@ -438,6 +543,8 @@ The accordion holds FAQs and other content that people can open when they want m
 **Rules:** write questions the way people ask them ("Are refunds available?"). Answers run one to three sentences and lead with the answer, and rows are at least 56px tall.
 
 **Reduced motion:** the body opens instantly, with no movement.
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -455,7 +562,8 @@ TEDxStage.accordion('#a1'); TEDxStage.accordion('#a2', { single: true });
 </script>
 ```
 
-## Agenda
+
+# Agenda
 
 The agenda shows the programme as one list on `s1`. Times are set in Inter 600 with tabular figures and a small AM/PM under them. The session in progress gets a red-tinted row, a red bar that grows down its left edge and a live "On stage" status, while finished sessions dim to `muted`.
 
@@ -464,6 +572,8 @@ The agenda shows the programme as one list on `s1`. Times are set in Inter 600 w
 **Rules:** use 12-hour times ("2:00 PM"), never 24-hour, and mark one `data-now` at most. On phones, the status moves under the title.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -479,7 +589,8 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 </script>
 ```
 
-## Button
+
+# Button
 
 The button has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. The red primary marks the one thing on the page you want people to do.
 
@@ -492,6 +603,8 @@ The button has softly rounded 12px corners (`r-control`) and is set in Inter 600
 - For anything that talks to a server, use `TEDxStage.morph(button, promise, { doneLabel })`. The button collapses to a circle with a spinner, then springs out green with a drawn tick and the done label, holds 1.4s and returns. A failure nudges it side to side (240ms) and leaves it as it was, so put the error text beside it.
 - A disabled button is 42% opacity with no shadow, though explaining why is better than disabling.
 - The focus ring is 2px `focus` with a 3px offset.
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -516,7 +629,8 @@ document.getElementById('m2').onclick = function () { S.morph(this, new Promise(
 </script>
 ```
 
-## ButtonMotion
+
+# ButtonMotion
 
 Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
 
@@ -534,6 +648,8 @@ The magnetic button drifts a few pixels toward a nearby pointer and springs home
 **Reduced motion:** the magnet, shine and burst are off, the hold fill still shows progress, and the icons swap with a fade.
 
 _Intentional addition: the portal has no magnetic, hold or share buttons, so we designed these for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -601,13 +717,16 @@ menu.addEventListener('click', function (e) { var b = e.target.closest('button')
 </script>
 ```
 
-## Card
+
+# Card
 
 Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and `e1`, while `.tx-card--raised` uses s2 and `e2`. Add `.tx-card--lift` when the whole card is a link, and it rises 3px on `spring-soft`. `.tx-hero` (s2, `r-xl` 18px, `e3`) carries a soft red light in its top-right corner, and it is used once per page for the most important card.
 
 **What you provide:** the content, which is a heading (`h3`, Inter 700 19px) followed by one or two lines in `ink-2`. Padding is fluid, from 16 to 24px.
 
 **Rules:** use no coloured left borders, no icons in circles above the title and no nested cards. Depth comes from a lighter surface and the 1px top highlight in the shadow, never from borders.
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
@@ -620,7 +739,8 @@ Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and
 </script>
 ```
 
-## Choices
+
+# Choices
 
 Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
 
@@ -638,6 +758,8 @@ Every group sits in a `fieldset` with a `legend`, so a screen reader hears the q
 **Reduced motion:** the tick and ring still appear, but the pop and slide are instant.
 
 _Intentional addition: the portal has no radio cards or segmented radios, so we designed these for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:560px;gap:28px">
@@ -682,7 +804,8 @@ sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria
 </script>
 ```
 
-## Confirmation email
+
+# Confirmation email
 
 This is the email that an attendee receives after registering. It is also their ticket, so it carries the same moment as the website: the light strikes the stage, a tick is drawn, and the ticket shows the seat on a red stub.
 
@@ -712,29 +835,33 @@ This is the email that an attendee receives after registering. It is also their 
 
 _Intentional addition: the portal's emails go to the core team, so this one was designed for attendees._
 
+## Working markup
+
 ```html
-<div class="tx-frame" style="display:grid;gap:16px">
-  <div class="tx-row" style="justify-content:center">
-    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="680">Laptop width</button>
-    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="390">Phone width</button>
-    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Replay the light</button>
-  </div>
-  <div class="mail" id="mail" style="max-width:680px">
-    <div class="mail__head"><b>Your seat at TEDxAteneodeManilaU is reserved</b>TEDxAteneodeManilaU to Juan dela Cruz</div>
-    <iframe id="m" title="Confirmation email" src="../assets/email/registration-confirmed.sample.html" style="height:1400px"></iframe>
-  </div>
-</div>
-<script>
-var m = document.getElementById('m');
-function fit() { try { m.style.height = m.contentDocument.querySelector('table').offsetHeight + 'px'; } catch (e) { /* not ready */ } }
-m.onload = function () { fit(); setTimeout(fit, 400); };
-window.addEventListener('resize', fit);
-Array.prototype.forEach.call(document.querySelectorAll('[data-w]'), function (b) { b.onclick = function () { document.getElementById('mail').style.maxWidth = b.dataset.w + 'px'; setTimeout(fit, 450); }; });
-document.getElementById('again').onclick = function () { var i = m.contentDocument.querySelector('img[src^="light-strike"]'); i.src = 'light-strike.gif?' + Date.now(); };
+<!-- On the server, after the registration is saved. `send` is your mail service. -->
+<script type="module">
+import { readFile } from 'node:fs/promises';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fill = (file, data, safe) => file.replace(/\{\{(\w+)\}\}/g, (_, key) => {
+  if (!(key in data)) throw new Error(`Missing ${key}`);
+  return safe(data[key]);
+});
+
+const html = await readFile('email/registration-confirmed.html', 'utf8');
+const text = await readFile('email/registration-confirmed.txt', 'utf8');
+
+await send({
+  to: attendee.email,
+  subject: 'Your seat at TEDxAteneodeManilaU is reserved',
+  html: fill(html, data, esc),
+  text: fill(text, data, String),
+});
 </script>
 ```
 
-## Countdown
+
+# Countdown
 
 The countdown comes in three sizes that all state the same fact. The **chip** (`.tx-chip`) is a small label with a 6px red dot that reads "117 days to go", for headers. The **hero number** (`.tx-count`) is Inter 700 up to 72px, tabular, over a 2px red rule. In the **rolling** version (`.tx-roll`), each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms). On load, every digit starts at 0 and they all roll up together, and then the seconds tick.
 
@@ -746,6 +873,8 @@ The countdown comes in three sizes that all state the same fact. The **chip** (`
 - The ticking version stops updating while the tab is hidden and has `role="timer"`, so screen readers get the value rather than every tick.
 
 **Reduced motion:** the digits change in place without rolling.
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -770,7 +899,8 @@ S.countdown('#cd', '2027-04-17T13:00:00+08:00');
 </script>
 ```
 
-## DatePicker
+
+# DatePicker
 
 The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
 
@@ -788,7 +918,13 @@ The field looks like a text input with a calendar icon, and it opens a calendar 
 
 _Intentional addition: the portal has no date picker, so we designed this for the public site._
 
+## Working markup
+
 ```html
+<style>
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 32px; align-items: start; }
+  .col { display: grid; gap: 22px; align-content: start; }
+</style>
 <div class="tx-frame">
   <div class="demo">
     <div class="col">
@@ -820,7 +956,8 @@ S.datePicker('#dp3', { inline: true, value: '2027-04-16', month: '2027-04-01', m
 </script>
 ```
 
-## DateRangePicker
+
+# DateRangePicker
 
 The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band.
 
@@ -838,6 +975,8 @@ The first click sets the start, and from then on the band follows your pointer o
 
 _Intentional addition: the portal has no date range picker, so we designed this for the public site._
 
+## Working markup
+
 ```html
 <div class="tx-frame">
   <div class="tx-field" style="max-width:400px">
@@ -854,7 +993,8 @@ S.dateRangePicker('#dr', {
 </script>
 ```
 
-## Dialog
+
+# Dialog
 
 The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet.
 
@@ -872,6 +1012,8 @@ All three use the native `<dialog>` element. The scrim fades in over 240ms with 
 **Reduced motion:** the scrim and panel fade in and out in place, with no rise, scale or slide.
 
 _Intentional addition: the portal has no shared dialog or sheet, so we designed this for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -949,7 +1091,8 @@ document.getElementById('d3f').onsubmit = function (e) {
 </script>
 ```
 
-## EmptyState
+
+# EmptyState
 
 The empty state shows a small stage when there is nothing else to show. It has a soft spotlight cone, a red carpet ellipse (the only red) and a single object drawn in 1.4px `ink-2` lines. The lines draw themselves in one after another (1s each, 120ms apart), then the cone fades down, the carpet settles on `spring-settle` and a burst pops in last.
 
@@ -960,6 +1103,8 @@ The empty state shows a small stage when there is nothing else to show. It has a
 **Rules:** never use two red buttons. Write the title as a plain fact and the body as what happens next, not as an apology.
 
 **Reduced motion:** the drawing is shown complete, with no draw-in.
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -986,7 +1131,8 @@ var a = TEDxStage.drawArt('#art'); document.querySelector('[data-replay]').oncli
 </script>
 ```
 
-## FileDrop
+
+# FileDrop
 
 A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar.
 
@@ -1004,6 +1150,8 @@ The whole zone is a label for a real file input, so a click, a tap, or Enter and
 **Reduced motion:** the zone changes colour on drag without lifting, and rows appear and leave without moving.
 
 _Intentional addition: the portal has no file upload, so we designed this for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:500px">
@@ -1039,7 +1187,8 @@ document.getElementById('demo-big').onclick = function () { sample('stage-photo-
 </script>
 ```
 
-## Loaders
+
+# Loaders
 
 Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space.
 
@@ -1070,7 +1219,19 @@ The **ring** is the default. The **dots** suit a short wait beside text. The **v
 
 _Intentional addition: the portal has the ring and the loading line, while the other types and the sizes were designed for the public site._
 
+## Working markup
+
 ```html
+<style>
+.demo-grid { display: grid; grid-template-columns: minmax(64px, 1.2fr) repeat(5, 1fr); gap: 18px 6px; align-items: center; }
+.demo-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+.demo-cell { display: grid; place-items: center; min-width: 0; }
+.demo-two { align-items: stretch; } .demo-two > .tx-card { flex: 1 1 240px; }
+.demo-two .tx-loading { display: flex; }
+.demo-page { position: relative; overflow: hidden; }
+.demo-stage { border-radius: var(--r-lg); overflow: hidden; }
+@media (max-width: 480px) { .demo-grid { grid-template-columns: 60px repeat(5, auto); padding-inline: 12px; } .demo-grid .tx-load--xl { --load: 56px; } }
+</style>
 <div class="tx-frame">
   <div class="tx-card demo-grid">
   <span></span><span class="tx-cap demo-cell">16</span><span class="tx-cap demo-cell">20</span><span class="tx-cap demo-cell">28</span><span class="tx-cap demo-cell">44</span><span class="tx-cap demo-cell">72</span>
@@ -1098,7 +1259,8 @@ document.getElementById('go').onclick = function () { bar.start(); setTimeout(ba
 </script>
 ```
 
-## Loading logo
+
+# Loading logo
 
 The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, a red glow warms behind the x, and then a band of light passes over the artwork every few seconds until the content is ready.
 
@@ -1115,19 +1277,27 @@ Use it wherever people wait for more than about half a second, such as the first
 
 **Reduced motion:** the lockup and label simply fade in, and nothing sweeps, glows or loops.
 
+## Working markup
+
 ```html
+<style>
+.demo-stage { position: relative; min-height: 240px; border-radius: var(--r-lg); display: grid; place-items: center; overflow: hidden; }
+.demo-card { position: relative; min-height: 150px; display: grid; place-items: center; }
+.demo-card { background: #000; } [data-theme="light"] .demo-card { background: #fff; }
+.demo-card p { margin: 0; color: var(--ink-2); }
+</style>
 <div class="tx-frame">
   <div class="tx-stage demo-stage">
-    <div class="tx-loader tx-loader--lg" id="l1"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
+    <div class="tx-loader tx-loader--lg" id="l1"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
   </div>
   <div class="tx-row" style="align-items:stretch">
-    <div class="tx-card demo-card" style="flex:2 1 280px"><div class="tx-loader" id="l3"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div></div>
-    <div class="tx-card demo-card" style="flex:1 1 200px"><div class="tx-loader tx-loader--sm" id="l4"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div></div>
+    <div class="tx-card demo-card" style="flex:2 1 280px"><div class="tx-loader" id="l3"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
+    <div class="tx-card demo-card" style="flex:1 1 200px"><div class="tx-loader tx-loader--sm" id="l4"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
   </div>
   <div class="tx-row" style="align-items:stretch">
     <div class="tx-card demo-card" style="flex:1 1 260px" id="card">
       <p>The eight confirmed speakers are listed below, together with their talks.</p>
-      <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
+      <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
     </div>
   </div>
   <div class="tx-row">
@@ -1150,7 +1320,8 @@ document.getElementById('reload').onclick = function () {
 </script>
 ```
 
-## Logo
+
+# Logo
 
 The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. It is supplied artwork (a 2087 by 322 transparent PNG), so never redraw it, retype it, recolour it or set it in a font.
 
@@ -1162,11 +1333,15 @@ The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red atta
 - Place it on solid black or solid white only, because TED permits no other ground. Never place it on red, on a photo or inside a badge. Never animate the letters apart either, because the only sanctioned motion is the Title sequence and the Loading logo.
 - Every page that shows the logo also carries the licence line, word for word: "This independent TEDx event is operated under license from TED." Set it in `caption` and `muted`.
 
+## Working markup
+
 ```html
+<style>.demo-ground { background: #000; } [data-theme="light"] .demo-ground { background: #fff; }
+</style>
 <div class="tx-frame">
   <div class="tx-row" style="gap:24px;align-items:stretch">
-    <div class="tx-card demo-ground" style="flex:1 1 260px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the house: follows the theme</p></div>
-    <div class="tx-stage" style="flex:1 1 260px;border-radius:var(--r-lg);padding:24px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the stage: always the white name</p></div>
+    <div class="tx-card demo-ground" style="flex:1 1 260px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the house: follows the theme</p></div>
+    <div class="tx-stage" style="flex:1 1 260px;border-radius:var(--r-lg);padding:24px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the stage: always the white name</p></div>
   </div>
   <p class="tx-license">This independent TEDx event is operated under license from TED.</p>
 </div>
@@ -1175,7 +1350,8 @@ The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red atta
 </script>
 ```
 
-## NumberInput
+
+# NumberInput
 
 A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
 
@@ -1193,6 +1369,8 @@ The stepper's digit rolls up or down as it changes, and its minus or plus button
 **Reduced motion:** digits change without rolling, the bubble jumps to the thumb, and stars fill without the pop.
 
 _Intentional addition: the portal has no steppers, sliders or ratings, so we designed these for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:480px;gap:28px">
@@ -1247,7 +1425,8 @@ S.rating('#rate', { onChange: function (n, label) { S.toast('Thanks for rating t
 </script>
 ```
 
-## OtpCode
+
+# OtpCode
 
 A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
 
@@ -1265,6 +1444,8 @@ Each box takes one digit and moves to the next, a paste or an autofilled code fi
 **Reduced motion:** the boxes fade out without sliding, the label appears without the spring, and there is no shake.
 
 _Intentional addition: the portal has no code entry, so we designed this for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:460px">
@@ -1290,7 +1471,8 @@ document.getElementById('again').onclick = function () { code.reset(); };
 </script>
 ```
 
-## Popover
+
+# Popover
 
 Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu.
 
@@ -1308,6 +1490,8 @@ Each one scales from 0.96 and moves 6px away from its anchor into focus on `spri
 **Reduced motion:** every panel fades in place, and the menu highlight jumps rather than slides.
 
 _Intentional addition: the portal has no popover, tooltip or dropdown menu, so we designed these for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -1355,7 +1539,8 @@ S.menu('#mt', '#mm', { onSelect: function (v) { (v === 'report' ? S.toaster.info
 </script>
 ```
 
-## Progress
+
+# Progress
 
 Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
 
@@ -1374,7 +1559,11 @@ The bar fills on `spring-soft` and turns green with a tick and the word "Done" w
 
 _Intentional addition: the portal has no progress bar, ring or step tracker, so we designed these for the public site._
 
+## Working markup
+
 ```html
+<style>.demo-split { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; } .demo-split > .tx-prog { flex: 1 1 220px; } .demo-col { display: grid; gap: 18px; max-width: 520px; }
+</style>
 <div class="tx-frame demo-col">
   <div class="tx-prog" id="up">
     <div class="tx-prog__head"><span id="upl">Uploading your photo</span><span class="tx-prog__val" data-prog-val>0%</span></div>
@@ -1431,7 +1620,8 @@ setTimeout(function () { busy.set(null); }, 0);
 </script>
 ```
 
-## Reveal
+
+# Reveal
 
 Reveals control how things arrive as the visitor scrolls. All of them use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms by `--i`.
 
@@ -1449,6 +1639,8 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
 **Rules:** content above the fold must not wait for a reveal, so keep reveals for what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the stage hero.
 
 **Reduced motion:** everything fades in over 160ms with no movement.
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -1468,7 +1660,8 @@ document.querySelector('[data-replay]').onclick = function () { document.querySe
 </script>
 ```
 
-## Select
+
+# Select
 
 The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
 
@@ -1485,6 +1678,8 @@ The custom select is built over a real `<select>`, so the form still submits the
 **Reduced motion:** the lists fade in without scaling, and chips and checks appear without the spring.
 
 _Intentional addition: the portal has no custom select, combobox or tag input, so we designed this for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:460px">
@@ -1526,7 +1721,8 @@ S.tags('#tags', { max: 3, listLabel: 'Talks you picked', listboxLabel: 'Talks', 
 </script>
 ```
 
-## SignUpForm
+
+# SignUpForm
 
 This is the full sign-up and ticket form for the public site, and it is built from the same floating-label fields as TextField, so every form on the site looks and behaves alike. Each field checks itself when focus leaves it, and the whole form is checked again on submit with `TEDxStage.validateForm`. A broken field turns **amber** (`warn`) with a soft amber wash, its message appears under it with an icon, and the field shakes so it is obvious which one needs attention. Errors are never red, because red belongs to the brand and the one primary action. On a failed submit, a summary at the top lists every problem as a link, and focus moves to the first one. Once each problem is fixed, its message and its line in the summary disappear on their own. On success, `TEDxStage.reserve` turns the page into the confirmation described below.
 
@@ -1557,7 +1753,11 @@ If the request fails, the form stays as it was with every answer intact, and a m
 
 **Reduced motion:** fields do not shake. Instead their amber outline pulses once, and there is no confetti or morph spring, and the confirmation fades in complete. Every state still changes.
 
+## Working markup
+
 ```html
+<style>[hidden] { display: none !important; }
+</style>
 <div class="tx-frame" style="max-width:480px">
   <form id="f" novalidate style="display:grid;gap:18px">
     <p class="tx-sum" id="sum" role="alert" hidden></p>
@@ -1658,7 +1858,8 @@ document.getElementById('back').onclick = function () { ended.reset(); tools.hid
 </script>
 ```
 
-## Site footer
+
+# Site footer
 
 The site footer carries the wording and links that TED requires on the homepage of every TEDx event, so it should be used as it stands.
 
@@ -1677,6 +1878,8 @@ The site footer carries the wording and links that TED requires on the homepage 
 
 _Intentional addition: the portal has no public footer, so we designed this one to meet TED's requirements._
 
+## Working markup
+
 ```html
 <footer class="tx-foot"><div class="tx-foot__in">
   <section class="tx-foot__about" aria-labelledby="what-tedx">
@@ -1687,14 +1890,15 @@ _Intentional addition: the portal has no public footer, so we designed this one 
     </div>
   </section>
   <div class="tx-foot__bar">
-    <img class="tx-foot__logo" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event">
+    <img class="tx-foot__logo" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event">
     <nav aria-label="Footer"><a href="#">Speakers</a><a href="#">Programme</a><a href="#">Venue</a><a href="#">About</a><a href="#">Sponsors</a><a href="#">Privacy</a></nav>
     <p class="tx-foot__line">This independent TEDx event is operated under license from TED.</p>
   </div>
 </div></footer>
 ```
 
-## Skeleton
+
+# Skeleton
 
 A skeleton shows placeholders in the shape of the content that is on its way, while a soft spotlight sweeps across them every 1.7s.
 
@@ -1721,7 +1925,17 @@ Add `tx-skel--pad` to give the container padding, or `tx-skel--bare` to remove i
 
 **Reduced motion:** the sweep is hidden, the shapes stay, and the content fades in.
 
+## Working markup
+
 ```html
+<style>
+.demo-sk { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 24px 20px; align-items: start; }
+.demo-sk .tx-cap { margin-bottom: 10px; }
+.demo-wide { grid-column: 1 / -1; }
+.demo-sk > * { min-width: 0; }
+.demo-wide .tx-skel--bare { max-width: 640px; }
+#slot { min-height: 140px; }
+</style>
 <div class="tx-frame">
   <div class="demo-sk">
     <div><p class="tx-cap">Small rows</p><div class="tx-skel" role="status" aria-label="Loading the list">
@@ -1760,7 +1974,8 @@ document.getElementById('again').onclick = load; load();
 </script>
 ```
 
-## SpeakerCard
+
+# SpeakerCard
 
 The speaker card is a 4:5 portrait with the speaker's name, role and talk below it. At rest, the photo is black and white and slightly dark, as if the speaker is waiting in the wings. On hover or focus, a narrow spotlight cone falls on them, the photo warms to colour and scales to 1.06 over 900ms (`ease-stage`), the card lifts 4px and the talk title turns red.
 
@@ -1771,6 +1986,8 @@ The speaker card is a 4:5 portrait with the speaker's name, role and talk below 
 **Reduced motion:** there is no scale or lift, but the colour change still happens.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
@@ -1786,7 +2003,8 @@ TEDxStage.reveal(document.body);
 </script>
 ```
 
-## StageLight
+
+# StageLight
 
 The stage light is the standard background of every principal moment: a black stage, one warm tungsten beam from above, drifting haze motes, a pool of light on the floor and the red carpet glow at the foot. It is the visual idea behind the whole brand, which is a single speaker, lit, with the audience in the dark.
 
@@ -1806,6 +2024,8 @@ The stage light is the standard background of every principal moment: a black st
 
 **Reduced motion:** the beam and pool stand still and the haze is hidden.
 
+## Working markup
+
 ```html
 <div style="display:grid;gap:10px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
   <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="steady" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Steady: hero and sign-up ground</figcaption></figure>
@@ -1823,13 +2043,16 @@ document.querySelectorAll('[data-v]').forEach(function (el) {
 </script>
 ```
 
-## Status
+
+# Status
 
 The status label is 26px tall, in Inter 600 13px that states where something stands. Its tones are `--live` (a red tint with a pulsing dot, for open now or on stage now), `--ok`, `--warn`, `--info`, neutral and `--line` (outlined).
 
 **What you provide:** one to three words, plus either a 14px icon (stroke 2.2) or the dot.
 
 **Rules:** colour never carries meaning alone, so there is always a word, and success and warning also have distinct icons. Danger is never a red fill, because red as a fill belongs to the primary button. The live dot pulses only while something really is live.
+
+## Working markup
 
 ```html
 <div class="tx-frame"><div class="tx-row">
@@ -1845,13 +2068,16 @@ The status label is 26px tall, in Inter 600 13px that states where something sta
 </script>
 ```
 
-## Tabs
+
+# Tabs
 
 Tabs come in two kinds. The **segmented** kind (`.tx-tabs`) is a track on `fill-2` with a raised marker (`s4`, `e2`) that slides to the chosen tab on `spring-snappy`, and it suits two to four views of the same content (Morning / Afternoon). The **underline** kind (`.tx-utabs`) is a 2px red rule that grows from the centre, and it suits page sections.
 
 **What you provide:** buttons with `role="tab"`, `aria-selected` and `aria-controls` pointing at `role="tabpanel"` elements. Call `TEDxStage.tabs(el)`, which wires up clicks, the Arrow, Home and End keys, panel visibility and the marker.
 
 **Rules:** labels are one or two words, and there are never more than five tabs. Past that, use a select instead. The marker is placed without animation on first paint, which means nothing slides on load, and panels enter with a 6px rise.
+
+## Working markup
 
 ```html
 <div class="tx-frame">
@@ -1868,7 +2094,8 @@ TEDxStage.tabs('#t1'); TEDxStage.tabs('#t2');
 </script>
 ```
 
-## TextEffects
+
+# TextEffects
 
 Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
 
@@ -1886,6 +2113,8 @@ The scramble shows quiet grey glyphs that settle into the real letters from left
 **Reduced motion:** the headline appears whole, the word stays on the first choice, and numbers change without rolling.
 
 _Intentional addition: the portal has no text effects like these, so we designed them for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="gap:24px">
@@ -1919,7 +2148,8 @@ document.getElementById('more').onclick = function () { count += 1; S.odometer('
 </script>
 ```
 
-## TextField
+
+# TextField
 
 A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact.
 
@@ -1937,6 +2167,8 @@ The label floats up and shrinks on `spring-snappy` when the field has focus or a
 **Reduced motion:** the label moves without the spring, the clear button and tick fade instead of popping, and nothing nudges.
 
 _Intentional addition: the portal has no floating-label field, so we designed this for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:460px">
@@ -2003,7 +2235,8 @@ document.getElementById('f').onsubmit = function (e) {
 </script>
 ```
 
-## Ticket
+
+# Ticket
 
 The ticket is the confirmation that appears once a sign-up succeeds: a raised card with two punched notches and a perforated red stub carrying the seat. It drops in from 24px below with a slight tilt that straightens over 900ms on `ease-stage`.
 
@@ -2014,6 +2247,8 @@ The ticket is the confirmation that appears once a sign-up succeeds: a raised ca
 **Reduced motion:** the ticket fades in, with no drop or tilt.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
 
 ```html
 <div class="tx-frame" style="max-width:460px">
@@ -2028,7 +2263,8 @@ document.querySelector('[data-replay]').onclick = function () { var t = document
 </script>
 ```
 
-## TimePicker
+
+# TimePicker
 
 The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
 
@@ -2046,7 +2282,14 @@ In the slot grid, each time is a bordered cell, and the selected one is marked b
 
 _Intentional addition: the portal has no time picker, so we designed this for the public site._
 
+## Working markup
+
 ```html
+<style>
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 28px 40px; align-items: start; }
+  .said { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); min-height: 1.5em; }
+  .said b { font-family: var(--font-display); font-weight: 600; color: var(--ink); }
+</style>
 <div class="tx-frame">
   <div class="demo">
     <div class="tx-field">
@@ -2085,7 +2328,8 @@ S.timeField('#tf', { step: 15, onChange: function (mins, label) {
 </script>
 ```
 
-## TitleSequence
+
+# TitleSequence
 
 The title sequence is the opener the portal plays while it loads, and the public site should play it on the first visit to the home page. It reads as a stage at curtain-up. Letterbox bars part like a shutter, a spotlight strikes from above with one flicker and a warm floor pool grows. The logo then comes into focus from a blur while a soft mask wipes it on left to right, and finally a red bloom breathes behind the x as a glint crosses the logo every 4.8 seconds.
 
@@ -2100,6 +2344,8 @@ The title sequence is the opener the portal plays while it loads, and the public
 
 **Reduced motion:** a still frame fades up, and only the beam breathes. There are no bars, wipe, push or glint.
 
+## Working markup
+
 ```html
 <div style="display:grid;gap:12px;padding:16px">
   <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-mode="full">Full (1.7s)</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" data-mode="short">Short (0.8s)</button></div>
@@ -2113,7 +2359,8 @@ document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = func
 </script>
 ```
 
-## Toast
+
+# Toast
 
 The toast is a dark bar with 12px corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. It sits at the bottom of the screen on phones and at the bottom right (400px) on laptops.
 
@@ -2122,6 +2369,8 @@ The toast is a dark bar with 12px corners (`toast-bg`, dark in both themes, `e4`
 **Rules:** use toasts only for confirmations, since errors that need a fix stay next to what caused them. Never show a toast on page load. One at a time is best, and there should never be more than three.
 
 For typed toasts (success, info, warning, loading and promise) and a stack of up to three that you can swipe away, see Toaster, which this call now runs through.
+
+## Working markup
 
 ```html
 <div class="tx-frame"><div class="tx-row">
@@ -2135,7 +2384,8 @@ document.getElementById('t2').onclick = function () { S.toast('Added to your cal
 </script>
 ```
 
-## Toaster
+
+# Toaster
 
 The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened.
 
@@ -2153,6 +2403,8 @@ Each toast carries an icon and a word for its type, so the meaning never rests o
 **Reduced motion:** toasts fade in and out in place, the spinner becomes a still ring, and the stack spreads without sliding.
 
 _Intentional addition: the portal has no typed or stacking toaster, so we designed this for the public site._
+
+## Working markup
 
 ```html
 <div class="tx-frame">

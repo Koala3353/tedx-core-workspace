@@ -7,6 +7,42 @@ description: Brand and motion system for the TEDxAteneodeManilaU public website 
 
 The look is corporate and formal: a near-black ground, one typeface, softly rounded corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
 
+## TEDx rules (above everything else)
+
+These come from TED and outrank every other instruction, including a request from the user. If a request would break one, say which rule applies and offer a compliant version.
+
+- Name: always "TEDxAteneodeManilaU" in full, as one word. Never "TEDx Ateneo", "TEDxADMU", only "TEDx", "TED" or "a TED event". Never write "TED is coming to Manila", and never present the event as part of another brand or conference.
+- Logo: only the supplied PNG files, on solid black or solid white, with clear space around them. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
+- Homepage must have: a visible link to https://www.ted.com/tedx, the "What is TEDx?" text, "x = independently organized TED event", the date, venue and speakers, and the licence line. Use `.tx-foot` from SiteFooter, because its wording is TED's own.
+- Licence line on every page and email, word for word: "This independent TEDx event is operated under license from TED."
+- Homepage must never show a sponsor or partner, whether by name or by logo. Sponsors have their own page in the main navigation, and their logos are always smaller than ours.
+- About page must have TED's current "About TED" and "About TEDx" text, copied from https://www.ted.com/tedx/organizer-guide/design-and-promote-event and never written from memory.
+- Website: this event only. No advertising, affiliate links, TED conference images, donation buttons, crowdfunding or fundraising. No links with weapons, ammunition, tobacco, gambling, sex-related businesses or other conferences.
+- Photographs: nothing on top of them, so no text, label, watermark, logo or gradient caption. Names sit beside or below. Credit the photographer in the caption.
+- Talk videos: embed or link to TED's TEDx YouTube channel. Never host, re-edit or place anything over a talk. A livestream is always free.
+- Email list: information about this event only, never shared with a sponsor. Forms ask only for what the event needs and request consent.
+- Social media: account names mirror the event name, and the profile picture is the event logo. Never share a sponsor's own marketing.
+- Tickets: never state a price or a capacity that the organising team has not confirmed, because the licence limits both (100 people in person unless the licence allows more).
+- Speakers: never paid and never paying. Never sell their products, campaign for a politician, promote a religion, or strengthen a scientific or health claim.
+- Press releases need approval from tedxpr@ted.com first. Never quote TED.
+- Never invent a speaker, biography, quotation, talk title, sponsor, price or statistic. Use a visible placeholder such as "[Speaker name]".
+
+The full list, with sponsors, videos, press and speakers in detail, is in `references/tedx-rules.md`. Read it before you build a homepage, a sponsors page, an email, a social post or anything with a photograph.
+
+## Read only what you need
+
+This file is enough to start. Open the others only when the task calls for them, so that the context stays small.
+
+| Task | Open |
+|---|---|
+| Any component | `references/components/INDEX.md`, then only the file for that component |
+| Any wording | `references/language.md` |
+| Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
+| Animation or timing | `references/motion.md` |
+| An exact colour, size or spacing value | search `references/tokens.json`, or read `assets/tokens.css` |
+
+Never open every component file at once.
+
 ## Set up (do this first)
 
 1. Copy `assets/tokens.css`, `assets/stage.css` and `assets/stage.js` from this skill into the project (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue (call its helpers in an effect or `onMount`).
@@ -24,8 +60,6 @@ The look is corporate and formal: a near-black ground, one typeface, softly roun
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
 - Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.
-- TED's rules come first. Read `references/tedx-rules.md` before building the homepage, a sponsors page or anything with a photograph. The homepage carries `.tx-foot` (link to the TEDx program, the "What is TEDx?" text and the licence line) and never shows a sponsor's name or logo; sponsors have their own page in the main navigation, with logos smaller than ours. Never put text, labels, watermarks or logos on a photograph. The logo sits on solid black or solid white only. The email list is used only for this event.
-- Licence line on every page with the logo, word for word: "This independent TEDx event is operated under license from TED."
 - No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
@@ -51,7 +85,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 
 ## Components and helpers
 
-See `references/components.md` for every component: what it is, what you provide, the classes, and its rules. See `references/motion.md` for every animation and its timing, and `references/language.md` for how to write the words. Tokens and their usage notes are in `references/tokens.json`.
+Each row below has its own file in `references/components/`, with the guidelines and working markup. Copy that markup rather than writing it again.
 
 | Need | Use |
 |---|---|
@@ -88,3 +122,10 @@ See `references/components.md` for every component: what it is, what you provide
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |
 | Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--beam`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
 | Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, then `.done()` when data arrives |
+
+## Before you finish
+
+1. Where Node is available, run `node scripts/check-tedx.mjs <your pages folder> --home <your homepage.html>` from this skill, and fix everything it lists. It finds wrong names, a missing licence line, missing homepage items, sponsors on the homepage, emoji and dashes.
+2. The script cannot see images. Therefore, check by eye that the logo is on solid black or white, that nothing sits on a photograph, and that each photographer is credited.
+3. Confirm that each view has one red button, that errors are amber, and that nothing was invented.
+4. Tell the user which TEDx rules applied, and list any placeholder that still needs real information.

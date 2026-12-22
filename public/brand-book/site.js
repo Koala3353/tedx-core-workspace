@@ -79,10 +79,10 @@
   /* ---------- pages ---------- */
   function home() {
     setCrumbs([['Library', '#/']]);
-    var groups = BOOK.groups.map(function (g) {
-      var list = BOOK.components.filter(function (c) { return c.group === g; });
-      return '<div class="group"><h3>' + esc(g) + ' <small>' + list.length + '</small></h3><ul>' +
-        list.map(function (c) { return '<li><a href="#/c/' + c.id + '">' + esc(c.name) + '</a></li>'; }).join('') + '</ul></div>';
+    var cards = BOOK.components.map(card).join('');
+    var filters = ['All'].concat(BOOK.groups).map(function (g, i) {
+      var n = i ? BOOK.components.filter(function (c) { return c.group === g; }).length : BOOK.components.length;
+      return '<button type="button" class="chip" data-filter="' + (i ? esc(g) : '') + '" aria-pressed="' + (i === 0) + '">' + esc(g) + ' <small>' + n + '</small></button>';
     }).join('');
     var found = FOUND.map(function (p) { return '<a class="tile" href="#/f/' + p.id + '"><b>' + esc(p.title) + '</b><span>' + esc(p.lead) + '</span></a>'; }).join('');
     main.innerHTML =
@@ -93,21 +93,72 @@
         '<ul class="hero__meta"><li><b>' + BOOK.components.length + '</b> live components</li><li><b>' + FOUND.length + '</b> foundations</li><li>Dark and light</li><li>No framework needed</li></ul></div>' +
         '<div class="hero__stage tx-stage" aria-hidden="true"><div id="heroBoot"></div></div>' +
       '</section>' +
+      '<section class="sect"><div class="sect__head"><h2>Components</h2><span class="note" id="shown" role="status"></span></div><div class="filters" role="group" aria-label="Filter components">' + filters + '</div><div class="gallery">' + cards + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
-      '<section class="sect"><div class="sect__head"><h2>Components</h2><a href="#/c/' + BOOK.components[0].id + '">Start with the ' + esc(BOOK.components[0].name) + '</a></div><div class="groups">' + groups + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Build with AI</h2><a href="#/ai">Full guide</a></div><div class="ai3">' +
-        '<a class="tile" href="#/ai"><b>Claude Skill</b><span>A single download provides Claude Code and the Claude apps with the complete system, which then loads automatically for event work.</span></a>' +
-        '<a class="tile" href="#/ai/kit"><b>ChatGPT, Gemini, DeepSeek and others</b><span>Instructions are provided for each tool, and one starter kit covers every coding agent in a repository.</span></a>' +
+        '<a class="tile" href="#/ai"><b>One skill for every assistant</b><span>The same download works in Claude, ChatGPT and Gemini, and it then loads automatically for event work.</span></a>' +
+        '<a class="tile" href="#/ai/kit"><b>Starter kit for a repository</b><span>One command gives Codex, Gemini CLI, Cursor, Copilot and other coding agents the same rules.</span></a>' +
         '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>The same standards are available within Claude, and access may be requested here.</span></a>' +
       '</div></section>';
     var host = document.getElementById('heroBoot');
     if (host && S) { host.style.position = 'absolute'; host.style.inset = '0'; S.boot(host, { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1'); }
+    main.querySelector('.filters').addEventListener('click', function (e) {
+      var b = e.target.closest('[data-filter]'); if (!b) return;
+      var g = b.getAttribute('data-filter'), n = 0;
+      main.querySelectorAll('[data-filter]').forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      main.querySelectorAll('.pcard').forEach(function (c) { var on = !g || c.dataset.group === g; c.hidden = !on; if (on) { c.style.setProperty('--i', Math.min(n, 8)); n++; } });
+      var grid = main.querySelector('.gallery'); grid.classList.remove('is-filtered'); void grid.offsetWidth; grid.classList.add('is-filtered');
+      document.getElementById('shown').textContent = g ? n + (n === 1 ? ' component' : ' components') : '';
+    });
+    livePreviews(main.querySelector('.gallery'));
+  }
+
+  function card(c) {
+    return '<a class="pcard" href="#/c/' + c.id + '" data-group="' + esc(c.group) + '" data-dir="' + c.dir + '">' +
+      '<span class="pcard__shot"><img src="thumbs/' + c.dir + '.webp" width="800" height="500" loading="lazy" decoding="async" alt=""></span>' +
+      '<span class="pcard__txt"><b>' + esc(c.name) + '</b><small>' + esc(c.group) + '</small></span></a>';
+  }
+  /* Resting the pointer on a card plays the real component in place of its picture. */
+  function livePreviews(root) {
+    if (!root || !matchMedia('(hover: hover) and (pointer: fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var timer, live;
+    function stop() { clearTimeout(timer); if (live) { live.remove(); live = null; } }
+    root.addEventListener('mouseover', function (e) {
+      var c = e.target.closest('.pcard'); if (!c || c.contains(e.relatedTarget)) return;
+      stop();
+      timer = setTimeout(function () {
+        var shot = c.querySelector('.pcard__shot'), f = document.createElement('iframe');
+        f.tabIndex = -1; f.setAttribute('aria-hidden', 'true'); f.title = '';
+        f.style.transform = 'scale(' + shot.clientWidth / 640 + ')';
+        f.addEventListener('load', function () { f.classList.add('is-on'); });
+        f.src = 'previews/' + c.dataset.dir + '.html?theme=dark'; shot.appendChild(f); live = f;
+      }, 220);
+    });
+    root.addEventListener('mouseout', function (e) { var c = e.target.closest('.pcard'); if (c && !c.contains(e.relatedTarget)) stop(); });
   }
 
   function page(p) {
     setCrumbs([['Library', '#/'], [p.id === 'start' ? 'Overview' : 'Foundations', p.id === 'start' ? '#/' : '#/f/colour'], [p.title, '']]);
+    var wide = /colour|type|space|imagery/.test(p.id);
     main.innerHTML = '<header class="ph"><p class="kicker">' + esc(p.kicker) + '</p><h1>' + esc(p.title) + '</h1><p class="lead">' + esc(p.lead) + '</p></header>' +
-      '<article class="prose' + (/colour|type|space|imagery/.test(p.id) ? ' wide' : '') + '">' + p.html + '</article>' + pager('#/' + (p.id === 'start' ? 'start' : 'f/' + p.id));
+      '<div class="doc' + (wide ? ' doc--wide' : '') + '"><article class="prose' + (wide ? ' wide' : '') + '">' + p.html + '</article></div>' + pager('#/' + (p.id === 'start' ? 'start' : 'f/' + p.id));
+    var heads = main.querySelectorAll('.prose h2');
+    if (!wide && heads.length > 3) {
+      var toc = document.createElement('nav'); toc.className = 'toc'; toc.setAttribute('aria-label', 'On this page');
+      toc.innerHTML = '<p>On this page</p>' + Array.prototype.map.call(heads, function (h) { return '<button type="button" data-to="' + h.id + '">' + esc(h.textContent) + '</button>'; }).join('');
+      main.querySelector('.doc').appendChild(toc);
+      toc.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-to]'); if (!b) return;
+        var h = document.getElementById(b.dataset.to); h.tabIndex = -1; h.focus({ preventScroll: true });
+        h.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+      });
+      if (window.IntersectionObserver) {
+        var io = new IntersectionObserver(function (es) {
+          es.forEach(function (x) { if (x.isIntersecting) toc.querySelectorAll('button').forEach(function (b) { b.classList.toggle('is-here', b.dataset.to === x.target.id); }); });
+        }, { rootMargin: '-80px 0px -65% 0px' });
+        heads.forEach(function (h) { io.observe(h); });
+      }
+    }
   }
 
   var ORDER = [['#/start', 'Get started']].concat(FOUND.map(function (p) { return ['#/f/' + p.id, p.title]; }), BOOK.components.map(function (c) { return ['#/c/' + c.id, c.name]; }));
@@ -132,6 +183,7 @@
       '</div><div class="tools">' +
         '<div class="seg" role="group" aria-label="Preview theme"><button type="button" data-theme-set="dark" aria-pressed="' + (theme === 'dark') + '">Dark</button><button type="button" data-theme-set="light" aria-pressed="' + (theme === 'light') + '">Light</button></div>' +
         '<button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button>' +
+        '<button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-copy-ai>Copy for AI</button>' +
       '</div></div>' +
       '<section class="panel" id="panel-preview" role="tabpanel" aria-labelledby="tab-preview"' + (tab === 'preview' ? '' : ' hidden') + '>' +
         '<div class="stagebox' + (theme === 'light' ? ' stagebox--light' : '') + '"><iframe title="' + esc(c.name) + ' preview" loading="eager" style="height:' + c.height + 'px" src="previews/' + c.dir + '.html?theme=' + theme + '"></iframe></div>' +
@@ -141,7 +193,7 @@
         '<p class="note">This is the markup and script exactly as the preview runs them. Load tokens.css, stage.css and stage.js first, as Get started explains.</p>' + code(c.code, 'html') +
       '</section>' +
       '<section class="panel prose guide" id="panel-guidelines" role="tabpanel" aria-labelledby="tab-guidelines"' + (tab === 'guidelines' ? '' : ' hidden') + '>' + c.guide + '</section>' +
-      (related.length ? '<div class="related"><span>Related</span>' + related.map(function (r) { return '<a class="chip" href="#/c/' + r.id + '">' + esc(r.name) + '</a>'; }).join('') + '</div>' : '') +
+      (related.length ? '<section class="related"><h2>More in ' + esc(c.group) + '</h2><div class="gallery gallery--sm">' + related.slice(0, 4).map(card).join('') + '</div></section>' : '') +
       pager('#/c/' + c.id);
 
     var frame = main.querySelector('iframe');
@@ -155,6 +207,13 @@
     frame.addEventListener('load', function () {
       fit();
       try { var ro = new ResizeObserver(fit); ro.observe(frame.contentDocument.body); } catch { /* not available here */ }
+    });
+    livePreviews(main.querySelector('.related .gallery'));
+    main.querySelector('[data-copy-ai]').addEventListener('click', function () {
+      var b = this;
+      fetch('skill/references/components/' + c.dir + '.md').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (md) {
+        copyText('Use this component from the TEDxAteneodeManilaU Stage brand system, and keep its markup and classes. The rules that always apply are at ' + SITE + 'llms.txt\n\n' + md, b);
+      }).catch(function () { toast('This could not be copied. Please open the Code tab instead.'); });
     });
     main.querySelector('[data-replay]').addEventListener('click', function () { frame.contentWindow.location.reload(); });
     main.querySelectorAll('[data-theme-set]').forEach(function (b) {
@@ -184,6 +243,9 @@
 
   /* ---------- AI install guide ---------- */
   function guides() {
+    var agentsUnix = 'curl -fsSL ' + ZIP + ' -o tedx-stage-skill.zip && mkdir -p ~/.agents/skills && unzip -o tedx-stage-skill.zip -d ~/.agents/skills && rm tedx-stage-skill.zip';
+    var agentsWin = 'iwr ' + ZIP + ' -OutFile tedx-stage-skill.zip; Expand-Archive tedx-stage-skill.zip "$HOME\\.agents\\skills" -Force; Remove-Item tedx-stage-skill.zip';
+    var ask = ask0();
     var unix = 'curl -fsSL ' + ZIP + ' -o tedx-stage-skill.zip && mkdir -p ~/.claude/skills && unzip -o tedx-stage-skill.zip -d ~/.claude/skills && rm tedx-stage-skill.zip';
     var win = 'iwr ' + ZIP + ' -OutFile tedx-stage-skill.zip; Expand-Archive tedx-stage-skill.zip "$HOME\\.claude\\skills" -Force; Remove-Item tedx-stage-skill.zip';
     var KIT = SITE + BOOK.starter;
@@ -200,12 +262,12 @@
     }
     function step(title, text, extra) { return '<li><h3>' + title + '</h3><p>' + text + '</p>' + (extra || '') + '</li>'; }
     var bookStep = step('Give it the whole book', 'Download the book as one plain-text file, which holds every rule, token and component with working code. Attach it wherever your tool accepts files.', fullDl);
-    var assetStep = step('Copy the files into the site', 'The kit puts tokens.css, stage.css, stage.js, the logos and the fonts in <code>tedx-stage/assets</code>. Move them wherever your site serves files from, and load them in that order.');
+    var assetStep = step('Copy the files into the site', 'The kit places tokens.css, stage.css, stage.js, the logos and the fonts in <code>.agents/skills/tedx-stage/assets</code>. Move them wherever your site serves files from, and load them in that order.');
     return {
       code: { label: 'Claude', html:
         '<h3 class="gh">Claude Code</h3><ol class="steps">' +
         step('Install it for yourself', 'Run this once in a terminal on Mac or Linux, and it puts the skill where Claude Code looks for it in every project.', code(unix, 'bash') + '<p>On Windows, run this in PowerShell instead.</p>' + code(win, 'powershell')) +
-        kitStep('Or set up the whole repository', 'The starter kit adds a CLAUDE.md that points Claude Code at the rules, so everyone who clones the repository gets them too.') +
+        kitStep('Or set up the whole repository', 'The starter kit adds the skill and a CLAUDE.md, so everyone who clones the repository gets them too.') +
         step('Make a request', 'Start Claude Code in the project and ask in plain words, for example "Build the speakers page for the TEDx site." Claude loads the rules by itself, so the brief does not need to be pasted again.') +
         '</ol><h3 class="gh">Claude app</h3><ol class="steps">' +
         step('Download the skill', 'Keep the file zipped, because the app reads it as it is.', download) +
@@ -213,24 +275,28 @@
         step('Use it in any chat', 'State the request plainly, for example "Write the sign-up page copy and markup for TEDxAteneodeManilaU." Claude then picks up the skill on its own.') +
         '</ol>' },
       chatgpt: { label: 'ChatGPT', title: 'ChatGPT and Codex', html:
-        '<h3 class="gh">ChatGPT</h3><ol class="steps">' +
-        step('Make a project for the event site', 'In ChatGPT, create a new project in the sidebar and name it "TEDx event site". Every chat inside it then shares the same instructions and files.') +
-        step('Paste the brief into its instructions', 'Open the project settings, find Instructions, and paste this in.', brief) +
+        '<h3 class="gh">ChatGPT skill</h3><ol class="steps">' +
+        step('Download the skill', 'ChatGPT uses the same skill format as Claude, so this is the same file. Keep it zipped.', download) +
+        step('Upload it', 'In the sidebar, open Plugins, then the Plugin Directory, then the Skills tab. Choose Add, then Upload from your computer, and select the file. ChatGPT scans it first, and then it is ready to use.') +
+        step('Make a request', 'State the request plainly, for example "Build the speakers page for TEDxAteneodeManilaU." ChatGPT then loads the skill when the task matches.') +
+        '</ol><p class="note">OpenAI lists skills for Business, Enterprise, Healthcare and Edu workspaces, and an administrator may need to allow uploads. If the Skills tab is not shown, use a project instead, as described next.</p>' +
+        '<h3 class="gh">ChatGPT without skills</h3><ol class="steps">' +
+        step('Create a project and add the brief', 'Create a project named "TEDx event site", open its settings, and paste this under Instructions.', brief) +
         bookStep +
-        step('Share it with the team, if you like', 'On a paid plan, you can build a custom GPT instead: paste the brief under Instructions, add the same file under Knowledge, and share its link with the core team.') +
         '</ol><h3 class="gh">Codex</h3><ol class="steps">' +
-        kitStep('Add the starter kit to the repository', 'Codex reads AGENTS.md at the root of a repository before it starts, in the terminal, the editor and the cloud alike.') +
-        assetStep + '</ol>' },
-      gemini: { label: 'Gemini', html:
-        '<h3 class="gh">Gemini app</h3><ol class="steps">' +
-        step('Make a Gem', 'In Gemini, open Gems and create a new one called "TEDx Stage". A Gem keeps its instructions and files, so you set this up once.') +
-        step('Paste the brief into its instructions', 'Put this in the Gem\'s instructions box.', brief) +
-        step('Add the book as knowledge', 'Download the book as one file, then add it to the Gem\'s knowledge so it can look up components and tokens.', fullDl) +
-        step('Share the Gem', 'Once it is saved, share it with the core team, and everyone gets the same set-up.') +
-        '</ol><h3 class="gh">Gemini CLI and Google AI Studio</h3><ol class="steps">' +
-        kitStep('Add the starter kit to the repository', 'Gemini CLI loads GEMINI.md from the project folder by itself, and the kit includes one.') +
-        step('In AI Studio, use system instructions', 'Paste the brief into System instructions and attach the book file, because AI Studio does not read a repository.') +
+        step('Install the skill for yourself', 'Codex reads skills from the <code>.agents/skills</code> folder. Run this once, and the skill is available in every project.', code(agentsUnix, 'bash') + '<p>On Windows, run this in PowerShell instead.</p>' + code(agentsWin, 'powershell')) +
+        kitStep('Or set up the whole repository', 'The starter kit adds the same skill to the repository, together with an AGENTS.md that Codex reads before it starts.') +
         '</ol>' },
+      gemini: { label: 'Gemini', html:
+        '<h3 class="gh">Gemini app skill</h3><ol class="steps">' +
+        step('Download the skill', 'Gemini accepts the same file. Keep it zipped.', download) +
+        step('Upload it', 'On gemini.google.com, open Customize in the sidebar (it may appear under More), then Skills. Choose Create, then Upload, select the file, and confirm with Create.') +
+        step('Share it with the team', 'On the Skills page, open the menu beside the skill and choose Share skill. Each person may be added as a viewer or an editor.') +
+        '</ol><p class="note">Google requires you to be signed in and at least 18 years old. If Skills is not shown for your account, create a Gem instead: paste the brief from the Other tools tab into its instructions, and add the book file as knowledge.</p>' +
+        '<h3 class="gh">Gemini CLI and Antigravity</h3><ol class="steps">' +
+        step('Install the skill for yourself', 'Gemini CLI reads skills from <code>~/.agents/skills</code>, so the command is the same as for Codex.', code(agentsUnix, 'bash') + '<p>On Windows, run this in PowerShell instead.</p>' + code(agentsWin, 'powershell')) +
+        kitStep('Or set up the whole repository', 'The starter kit adds the skill and a GEMINI.md, which Gemini CLI loads from the project folder.') +
+        '</ol><p class="note">Since June 2026, Google has replaced Gemini CLI with Antigravity CLI for free and Google One accounts. In Antigravity, open the repository with the starter kit in place.</p>' },
       deepseek: { label: 'DeepSeek', html:
         '<h3 class="gh">DeepSeek chat</h3><ol class="steps">' +
         step('Attach the book to a new chat', 'DeepSeek chat has no saved instructions yet, so start each new chat by attaching the book file.', fullDl) +
@@ -240,21 +306,21 @@
         '</ol>' },
       editors: { label: 'Cursor', title: 'Cursor, Copilot and Windsurf', html:
         '<ol class="steps">' +
-        kitStep('Add the starter kit to the repository', 'The kit holds a Cursor rule that always applies, GitHub Copilot instructions, Windsurf and Cline rules, and an AGENTS.md for every other agent.') +
+        kitStep('Add the starter kit to the repository', 'The kit holds the skill in <code>.agents/skills</code>, which Copilot also reads, together with rules files for Cursor, Copilot, Windsurf and Cline and an AGENTS.md for every other agent.') +
         assetStep +
         step('Make a request', 'Open the chat or agent panel and ask, for example "Build the FAQ section." The tool reads its rules file on its own, so there is nothing to paste.') +
         '</ol>' },
       other: { label: 'Other tools', title: 'v0, Lovable, Bolt and other tools', html:
         '<ol class="steps">' +
         step('Give it the brief', 'Paste this into the project instructions or knowledge of v0, Lovable, Bolt or Replit, or into the first message of a chat in any other assistant.', brief) +
-        step('Load the three files', 'For a quick prototype, link them straight from this site. For the real event site, download the starter kit and use the files in its <code>tedx-stage/assets</code> folder, so the site never depends on this page.', code(links, 'html')) +
-        step('Point it at the full book', 'If your tool can read a link, this one plain-text file gives it every rule, token and component.', code(SITE + 'llms-full.txt', 'url')) +
+        step('Load the three files', 'For a quick prototype, link them straight from this site. For the real event site, download the starter kit and use the files in its <code>.agents/skills/tedx-stage/assets</code> folder, so the site never depends on this page.', code(links, 'html')) +
+        step('If it can read a link, send this instead', 'The address below opens a short page with every rule and a map. The tool then reads only the components it needs, so it stays fast and accurate.', code(ask, 'brief')) +
         '</ol>' },
       claude: { label: 'Design system', html:
         '<div class="cards2">' +
         '<div class="card"><h3>Ask for access</h3><p>The design system is held in Claude and is available only to people with whom it has been shared. Please provide your email address, and the web development head will review your request.</p>' + accessForm() + '</div>' +
         '<div class="card"><h3>If you already have access</h3><p>Open it in Claude, then tell Claude to use the TEDxAteneodeManilaU Stage design system whenever you build something for the event.</p><a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.claude) + '" target="_blank" rel="noopener">Open the design system</a>' +
-          '<p class="card__fine">A skill and plain instruction files were chosen over an MCP server because everything here is fixed reference material, so no server is required. Files also work offline and need no maintenance.</p></div>' +
+          '<p class="card__fine">A skill was chosen over an MCP server because everything here is fixed reference material, so no server is required. A skill also works offline, and Claude, ChatGPT and Gemini all accept it.</p></div>' +
         '</div>' },
     };
   }
@@ -312,14 +378,15 @@
       ['assets/stage.js', 'stage.js', 'The motion helpers, available as window.TEDxStage, with no dependencies.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
       ['assets/fonts/inter-latin-opsz-normal.woff2', 'Inter Variable', 'The typeface TED names as its standard, used for all text under the Open Font License.'],
-      ['llms-full.txt', 'llms-full.txt', 'The complete brand book as plain text, for AI tools that read a link.'],
+      ['llms.txt', 'llms.txt', 'The rules and a map of the book, for AI tools that open links.'],
+      ['llms-full.txt', 'llms-full.txt', 'The complete brand book as plain text, for tools that search an uploaded file.'],
     ];
     main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Downloads</h1><p class="lead">The logo, the typeface and every file required by the components are available below. These files are public and may be downloaded without an account.</p></header>' +
       '<section class="sect"><div class="sect__head"><h2>Logo</h2></div>' +
         '<div class="logos"><figure class="logos__dark"><img src="assets/tedx-logo-on-dark.png" alt="TEDxAteneodeManilaU logo with a white name"><figcaption><span>For dark grounds and every stage</span><a class="tx-btn tx-btn--inverse tx-btn--sm" href="assets/tedx-logo-on-dark.png" download>Download PNG</a></figcaption></figure>' +
         '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo with a near-black name"><figcaption><span>For light grounds</span><a class="tx-btn tx-btn--secondary tx-btn--sm" href="assets/tedx-logo-on-light.png" download>Download PNG</a></figcaption></figure></div>' +
         '<p class="note">Both are 2087 by 322 pixels with a transparent background. Use them as they are: never redraw, retype or recolour the logo, and keep the licence line on every page that shows it.</p></section>' +
-      '<section class="sect"><div class="sect__head"><h2>Claude Skill</h2></div><div class="dl"><a class="tx-btn tx-btn--primary" href="' + BOOK.zip + '" download>Download the skill (.zip)</a>' +
+      '<section class="sect"><div class="sect__head"><h2>Skill for Claude, ChatGPT and Gemini</h2></div><div class="dl"><a class="tx-btn tx-btn--primary" href="' + BOOK.zip + '" download>Download the skill (.zip)</a>' +
         (BOOK.drive ? '<a class="tx-btn tx-btn--secondary" href="' + esc(BOOK.drive) + '" target="_blank" rel="noopener">Open it in Google Drive</a>' : '') +
         '</div><p class="note">It contains every file listed below, together with the standards and all components. To install it, follow the steps in <a href="#/ai">Use with AI</a>.</p></section>' +
       '<section class="sect"><div class="sect__head"><h2>Files</h2></div><ul class="files">' +
@@ -327,13 +394,21 @@
       '</ul></section>';
   }
 
+  function ask0() { return 'Read ' + SITE + 'llms.txt and follow every rule in it. Then open only the component files that this task needs, and copy their markup.\n\nTask: '; }
   function aiPage(sub) {
     setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Use with AI', '']]);
     var g = guides();
     main.innerHTML = '<header class="ph"><p class="kicker">Overview</p><h1>Use with AI</h1><p class="lead">Provide your AI tool with these standards once, and the pages it builds will follow them. Instructions for each tool are set out below, and no sign-in is required.</p></header>' +
-      '<section class="sect" id="kit"><div class="sect__head"><h2>One kit for every coding agent</h2></div><div class="prose"><p>If the event website is kept in a repository, begin here. The starter kit places each tool\'s own instruction file at the root (AGENTS.md, GEMINI.md, CLAUDE.md, and rules for Cursor, Copilot, Windsurf and Cline), and every one of them points at the same rules and files. As a result, each member of the team may use a preferred tool.</p></div><div class="dl"><a class="tx-btn tx-btn--secondary" href="' + BOOK.starter + '" download>Download the starter kit (.zip)</a></div></section>' +
+      '<section class="sect" id="how"><div class="sect__head"><h2>How an assistant reads this book</h2></div><div class="prose"><p>The book is too long to load at once, and an assistant that reads all of it becomes slower and less accurate. Therefore, it is divided into a short set of rules that always applies and small files that are opened only when needed.</p></div>' +
+        '<div class="table"><table><thead><tr><th>Your situation</th><th>Best route</th><th>What the assistant reads</th></tr></thead><tbody>' +
+        '<tr><td>Claude, ChatGPT or Gemini</td><td>Install the skill</td><td>The rules, then one file for each component used</td></tr>' +
+        '<tr><td>A repository with a coding agent</td><td>Add the starter kit</td><td>The same skill, shared with everyone who clones the repository</td></tr>' +
+        '<tr><td>Any assistant that opens links</td><td>Send it the address below</td><td>The rules and a map, then only the pages it needs</td></tr>' +
+        '<tr><td>One component only</td><td>Press Copy for AI on its page</td><td>The guidelines and markup of that component</td></tr>' +
+        '</tbody></table></div>' + code(ask0(), 'brief') + '</section>' +
+      '<section class="sect" id="kit"><div class="sect__head"><h2>One kit for every coding agent</h2></div><div class="prose"><p>If the event website is kept in a repository, begin here. The starter kit adds the skill to <code>.agents/skills</code> and places each tool\'s own instruction file where that tool looks for it, so each member of the team may use a preferred tool.</p></div><div class="dl"><a class="tx-btn tx-btn--secondary" href="' + BOOK.starter + '" download>Download the starter kit (.zip)</a></div></section>' +
       TOOL_KEYS.map(function (k) { return '<section class="sect" id="' + k + '"><div class="sect__head"><h2>' + (k === 'claude' ? 'Claude design system' : (g[k].title || g[k].label)) + '</h2></div>' + g[k].html + '</section>'; }).join('') +
-      '<section class="sect"><div class="sect__head"><h2>Review the result</h2></div><div class="prose"><p>Before publishing work produced by an AI tool, confirm three points: there is exactly one red button on each screen, form errors show in amber rather than red, and the licence line is on every page with the logo.</p></div></section>';
+      '<section class="sect"><div class="sect__head"><h2>Review the result</h2></div><div class="prose"><p>The skill includes a small checker, which finds a shortened event name, a missing licence line, missing homepage items and a sponsor on the homepage. The assistant runs it before finishing, and you may also run it yourself. The checker cannot see images, so please go through the <a href="#/f/tedx">TEDx rules</a> before publishing.</p></div>' + code('node .agents/skills/tedx-stage/scripts/check-tedx.mjs src --home index.html', 'bash') + '</section>';
     if (sub) { var t = document.getElementById(sub); if (t) t.scrollIntoView(); }
   }
 

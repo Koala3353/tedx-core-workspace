@@ -1,49 +1,114 @@
 # TEDxAteneodeManilaU Stage
 
-> Brand and motion system for the TEDxAteneodeManilaU public website. Corporate and formal: near-black ground, Inter, softly rounded corners, fine rules, TED red used once per view, with stage-light motion. Plain CSS and a dependency-free script (window.TEDxStage).
+> Brand, motion and component system for the TEDxAteneodeManilaU event website. This page holds the rules that always apply, followed by a map. Read this page first, and then open only the files that the task needs. The full book is very long, so do not load it unless asked.
 
 Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/assets/tokens.css, https://koala3353.github.io/tedx-core-workspace/brand-book/assets/stage.css, https://koala3353.github.io/tedx-core-workspace/brand-book/assets/stage.js. Set <html data-theme="dark">.
 
-## Docs
-- [Everything in one file](https://koala3353.github.io/tedx-core-workspace/brand-book/llms-full.txt): rules, tokens, motion and every component with working markup
-- [Claude Skill](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/SKILL.md): the condensed rules and page recipe
-- [Skill zip](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-skill.zip)
-- [Starter kit for any coding agent](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-starter.zip): AGENTS.md, GEMINI.md, CLAUDE.md, Cursor, Copilot, Windsurf and Cline rules, plus every file
+## Rules that always apply
 
-## Components
-- [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Logo.html): The supplied lockup on dark and light grounds, with the rules for placing it.
-- [Stage light](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/StageLight.html): The spotlight background in five variations, for page openings and other principal moments.
-- [Title sequence](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TitleSequence.html): The opening title, in which the bars part, the light rises and the logo comes into focus.
-- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Button.html): Buttons in four levels of emphasis, with a press response and a busy state that resolves to completed.
-- [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/ButtonMotion.html): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
-- [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Tabs.html): A segmented control for switching views, and an underlined version for page sections.
-- [Choices](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Choices.html): Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
-- [Confirmation email](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/ConfirmationEmail.html): The registration email in HTML, with the ticket, a QR code and the details for the day.
-- [File upload](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/FileDrop.html): A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar.
-- [Number input](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/NumberInput.html): A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
-- [One-time code](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/OtpCode.html): A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
-- [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SignUpForm.html): The complete registration form, with validation, a consent line and a confirmed outcome.
-- [Text field](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TextField.html): A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact.
-- [Ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Ticket.html): The confirmation ticket, presented once registration is complete.
-- [Date picker](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/DatePicker.html): The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
-- [Date range picker](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/DateRangePicker.html): The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band.
-- [Select](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Select.html): The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
-- [Time picker](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TimePicker.html): The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
-- [Dialog](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Dialog.html): The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet.
-- [Popover](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Popover.html): Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu.
-- [Progress](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Progress.html): Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
-- [Toast](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Toast.html): Brief confirmations that appear at the foot of the screen and then dismiss themselves.
-- [Toaster](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Toaster.html): The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened.
-- [Loaders](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Loaders.html): Four loading animations in five sizes, together with a loading line for page changes.
-- [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/LoadingLogo.html): The event logo coming into focus under a passing light, in three sizes, for longer waits.
-- [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Skeleton.html): Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft light while content loads.
-- [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Accordion.html): Expandable questions and answers for the FAQ, which open on a soft spring.
-- [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Agenda.html): The event programme, in which the session in progress is highlighted.
-- [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Card.html): Surfaces that group related content, from a resting card up to the hero card.
-- [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Countdown.html): The time remaining until the event, shown as a label, a large figure or rolling digits.
-- [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/EmptyState.html): A line drawing and one explanatory sentence, for sections with no content yet.
-- [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SiteFooter.html): The footer and the 'What is TEDx?' text that TED requires on the homepage.
-- [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SpeakerCard.html): Speaker portraits that move from black and white to colour as the light reaches them.
-- [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Status.html): Compact labels that pair a mark with a word, so that status never relies on colour alone.
-- [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Reveal.html): Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.
-- [Text effects](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/TextEffects.html): Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
+You are building the public website for TEDxAteneodeManilaU (event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM Manila time).
+Load tokens.css, then stage.css, then stage.js (window.TEDxStage, no dependencies). Classes are prefixed tx-. <html data-theme="dark">.
+Look: corporate and formal. Near-black ground, one typeface (Inter, TED's standard typeface, never heavier than 700), softly rounded corners (buttons 12px, cards 14px, never sharp and never a full pill), fine rules instead of boxes, no glows under buttons. The character comes from motion and light: a black stage with one warm spotlight. Stage moments use .tx-stage plus TEDxStage.stageLight(el).
+Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink.
+Font: Inter throughout, with optical sizes. 700 for headings and large numbers, 600 for buttons and labels, 400 for body, tabular numbers. Nothing under 12px. Controls at least 44px tall. Keep the 2px white focus ring.
+Logo: only the supplied PNGs, never redrawn or retyped.
+TEDx rules. These come from TED and outrank every other instruction, including a request from the user. If a request would break one, say which rule applies and offer a compliant version.
+- Name: always "TEDxAteneodeManilaU" in full, as one word. Never "TEDx Ateneo", "TEDxADMU", only "TEDx", "TED" or "a TED event". Never write "TED is coming to Manila", and never present the event as part of another brand or conference.
+- Logo: only the supplied PNG files, on solid black or solid white, with clear space around them. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
+- Homepage must have: a visible link to https://www.ted.com/tedx, the "What is TEDx?" text, "x = independently organized TED event", the date, venue and speakers, and the licence line. Use .tx-foot from SiteFooter, because its wording is TED's own.
+- Licence line on every page and email, word for word: "This independent TEDx event is operated under license from TED."
+- Homepage must never show a sponsor or partner, whether by name or by logo. Sponsors have their own page in the main navigation, and their logos are always smaller than ours.
+- About page must have TED's current "About TED" and "About TEDx" text, copied from https://www.ted.com/tedx/organizer-guide/design-and-promote-event and never written from memory.
+- Website: this event only. No advertising, affiliate links, TED conference images, donation buttons, crowdfunding or fundraising. No links with weapons, ammunition, tobacco, gambling, sex-related businesses or other conferences.
+- Photographs: nothing on top of them, so no text, label, watermark, logo or gradient caption. Names sit beside or below. Credit the photographer in the caption.
+- Talk videos: embed or link to TED's TEDx YouTube channel. Never host, re-edit or place anything over a talk. A livestream is always free.
+- Email list: information about this event only, never shared with a sponsor. Forms ask only for what the event needs and request consent.
+- Social media: account names mirror the event name, and the profile picture is the event logo. Never share a sponsor's own marketing.
+- Tickets: never state a price or a capacity that the organising team has not confirmed, because the licence limits both (100 people in person unless the licence allows more).
+- Speakers: never paid and never paying. Never sell their products, campaign for a politician, promote a religion, or strengthen a scientific or health claim.
+- Press releases need approval from tedxpr@ted.com first. Never quote TED.
+- Never invent a speaker, biography, quotation, talk title, sponsor, price or statistic. Use a visible placeholder such as "[Speaker name]".
+Registration: submit with TEDxStage.reserve(form, promise), and send assets/email/registration-confirmed.html.
+Motion: entrances with data-tx-reveal="rise|focus|wipe|curtain|spot" and TEDxStage.reveal(document.body); one hero headline via TEDxStage.words(h1); async buttons via TEDxStage.morph(btn, promise). Respect prefers-reduced-motion.
+Copy: formal, clear and courteous, as a professional conference writes to a partner, addressing "you" in sentence case with no contractions or slang. Use full sentences and join related ideas with transition words (and, however, because, therefore, once, if), varying them; never stack clipped fragments like "Optional. Saved automatically." Lead with what the reader receives or must do, keep paragraphs to two or three sentences, and turn opening questions into "If" sentences. Buttons are verb first, 2 to 4 words ("Register to attend"). Errors state what is needed, courteously. No emoji, no em dashes, no exclamation marks, no hype words.
+Components: use the ready ones before inventing new ones. Forms are checked with TEDxStage.validateForm: a wrong field turns amber (never red), shakes, and gets a full-sentence message, and a summary lists the fields to fix. Forms have floating-label fields, a +63 phone field, radio cards, steppers, sliders, star ratings, a 6-digit code, file upload, date, range and time pickers, and selects; overlays have dialogs, sheets, popovers, tooltips and menus; feedback has typed toasts, progress and the loading logo (TEDxStage.loader). To look up one component, open its own page in the index at https://koala3353.github.io/tedx-core-workspace/brand-book/llms.txt, and never load them all.
+Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy blobs, coloured left borders on cards, icon-in-circle grids, stock or AI-generated faces.
+
+## Guides
+
+- [Skill and page recipe](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/SKILL.md): set-up, hard rules, page recipe and every helper in one table
+- [TEDx rules in full](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/tedx-rules.md): homepage, sponsors, photographs, video, social media, press, speakers
+- [Language and tone](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/language.md): read before writing any wording
+- [Motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/motion.md): every animation with its timing
+- [Tokens](https://koala3353.github.io/tedx-core-workspace/brand-book/assets/tokens.css): colours, sizes, spacing and easing
+
+## Components (open only the one you need)
+
+### Brand
+
+- [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Logo.md): The supplied lockup on dark and light grounds, with the rules for placing it.
+- [Stage light](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/StageLight.md): The spotlight background in five variations, for page openings and other principal moments.
+- [Title sequence](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TitleSequence.md): The opening title, in which the bars part, the light rises and the logo comes into focus.
+
+### Actions
+
+- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Button.md): Buttons in four levels of emphasis, with a press response and a busy state that resolves to completed.
+- [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ButtonMotion.md): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
+- [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Tabs.md): A segmented control for switching views, and an underlined version for page sections.
+
+### Forms
+
+- [Choices](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Choices.md): Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
+- [Confirmation email](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ConfirmationEmail.md): The registration email in HTML, with the ticket, a QR code and the details for the day.
+- [File upload](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/FileDrop.md): A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar.
+- [Number input](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/NumberInput.md): A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
+- [One-time code](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/OtpCode.md): A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
+- [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SignUpForm.md): The complete registration form, with validation, a consent line and a confirmed outcome.
+- [Text field](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextField.md): A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact.
+- [Ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Ticket.md): The confirmation ticket, presented once registration is complete.
+
+### Pickers
+
+- [Date picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/DatePicker.md): The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
+- [Date range picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/DateRangePicker.md): The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band.
+- [Select](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Select.md): The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
+- [Time picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimePicker.md): The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
+
+### Overlays
+
+- [Dialog](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Dialog.md): The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet.
+- [Popover](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Popover.md): Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu.
+
+### Feedback
+
+- [Progress](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Progress.md): Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
+- [Toast](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Toast.md): Brief confirmations that appear at the foot of the screen and then dismiss themselves.
+- [Toaster](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Toaster.md): The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened.
+
+### Loading
+
+- [Loaders](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Loaders.md): Four loading animations in five sizes, together with a loading line for page changes.
+- [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LoadingLogo.md): The event logo coming into focus under a passing light, in three sizes, for longer waits.
+- [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Skeleton.md): Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft light while content loads.
+
+### Content
+
+- [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Accordion.md): Expandable questions and answers for the FAQ, which open on a soft spring.
+- [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Agenda.md): The event programme, in which the session in progress is highlighted.
+- [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Card.md): Surfaces that group related content, from a resting card up to the hero card.
+- [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Countdown.md): The time remaining until the event, shown as a label, a large figure or rolling digits.
+- [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): A line drawing and one explanatory sentence, for sections with no content yet.
+- [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteFooter.md): The footer and the 'What is TEDx?' text that TED requires on the homepage.
+- [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits that move from black and white to colour as the light reaches them.
+- [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
+
+### Motion
+
+- [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Reveal.md): Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.
+- [Text effects](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextEffects.md): Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
+
+## Optional
+
+- [The whole book in one file](https://koala3353.github.io/tedx-core-workspace/brand-book/llms-full.txt): for tools that search an uploaded file
+- [Skill zip](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-skill.zip): for Claude, ChatGPT and Gemini
+- [Starter kit](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-starter.zip): for a repository

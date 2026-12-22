@@ -1,0 +1,42 @@
+# Components
+
+Open only the file you need. Each one holds the guidelines and then working markup.
+
+| File | What it is |
+|---|---|
+| `Accordion.md` | The accordion holds FAQs and other content that people can open when they want more detail. |
+| `Agenda.md` | The agenda shows the programme as one list on `s1`. |
+| `Button.md` | The button has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. |
+| `ButtonMotion.md` | Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job. |
+| `Card.md` | Cards are surfaces that each group one idea. |
+| `Choices.md` | Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up. |
+| `ConfirmationEmail.md` | This is the email that an attendee receives after registering. |
+| `Countdown.md` | The countdown comes in three sizes that all state the same fact. |
+| `DatePicker.md` | The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page. |
+| `DateRangePicker.md` | The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band. |
+| `Dialog.md` | The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet. |
+| `EmptyState.md` | The empty state shows a small stage when there is nothing else to show. |
+| `FileDrop.md` | A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar. |
+| `Loaders.md` | Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space. |
+| `LoadingLogo.md` | The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, a red glow warms behind the x, and then a band of light passes over the artwork every few seconds until the content is ready. |
+| `Logo.md` | The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. |
+| `NumberInput.md` | A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores. |
+| `OtpCode.md` | A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right. |
+| `Popover.md` | Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu. |
+| `Progress.md` | Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen. |
+| `Reveal.md` | Reveals control how things arrive as the visitor scrolls. |
+| `Select.md` | The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input. |
+| `SignUpForm.md` | This is the full sign-up and ticket form for the public site, and it is built from the same floating-label fields as TextField, so every form on the site looks and behaves alike. |
+| `SiteFooter.md` | The site footer carries the wording and links that TED requires on the homepage of every TEDx event, so it should be used as it stands. |
+| `Skeleton.md` | A skeleton shows placeholders in the shape of the content that is on its way, while a soft spotlight sweeps across them every 1.7s. |
+| `SpeakerCard.md` | The speaker card is a 4:5 portrait with the speaker's name, role and talk below it. |
+| `StageLight.md` | The stage light is the standard background of every principal moment: a black stage, one warm tungsten beam from above, drifting haze motes, a pool of light on the floor and the red carpet glow at the foot. |
+| `Status.md` | The status label is 26px tall, in Inter 600 13px that states where something stands. |
+| `Tabs.md` | Tabs come in two kinds. |
+| `TextEffects.md` | Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats. |
+| `TextField.md` | A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact. |
+| `Ticket.md` | The ticket is the confirmation that appears once a sign-up succeeds: a raised card with two punched notches and a perforated red stub carrying the seat. |
+| `TimePicker.md` | The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list. |
+| `TitleSequence.md` | The title sequence is the opener the portal plays while it loads, and the public site should play it on the first visit to the home page. |
+| `Toast.md` | The toast is a dark bar with 12px corners (`toast-bg`, dark in both themes, `e4`) that springs up 14px from the bottom on `spring-snappy`, stays 4 seconds and then slips away. |
+| `Toaster.md` | The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened. |
