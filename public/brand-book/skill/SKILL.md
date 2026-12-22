@@ -24,6 +24,7 @@ The look is corporate and formal: a near-black ground, one typeface, softly roun
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
 - Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.
+- TED's rules come first. Read `references/tedx-rules.md` before building the homepage, a sponsors page or anything with a photograph. The homepage carries `.tx-foot` (link to the TEDx program, the "What is TEDx?" text and the licence line) and never shows a sponsor's name or logo; sponsors have their own page in the main navigation, with logos smaller than ours. Never put text, labels, watermarks or logos on a photograph. The logo sits on solid black or solid white only. The email list is used only for this event.
 - Licence line on every page with the logo, word for word: "This independent TEDx event is operated under license from TED."
 - No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
@@ -44,8 +45,8 @@ Read `references/language.md` before writing any words on the page; it is the fu
 
 1. Hero in `.tx-stage` with `stageLight(el, { haze: 10 })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
 2. Ruled sections on `--app-bg`, spaced 48px (phones) to 64px (laptops), each opened by an `h2` and entered with `data-tx-reveal`.
-3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, sign-up as the SignUpForm pattern ending in `.tx-ticket` and `celebrate()`.
-4. Footer: logo, licence line, socials.
+3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, sign-up as the SignUpForm pattern, submitted through `TEDxStage.reserve()`.
+4. Footer: `.tx-foot`, exactly as in the SiteFooter component, because TED requires its wording.
 5. After render: `TEDxStage.reveal(document.body)`. On first visit only, play `boot()` over the page for up to 1.7s, then the short version afterwards.
 
 ## Components and helpers
@@ -66,6 +67,8 @@ See `references/components.md` for every component: what it is, what you provide
 | Cards | `.tx-card`, `--raised`, `--lift`, `.tx-hero` |
 | Speakers / programme | `.tx-speaker`, `.tx-agenda` |
 | Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch`, `TEDxStage.nudge(input)` |
+| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, stage, light, ticket, confetti and calendar file. It restores the form if the request fails |
+| Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
 | Success | `.tx-ticket.is-new`, `TEDxStage.celebrate(el)`, `TEDxStage.toast(msg)` |
 | Status | `.tx-status` + `--live|--ok|--warn|--info|--line` |
 | Loading / empty | `.tx-skel`, `.tx-empty` + `TEDxStage.drawArt(svg)` |

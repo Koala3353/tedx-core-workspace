@@ -243,6 +243,91 @@
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, toast: toast, celebrate: celebrate, drawArt: drawArt, spring: spring };
 })();
 
+/* reserve(form, work, opts): the whole ending of a registration.
+   The submit button works while `work` (a promise) is pending. When it resolves with
+   { name, email, seat, reference }, the form gives way to the confirmation. When it
+   rejects, the form comes back exactly as it was, with a message.
+   opts: { when, where, start (ISO), title, more: { label, href }, preview }
+   Resolves with { panel, replay(), reset() }.
+   calendarFile({ title, start, where, note }) downloads an .ics file. */
+(function () {
+  var S = window.TEDxStage;
+  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+
+  function calendarFile(o) {
+    function stamp(d) { return new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
+    function safe(t) { return String(t || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'); }
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TEDxAteneodeManilaU//Registration//EN', 'BEGIN:VEVENT',
+      'UID:' + stamp(o.start) + '-' + Math.random().toString(36).slice(2) + '@tedxateneodemanilau', 'DTSTAMP:' + stamp(Date.now()), 'DTSTART:' + stamp(o.start),
+      'SUMMARY:' + safe(o.title), 'LOCATION:' + safe(o.where), 'DESCRIPTION:' + safe(o.note), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var a = el('a'), url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.href = url; a.download = 'tedxateneodemanilau.ics'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  function build(d, o) {
+    var p = el('section', 'tx-stage tx-final'), box = el('div', 'tx-final__in');
+    var tick = el('span', 'tx-final__tick'); tick.setAttribute('aria-hidden', 'true');
+    tick.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var first = (d.name || '').trim().split(/\s+/)[0];
+    var h = el('h2', '', 'Your seat is reserved' + (first ? ', ' + first : '')); h.tabIndex = -1;
+    var msg = el('p', 'tx-final__msg', d.email ? 'Your ticket and QR code have been sent to ' + d.email + '. Please present the code at registration.' : 'Your ticket and QR code have been sent by email.');
+    var tk = el('div', 'tx-final__ticket'), t = el('div', 'tx-ticket'), m = el('div', 'tx-ticket__main'), stub = el('div', 'tx-ticket__stub');
+    [['tx-cap', d.reference ? 'Reference ' + d.reference : 'Admit one'], ['tx-ticket__name', d.name], ['tx-ticket__when', o.when], ['tx-ticket__where', o.where]].forEach(function (r, i) {
+      if (!r[1]) return; var x = el('span', r[0], r[1]); x.style.setProperty('--i', i); m.appendChild(x);
+    });
+    var st = el('span'); st.appendChild(el('small', '', d.seat ? 'SEAT' : 'ADMIT')); st.appendChild(el('b', '', d.seat || 'ONE')); stub.appendChild(st);
+    var glint = el('span', 'tx-final__glint'); glint.setAttribute('aria-hidden', 'true');
+    t.append(m, stub, glint); tk.appendChild(t);
+    var acts = el('div', 'tx-final__acts');
+    if (o.start) {
+      var cal = el('button', 'tx-btn tx-btn--inverse', 'Add to calendar'); cal.type = 'button';
+      cal.onclick = function () { calendarFile({ title: o.title || 'TEDxAteneodeManilaU', start: o.start, where: o.where, note: d.reference ? 'Registration reference: ' + d.reference : '' }); };
+      acts.appendChild(cal);
+    }
+    if (o.more) { var a = el('a', 'tx-btn tx-btn--quiet', o.more.label); a.href = o.more.href; a.style.setProperty('--i', 1); acts.appendChild(a); }
+    box.append(tick, h, msg, tk, acts); p.appendChild(box);
+    return { panel: p, heading: h, ticket: t };
+  }
+
+  function reserve(form, work, o) {
+    form = $(form); o = o || {};
+    var btn = form.querySelector('[type="submit"]'), display = form.style.display, timers = [];
+    /* Keep the busy state up long enough to read, even when the server answers at once. */
+    var ready = Promise.all([work, wait(o.preview ? 0 : 700)]).then(function (r) { return r[0] || {}; });
+    if (btn && !o.preview) S.morph(btn, ready, { doneLabel: o.doneLabel || 'Seat reserved', hold: 1100 }).catch(function () {});
+    return ready.then(function (d) {
+      return wait(o.preview || S.reduced() ? 0 : 650).then(function () {
+        if (S.reduced() || !form.animate) return;
+        return form.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-14px)' }], { duration: 260, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).finished;
+      }).then(function () {
+        var h0 = form.offsetHeight, b = build(d, o), p = b.panel;
+        form.getAnimations && form.getAnimations().forEach(function (a) { a.cancel(); });
+        form.style.display = 'none'; form.insertAdjacentElement('afterend', p);
+        var light = S.stageLight(p, { haze: 10 });
+        if (!S.reduced() && p.animate) p.animate([{ height: h0 + 'px', opacity: 0 }, { opacity: 1, offset: 0.35 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+        function play() {
+          timers.forEach(clearTimeout); p.classList.remove('is-on'); void p.offsetWidth; p.classList.add('is-on');
+          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 110, spread: 80 }); }, 1780)];
+        }
+        play();
+        b.heading.focus({ preventScroll: true });
+        if (!o.preview) setTimeout(function () { p.scrollIntoView({ block: 'center', behavior: S.reduced() ? 'auto' : 'smooth' }); }, 60);
+        return {
+          panel: p, replay: play,
+          reset: function () { timers.forEach(clearTimeout); if (light && light.destroy) light.destroy(); p.remove(); form.style.display = display; }
+        };
+      });
+    }, function (err) {
+      S.toaster.error(o.failMessage || 'Your registration could not be sent. Your answers are still here, so please check your connection and try again.');
+      throw err;
+    });
+  }
+  Object.assign(S, { reserve: reserve, calendarFile: calendarFile });
+})();
+
 
 /* Inputs: field, counter, phone, segmented, stepper, slider, rating, otp, resend, fileDrop,
    magnetic, hold, copyButton, burst, scramble, wordRoll, odometer. */

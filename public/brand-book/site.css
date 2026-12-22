@@ -13,7 +13,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.86em; }
 
 /* ---------- shell ---------- */
 .shell { display: grid; grid-template-columns: 272px minmax(0, 1fr); min-height: 100dvh; }
-.side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: 18px 14px 16px; background: var(--bg); border-right: 1px solid var(--line); overflow: hidden; z-index: 30; }
+.side { position: sticky; top: 0; height: 100dvh; display: flex; flex-direction: column; gap: 14px; padding: 18px 14px 16px; background: #000; border-right: 1px solid var(--line); overflow: hidden; z-index: 30; }
 .side__top { display: flex; align-items: center; justify-content: space-between; padding: 4px 8px 6px; }
 .side__brand { display: block; padding: 6px 0; border-radius: var(--r-control); }
 .side__brand .tx-logo { display: block; width: 188px; }

@@ -18,6 +18,7 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 - [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/ButtonMotion.html): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
 - [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Tabs.html): A segmented control for switching views, and an underlined version for page sections.
 - [Choices](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Choices.html): Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
+- [Confirmation email](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/ConfirmationEmail.html): The registration email in HTML, with the ticket, a QR code and the details for the day.
 - [File upload](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/FileDrop.html): A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar.
 - [Number input](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/NumberInput.html): A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
 - [One-time code](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/OtpCode.html): A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
@@ -41,6 +42,7 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 - [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Card.html): Surfaces that group related content, from a resting card up to the hero card.
 - [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Countdown.html): The time remaining until the event, shown as a label, a large figure or rolling digits.
 - [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/EmptyState.html): A line drawing and one explanatory sentence, for sections with no content yet.
+- [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SiteFooter.html): The footer and the 'What is TEDx?' text that TED requires on the homepage.
 - [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/SpeakerCard.html): Speaker portraits that move from black and white to colour as the light reaches them.
 - [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Status.html): Compact labels that pair a mark with a word, so that status never relies on colour alone.
 - [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/previews/Reveal.html): Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.

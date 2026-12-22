@@ -68,6 +68,7 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | Accordion | rows grow on `spring-soft`, text fades and rises after 60ms, chevron turns | `accordion(el)` |
 | Toast | springs up 14px on `spring-snappy`, leaves in 160ms | `toast(msg)` |
 | Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count })` |
+| Registration finish | the form lifts away, the light strikes at 0.2s, the ticket rises at 0.9s, the seat is stamped at 1.7s with confetti, and a glint crosses at 2.05s | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
 | Live dot | a red ring pulses out every 1.8s | `.tx-status--live` |
 

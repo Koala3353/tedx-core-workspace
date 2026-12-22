@@ -1,11 +1,12 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SignUpForm</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sign up form</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612221345">
-<link rel="stylesheet" href="../assets/stage.css?v=202612221345">
-<script src="../assets/stage.js?v=202612221345"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612221359">
+<link rel="stylesheet" href="../assets/stage.css?v=202612221359">
+<script src="../assets/stage.js?v=202612221359"></script>
+<style>[hidden] { display: none !important; }</style></head>
 <body>
 <div class="tx-frame" style="max-width:480px">
   <form id="f" novalidate style="display:grid;gap:18px">
@@ -61,6 +62,8 @@
     <button class="tx-btn tx-btn--primary tx-btn--block" type="submit" id="go">Reserve a seat</button>
     <p class="tx-hint" style="text-align:center">Press Reserve a seat with the form empty to see every error at once.</p>
   </form>
+  <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="see">See the confirmation</button>
+  <span id="tools" class="tx-row" hidden><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Replay</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="back">Return to the form</button></span></div>
 </div>
 <script>
 var S = window.TEDxStage;
@@ -87,13 +90,21 @@ var form = S.validateForm('#f', {
   ],
   summary: '#sum', noun: 'reserve your seat'
 });
+/* Replace the timer with the real request. It should resolve with what the server saved. */
+function send() { return new Promise(function (r) { setTimeout(function () { r({ name: fName.input.value.trim(), email: fEmail.input.value.trim(), seat: 'B14', reference: 'ADMU-2714' }); }, 1200); }); }
+var options = { when: 'Saturday, 17 April 2027, 1:00 PM', where: 'Leong Hall, Ateneo de Manila University', start: '2027-04-17T13:00:00+08:00', more: { label: 'View the programme', href: '#' } };
+var ended = null, tools = document.getElementById('tools');
+function finished(x) { ended = x; tools.hidden = false; document.getElementById('see').hidden = true; }
 document.getElementById('f').onsubmit = function (e) {
   e.preventDefault();
-  if (!form.check()) return;
-  var b = document.getElementById('go');
-  S.morph(b, new Promise(function (r) { setTimeout(r, 1200); }), { doneLabel: 'Seat reserved' });
-  setTimeout(function () { S.celebrate(b, { count: 56 }); }, 1250);
+  if (form.check()) S.reserve('#f', send(), options).then(finished, function () {});
 };
+/* These buttons belong to this preview only. */
+document.getElementById('see').onclick = function () {
+  S.reserve('#f', Promise.resolve({ name: 'Juan dela Cruz', email: 'juan@example.com', seat: 'B14', reference: 'ADMU-2714' }), Object.assign({ preview: true }, options)).then(finished);
+};
+document.getElementById('replay').onclick = function () { ended.replay(); };
+document.getElementById('back').onclick = function () { ended.reset(); tools.hidden = true; document.getElementById('see').hidden = false; };
 </script>
 </body>
 </html>

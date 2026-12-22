@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirmation email</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612221359">
+<link rel="stylesheet" href="../assets/stage.css?v=202612221359">
+<script src="../assets/stage.js?v=202612221359"></script>
+<style>
+.mail { width: 100%; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden; background: #0b0b0c; transition: max-width var(--d-base) var(--ease-out); }
+.mail__head { padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--s1); font-size: 14px; color: var(--ink-2); }
+.mail__head b { display: block; color: var(--ink); font-size: 16px; }
+.mail iframe { display: block; width: 100%; border: 0; }
+</style></head>
+<body>
+<div class="tx-frame" style="display:grid;gap:16px">
+  <div class="tx-row" style="justify-content:center">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="680">Laptop width</button>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="390">Phone width</button>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Replay the light</button>
+  </div>
+  <div class="mail" id="mail" style="max-width:680px">
+    <div class="mail__head"><b>Your seat at TEDxAteneodeManilaU is reserved</b>TEDxAteneodeManilaU to Juan dela Cruz</div>
+    <iframe id="m" title="Confirmation email" src="../assets/email/registration-confirmed.sample.html" style="height:1400px"></iframe>
+  </div>
+</div>
+<script>
+var m = document.getElementById('m');
+function fit() { try { m.style.height = m.contentDocument.querySelector('table').offsetHeight + 'px'; } catch (e) { /* not ready */ } }
+m.onload = function () { fit(); setTimeout(fit, 400); };
+window.addEventListener('resize', fit);
+Array.prototype.forEach.call(document.querySelectorAll('[data-w]'), function (b) { b.onclick = function () { document.getElementById('mail').style.maxWidth = b.dataset.w + 'px'; setTimeout(fit, 450); }; });
+document.getElementById('again').onclick = function () { var i = m.contentDocument.querySelector('img[src^="light-strike"]'); i.src = 'light-strike.gif?' + Date.now(); };
+</script>
+</body>
+</html>

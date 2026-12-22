@@ -43,7 +43,7 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
   <ol class="tx-agenda" aria-label="Programme">
     <li data-past><span class="tx-agenda__time">1:00<small>PM</small></span><div><p class="tx-agenda__what">Doors open</p><p class="tx-agenda__who">Registration at the Leong Hall lobby</p></div><span class="tx-status tx-status--line">Done</span></li>
     <li data-now><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
-    <li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee and partner booths</p></div><span class="tx-status">20 min</span></li>
+    <li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee in the lobby</p></div><span class="tx-status">20 min</span></li>
     <li><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p></div><span class="tx-status">Up next</span></li>
   </ol>
 </div>
@@ -252,6 +252,58 @@ document.getElementById('seg').addEventListener('change', function (e) {
 });
 var sw = document.querySelector('.tx-switch');
 sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true'); };
+</script>
+```
+
+## Confirmation email
+
+This is the email that an attendee receives after registering. It is also their ticket, so it carries the same moment as the website: the light strikes the stage, a tick is drawn, and the ticket shows the seat on a red stub.
+
+**The files** are in `assets/email/`:
+- [registration-confirmed.html](assets/email/registration-confirmed.html): the template, with a `{{placeholder}}` for each detail.
+- [registration-confirmed.txt](assets/email/registration-confirmed.txt): the plain text version, which must be sent alongside it.
+- [registration-confirmed.sample.html](assets/email/registration-confirmed.sample.html): the template with sample details.
+- [light-strike.gif](assets/email/light-strike.gif): the opening animation, which plays once.
+
+**What you provide**
+- **Attendee:** `first_name`, `full_name`, `seat`, `reference`, `ticket_type` and `ticket_note`.
+- **Event:** `event_date`, `doors_time`, `first_talk_time` and `venue`.
+- **Links:** `calendar_url`, `map_url`, `programme_url` and `release_url`.
+- **QR code:** `qr_url`, which is a hosted PNG of at least 480px. Generate it on your own server, and encode a random code that cannot be guessed, never personal details.
+
+**Rules**
+- Escape every value before placing it in the HTML, because names are typed by the public.
+- Send the email only after the registration has been saved, and attach the same calendar file that the website offers.
+- Host the images on the event site before launch, and update their addresses in the template.
+- The red stub is the only red area, so the button remains white.
+- Never add a sponsor's name or logo, and use the address only for this event.
+- Send a test to Gmail, Apple Mail and Outlook, on a phone in dark mode, before registration opens.
+
+**Dark mode:** the email is dark in every mail app. The template includes measures for the apps that change colours, such as Gmail on iPhone.
+
+**If images are blocked:** the name, seat, reference and venue are text, so the ticket still works. Outlook on Windows does not play the animation and shows the finished picture instead.
+
+_Intentional addition: the portal's emails go to the core team, so this one was designed for attendees._
+
+```html
+<div class="tx-frame" style="display:grid;gap:16px">
+  <div class="tx-row" style="justify-content:center">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="680">Laptop width</button>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="390">Phone width</button>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Replay the light</button>
+  </div>
+  <div class="mail" id="mail" style="max-width:680px">
+    <div class="mail__head"><b>Your seat at TEDxAteneodeManilaU is reserved</b>TEDxAteneodeManilaU to Juan dela Cruz</div>
+    <iframe id="m" title="Confirmation email" src="../assets/email/registration-confirmed.sample.html" style="height:1400px"></iframe>
+  </div>
+</div>
+<script>
+var m = document.getElementById('m');
+function fit() { try { m.style.height = m.contentDocument.querySelector('table').offsetHeight + 'px'; } catch (e) { /* not ready */ } }
+m.onload = function () { fit(); setTimeout(fit, 400); };
+window.addEventListener('resize', fit);
+Array.prototype.forEach.call(document.querySelectorAll('[data-w]'), function (b) { b.onclick = function () { document.getElementById('mail').style.maxWidth = b.dataset.w + 'px'; setTimeout(fit, 450); }; });
+document.getElementById('again').onclick = function () { var i = m.contentDocument.querySelector('img[src^="light-strike"]'); i.src = 'light-strike.gif?' + Date.now(); };
 </script>
 ```
 
@@ -632,7 +684,7 @@ Use it wherever people wait for more than about half a second, such as the first
 - Play the full version on the first load and `short: true` after that, so people who come back are not held up.
 - Always give a label that says what is loading, such as "Loading speakers", since screen readers announce it.
 - Never hold content back to finish the animation. Call `done()` as soon as the data arrives, and the crossfade takes care of the rest.
-- On a stage, it sits on `--stage-black`; in a card or section, it sits on the page colour and follows the theme.
+- On a stage, it sits on `--stage-black`; in a card or section, it sits on solid black, or on solid white in the light theme, because TED permits the logo on no other ground.
 
 **Reduced motion:** the lockup and label simply fade in, and nothing sweeps, glows or loops.
 
@@ -675,18 +727,18 @@ document.getElementById('reload').onclick = function () {
 
 The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. It is supplied artwork (a 2087 by 322 transparent PNG), so never redraw it, retype it, recolour it or set it in a font.
 
-**What you provide:** you only need to give it a width. Use the dark-ink file (`tedx-logo-on-dark.png`, white name) on `app-bg` dark and on any `tx-stage`, and use the light-ink file (`tedx-logo-on-light.png`, near-black name) on light grounds. The `.tx-logo` wrapper swaps them by `data-theme` and forces the white one inside `.tx-stage`.
+**What you provide:** you only need to give it a width. Use the dark-ink file (`tedx-logo-on-dark.png`, white name) on solid black, which includes any `tx-stage`, and use the light-ink file (`tedx-logo-on-light.png`, near-black name) on solid white. The `.tx-logo` wrapper swaps them by `data-theme` and forces the white one inside `.tx-stage`.
 
 **Rules**
 - The alt text is always `TEDxAteneodeManilaU, x = independently organized TED event`, and the second image is `aria-hidden`.
 - The minimum width is 176px on phones and 212px in a header. Clear space on every side equals the height of the x.
-- Never place it on red, on a photo without a scrim or inside a badge. Never animate the letters apart either, because the only sanctioned motion is the Title sequence and the Loading logo.
+- Place it on solid black or solid white only, because TED permits no other ground. Never place it on red, on a photo or inside a badge. Never animate the letters apart either, because the only sanctioned motion is the Title sequence and the Loading logo.
 - Every page that shows the logo also carries the licence line, word for word: "This independent TEDx event is operated under license from TED." Set it in `caption` and `muted`.
 
 ```html
 <div class="tx-frame">
   <div class="tx-row" style="gap:24px;align-items:stretch">
-    <div class="tx-card" style="flex:1 1 260px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the house: follows the theme</p></div>
+    <div class="tx-card demo-ground" style="flex:1 1 260px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the house: follows the theme</p></div>
     <div class="tx-stage" style="flex:1 1 260px;border-radius:var(--r-lg);padding:24px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the stage: always the white name</p></div>
   </div>
   <p class="tx-license">This independent TEDx event is operated under license from TED.</p>
@@ -1049,9 +1101,18 @@ S.tags('#tags', { max: 3, listLabel: 'Talks you picked', listboxLabel: 'Talks', 
 
 ## SignUpForm
 
-This is the full sign-up and ticket form for the public site, and it is built from the same floating-label fields as TextField, so every form on the site looks and behaves alike. Each field checks itself when focus leaves it, and the whole form is checked again on submit with `TEDxStage.validateForm`. A broken field turns **amber** (`warn`) with a soft amber wash, its message appears under it with an icon, and the field shakes so it is obvious which one needs attention. Errors are never red, because red belongs to the brand and the one primary action. On a failed submit, a summary at the top lists every problem as a link, and focus moves to the first one. Once each problem is fixed, its message and its line in the summary disappear on their own. Success morphs the button into "Seat reserved" and ends with confetti.
+This is the full sign-up and ticket form for the public site, and it is built from the same floating-label fields as TextField, so every form on the site looks and behaves alike. Each field checks itself when focus leaves it, and the whole form is checked again on submit with `TEDxStage.validateForm`. A broken field turns **amber** (`warn`) with a soft amber wash, its message appears under it with an icon, and the field shakes so it is obvious which one needs attention. Errors are never red, because red belongs to the brand and the one primary action. On a failed submit, a summary at the top lists every problem as a link, and focus moves to the first one. Once each problem is fixed, its message and its line in the summary disappear on their own. On success, `TEDxStage.reserve` turns the page into the confirmation described below.
 
 **What you provide:** the fields you need, keeping it to name, email, mobile and at most two more, with real `autocomplete` values. Also provide a `validate` function for each field that returns a sentence or an empty string, the consent text, and the submit handler as a promise.
+
+**The ending:** call `TEDxStage.reserve(form, promise, options)` on submit, and resolve the promise with `{ name, email, seat, reference }`. The sequence takes about three seconds:
+1. The button shows that it is busy, and then turns green with "Seat reserved".
+2. The form lifts away and a black stage opens in its place.
+3. The spotlight strikes, a tick is drawn and the attendee is greeted by first name.
+4. The ticket rises into the light, and the seat number is stamped onto the red stub as the confetti falls.
+5. A band of light crosses the ticket, and then "Add to calendar" appears, which downloads a calendar file.
+
+If the request fails, the form stays as it was with every answer intact, and a message asks the person to try again. The confirmation email is described under **Confirmation email**.
 
 **Data validation in the demo**
 - **Name:** required, needs a surname, and cannot contain numbers.
@@ -1067,7 +1128,7 @@ This is the full sign-up and ticket form for the public site, and it is built fr
 - The submit label says what they get, such as "Reserve a seat" or "Get my ticket", and never "Submit".
 - Always check the same rules again on the server, because anyone can skip the browser's checks.
 
-**Reduced motion:** fields do not shake. Instead their amber outline pulses once, and there is no confetti or morph spring, but every state still changes.
+**Reduced motion:** fields do not shake. Instead their amber outline pulses once, and there is no confetti or morph spring, and the confirmation fades in complete. Every state still changes.
 
 ```html
 <div class="tx-frame" style="max-width:480px">
@@ -1124,6 +1185,8 @@ This is the full sign-up and ticket form for the public site, and it is built fr
     <button class="tx-btn tx-btn--primary tx-btn--block" type="submit" id="go">Reserve a seat</button>
     <p class="tx-hint" style="text-align:center">Press Reserve a seat with the form empty to see every error at once.</p>
   </form>
+  <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="see">See the confirmation</button>
+  <span id="tools" class="tx-row" hidden><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Replay</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="back">Return to the form</button></span></div>
 </div>
 <script>
 var S = window.TEDxStage;
@@ -1150,14 +1213,58 @@ var form = S.validateForm('#f', {
   ],
   summary: '#sum', noun: 'reserve your seat'
 });
+/* Replace the timer with the real request. It should resolve with what the server saved. */
+function send() { return new Promise(function (r) { setTimeout(function () { r({ name: fName.input.value.trim(), email: fEmail.input.value.trim(), seat: 'B14', reference: 'ADMU-2714' }); }, 1200); }); }
+var options = { when: 'Saturday, 17 April 2027, 1:00 PM', where: 'Leong Hall, Ateneo de Manila University', start: '2027-04-17T13:00:00+08:00', more: { label: 'View the programme', href: '#' } };
+var ended = null, tools = document.getElementById('tools');
+function finished(x) { ended = x; tools.hidden = false; document.getElementById('see').hidden = true; }
 document.getElementById('f').onsubmit = function (e) {
   e.preventDefault();
-  if (!form.check()) return;
-  var b = document.getElementById('go');
-  S.morph(b, new Promise(function (r) { setTimeout(r, 1200); }), { doneLabel: 'Seat reserved' });
-  setTimeout(function () { S.celebrate(b, { count: 56 }); }, 1250);
+  if (form.check()) S.reserve('#f', send(), options).then(finished, function () {});
 };
+/* These buttons belong to this preview only. */
+document.getElementById('see').onclick = function () {
+  S.reserve('#f', Promise.resolve({ name: 'Juan dela Cruz', email: 'juan@example.com', seat: 'B14', reference: 'ADMU-2714' }), Object.assign({ preview: true }, options)).then(finished);
+};
+document.getElementById('replay').onclick = function () { ended.replay(); };
+document.getElementById('back').onclick = function () { ended.reset(); tools.hidden = true; document.getElementById('see').hidden = false; };
 </script>
+```
+
+## Site footer
+
+The site footer carries the wording and links that TED requires on the homepage of every TEDx event, so it should be used as it stands.
+
+**What it includes**
+- The "What is TEDx?" text, with our event name filled in.
+- A visible link to the TEDx program at `https://www.ted.com/tedx`.
+- The licence line: "This independent TEDx event is operated under license from TED."
+- The logo on solid black, together with the site navigation.
+
+**What you provide:** the links in the navigation. "About" must lead to the page with TED's "About TED" and "About TEDx" text, and "Sponsors" must lead to a separate page.
+
+**Rules**
+- Do not rewrite TED's text, even where its spelling or style differs from ours.
+- The homepage shows the whole footer. Other pages may leave out the "What is TEDx?" section, but they keep the logo and the licence line together.
+- Never add a sponsor's name or logo to the footer, because the footer appears on the homepage.
+
+_Intentional addition: the portal has no public footer, so we designed this one to meet TED's requirements._
+
+```html
+<footer class="tx-foot"><div class="tx-foot__in">
+  <section class="tx-foot__about" aria-labelledby="what-tedx">
+    <h2 id="what-tedx">What is TEDx?</h2>
+    <div style="display:grid;gap:14px">
+      <p>In the spirit of ideas worth spreading, TED has created a program called TEDx. TEDx is a program of local, self-organized events that bring people together to share a TED-like experience. Our event is called TEDxAteneodeManilaU, where x = independently organized TED event. At our TEDxAteneodeManilaU event, TEDTalks video and live speakers will combine to spark deep discussion and connection in a small group. The TED Conference provides general guidance for the TEDx program, but individual TEDx events, including ours, are self-organized.</p>
+      <p><a href="https://www.ted.com/tedx" target="_blank" rel="noopener">Visit the TEDx program</a></p>
+    </div>
+  </section>
+  <div class="tx-foot__bar">
+    <img class="tx-foot__logo" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event">
+    <nav aria-label="Footer"><a href="#">Speakers</a><a href="#">Programme</a><a href="#">Venue</a><a href="#">About</a><a href="#">Sponsors</a><a href="#">Privacy</a></nav>
+    <p class="tx-foot__line">This independent TEDx event is operated under license from TED.</p>
+  </div>
+</div></footer>
 ```
 
 ## Skeleton
@@ -1214,7 +1321,7 @@ Add `tx-skel--pad` to give the container padding, or `tx-skel--bare` to remove i
   </div>
 </div>
 <template id="tpl"><div class="tx-skel"><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:40%"></i><i style="width:30%"></i></span><span class="tx-sk tx-sk--tag"></span></div><div class="tx-skel__row"><span class="tx-sk" style="width:44px"></span><span class="tx-skel__lines"><i style="width:46%"></i><i style="width:26%"></i></span><span class="tx-sk tx-sk--tag"></span></div></div>
-<ul class="tx-agenda" hidden><li><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p></div><span class="tx-status">Up next</span></li><li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee and partner booths</p></div><span class="tx-status">20 min</span></li></ul></template>
+<ul class="tx-agenda" hidden><li><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p></div><span class="tx-status">Up next</span></li><li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee in the lobby</p></div><span class="tx-status">20 min</span></li></ul></template>
 <script>
 function load() {
   var slot = document.getElementById('slot');
@@ -1228,11 +1335,11 @@ document.getElementById('again').onclick = load; load();
 
 ## SpeakerCard
 
-The speaker card is a 4:5 portrait card. At rest, the photo is black and white and slightly dark, as if the speaker is waiting in the wings. On hover or focus, a narrow spotlight cone falls on them, the photo warms to colour and scales to 1.06 over 900ms (`ease-stage`), the card lifts 4px and the talk title rises in red. On touch screens, the talk title is always shown.
+The speaker card is a 4:5 portrait with the speaker's name, role and talk below it. At rest, the photo is black and white and slightly dark, as if the speaker is waiting in the wings. On hover or focus, a narrow spotlight cone falls on them, the photo warms to colour and scales to 1.06 over 900ms (`ease-stage`), the card lifts 4px and the talk title turns red.
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
-**Rules:** the name is Inter 700 19px in white on a bottom gradient, and it stays the person's name as they write it. Never use stock photos or AI faces. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
+**Rules:** nothing is placed on the photograph, because TED does not permit text, labels or logos on photos. The name is Inter 700 19px below the picture, and it stays the person's name as they write it. Never use stock photos or AI faces. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
 
 **Reduced motion:** there is no scale or lift, but the colour change still happens.
 

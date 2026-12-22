@@ -1,0 +1,21 @@
+Your seat is reserved, {{first_name}}
+
+Thank you for registering for TEDxAteneodeManilaU. This email is your ticket, so please keep it and give your reference at registration.
+
+Reference: {{reference}}
+Name: {{full_name}}
+Seat: {{seat}}
+Ticket: {{ticket_type}}. {{ticket_note}}
+
+Date: {{event_date}}
+Doors open at {{doors_time}}, and the first talk begins at {{first_talk_time}}.
+Venue: {{venue}}
+Map: {{map_url}}
+
+Add to calendar: {{calendar_url}}
+View the programme: {{programme_url}}
+
+If you are no longer able to attend, please release your seat so that it can be offered to someone else: {{release_url}}
+
+This independent TEDx event is operated under license from TED. The TEDx program: https://www.ted.com/tedx
+You received this email because you registered for TEDxAteneodeManilaU. Your address is used only for information about this event. For assistance, please reply to this email.

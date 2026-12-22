@@ -293,20 +293,20 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 .tx-speaker__photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #050505; isolation: isolate; }
 .tx-speaker__photo img, .tx-speaker__photo svg { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05) brightness(0.82); transform: scale(1.02); transition: filter 600ms var(--ease-stage), transform 900ms var(--ease-stage); }
 .tx-speaker__photo::before { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: conic-gradient(at 50% -6%, transparent 0deg 160deg, rgba(255,247,236,0.22) 176deg, rgba(255,249,240,0.3) 180deg, rgba(255,247,236,0.22) 184deg, transparent 200deg); opacity: 0; transition: opacity 500ms var(--ease-stage); mix-blend-mode: screen; }
-.tx-speaker__photo::after { content: ""; position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgba(5,5,5,0.85), transparent 45%); }
-.tx-speaker__body { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; padding: 16px; color: #ffffff; }
+/* TED does not allow text on photographs, so the words always sit below the picture. */
+.tx-speaker__body { padding: 14px 16px 16px; color: var(--ink); }
 .tx-speaker__name { font-family: var(--font-display); font-weight: 700; font-size: 19px; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
-.tx-speaker__role { margin: 2px 0 0; font-size: 14px; color: #d6d6d2; }
-.tx-speaker__talk { margin: 10px 0 0; font-family: var(--font-display); font-size: 13px; font-weight: 600; color: #ff4562; opacity: 0; transform: translateY(6px); transition: opacity 300ms var(--ease-out), transform 400ms var(--ease-stage); }
+.tx-speaker__role { margin: 2px 0 0; font-size: 14px; color: var(--ink-2); }
+.tx-speaker__talk { margin: 10px 0 0; font-family: var(--font-display); font-size: 13px; font-weight: 600; color: var(--muted); transition: color 300ms var(--ease-out); }
 .tx-speaker:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
   .tx-speaker:hover { transform: translateY(-4px); box-shadow: var(--e3); }
   .tx-speaker:hover .tx-speaker__photo img, .tx-speaker:hover .tx-speaker__photo svg { filter: grayscale(0) contrast(1.05) brightness(1); transform: scale(1.06); }
   .tx-speaker:hover .tx-speaker__photo::before { opacity: 1; }
-  .tx-speaker:hover .tx-speaker__talk { opacity: 1; transform: none; }
+  .tx-speaker:hover .tx-speaker__talk { color: var(--accent-ink); }
 }
-.tx-speaker:focus-visible .tx-speaker__talk { opacity: 1; transform: none; }
-@media (hover: none) { .tx-speaker__talk { opacity: 1; transform: none; } .tx-speaker__photo img, .tx-speaker__photo svg { filter: grayscale(0.4) brightness(0.9); } }
+.tx-speaker:focus-visible .tx-speaker__talk { color: var(--accent-ink); }
+@media (hover: none) { .tx-speaker__photo img, .tx-speaker__photo svg { filter: grayscale(0.4) brightness(0.9); } }
 
 /* ── Agenda ────────────────────────────────────────────────────────── */
 .tx-agenda { list-style: none; margin: 0; padding: 0; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
@@ -364,6 +364,62 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 .tx-ticket.is-new { animation: tx-ticket-in 900ms var(--ease-stage) both; }
 @keyframes tx-ticket-in { 0% { opacity: 0; transform: translateY(24px) rotate(-2deg) scale(0.96); } 60% { opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tx-ticket.is-new { animation: tx-show 160ms linear both; } }
+
+/* ── Registration finish: the form gives way to a black stage, the light strikes,
+   the ticket rises into it and is stamped with the seat ── */
+.tx-final { position: relative; overflow: hidden; border-radius: var(--r-xl); padding: clamp(28px, 7vw, 48px) clamp(16px, 5vw, 36px); color: #fff; }
+.tx-final .tx-light__beam { top: 0; height: 104%; }
+.tx-final .tx-light__carpet { bottom: -5%; }
+.tx-final .tx-light__pool { bottom: -4%; }
+.tx-final__in { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.tx-final__tick { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: var(--on-ok); }
+.tx-final__tick svg { width: 28px; height: 28px; }
+.tx-final__tick path { stroke-dasharray: 22; stroke-dashoffset: 0; }
+.tx-final h2 { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 1.2rem + 1.6vw, 32px); font-weight: 700; letter-spacing: -0.015em; line-height: 1.15; text-wrap: balance; }
+.tx-final h2:focus { outline: none; }
+.tx-final p { margin: 0; max-width: 42ch; color: #d6d6d2; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
+.tx-final__ticket { position: relative; width: 100%; max-width: 420px; margin: 10px 0 6px; perspective: 900px; text-align: left; }
+.tx-final__ticket .tx-ticket__name { font-family: var(--font-display); font-size: 20px; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; overflow-wrap: anywhere; }
+.tx-final__ticket .tx-ticket__when { font-size: 14px; color: var(--ink-2); }
+.tx-final__ticket .tx-ticket__where { font-size: 13px; color: var(--muted); }
+.tx-final__glint { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,248,236,0.34) 50%, transparent 62%); transform: translateX(-110%); }
+.tx-final__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tx-final.is-on .tx-light__beam { animation: tx-strike 900ms var(--ease-stage) 200ms both; }
+  .tx-final.is-on .tx-light__pool, .tx-final.is-on .tx-light__carpet { animation: tx-show 900ms ease-out 420ms both; }
+  .tx-final.is-on .tx-final__tick { animation: tx-final-pop var(--d-pop) var(--spring-pop) 420ms both; }
+  .tx-final.is-on .tx-final__tick path { animation: tx-final-draw 380ms var(--ease-out) 720ms both; }
+  .tx-final.is-on :is(h2, .tx-final__msg) { animation: tx-final-rise 700ms var(--ease-stage) 760ms both; }
+  .tx-final.is-on .tx-final__msg { animation-delay: 840ms; }
+  .tx-final.is-on .tx-ticket { animation: tx-final-ticket 1000ms var(--ease-stage) 900ms both; }
+  .tx-final.is-on .tx-ticket__main > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(1300ms + var(--i, 0) * 80ms); }
+  .tx-final.is-on .tx-ticket__stub > span { animation: tx-final-stamp 520ms var(--spring-settle) 1720ms both; }
+  .tx-final.is-on .tx-final__glint { animation: tx-final-glint 1100ms var(--ease-shutter) 2050ms both; }
+  .tx-final.is-on .tx-final__acts > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(2250ms + var(--i, 0) * 90ms); }
+}
+@media (prefers-reduced-motion: reduce) { .tx-final.is-on { animation: tx-show 160ms linear both; } }
+@keyframes tx-final-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes tx-final-draw { from { stroke-dashoffset: 22; } }
+@keyframes tx-final-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes tx-final-ticket { 0% { opacity: 0; transform: translateY(70px) rotateX(-28deg) scale(0.94); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes tx-final-stamp { from { opacity: 0; transform: scale(1.7); } }
+@keyframes tx-final-glint { to { transform: translateX(110%); } }
+
+/* ── Site footer: carries the wording TED requires on the homepage ── */
+.tx-foot { background: #000; color: #d6d6d2; padding: clamp(32px, 6vw, 56px) clamp(16px, 4vw, 40px) 28px; }
+.tx-foot__in { display: grid; gap: 32px; max-width: 1120px; margin: 0 auto; }
+.tx-foot__about { display: grid; gap: 14px 48px; }
+.tx-foot h2 { margin: 0; font-family: var(--font-display); font-size: 22px; font-weight: 700; letter-spacing: -0.015em; color: #fff; }
+.tx-foot p { margin: 0; max-width: 68ch; font-size: 15px; line-height: 1.6; }
+.tx-foot__about a { color: #fff; font-weight: 600; text-underline-offset: 3px; }
+.tx-foot__bar { display: grid; gap: 20px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.16); }
+.tx-foot__logo { display: block; width: 212px; height: auto; }
+.tx-foot nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.tx-foot nav a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-size: 14px; font-weight: 600; color: #d6d6d2; text-decoration: none; }
+.tx-foot nav a:hover { color: #fff; }
+.tx-foot .tx-foot__line { font-size: 13px; color: #a3a39e; }
+@media (min-width: 760px) { .tx-foot__about { grid-template-columns: 200px 1fr; } .tx-foot__bar { grid-template-columns: auto 1fr; align-items: center; } .tx-foot nav { justify-content: flex-end; } .tx-foot__line { grid-column: 1 / -1; } }
 
 
 /* ── Inputs: text fields, choices, numbers, codes, files, button motion, text effects ── */
@@ -637,7 +693,8 @@ textarea.tx-tf__input { resize: none; overflow: hidden; min-height: 112px; paddi
 .tx-loader--sm { --loader-w: 160px; gap: 10px; }
 .tx-loader--lg { --loader-w: min(78vw, 560px); }
 /* A full-cover version for a section or the whole page while data loads. */
-.tx-loader--cover { position: absolute; inset: 0; z-index: 5; background: var(--app-bg); border-radius: inherit; }
+.tx-loader--cover { position: absolute; inset: 0; z-index: 5; background: #000; border-radius: inherit; }
+[data-theme="light"] .tx-loader--cover { background: #fff; }
 .tx-stage .tx-loader--cover, .tx-loader--cover.tx-stage { background: var(--stage-black); }
 .tx-loader[data-leaving] { pointer-events: none; }
 
