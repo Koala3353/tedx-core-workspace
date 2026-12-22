@@ -3,9 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Progress</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612220703">
-<link rel="stylesheet" href="../assets/stage.css?v=202612220703">
-<script src="../assets/stage.js?v=202612220703"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612221334">
+<link rel="stylesheet" href="../assets/stage.css?v=202612221334">
+<script src="../assets/stage.js?v=202612221334"></script>
 <style>.demo-split { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; } .demo-split > .tx-prog { flex: 1 1 220px; } .demo-col { display: grid; gap: 18px; max-width: 520px; }</style></head>
 <body>
 <div class="tx-frame demo-col">
@@ -14,7 +14,7 @@
     <div class="tx-prog__track" role="progressbar" aria-labelledby="upl"><div class="tx-prog__bar"></div></div>
   </div>
   <div class="tx-prog" id="busy" data-value="indeterminate">
-    <div class="tx-prog__head"><span id="bsl">Checking your seat</span><span class="tx-prog__val" data-prog-val></span></div>
+    <div class="tx-prog__head"><span id="bsl">Checking availability</span><span class="tx-prog__val" data-prog-val></span></div>
     <div class="tx-prog__track" role="progressbar" aria-labelledby="bsl"><div class="tx-prog__bar"></div></div>
   </div>
   <div class="demo-split">
@@ -54,7 +54,7 @@ document.getElementById('go').onclick = function () {
 var counts = [0.68, 0.74, 0.81, 0.93, 1];
 var ci = 0;
 document.getElementById('rf').onclick = function () { ci = (ci + 1) % counts.length; ring.set(counts[ci]); };
-var labels = ['Go to ticket type', 'Go to your shift', 'Review my details', 'Save my seat', 'Start again'];
+var labels = ['Continue to ticket type', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
 var next = document.getElementById('next'), back = document.getElementById('back');
 function paint() { var i = st.index(); next.textContent = labels[i]; back.disabled = i === 0 || i >= 4; }
 next.onclick = function () { if (st.index() >= 4) st.go(0); else st.next(); paint(); };

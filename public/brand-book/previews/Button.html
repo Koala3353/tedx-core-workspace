@@ -3,28 +3,28 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Button</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612220703">
-<link rel="stylesheet" href="../assets/stage.css?v=202612220703">
-<script src="../assets/stage.js?v=202612220703"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612221334">
+<link rel="stylesheet" href="../assets/stage.css?v=202612221334">
+<script src="../assets/stage.js?v=202612221334"></script></head>
 <body>
 <div class="tx-frame">
   <div class="tx-row">
-    <button class="tx-btn tx-btn--primary" type="button">Get your ticket</button>
-    <button class="tx-btn tx-btn--secondary" type="button">See the programme</button>
+    <button class="tx-btn tx-btn--primary" type="button">Register to attend</button>
+    <button class="tx-btn tx-btn--secondary" type="button">View the programme</button>
     <button class="tx-btn tx-btn--quiet" type="button">Not now</button>
     <button class="tx-btn tx-btn--inverse" type="button">Watch the talks</button>
   </div>
   <div class="tx-row">
-    <button class="tx-btn tx-btn--primary tx-btn--lg" type="button" id="m1">Save my seat</button>
+    <button class="tx-btn tx-btn--primary tx-btn--lg" type="button" id="m1">Reserve a seat</button>
     <button class="tx-btn tx-btn--secondary" type="button" id="m2">Try a failure</button>
     <button class="tx-btn tx-btn--primary tx-btn--sm" type="button">Small</button>
     <button class="tx-btn tx-btn--primary" type="button" disabled>Sold out</button>
   </div>
-  <p class="tx-cap">Press and hold any button to feel the spring. Tap "Save my seat" for the morph.</p>
+  <p class="tx-cap">Press and hold any button to feel the spring. Tap "Reserve a seat" for the morph.</p>
 </div>
 <script>
 var S = window.TEDxStage;
-document.getElementById('m1').onclick = function () { S.morph(this, new Promise(function (r) { setTimeout(r, 1300); }), { doneLabel: 'Seat saved' }); };
+document.getElementById('m1').onclick = function () { S.morph(this, new Promise(function (r) { setTimeout(r, 1300); }), { doneLabel: 'Seat reserved' }); };
 document.getElementById('m2').onclick = function () { S.morph(this, new Promise(function (r, j) { setTimeout(j, 900); })).catch(function () {}); };
 </script>
 </body>

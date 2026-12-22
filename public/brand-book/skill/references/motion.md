@@ -4,10 +4,10 @@ This page lists every animation in the Core Workspace portal with its timing, pl
 
 ## Principles
 
-1. **Light, focus, curtain.** Things arrive the way a stage comes alive: the light comes up, the subject sharpens out of a blur, and a curtain or mask uncovers it. Nothing bounces in from off screen.
+1. **Light, focus, curtain.** Elements arrive as a stage does: the light comes up, the subject sharpens out of a blur, and a curtain or mask uncovers it. Nothing bounces in from off screen.
 2. **Fast to respond, slow to settle.** Feedback starts within 110ms, while entrances settle over 700 to 900ms on `ease-stage`.
 3. **Springs for anything the hand touches.** Presses, toggles, tabs and sheets use physical springs (`spring-snappy`, `spring-settle`, `spring-soft`, `spring-pop`), so interruptions feel natural.
-4. **One showpiece per view.** Use a title sequence, an x reveal or a word-by-word headline, but never two at once.
+4. **One showpiece per view.** Use a title sequence or a word-by-word headline, but never both at once.
 5. **Reduced motion keeps fades and drops movement.**
 
 ## Curves and durations
@@ -20,7 +20,7 @@ This page lists every animation in the Core Workspace portal with its timing, pl
 | `ease-stage` | cubic-bezier(0.16, 1, 0.3, 1) | reveals, light strikes, word rises |
 | `ease-shutter` | cubic-bezier(0.76, 0, 0.24, 1) | letterbox bars, glints |
 | `ease-lock` | cubic-bezier(0.34, 1.4, 0.64, 1) | locking into place with a small overshoot |
-| `spring-snappy` | stiffness 520, damping 34 (3% overshoot) | tabs, pills, press release; `d-snappy` 340ms |
+| `spring-snappy` | stiffness 520, damping 34 (3% overshoot) | tabs, markers, press release; `d-snappy` 340ms |
 | `spring-settle` | stiffness 280, damping 22 (6%) | toggles, a value landing; `d-settle` 580ms |
 | `spring-soft` | stiffness 260, damping 26 | sheets, cards and accordions opening; `d-soft` 500ms |
 | `spring-pop` | stiffness 520, damping 16 | a tick or icon popping in, small things only; `d-pop` 770ms |
@@ -60,14 +60,14 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | Name | Motion | Helper |
 |---|---|---|
 | Press | scale 0.97 in 110ms, spring back | built into `.tx-btn` |
-| Button morph | pill collapses to a circle with a conic spinner, then springs out green with a drawn tick and label, holds 1.4s | `morph(btn, promise)` |
+| Button morph | button collapses to a circle with a conic spinner, then springs out green with a drawn tick and label, holds 1.4s | `morph(btn, promise)` |
 | Nudge | 4px left, right, back in 240ms | `nudge(el)` |
 | Checkbox | green fill pops from 0.4 on `spring-pop`, tick draws in 320ms | `.tx-check` |
 | Switch | knob stretches to 33px while pressed, lands on `spring-settle` | `.tx-switch` |
-| Tabs | pill slides on `spring-snappy`; underline grows from the centre in 200ms | `tabs(el)` |
+| Tabs | marker slides on `spring-snappy`; underline grows from the centre in 200ms | `tabs(el)` |
 | Accordion | rows grow on `spring-soft`, text fades and rises after 60ms, chevron turns | `accordion(el)` |
 | Toast | springs up 14px on `spring-snappy`, leaves in 160ms | `toast(msg)` |
-| Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones | `celebrate(el, { count })` |
+| Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count })` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
 | Live dot | a red ring pulses out every 1.8s | `.tx-status--live` |
 
@@ -83,7 +83,7 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 ## Reduced motion
 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
-- Reveals become a 160ms fade, the title sequence becomes a still frame that fades up, and the x fades in already locked.
+- Reveals become a 160ms fade, the title sequence becomes a still frame that fades up.
 - The stage light stands still and its haze is hidden. Skeleton sweeps are hidden too, while confetti, nudges and the follow light are skipped.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.

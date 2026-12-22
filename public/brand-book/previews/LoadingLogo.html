@@ -3,9 +3,9 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loading logo</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612220703">
-<link rel="stylesheet" href="../assets/stage.css?v=202612220703">
-<script src="../assets/stage.js?v=202612220703"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612221334">
+<link rel="stylesheet" href="../assets/stage.css?v=202612221334">
+<script src="../assets/stage.js?v=202612221334"></script>
 <style>
 .demo-stage { position: relative; min-height: 240px; border-radius: var(--r-lg); display: grid; place-items: center; overflow: hidden; }
 .demo-card { position: relative; min-height: 150px; display: grid; place-items: center; }
@@ -18,7 +18,7 @@
   </div>
   <div class="tx-row" style="align-items:stretch">
     <div class="tx-card demo-card" style="flex:1 1 260px" id="card">
-      <p>Here are the eight confirmed speakers, so you can plan which talks to catch.</p>
+      <p>The eight confirmed speakers are listed below, together with their talks.</p>
       <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="../assets/tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="../assets/tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
     </div>
   </div>
@@ -28,7 +28,7 @@
   </div>
 </div>
 <script>
-var S = window.TEDxStage, big = S.loader('#l1', { label: 'Setting the stage' });
+var S = window.TEDxStage, big = S.loader('#l1', { label: 'Loading the programme' });
 var card = document.getElementById('card'), small;
 function section() { small = S.loader(card.querySelector('.tx-loader'), { label: 'Loading speakers', short: true }); setTimeout(function () { small.done(); }, 2600); }
 section();

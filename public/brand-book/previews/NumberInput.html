@@ -3,22 +3,22 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NumberInput</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612220703">
-<link rel="stylesheet" href="../assets/stage.css?v=202612220703">
-<script src="../assets/stage.js?v=202612220703"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612221334">
+<link rel="stylesheet" href="../assets/stage.css?v=202612221334">
+<script src="../assets/stage.js?v=202612221334"></script></head>
 <body>
 <div class="tx-frame" style="max-width:480px;gap:28px">
   <div class="tx-field">
-    <span class="tx-label" id="g-l">How many guests?</span>
+    <span class="tx-label" id="g-l">Number of guests</span>
     <div class="tx-step" id="guests">
       <button class="tx-step__btn" type="button" data-step="-1" aria-label="One fewer guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 12h12"/></svg></button>
       <span class="tx-step__val" aria-labelledby="g-l" aria-describedby="g-h" aria-valuenow="1"></span>
       <button class="tx-step__btn" type="button" data-step="1" aria-label="One more guest"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
     </div>
-    <p class="tx-hint" id="g-h">You can bring up to 4 guests, and each one needs a Guest ticket.</p>
+    <p class="tx-hint" id="g-h">You may register up to 4 guests, and each requires a Guest ticket.</p>
   </div>
   <div class="tx-field">
-    <label class="tx-label" for="km">How far are you travelling?</label>
+    <label class="tx-label" for="km">Distance travelled</label>
     <div class="tx-slider" id="dist">
       <span class="tx-slider__bubble" aria-hidden="true"></span>
       <span class="tx-slider__track"><span class="tx-slider__fill"></span></span>
@@ -27,7 +27,7 @@
     </div>
   </div>
   <fieldset class="tx-fs">
-    <legend>Which hours can you volunteer?</legend>
+    <legend>Volunteer availability</legend>
     <div class="tx-slider" id="hours">
       <span class="tx-slider__bubble" aria-hidden="true"></span>
       <span class="tx-slider__track"><span class="tx-slider__fill"></span></span>
@@ -35,16 +35,16 @@
       <input type="range" aria-label="Until" min="16" max="40" step="1" value="30">
       <div class="tx-slider__ends" aria-hidden="true"><span>8:00 AM</span><span>8:00 PM</span></div>
     </div>
-    <p class="tx-hint">Shifts are at least 2 hours long, so the range keeps that gap for you.</p>
+    <p class="tx-hint">Each shift lasts at least two hours, and the range maintains that minimum.</p>
   </fieldset>
   <fieldset class="tx-fs tx-rate" id="rate">
     <legend>How was "Designing a city for walking"?</legend>
     <div class="tx-rate__stars">
-      <label class="tx-rate__star"><input type="radio" name="r" value="1"><span class="tx-sr">1 star, Not for me</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
-      <label class="tx-rate__star"><input type="radio" name="r" value="2"><span class="tx-sr">2 stars, It was fine</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="1"><span class="tx-sr">1 star, Poor</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="2"><span class="tx-sr">2 stars, Fair</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
       <label class="tx-rate__star"><input type="radio" name="r" value="3"><span class="tx-sr">3 stars, Good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
-      <label class="tx-rate__star"><input type="radio" name="r" value="4"><span class="tx-sr">4 stars, Really good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
-      <label class="tx-rate__star"><input type="radio" name="r" value="5"><span class="tx-sr">5 stars, Loved it</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="4"><span class="tx-sr">4 stars, Very good</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
+      <label class="tx-rate__star"><input type="radio" name="r" value="5"><span class="tx-sr">5 stars, Excellent</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6L3.4 9.5l6-.8z"/></svg></label>
     </div>
     <p class="tx-rate__say" aria-hidden="true"></p>
   </fieldset>

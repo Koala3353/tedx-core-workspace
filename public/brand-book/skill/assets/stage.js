@@ -293,8 +293,8 @@
     function check() {
       var v = input.value.trim(), msg = '';
       if (o.validate) msg = o.validate(v) || '';
-      else if (!v && (o.required || input.required)) msg = o.emptyMessage || 'Please fill this in, so we can complete your sign-up.';
-      else if (v && input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = 'That email looks incomplete, so check for a missing @ or dot.';
+      else if (!v && (o.required || input.required)) msg = o.emptyMessage || 'Please complete this field to continue your registration.';
+      else if (v && input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = 'Please enter a complete email address, such as name@example.com.';
       return msg;
     }
     function sync() {
@@ -303,7 +303,7 @@
       if (clear) clear.hidden = !has;
       if (input.type === 'email' || wrap.hasAttribute('data-tick')) {
         var good = has && !check();
-        if (good !== wrap.hasAttribute('data-valid')) { if (good) { wrap.setAttribute('data-valid', ''); live('That address looks right.'); } else wrap.removeAttribute('data-valid'); }
+        if (good !== wrap.hasAttribute('data-valid')) { if (good) { wrap.setAttribute('data-valid', ''); live('The email address is valid.'); } else wrap.removeAttribute('data-valid'); }
       }
       if (touched) setError(wrap, input, check(), false);
     }
@@ -373,7 +373,7 @@
     });
     return {
       digits: function () { return input.value.replace(/\D/g, ''); },
-      check: function (v) { var d = (v == null ? input.value : v).replace(/\D/g, ''); if (!d) return 'Please add your mobile number, so we can text you on the day.'; return /^9\d{9}$/.test(d) ? '' : 'Please enter all 10 digits after +63, such as 917 123 4567.'; }
+      check: function (v) { var d = (v == null ? input.value : v).replace(/\D/g, ''); if (!d) return 'Please enter your mobile number, which is used only on the event day.'; return /^9\d{9}$/.test(d) ? '' : 'Please enter all 10 digits after +63, such as 917 123 4567.'; }
     };
   }
 
@@ -403,7 +403,7 @@
     val.setAttribute('aria-valuemin', min); val.setAttribute('aria-valuemax', max);
     var out = document.createElement('span'); val.textContent = ''; val.appendChild(out);
     function set(n, from) {
-      if (n < min || n > max) { S.nudge(val); live(n < min ? 'The smallest number is ' + min + '.' : 'You can bring up to ' + max + '.'); return; }
+      if (n < min || n > max) { S.nudge(val); live(n < min ? 'The smallest number is ' + min + '.' : 'The largest number is ' + max + '.'); return; }
       v = n; S.rollDigits(out, v, 1); out.removeAttribute('aria-label');
       val.setAttribute('aria-valuenow', v); val.setAttribute('aria-valuetext', o.text ? o.text(v) : String(v));
       minus.setAttribute('aria-disabled', v <= min); plus.setAttribute('aria-disabled', v >= max);
@@ -527,7 +527,7 @@
           if (msg) msg.hidden = true;
         } else {
           el.setAttribute('data-state', 'error'); S.shake(wrap);
-          if (msg) { msg.hidden = false; var sp = msg.querySelector('span'); if (sp) sp.textContent = o.errorMessage || 'That code does not match the one we sent, so please check your inbox and try again.'; }
+          if (msg) { msg.hidden = false; var sp = msg.querySelector('span'); if (sp) sp.textContent = o.errorMessage || 'The code does not match the one sent to you. Please check your email and try again.'; }
           boxes.forEach(function (b) { b.setAttribute('aria-invalid', 'true'); b.classList.remove('is-set'); });
           setTimeout(function () { boxes.forEach(function (b) { b.value = ''; }); boxes[0].focus(); }, 420);
         }
@@ -572,7 +572,7 @@
     }
     btn.addEventListener('click', function () {
       if (btn.getAttribute('aria-disabled') === 'true') return;
-      if (o.onSend) o.onSend(); live('We sent a new code. You can ask again in ' + secs + ' seconds.');
+      if (o.onSend) o.onSend(); live('A new code has been sent. You may request another in ' + secs + ' seconds.');
       clearTimeout(timer); tick(secs);
     });
     if (o.start) tick(secs);
@@ -702,7 +702,7 @@
       var val = typeof text === 'function' ? text() : text;
       var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(val) : Promise.reject();
       p.catch(function () { var ta = document.createElement('textarea'); ta.value = val; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); });
-      btn.classList.add('is-swapped'); live('The link is copied.');
+      btn.classList.add('is-swapped'); live('The link has been copied.');
       clearTimeout(back); back = setTimeout(function () { btn.classList.remove('is-swapped'); }, o.ms || 1800);
     });
   }
@@ -866,7 +866,7 @@
     error: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/>'),
     close: svg('<path d="M6 6l12 12M18 6 6 18"/>')
   };
-  var WORD = { success: 'Done', info: 'Good to know', warn: 'Check this', error: 'That did not work', loading: 'Working on it' };
+  var WORD = { success: 'Done', info: 'Information', warn: 'Check this', error: 'Not completed', loading: 'In progress' };
   function live(text, assertive) {
     var id = assertive ? 'tx-live-alert' : 'tx-live', d = document.getElementById(id);
     if (!d) { d = document.createElement('div'); d.id = id; d.className = 'tx-sr'; d.setAttribute('aria-live', assertive ? 'assertive' : 'polite'); document.body.appendChild(d); }
@@ -1006,9 +1006,9 @@
     return { el: h.el, close: h.close, done: function (msg, ms) { h.update('success', msg, ms); }, fail: function (msg, ms) { h.update('error', msg, ms); } };
   };
   toaster.promise = function (p, m) {
-    m = m || {}; var h = toaster.loading(m.loading || 'Working on it now.');
+    m = m || {}; var h = toaster.loading(m.loading || 'In progress.');
     function pick(v, x, fb) { return typeof v === 'function' ? v(x) : (v || fb); }
-    Promise.resolve(p).then(function (v) { h.done(pick(m.success, v, 'All done.')); }, function (e) { h.fail(pick(m.error, e, 'That did not go through, so please try again.')); });
+    Promise.resolve(p).then(function (v) { h.done(pick(m.success, v, 'Completed.')); }, function (e) { h.fail(pick(m.error, e, 'The request could not be completed. Please try again.')); });
     return p;
   };
   toaster.dismissAll = function () { T.items.slice().forEach(function (t) { dismiss(t); }); };
@@ -1278,7 +1278,7 @@
     function set(v) {
       if (v == null) {
         el.setAttribute('data-state', 'indeterminate'); el.removeAttribute('data-done'); pb.removeAttribute('aria-valuenow');
-        pb.setAttribute('aria-valuetext', o.busyText || 'Working on it'); if (val) val.textContent = o.busyText || 'Working on it'; return api;
+        pb.setAttribute('aria-valuetext', o.busyText || 'In progress'); if (val) val.textContent = o.busyText || 'In progress'; return api;
       }
       v = Math.max(0, Math.min(1, v)); var pct = Math.round(v * 100);
       el.removeAttribute('data-state'); bar.style.setProperty('--p', v);
@@ -1620,7 +1620,7 @@
       field.setAttribute('role', 'group'); if (labelId) field.setAttribute('aria-labelledby', labelId);
       field.innerHTML = '<div class="tx-pk-cal-host"></div><div class="tx-pk-foot"><p class="tx-pk-foot__msg" aria-live="polite"></p><button type="button" class="tx-btn tx-btn--quiet tx-btn--sm" data-today>Today</button></div>';
       var msg = field.querySelector('.tx-pk-foot__msg');
-      var say = function () { msg.innerHTML = value ? 'You picked <b>' + fmt(value) + '</b>.' : 'Pick a day, and it will show here.'; };
+      var say = function () { msg.innerHTML = value ? 'Selected date: <b>' + fmt(value) + '</b>.' : 'Please select a date.'; };
       cal = Calendar(field.querySelector('.tx-pk-cal-host'), { value: value, min: o.min, max: o.max, month: o.month, onPick: function (d) { value = d; say(); if (o.onChange) o.onChange(d, fmt(d)); } });
       var tbInline = field.querySelector('[data-today]'); tbInline.disabled = !cal.todayAllowed();
       tbInline.addEventListener('click', function () { cal.goToday(); });
@@ -1673,8 +1673,8 @@
     function monthsFor() { return window.innerWidth >= 660 ? 2 : 1; }
     function update() {
       var s = cal.state.start, e = cal.state.end;
-      if (!s) msg.textContent = 'Pick the night you arrive.';
-      else if (!e) msg.textContent = 'Now pick the day you leave.';
+      if (!s) msg.textContent = 'Please select your arrival date.';
+      else if (!e) msg.textContent = 'Please select your departure date.';
       else { var n = nights(s, e); msg.textContent = n + (n === 1 ? ' night' : ' nights') + ' selected'; }
       apply.disabled = !(s && e); clear.disabled = !s;
       chips.forEach(function (c, i) { c.setAttribute('aria-pressed', String(same(quick[i].s, s) && same(quick[i].e, e))); });
@@ -2055,10 +2055,10 @@
     }
     function add(t) {
       if (chosen.indexOf(t) >= 0) return;
-      if (full()) { nudge(box); live('You already have ' + max + ' talks, so remove one before you add another.'); return; }
+      if (full()) { nudge(box); live('You have already selected ' + max + ' talks, so remove one before you add another.'); return; }
       chosen.push(t); ul.appendChild(chip(t)); paintMeta();
       var left = max - chosen.length;
-      live('Added ' + t + '. ' + (left ? 'You can pick ' + left + ' more.' : 'That makes ' + max + ', which is the most you can pick.'));
+      live('Added ' + t + '. ' + (left ? 'You may select ' + left + ' more.' : 'That makes ' + max + ', which is the most you can pick.'));
       if (o.onChange) o.onChange(chosen.slice());
     }
     function remove(t) {
@@ -2094,7 +2094,7 @@
     list.addEventListener('click', function (e) {
       var op = e.target.closest('.tx-pk-opt'); if (!op) return;
       var i = $$('.tx-pk-opt', list).indexOf(op);
-      if (op.getAttribute('aria-disabled') === 'true') { nudge(box); live('You already have ' + max + ' talks, so remove one before you add another.'); return; }
+      if (op.getAttribute('aria-disabled') === 'true') { nudge(box); live('You have already selected ' + max + ' talks, so remove one before you add another.'); return; }
       toggle(i);
     });
     list.addEventListener('pointermove', function (e) { var op = e.target.closest('.tx-pk-opt'); if (!op) return; var opts = $$('.tx-pk-opt', list), i = opts.indexOf(op); if (i !== active) { opts.forEach(function (x) { x.classList.toggle('is-active', x === op); }); active = i; input.setAttribute('aria-activedescendant', op.id); } });
@@ -2176,7 +2176,7 @@
       var p = problems();
       if (!p.length) { sum.hidden = true; return; }
       var n = p.length;
-      sum.innerHTML = ALERT + '<div><b>' + (n === 1 ? 'One thing needs' : n + ' things need') + ' a look</b> before we can ' + (o.noun || 'send this') + ', so check these and try again.<ul>' +
+      sum.innerHTML = ALERT + '<div><b>' + (n === 1 ? 'One field requires' : n + ' fields require') + ' attention</b> before we can ' + (o.noun || 'send this') + '. Please review the following:<ul>' +
         p.map(function (x, i) { return '<li><a href="#" data-i="' + i + '"></a></li>'; }).join('') + '</ul></div>';
       Array.prototype.forEach.call(sum.querySelectorAll('a'), function (a, i) {
         a.textContent = p[i].text || 'This field';
