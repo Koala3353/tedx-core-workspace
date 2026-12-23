@@ -3,15 +3,15 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Toaster</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
-<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
-<link rel="stylesheet" href="../preview.css?v=202612222214">
-<script src="../assets/stage.js?v=202612222214"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
 <body>
 <div class="tx-frame">
   <p class="tx-cap">Try each type, then hover the stack to spread it out, or drag a toast sideways to dismiss it.</p>
   <div class="tx-row">
-    <button class="tx-btn tx-btn--secondary" type="button" id="ok">Save a seat</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="ok">Reserve a seat</button>
     <button class="tx-btn tx-btn--secondary" type="button" id="info">Show a note</button>
     <button class="tx-btn tx-btn--secondary" type="button" id="warn">Show a warning</button>
   </div>
@@ -26,8 +26,8 @@ var S = window.TEDxStage, T = S.toaster, n = 0;
 document.getElementById('ok').onclick = function () {
   T.success('Your seat is reserved, and your ticket has been sent by email.', { action: 'View ticket', onAction: function () { T.info('Your ticket opens in a new tab on the real site.'); } });
 };
-document.getElementById('info').onclick = function () { T.info('Doors open at 1:00 PM, so you have time to find a seat before the first talk.'); };
-document.getElementById('warn').onclick = function () { T.warn('Only 12 seats are left in Leong Hall, so we hold each one for 15 minutes.'); };
+document.getElementById('info').onclick = function () { T.info('Doors open at 1:00 PM, and the first talk begins at 2:00 PM.'); };
+document.getElementById('warn').onclick = function () { T.warn('Registration closes soon, so please complete the form to keep your seat.'); };
 document.getElementById('load').onclick = function () {
   var t = T.loading('Saving your volunteer shift now.');
   setTimeout(function () { t.done('Your shift is confirmed for 1:00 PM to 4:00 PM.'); }, 1600);
@@ -40,7 +40,7 @@ document.getElementById('prom').onclick = function () {
     error: 'The waitlist could not be reached. Please try again in one minute.'
   }).catch(function () {});
 };
-document.getElementById('plain').onclick = function () { S.toast('Link copied, so you can share it anywhere.'); };
+document.getElementById('plain').onclick = function () { S.toast('The link has been copied.'); };
 </script>
 </body>
 </html>

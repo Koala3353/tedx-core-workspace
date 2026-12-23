@@ -36,6 +36,8 @@ This file is enough to start. Open the others only when the task calls for them,
 | Task | Open |
 |---|---|
 | Any component | `references/components/INDEX.md`, then only the file for that component |
+| Two components seem to fit | `references/choosing.md` |
+| Any form | `references/forms.md` |
 | Any wording | `references/language.md` |
 | Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
 | Animation or timing | `references/motion.md` |
@@ -45,7 +47,7 @@ Never open every component file at once.
 
 ## Set up (do this first)
 
-1. Copy `assets/tokens.css`, `assets/stage.css` and `assets/stage.js` from this skill into the project (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue (call its helpers in an effect or `onMount`).
+1. Copy `assets/tokens.css`, `assets/stage.css` and `assets/stage.js` from this skill into the project (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue. Call its helpers in an effect or `onMount`, and call `.destroy()` on the result, or `TEDxStage.destroy(root)`, when the element leaves. For smaller pages, load `core.min.css` and `core.min.js`, and add `forms.min.*` or `scenes.min.*` only where they are needed. Types are in `assets/stage.d.ts`, and `TEDxStage.version` returns the version.
 2. Fonts: the Inter woff2 file is in `assets/fonts/` and tokens.css points at it. In an npm project you can instead `npm i @fontsource-variable/inter` and import `@fontsource-variable/inter/opsz.css`.
 3. Put `data-theme="dark"` on `<html>`. The site is dark-first.
 4. Logo: copy `assets/tedx-logo-on-dark.png` and `assets/tedx-logo-on-light.png` (2087x322) next to `stage.css`, and `assets/fonts/` next to `tokens.css`. If you move them, update the `--tx-logo` URLs at the top of `stage.css` and pass `{ logo: '/path/to/tedx-logo-on-dark.png' }` to `boot()`. Never redraw, retype or recolour the logo.
@@ -63,6 +65,14 @@ Never open every component file at once.
 - No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
+## Forms
+
+This is a component library, so it contains no registration form, server or storage. `SignUpForm` is a sample pattern. Build the real form from the components, with the fields that the organising team confirms, and connect it to the project's own server.
+
+- Pickers, steppers, tags, codes, switches and uploads submit through hidden inputs once you pass `name`. Never add a second input for them.
+- `fileDrop` uploads nothing unless you pass `upload`. Never imitate progress or success.
+- Check every answer again on the server. Never invent a price, a capacity or a deadline.
+
 ## Copy
 
 Read `references/language.md` before writing any words on the page; it is the full guide, with examples. In short, write as the organising team of a professional conference: formal, clear and courteous, addressing "you" in sentence case, with no contractions or slang.
@@ -77,9 +87,10 @@ Read `references/language.md` before writing any words on the page; it is the fu
 
 ## Page recipe
 
+0. `.tx-hd` at the top, with a skip link.
 1. Hero in `.tx-stage` with `stageLight(el, { haze: 10 })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
 2. Ruled sections on `--app-bg`, spaced 48px (phones) to 64px (laptops), each opened by an `h2` and entered with `data-tx-reveal`.
-3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, sign-up as the SignUpForm pattern, submitted through `TEDxStage.reserve()`.
+3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, and, once the team has confirmed the fields, a form that follows the SignUpForm pattern and ends with `TEDxStage.reserve()`.
 4. Footer: `.tx-foot`, exactly as in the SiteFooter component, because TED requires its wording.
 5. After render: `TEDxStage.reveal(document.body)`. On first visit only, play `boot()` over the page for up to 1.7s, then the short version afterwards.
 
@@ -100,7 +111,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | FAQ | `.tx-acc` (+ `--numbered`) + `TEDxStage.accordion(el, { single })` |
 | Cards | `.tx-card`, `--raised`, `--lift`, `.tx-hero` |
 | Speakers / programme | `.tx-speaker`, `.tx-agenda` |
-| Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch`, `TEDxStage.nudge(input)` |
+| Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch` + `TEDxStage.toggle(btn, { name })` |
 | Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, stage, light, ticket, confetti and calendar file. It restores the form if the request fails |
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
@@ -110,6 +121,12 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |
 | Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
 | Check-in at the door | `TEDxStage.tearTicket(ticket, { button, onTear })`; always include the button |
+| Site navigation | `.tx-hd` + `TEDxStage.siteHeader(el)` |
+| News for every visitor | `.tx-notice` + `TEDxStage.notice(el, { id })` |
+| A talk video | `.tx-video` + `TEDxStage.talkVideo(el, { id, title })`; nothing loads from YouTube until it is played |
+| Sponsors, never on the homepage | `.tx-sponsors` |
+| Venue and directions | `.tx-venue` |
+| Details not yet confirmed | `.tx-tbc` |
 | Success | `.tx-ticket.is-new`, `TEDxStage.celebrate(el)`, `TEDxStage.toast(msg)` |
 | Status | `.tx-status` + `--live|--ok|--warn|--info|--line` |
 | Loading / empty | `.tx-skel`, `.tx-empty` + `TEDxStage.drawArt(svg)` |
@@ -119,10 +136,11 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Progress | `.tx-prog` or `.tx-ring` + `TEDxStage.progress(el).set(0..1)`; multi-step forms `TEDxStage.steps(el).go(i)` |
 | Text fields | `TEDxStage.field(wrapper, { validate })` (floating label, clear, Show, email tick), `TEDxStage.counter(textarea, { max })`, `TEDxStage.phone(input)` for +63 |
 | Choices | `.tx-checks`, radio cards `.tx-rcard`, `TEDxStage.segmented(fieldset)`, `.tx-switchrow` |
+| Every form control | `name`, `required`, `disabled`, `emptyMessage`, `validate`; returns `value`, `set`, `reset`, `disable`, `validate`, `destroy` |
 | Numbers | `TEDxStage.stepper(el, { min, max })`, `TEDxStage.slider(el)` (one or two thumbs), `TEDxStage.rating(el, { labels })` |
 | Form validation | `TEDxStage.validateForm(form, { fields, groups, summary })` then `.check()` on submit; `TEDxStage.shake(el)` for a wrong field. Errors are amber, never red, and each one is a full sentence |
 | One-time code | `TEDxStage.otp(el, { length: 6, onComplete })`, `TEDxStage.resend(btn, { seconds: 30 })` |
-| File upload | `TEDxStage.fileDrop(el, { accept, maxBytes, onFiles })` |
+| File upload | `TEDxStage.fileDrop(el, { name, accept, maxBytes, maxFiles, upload })` |
 | Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |

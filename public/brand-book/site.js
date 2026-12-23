@@ -376,6 +376,13 @@
       ['assets/tokens.css', 'tokens.css', 'Every colour, size, radius, shadow and timing as CSS variables, for both dark and light.'],
       ['assets/stage.css', 'stage.css', 'All the component and motion styles, which load after tokens.css.'],
       ['assets/stage.js', 'stage.js', 'The motion helpers, available as window.TEDxStage, with no dependencies.'],
+      ['assets/core.min.css', 'core.min.css', 'A smaller file with the shared styles only, for pages without forms. Add forms.min.css or scenes.min.css when a page needs them.'],
+      ['assets/core.min.js', 'core.min.js', 'The matching script, which always loads before forms.min.js and scenes.min.js.'],
+      ['assets/forms.min.css', 'forms.min.css', 'Fields, choices, pickers and their error states.'],
+      ['assets/forms.min.js', 'forms.min.js', 'The helpers for those form components, including the checks.'],
+      ['assets/scenes.min.css', 'scenes.min.css', 'The larger scroll effects, the line-up, the programme board and the ticket.'],
+      ['assets/scenes.min.js', 'scenes.min.js', 'The helpers for those scenes.'],
+      ['assets/stage.d.ts', 'stage.d.ts', 'Types for every helper and its options, for TypeScript projects.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
       ['assets/fonts/inter-latin-opsz-normal.woff2', 'Inter Variable', 'The typeface TED names as its standard, used for all text under the Open Font License.'],
       ['llms.txt', 'llms.txt', 'The rules and a map of the book, for AI tools that open links.'],
@@ -475,6 +482,7 @@
     var m, parts = h.replace(/^#\/?/, '').split('/');
     if (parts[0] === 'c' && (m = byId(BOOK.components, parts[1]))) { component(m, parts[2] || 'preview'); markNav('#/c/' + m.id); }
     else if (parts[0] === 'f' && parts[1] === 'voice') { location.replace('#/f/language'); return; }
+    else if (parts[0] === 'c' && parts[1] === 'toast') { location.replace('#/c/toaster'); return; }
     else if (parts[0] === 'f' && (m = byId(FOUND, parts[1]))) { page(m); markNav('#/f/' + m.id); }
     else if (parts[0] === 'start') { page(byId(BOOK.pages, 'start')); markNav('#/start'); }
     else if (parts[0] === 'ai') { aiPage(parts[1]); markNav('#/ai'); }

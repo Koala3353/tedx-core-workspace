@@ -1,0 +1,21 @@
+# DatePicker
+
+The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
+
+The field looks like a text input with a calendar icon, and it opens a calendar card that rises 6px out of the field, scales up from 0.96 and comes into focus. On phones under 480px wide, the same calendar slides up as a bottom sheet over a dimmed page. The month title is set in Inter, the week starts on Sunday, and today carries a small dot under its number. Days from the next and previous months are muted, while days you cannot pick are crossed out with a thin slash. The chosen day fills with an `inverse` circle that springs in on `spring-pop`, and hovering a day shows a soft `fill-2` circle first. Changing the month slides the grid 12px in the direction you are going, with a short fade.
+
+**What you provide:** a label element with an id, an empty `div` that points to it with `aria-labelledby`, and a call to `TEDxStage.datePicker(div, { name, min, max, value, month, onChange, inline, note })`. Dates are `YYYY-MM-DD` strings or `Date` objects, and `onChange(date, label)` receives a label such as "Saturday, 17 April 2027".
+
+**Rules**
+- Write the chosen date in full, as "Saturday, 17 April 2027", so nobody has to count weekdays.
+- When you set `min` or `max`, say why in a sentence near the calendar with `note`, because crossed-out days with no reason feel like a bug.
+- Keep selected days in `inverse`, not red, so the page's one red action stays the main thing to press.
+- The grid is a real `role="grid"`: arrow keys move by day and week, Home and End go to the start and end of the week, PageUp and PageDown change the month (add Shift for a year), Enter picks, and Escape closes and returns focus to the field.
+
+**In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`. A date is sent as `2027-04-17`.
+
+**Keyboard:** Enter opens the calendar. The arrow keys move by day and week, Home and End go to the ends of the week, Page Up and Page Down change the month, Enter selects, and Escape closes the calendar and returns to the field.
+
+**Reduced motion:** the popover and the sheet fade in place, the month changes with a fade only, and the selected circle appears without the spring.
+
+_Intentional addition: the portal has no date picker, so we designed this for the public site._

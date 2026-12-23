@@ -1,0 +1,48 @@
+<!-- @dsCard group="Forms" height=520 subtitle="A drop zone that lifts on drag, file rows with progress, and amber errors" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileDrop</title></head>
+<body>
+<div class="tx-frame" style="max-width:500px">
+  <div id="drop" style="display:grid;gap:10px">
+    <span class="tx-label" id="drop-l">Portrait photograph</span>
+    <label class="tx-drop">
+      <input type="file" multiple aria-labelledby="drop-l" aria-describedby="drop-h">
+      <span class="tx-drop__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5"/><path d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/></svg></span>
+      <span class="tx-drop__t">Drop a photograph here, or <u>choose one</u></span>
+      <span class="tx-drop__s" id="drop-h">JPG, PNG and WebP images up to 5 MB are accepted, and a clear portrait is preferred.</span>
+    </label>
+    <ul class="tx-files"></ul>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="demo-ok">Try a sample photo</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="demo-bad">Try a PDF</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="demo-big">Try a large photo</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+/* This preview pretends to upload, so nothing leaves the page. The first try of every third file fails,
+   which shows the "Try again" button. In your own page, send the file to your server here instead. */
+var tries = 0;
+function pretend(file, o) {
+  var fail = ++tries % 3 === 0;
+  return new Promise(function (resolve, reject) {
+    var v = 0, t = setInterval(function () { v += 0.08; o.progress(v); if (fail && v > 0.6) { clearInterval(t); reject(new Error('Sample failure')); } else if (v >= 1) { clearInterval(t); resolve('sample-' + tries); } }, 90);
+    o.signal.addEventListener('abort', function () { clearInterval(t); });
+  });
+}
+var drop = S.fileDrop('#drop', { name: 'photo', accept: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5 * 1024 * 1024, upload: pretend });
+function sample(name, type, bytes, cb) {
+  if (type.indexOf('image/') !== 0) return cb(new File([new Uint8Array(bytes)], name, { type: type }));
+  var c = document.createElement('canvas'); c.width = c.height = 88; var x = c.getContext('2d');
+  var g = x.createRadialGradient(44, 20, 4, 44, 44, 70); g.addColorStop(0, '#fff4e8'); g.addColorStop(0.5, '#6b5a52'); g.addColorStop(1, '#111'); x.fillStyle = g; x.fillRect(0, 0, 88, 88);
+  x.fillStyle = '#2a2a2f'; x.beginPath(); x.arc(44, 38, 14, 0, 7); x.fill(); x.fillRect(22, 58, 44, 30);
+  c.toBlob(function (b) { var pad = new Uint8Array(Math.max(0, bytes - b.size)); cb(new File([b, pad], name, { type: type })); }, type);
+}
+document.getElementById('demo-ok').onclick = function () { sample('maria-santos-headshot.png', 'image/png', 1400000, function (f) { drop.add([f]); }); };
+document.getElementById('demo-bad').onclick = function () { sample('nomination-letter.pdf', 'application/pdf', 220000, function (f) { drop.add([f]); }); };
+document.getElementById('demo-big').onclick = function () { sample('stage-photo-raw.png', 'image/png', 7800000, function (f) { drop.add([f]); }); };
+</script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!-- @dsCard height=320 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TEDxAteneodeManilaU Stage</title>
+<style>
+  html, body { margin: 0; height: 100%; }
+  body { background: var(--app-bg); color: var(--ink); font-family: var(--font-display); overflow: hidden; }
+  .cover { position: relative; width: 960px; height: 320px; overflow: hidden; }
+  .band { position: absolute; left: 0; top: 0; width: 960px; height: 112px; }
+  .band svg { display: block; width: 960px; height: 112px; }
+  .red { fill: var(--accent); }
+  .stage { fill: var(--toast-bg); }
+  .light { fill: var(--stage-light); }
+  .s3 { fill: var(--muted); }
+  .ink { fill: var(--ink); }
+  .blk { rx: var(--r-lg); }
+  .big { rx: var(--r-xl); }
+  .words { position: absolute; left: var(--sp-6); right: var(--sp-6); bottom: var(--sp-6); }
+  .name { margin: 0; font-size: 64px; line-height: 0.95; font-weight: 600; letter-spacing: -0.03em; color: var(--ink); }
+  .tag { margin: var(--sp-2) 0 0 3px; font-family: var(--font-body); font-size: 14px; line-height: 20px; color: var(--muted); max-width: 440px; }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="band" aria-hidden="true">
+<svg viewBox="0 0 960 112" width="960" height="112">
+<!--
+  blocks      toast-bg 432x136 slab (a dark surface that stays dark in both themes, so the stage reads on either ground) bled off the top (the house, largest) · accent 200x88 (TED red, identity) · muted 120x88 and ink 152x88 bleeding off the right as quiet satellites (stage-light lives only in the pools: as a block it vanishes on the light ground); about 30% of 960x320
+  arrangement a strip of unequal bands along one baseline sp-5 above the band's foot, sp-4 gutters, the black slab bleeding off the top like a proscenium
+  pattern     literal motif, from "a black house, one warm spotlight, a strip of red carpet": inside the black slab, five spotlight pools (stage-light half-pills) on a sp-9 pitch and one long accent carpet pill under the middle one
+  scales      heights sp-9+sp-6 (88), gutters sp-4, pitch sp-9 (64), corners r-xl on the slab, r-lg on the blocks, pills rx half their height (r-pill)
+-->
+<rect class="stage big" x="24" y="-24" width="432" height="136" rx="28"/>
+<rect class="light" x="88" y="72" width="48" height="8" rx="4" opacity=".55"/>
+<rect class="light" x="152" y="72" width="48" height="8" rx="4" opacity=".7"/>
+<rect class="light" x="216" y="68" width="64" height="12" rx="6"/>
+<rect class="light" x="296" y="72" width="48" height="8" rx="4" opacity=".7"/>
+<rect class="light" x="360" y="72" width="48" height="8" rx="4" opacity=".55"/>
+<rect class="red" x="168" y="88" width="144" height="8" rx="4"/>
+<rect class="red blk" x="472" y="4" width="200" height="88" rx="22"/>
+<rect class="s3 blk" x="688" y="4" width="120" height="88" rx="22"/>
+<rect class="ink blk" x="824" y="4" width="152" height="88" rx="22"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">TEDxAteneodeManilaU<br>Stage</h1>
+<p class="tag">A formal identity, with one light on the subject.</p>
+</div>
+</div>
+</body>
+</html>

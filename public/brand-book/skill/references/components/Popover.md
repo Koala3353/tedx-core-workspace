@@ -13,6 +13,8 @@ Each one scales from 0.96 and moves 6px away from its anchor into focus on `spri
 - Tooltips never appear on touch, because the icon buttons already carry an accessible name.
 - Panels live in the top layer, so a dialog, sheet or clipped card never cuts them off.
 
+**Keyboard:** Enter opens a popover or a menu, and Escape closes it and returns to its button. In a menu, the arrow keys, Home, End and the first letter move between items. A tooltip appears on focus as well as on hover.
+
 **Reduced motion:** every panel fades in place, and the menu highlight jumps rather than slides.
 
 _Intentional addition: the portal has no popover, tooltip or dropdown menu, so we designed these for the public site._
@@ -44,7 +46,7 @@ _Intentional addition: the portal has no popover, tooltip or dropdown menu, so w
     <label class="tx-check"><input type="checkbox"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Arts and culture</span></label>
     <label class="tx-check"><input type="checkbox" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Work and the city</span></label>
   </div>
-  <button class="tx-btn tx-btn--inverse tx-btn--block" type="button" data-close>Show 6 talks</button>
+  <button class="tx-btn tx-btn--inverse tx-btn--block" type="button" data-close>Show these talks</button>
 </div>
 
 <div class="tx-float tx-menu" id="mm" aria-label="Talk options">

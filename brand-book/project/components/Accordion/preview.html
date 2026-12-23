@@ -1,0 +1,20 @@
+<!-- @dsCard group="Content" height=380 subtitle="FAQ disclosure; plain and numbered" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accordion</title></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-acc" id="a1">
+    <div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="true"><span class="tx-acc__q">Who can attend?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>The event is open to all ticket holders, including students and guests from outside the university. Seating is limited to 100.</div></div></div></div>
+    <div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="false"><span class="tx-acc__q">Will the talks be recorded?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>All talks will be recorded and published on the TEDx YouTube channel several weeks after the event.</div></div></div></div>
+  </div>
+  <div class="tx-acc tx-acc--numbered" id="a2">
+    <div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="false"><span class="tx-acc__q">How do I reach the venue?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>Take the LRT-2 to Katipunan Station, and then walk approximately ten minutes to Gate 3.</div></div></div></div>
+    <div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="false"><span class="tx-acc__q">Are refunds available?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>Refunds are available until 10 April 2027. After that date, you may transfer your ticket to another person instead.</div></div></div></div>
+  </div>
+</div>
+<script>
+TEDxStage.accordion('#a1'); TEDxStage.accordion('#a2', { single: true });
+</script>
+</body>
+</html>

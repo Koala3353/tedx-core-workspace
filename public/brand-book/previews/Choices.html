@@ -3,15 +3,15 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Choices</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
-<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
-<link rel="stylesheet" href="../preview.css?v=202612222214">
-<script src="../assets/stage.js?v=202612222214"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
 <body>
 <div class="tx-frame" style="max-width:560px;gap:28px">
   <fieldset class="tx-fs">
     <legend>Talks of interest</legend>
-    <p class="tx-hint">You may select more than one, and a priority seat will be held for one of them.</p>
+    <p class="tx-hint">You may select more than one, and every choice is submitted with the form.</p>
     <div class="tx-checks">
       <label class="tx-check"><input type="checkbox" name="talks" value="Designing a city for walking" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Designing a city for walking<span class="tx-check__sub">Talk 1, 2:00 PM</span></span></label>
       <label class="tx-check"><input type="checkbox" name="talks" value="What a seed bank remembers"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>What a seed bank remembers<span class="tx-check__sub">Talk 3, 3:10 PM</span></span></label>
@@ -23,7 +23,7 @@
     <div class="tx-rcards">
       <label class="tx-rcard"><input type="radio" name="ticket" value="Student" checked><span class="tx-rcard__t">Student</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">A valid Ateneo ID is required on entry.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
       <label class="tx-rcard"><input type="radio" name="ticket" value="Staff"><span class="tx-rcard__t">Staff</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">For faculty and staff of the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
-      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">PHP 350</span><span class="tx-rcard__d">For guests from outside the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">₱000</span><span class="tx-rcard__d">For guests from outside the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
     </div>
   </fieldset>
   <fieldset class="tx-fs">
@@ -45,8 +45,7 @@ S.segmented('#seg');
 document.getElementById('seg').addEventListener('change', function (e) {
   document.getElementById('mode-hint').textContent = e.target.value === 'hall' ? 'You will attend at Leong Hall, where doors open at 1:00 PM.' : 'The livestream link will be sent by email on the morning of 17 April.';
 });
-var sw = document.querySelector('.tx-switch');
-sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true'); };
+S.toggle('.tx-switch', { name: 'notify' });
 </script>
 </body>
 </html>

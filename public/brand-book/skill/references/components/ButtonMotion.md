@@ -13,6 +13,8 @@ The magnetic button drifts a few pixels toward a nearby pointer and springs home
 - The copy and save buttons announce their result to screen readers, so the change is never visual only.
 - The share fan closes on Escape or a click outside, and focus returns to "Share".
 
+**Keyboard:** every button works with Enter and Space. For hold to confirm, keep the key pressed until the ring closes, and release it early to cancel.
+
 **Reduced motion:** the magnet, shine and burst are off, the hold fill still shows progress, and the icons swap with a fade.
 
 _Intentional addition: the portal has no magnetic, hold or share buttons, so we designed these for the public site._
@@ -23,7 +25,7 @@ _Intentional addition: the portal has no magnetic, hold or share buttons, so we 
 <div class="tx-frame">
   <div class="tx-hero" style="display:grid;gap:14px;justify-items:start;padding:28px 24px">
     <h3 class="tx-h" style="font-size:24px">Ideas that stay with you</h3>
-    <p style="margin:0;max-width:44ch">The event takes place at Leong Hall on Saturday, 17 April 2027, and presents eight talks in one afternoon.</p>
+    <p style="margin:0;max-width:44ch">The event takes place at Leong Hall on Saturday, 17 April 2027, and presents its talks in one afternoon.</p>
     <button class="tx-btn tx-btn--primary tx-btn--lg tx-btn--shine" type="button" id="magnet">Register to attend</button>
   </div>
   <div class="tx-row">

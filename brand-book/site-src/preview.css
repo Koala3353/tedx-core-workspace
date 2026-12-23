@@ -1,0 +1,18 @@
+/* Only for the live previews in the book: centres each sample on its stage. Not part of stage.css. */
+html { height: 100%; }
+body { box-sizing: border-box; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px 8px; }
+html[data-align="top"] body { justify-content: flex-start; }
+body > :not(script, style, dialog, [popover]) { flex: none; }
+body > :where(div, section, main):first-child { width: 100%; box-sizing: border-box; }
+.tx-frame { max-width: 860px; margin-inline: auto; }
+.tx-frame > .tx-row, .tx-frame > * > .tx-row:only-child { justify-content: center; }
+.tx-frame > .tx-cap { text-align: center; text-wrap: balance; }
+.tx-frame > .tx-btn, .tx-frame > [data-replay] { justify-self: center; }
+body:has(> .tx-foot) { padding: 0; }
+body > .tx-foot { width: 100%; box-sizing: border-box; }
+.tx-frame > .tx-share, .tx-frame > .tx-count { justify-self: center; }
+.tx-frame > .tx-count { text-align: center; }
+#cd { justify-items: center; }
+#cd .tx-roll { justify-content: center; }
+.tx-frame > .tx-field:only-child { width: 100%; margin-inline: auto; }
+@media (max-width: 480px) { body { padding: 8px 0; } }

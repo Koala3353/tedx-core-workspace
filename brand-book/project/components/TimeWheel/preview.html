@@ -1,0 +1,18 @@
+<!-- @dsCard group="Pickers" height=420 subtitle="Three wheels for choosing a time by touch" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TimeWheel</title></head>
+<body>
+<div class="tx-frame" style="justify-items:center">
+  <span class="tx-label" id="tl">Arrival time</span>
+  <div id="tw" aria-labelledby="tl" aria-describedby="th"></div>
+  <p class="tx-hint" id="th" style="margin:0;text-align:center">Scroll each wheel, or use the arrow keys. All times are in Manila time (UTC+8).</p>
+  <p id="to" role="status" style="margin:0;text-align:center;color:var(--ink-2)">You will arrive at 1:15 PM.</p>
+</div>
+<script>
+TEDxStage.timeWheel('#tw', { name: 'arrival', step: 5, value: '13:15', onChange: function (minutes, label) {
+  document.getElementById('to').textContent = 'You will arrive at ' + label + '.';
+} });
+</script>
+</body>
+</html>

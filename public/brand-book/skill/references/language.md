@@ -40,7 +40,7 @@ Vary the transitions. If the same joining word appears twice in a row, change on
 |---|---|---|
 | Button | A verb first, in two to four words, stating the outcome | Reserve a seat |
 | Heading | A short label in sentence case, with no full stop | Speakers |
-| Lead paragraph | One or two full sentences that state the purpose of the page | The programme presents eight talks in one afternoon at Leong Hall. |
+| Lead paragraph | One or two full sentences that state the purpose of the page | The programme takes place over one afternoon at Leong Hall. |
 | Helper text | One full sentence that answers the question the field raises | Your ticket will be sent to this address. |
 | Error | State what is needed, courteously, and never assign blame | Please enter your full name as it should appear on your ticket. |
 | Empty state | State why it is empty and when that will change | Speakers will be listed here once they are confirmed. |
@@ -77,7 +77,7 @@ Short text is correct in its place. Buttons, headings, labels, table cells and s
 - **Case:** use sentence case throughout, including buttons and headings.
 - **Name:** write "TEDxAteneodeManilaU" as one word with that casing, and name speakers exactly as they write their own names. Use professional titles where a speaker provides them.
 - **Dates and times:** write "Saturday, 17 April 2027" and "2:00 PM", always in Manila time.
-- **Numbers:** use numerals for counts, times and prices, and write prices as "PHP 350".
+- **Numbers:** use numerals for counts, times and prices, and write prices with the peso sign and no space. Until the organising team confirms a price, use the placeholder "₱000".
 - **Licence line:** every page that shows the logo carries this line word for word: "This independent TEDx event is operated under license from TED."
 
 ## Review before publishing

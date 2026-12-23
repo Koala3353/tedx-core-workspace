@@ -1,0 +1,27 @@
+<!-- @dsCard group="Content" height=380 subtitle="Chip, hero number and the rolling-digit countdown" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Countdown</title></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-row"><span class="tx-chip"><span class="tx-chip__dot"></span><span id="chip">117 days to go</span></span></div>
+  <div class="tx-count" style="max-width:20rem"><span class="tx-count__n" id="hero">117</span><span class="tx-count__cap">days until 17 April 2027</span></div>
+  <div class="tx-stage" style="border-radius:var(--r-xl);padding:24px;display:grid;gap:8px" id="cd">
+    <div class="tx-roll" role="timer" aria-label="Time until the event">
+      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--big" data-d></span><span class="tx-roll__lab">days</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--sm" data-h></span><span class="tx-roll__lab">hours</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--sm" data-m></span><span class="tx-roll__lab">min</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--sm" data-s></span><span class="tx-roll__lab">sec</span></div>
+    </div>
+    <span class="tx-roll__lab">until doors open, 1 PM Manila time</span>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
+document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
+document.getElementById('hero').textContent = d;
+S.stageLight('#cd', { haze: 4, breathe: true });
+S.countdown('#cd', '2027-04-17T13:00:00+08:00');
+</script>
+</body>
+</html>

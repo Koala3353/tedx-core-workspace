@@ -1,0 +1,89 @@
+/* ── Site header: solid black, so the logo always has the ground that TED requires ── */
+.tx-hd { --ink: #fff; --focus: #fff; --inverse: #f6f6f2; --on-inverse: #0b0b0c; position: relative; z-index: 60; background: #000; color: #fff; border-bottom: 1px solid rgba(255,255,255,0.14); font-family: var(--font-display); }
+.tx-hd--sticky { position: sticky; top: 0; }
+.tx-hd__in { display: flex; align-items: center; gap: 12px; max-width: 1120px; min-height: 68px; margin: 0 auto; padding: 0 clamp(16px, 4vw, 40px); box-sizing: border-box; }
+.tx-hd__logo { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; border-radius: var(--r-xs); }
+.tx-hd__logo img { display: block; width: clamp(168px, 46vw, 212px); height: auto; }
+.tx-hd ul { list-style: none; margin: 0; padding: 0; }
+.tx-hd__nav a:not(.tx-btn) { position: relative; display: flex; align-items: center; min-height: 44px; color: #d6d6d2; font-size: 0.9375rem; font-weight: 600; text-decoration: none; transition: color var(--d-fast) var(--ease-out); }
+.tx-hd__nav a:not(.tx-btn)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 6px; height: 2px; background: #fff; transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--d-snappy) var(--spring-snappy); }
+.tx-hd__nav a[aria-current] { color: #fff; }
+.tx-hd__nav a[aria-current]::after { transform: none; }
+@media (hover: hover) and (pointer: fine) { .tx-hd__nav a:hover { color: #fff; } .tx-hd__nav a:hover::after { transform: none; } }
+.tx-hd__btn { display: none; place-items: center; width: 44px; height: 44px; margin-right: -10px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; color: #fff; cursor: pointer; }
+.tx-hd__btn i { display: block; grid-area: 1 / 1; width: 22px; height: 2px; border-radius: 1px; background: currentColor; transform: translateY(var(--y, 0)); transition: transform var(--d-snappy) var(--spring-snappy); }
+.tx-hd__btn i:first-of-type { --y: -4px; } .tx-hd__btn i:last-of-type { --y: 4px; }
+.tx-hd__btn[aria-expanded="true"] i:first-of-type { transform: rotate(45deg); } .tx-hd__btn[aria-expanded="true"] i:last-of-type { transform: rotate(-45deg); }
+@media (min-width: 52rem) { .tx-hd__nav ul { display: flex; gap: 4px 24px; } .tx-hd__nav .tx-hd__only { display: none; } }
+@media (max-width: 51.99rem) {
+  .tx-hd__in { flex-wrap: wrap; } .tx-hd__nav { flex-basis: 100%; padding-bottom: 16px; }
+  .tx-hd__nav a:not(.tx-btn) { min-height: 52px; font-size: 1.125rem; border-top: 1px solid rgba(255,255,255,0.12); } .tx-hd__nav a:not(.tx-btn)::after { display: none; }
+  .tx-hd__nav a[aria-current]::before { content: ""; width: 8px; height: 8px; margin-right: 12px; border-radius: 50%; background: #fff; }
+  .tx-hd__nav .tx-btn { width: 100%; box-sizing: border-box; min-height: 52px; margin-top: 16px; }
+  .tx-hd__in > .tx-btn { display: none; }
+  /* Without the script the menu simply stays open, so nobody is locked out. */
+  .tx-hd.is-ready .tx-hd__btn { display: grid; }
+  .tx-hd.is-ready .tx-hd__nav { position: absolute; left: 0; right: 0; top: 100%; max-height: calc(100dvh - 100%); overflow: auto; padding: 0 clamp(16px, 4vw, 40px) 24px; background: #000; border-bottom: 1px solid rgba(255,255,255,0.14); visibility: hidden; opacity: 0; clip-path: inset(0 0 100% 0); transition: clip-path 260ms var(--ease-drawer), opacity 140ms var(--ease-out), visibility 0s 260ms; }
+  .tx-hd.is-open .tx-hd__nav { visibility: visible; opacity: 1; clip-path: inset(0); transition: clip-path 320ms var(--ease-stage), opacity 140ms var(--ease-out); }
+  .tx-hd.is-open .tx-hd__nav li { animation: tx-rise 260ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 30ms); }
+}
+
+/* ── Notice banner: one line above the page for something people must know ── */
+.tx-notice { display: grid; grid-template-rows: 1fr; background: var(--s3); color: var(--ink); border-bottom: 1px solid var(--line); transition: grid-template-rows 260ms var(--ease-stage), opacity 160ms var(--ease-out); }
+.tx-notice[hidden] { display: none; }
+.tx-notice[data-leaving] { grid-template-rows: 0fr; opacity: 0; border: 0; }
+.tx-notice__in { display: flex; align-items: center; gap: 12px; min-height: 0; overflow: hidden; width: 100%; max-width: 1120px; margin: 0 auto; padding: 6px clamp(8px, 3vw, 32px) 6px clamp(16px, 4vw, 40px); box-sizing: border-box; }
+.tx-notice[data-leaving] .tx-notice__in { padding-block: 0; }
+.tx-notice__in > svg { flex: none; width: 20px; height: 20px; color: var(--info); }
+.tx-notice--warn > .tx-notice__in > svg { color: var(--warn); }
+.tx-notice p { flex: 1; margin: 0; padding: 8px 0; font-size: 0.9375rem; line-height: 1.45; }
+.tx-notice a { display: inline-block; padding-block: 4px; color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.tx-notice__x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; color: var(--muted); cursor: pointer; }
+.tx-notice__x svg { width: 18px; height: 18px; }
+@media (hover: hover) and (pointer: fine) { .tx-notice__x:hover { background: var(--fill-2); color: var(--ink); } }
+
+/* ── Talk video: the picture stays clear, and the button sits below it ── */
+.tx-video { margin: 0; display: grid; gap: 14px; }
+.tx-video__frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-lg); background: #000; }
+.tx-video__frame img, .tx-video__frame svg, .tx-video__frame iframe, .tx-video__frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+.tx-video__frame img, .tx-video__frame svg { filter: brightness(0.82); transition: filter var(--d-stage, 700ms) var(--ease-stage), transform 900ms var(--ease-stage); }
+.tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { filter: none; transform: scale(1.02); }
+.tx-video__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.tx-video__txt { flex: 1 1 220px; min-width: 0; }
+.tx-video__txt h3 { margin: 0; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
+.tx-video__txt p { margin: 4px 0 0; color: var(--muted); font-size: 0.875rem; }
+.tx-video__play svg { width: 16px; height: 16px; }
+.tx-video a { color: inherit; text-underline-offset: 3px; }
+
+/* ── Sponsors: for the sponsors page only, and always smaller than the event logo ── */
+.tx-sponsors { display: grid; gap: 36px; }
+.tx-sponsors section { display: grid; gap: 14px; }
+.tx-sponsors h3 { margin: 0; padding-top: 14px; border-top: 1px solid var(--line-strong); font-family: var(--font-display); font-size: 1.1875rem; font-weight: 700; letter-spacing: -0.01em; }
+.tx-sponsors ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.tx-sponsors li > a, .tx-sponsors li > span { display: grid; place-items: center; min-height: 96px; padding: 16px; box-sizing: border-box; border-radius: var(--r-md); background: #fff; color: #3b3b38; box-shadow: inset 0 0 0 1px rgba(17,17,17,0.1); text-decoration: none; transition: transform var(--d-snappy) var(--spring-snappy); }
+.tx-sponsors li > a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+/* The event logo is 212px wide in the header and footer, so a sponsor's logo stops at 128 by 28. */
+.tx-sponsors img, .tx-sponsors li svg { display: block; width: auto; height: auto; max-width: min(128px, 100%); max-height: 28px; }
+@media (hover: hover) and (pointer: fine) { .tx-sponsors li > a:hover { transform: translateY(-2px); } }
+.tx-sponsors__note { margin: 0; max-width: 68ch; color: var(--muted); font-size: 0.875rem; }
+
+/* ── Venue: the address, the way there and access, in one place ── */
+.tx-venue { display: grid; gap: 24px 48px; }
+.tx-venue h3 { margin: 0 0 6px; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.015em; }
+.tx-venue address { font-style: normal; color: var(--ink-2); line-height: 1.6; }
+.tx-venue__acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.tx-venue__acts .tx-btn { min-height: 48px; padding-inline: 16px; }
+.tx-venue dl { display: grid; margin: 0; }
+.tx-venue dl > div { display: grid; grid-template-columns: 24px 1fr; gap: 2px 14px; padding: 16px 0; border-top: 1px solid var(--line); }
+.tx-venue dl > div:first-child { border-top-color: var(--line-strong); }
+.tx-venue dl svg { grid-row: 1 / 3; width: 22px; height: 22px; color: var(--muted); }
+.tx-venue dt { font-family: var(--font-display); font-size: 1rem; font-weight: 600; }
+.tx-venue dd { margin: 0; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.55; }
+@media (min-width: 48rem) { .tx-venue { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.tx-tbc { padding: 1px 7px; border-radius: var(--r-xs); background: var(--warn-soft); color: var(--warn); font-weight: 600; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-hd__btn i, .tx-hd__nav a::after, .tx-notice, .tx-sponsors li > a, .tx-video__frame :is(img, svg) { transition: none !important; }
+  .tx-hd.is-open .tx-hd__nav, .tx-hd.is-ready .tx-hd__nav { clip-path: none; transition: opacity 140ms linear, visibility 0s; } .tx-hd.is-open .tx-hd__nav li { animation: none; }
+  .tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { transform: none; } .tx-sponsors li > a:hover { transform: none; }
+}

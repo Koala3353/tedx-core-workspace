@@ -1,0 +1,50 @@
+# Use with AI
+
+An AI tool can build pages from this system without further explanation. Select the route that matches the tool you use, because each one provides the same rules, tokens and components.
+
+## Claude with this design system
+
+If you have access to this design system, share its link with Claude and state the request, for example "Build the speakers page with the TEDxAteneodeManilaU Stage design system." Claude then reads the brand book, the tokens and the guidelines of each component from here.
+
+## One skill for Claude, ChatGPT and Gemini
+
+A skill is a folder of instructions that an assistant loads when a task matches, so the brand does not need to be explained again. The same file works in all three assistants: [download the skill](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-skill.zip) and keep it zipped.
+
+- **Claude:** open Settings, then Capabilities, then Skills, and upload the file.
+- **ChatGPT:** open Plugins, then the Skills tab, and choose Add. Skills are listed for Business, Enterprise, Healthcare and Edu workspaces, so other plans may use a project with the brief below.
+- **Gemini:** open Customize, then Skills, then Create, and upload the file.
+
+The [Use with AI page](https://koala3353.github.io/tedx-core-workspace/brand-book/#/ai) has the full steps, including Claude Code, Codex, Gemini CLI and DeepSeek.
+
+## A repository with a coding agent
+
+The [starter kit](https://koala3353.github.io/tedx-core-workspace/brand-book/tedx-stage-starter.zip) adds the skill and the instruction files that Codex, Gemini CLI, Cursor, Copilot, Windsurf and Cline look for. Everyone who clones the repository therefore works from the same rules.
+
+## Any other tool
+
+If the tool can open links, send it [llms.txt](https://koala3353.github.io/tedx-core-workspace/brand-book/llms.txt), which holds the rules and a map of the book. Otherwise, paste this brief at the start of the chat or into the tool's instructions:
+
+```text
+You are building the public website for TEDxAteneodeManilaU (event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM Manila time).
+Load tokens.css, then stage.css, then stage.js (window.TEDxStage, no dependencies). Classes are prefixed tx-. <html data-theme="dark">.
+Look: corporate and formal. Near-black ground, one typeface (Inter, TED's standard typeface, never heavier than 700), softly rounded corners (buttons 12px, cards 14px, never sharp and never a full pill), fine rules instead of boxes, no glows under buttons. The character comes from motion and light: a black stage with one warm spotlight. Stage moments use .tx-stage plus TEDxStage.stageLight(el).
+Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink.
+Font: Inter throughout, with optical sizes. 700 for headings and large numbers, 600 for buttons and labels, 400 for body, tabular numbers. Nothing under 12px. Controls at least 44px tall. Keep the 2px white focus ring.
+Logo: only the supplied PNGs, never redrawn or retyped.
+{{TEDX_RULES}}
+Forms: this is a component library, so it holds no registration form, server or storage. Build the form from the components with the fields the team confirms, and send it to the project's own server. Pickers, steppers, tags and uploads submit through hidden inputs once you pass name, and fileDrop uploads nothing unless you pass upload. After your request succeeds, TEDxStage.reserve(form, promise) plays the ending.
+Motion: entrances with data-tx-reveal="rise|focus|wipe|curtain|spot" and TEDxStage.reveal(document.body); one hero headline via TEDxStage.words(h1); async buttons via TEDxStage.morph(btn, promise). Respect prefers-reduced-motion.
+Copy: formal, clear and courteous, as a professional conference writes to a partner, addressing "you" in sentence case with no contractions or slang. Use full sentences and join related ideas with transition words (and, however, because, therefore, once, if), varying them; never stack clipped fragments like "Optional. Saved automatically." Lead with what the reader receives or must do, keep paragraphs to two or three sentences, and turn opening questions into "If" sentences. Buttons are verb first, 2 to 4 words ("Register to attend"). Errors state what is needed, courteously. No emoji, no em dashes, no exclamation marks, no hype words.
+Components: use the ready ones before inventing new ones. Forms are checked with TEDxStage.validateForm: a wrong field turns amber (never red), shakes, and gets a full-sentence message, and a summary lists the fields to fix. Forms have floating-label fields, a +63 phone field, radio cards, steppers, sliders, star ratings, a 6-digit code, file upload, date, range and time pickers, and selects; overlays have dialogs, sheets, popovers, tooltips and menus; pages have a header with a phone menu, a notice banner, a talk video, a sponsor list and a venue block; feedback has typed toasts, progress and the loading logo (TEDxStage.loader). To look up one component, open its own page in the index at https://koala3353.github.io/tedx-core-workspace/brand-book/llms.txt, and never load them all.
+Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy blobs, coloured left borders on cards, icon-in-circle grids, stock or AI-generated faces.
+```
+
+## What to ask for
+
+Name the component and the content, and leave the styling to the system, as in these examples:
+
+- "Make the home page with the stage hero and countdown, three featured speakers, the programme and the questions."
+- "Add a registration form with name, email and the privacy consent, and then show the ticket once it succeeds."
+- "Make a page for a missing address, with the swinging stage light."
+
+Before you publish, confirm that each screen has one red button, that errors appear in amber, and that the page follows the **TEDx rules**.

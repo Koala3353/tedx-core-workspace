@@ -1,0 +1,42 @@
+<!-- @dsCard group="Loading" height=860 subtitle="Ring, dots, voice and spotlight in five sizes, plus the loading line" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loaders</title>
+<style>
+.demo-grid { display: grid; grid-template-columns: minmax(64px, 1.2fr) repeat(5, 1fr); gap: 18px 6px; align-items: center; }
+.demo-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
+.demo-cell { display: grid; place-items: center; min-width: 0; }
+.demo-two { align-items: stretch; } .demo-two > .tx-card { flex: 1 1 240px; }
+.demo-two .tx-loading { display: flex; }
+.demo-page { position: relative; overflow: hidden; }
+.demo-stage { border-radius: var(--r-lg); overflow: hidden; }
+@media (max-width: 480px) { .demo-grid { grid-template-columns: 60px repeat(5, auto); padding-inline: 12px; } .demo-grid .tx-load--xl { --load: 56px; } }
+</style></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-card demo-grid">
+  <span></span><span class="tx-cap demo-cell">16</span><span class="tx-cap demo-cell">20</span><span class="tx-cap demo-cell">28</span><span class="tx-cap demo-cell">44</span><span class="tx-cap demo-cell">72</span>
+  <span class="demo-name">Ring</span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xl" aria-hidden="true"></span></span>
+  <span class="demo-name">Dots</span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xs" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--sm" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--md" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--lg" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xl" aria-hidden="true"><i></i><i></i><i></i></span></span>
+  <span class="demo-name">Voice</span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--md" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--lg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+  <span class="demo-name">Spotlight</span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--xl" aria-hidden="true"></span></span>
+  </div>
+  <div class="tx-row demo-two">
+    <div class="tx-card">
+      <p class="tx-loading" role="status"><span class="tx-load tx-load--xs tx-load--ring" aria-hidden="true"></span>Checking seat availability</p>
+      <p class="tx-loading" role="status" style="margin-top:16px"><span class="tx-load tx-load--sm tx-load--voice" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>Preparing the recording</p>
+    </div>
+    <div class="tx-card demo-page" id="page">
+      <p class="tx-cap">Loading line</p>
+      <p style="margin:6px 0 14px;color:var(--ink-2)">This line runs across the top of a page while the next one loads.</p>
+      <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="go">Load a page</button>
+    </div>
+  </div>
+  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--beam" style="color:var(--stage-light)" aria-hidden="true"></span>Loading the programme</div></div>
+</div>
+<script>
+var bar = window.TEDxStage.pageBar('#page');
+document.getElementById('go').onclick = function () { bar.start(); setTimeout(bar.done, 1800); };
+</script>
+</body>
+</html>

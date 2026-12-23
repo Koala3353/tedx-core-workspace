@@ -13,6 +13,8 @@ All three use the native `<dialog>` element. The scrim fades in over 240ms with 
 - On phones the footer buttons stack full width in reverse order, so the button on the right sits on top, and a sheet can be dragged down by its handle to close.
 - Keep dialogs rare. If the task fits on the page, put it on the page.
 
+**Keyboard:** focus moves into the dialog when it opens and stays there. Escape closes it, and focus returns to the button that opened it.
+
 **Reduced motion:** the scrim and panel fade in and out in place, with no rise, scale or slide.
 
 _Intentional addition: the portal has no shared dialog or sheet, so we designed this for the public site._

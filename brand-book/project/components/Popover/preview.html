@@ -1,0 +1,50 @@
+<!-- @dsCard group="Overlays" height=460 subtitle="An anchored popover, a tooltip that glides between icons, and a menu" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Popover</title></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="pt">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filter the programme</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="mt">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>Talk options</button>
+  </div>
+  <p class="tx-cap">Hover across the icons, and the tooltip glides from one to the next.</p>
+  <div class="tx-row" id="tips">
+    <button class="tx-tipbtn" type="button" data-tip="Save talk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg></button>
+    <button class="tx-tipbtn" type="button" data-tip="Share with a friend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg></button>
+    <button class="tx-tipbtn" type="button" data-tip="Add to calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg></button>
+    <button class="tx-tipbtn" type="button" data-tip="Directions to Leong Hall"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6-5.4-6-10.5a6 6 0 0 1 12 0C18 15.6 12 21 12 21z"/><circle cx="12" cy="10.5" r="2.2"/></svg></button>
+  </div>
+</div>
+
+<div class="tx-float tx-pop" id="pp" aria-labelledby="ppt">
+  <p class="tx-pop__title" id="ppt">Show talks about</p>
+  <p class="tx-pop__text">Select one or more topics. The full programme remains available at any time.</p>
+  <div style="display:grid;margin:8px 0 12px">
+    <label class="tx-check"><input type="checkbox" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Science and health</span></label>
+    <label class="tx-check"><input type="checkbox"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Arts and culture</span></label>
+    <label class="tx-check"><input type="checkbox" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Work and the city</span></label>
+  </div>
+  <button class="tx-btn tx-btn--inverse tx-btn--block" type="button" data-close>Show these talks</button>
+</div>
+
+<div class="tx-float tx-menu" id="mm" aria-label="Talk options">
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v16l-6-4-6 4z"/></svg>Add to programme</button>
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg>Share this talk</button>
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Add to calendar</button>
+  <button class="tx-menu__item" role="menuitem" type="button" data-value="copy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>Copy the talk link</button>
+  <div class="tx-menu__sep" role="separator"></div>
+  <button class="tx-menu__item tx-menu__item--warn" role="menuitem" type="button" data-value="report"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4h11l-1.5 4L16 12H5"/></svg>Report a problem</button>
+</div>
+
+<script>
+var S = window.TEDxStage;
+S.popover('#pt', '#pp', { placement: 'bottom-start' });
+S.tooltip(document.getElementById('tips'));
+var said = { save: 'The talk has been added to your programme.', share: 'On the live site, the sharing options open here.', cal: 'The talk has been added to your calendar at 2:30 PM, Manila time.', copy: 'The link has been copied.', report: 'Your report has been received and will be reviewed today.' };
+S.menu('#mt', '#mm', { onSelect: function (v) { (v === 'report' ? S.toaster.info : S.toaster.success)(said[v]); } });
+</script>
+</body>
+</html>

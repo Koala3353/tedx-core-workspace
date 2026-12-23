@@ -13,6 +13,10 @@ Each box takes one digit and moves to the next, a paste or an autofilled code fi
 - Keep the resend wait visible as a number, so people know when they can try again.
 - The boxes group has one label for the whole code, and each box says which digit it is.
 
+**In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`.
+
+**Keyboard:** each digit moves to the next box, Backspace returns to the previous one, the arrow keys move between boxes, and a pasted code fills them all.
+
 **Reduced motion:** the boxes fade out without sliding, the label appears without the spring, and there is no shake.
 
 _Intentional addition: the portal has no code entry, so we designed this for the public site._
@@ -37,8 +41,8 @@ _Intentional addition: the portal has no code entry, so we designed this for the
 </div>
 <script>
 var S = window.TEDxStage;
-var code = S.otp('#otp', { length: 6, onComplete: function (c) { return new Promise(function (r) { setTimeout(function () { r(c !== '000000'); }, 500); }); } });
-S.resend('#resend', { seconds: 30, onSend: function () { S.toast('We sent a new code, so check your inbox.'); } });
+var code = S.otp('#otp', { name: 'code', length: 6, onComplete: function (c) { return new Promise(function (r) { setTimeout(function () { r(c !== '000000'); }, 500); }); } });
+S.resend('#resend', { seconds: 30, onSend: function () { S.toast('A new code has been sent, so please check your inbox.'); } });
 document.getElementById('again').onclick = function () { code.reset(); };
 </script>
 ```

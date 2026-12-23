@@ -11,6 +11,8 @@ The countdown comes in three sizes that all state the same fact. The **chip** (`
 
 **Reduced motion:** the digits change in place without rolling.
 
+**Rounding:** every figure is rounded down to whole units. For a "days to go" label, use `TEDxStage.timeLeft(iso).d`, so that it always agrees with the running countdown.
+
 ## Working markup
 
 ```html
@@ -28,7 +30,7 @@ The countdown comes in three sizes that all state the same fact. The **chip** (`
   </div>
 </div>
 <script>
-var S = window.TEDxStage, end = new Date('2027-04-17T13:00:00+08:00'), d = Math.max(0, Math.ceil((end - Date.now()) / 864e5));
+var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
 document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
 document.getElementById('hero').textContent = d;
 S.stageLight('#cd', { haze: 4, breathe: true });

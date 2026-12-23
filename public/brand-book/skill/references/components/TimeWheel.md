@@ -10,6 +10,10 @@ The time wheel sets the hour, the minute and the half of the day on three wheels
 - State the chosen time in words below the wheel, together with "Manila time (UTC+8)".
 - Each wheel is a `spinbutton`. The Up and Down keys change the value, Left and Right move between the wheels, and the numbers, A and P may be typed.
 
+**In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`. A time is sent as `14:30`. When the wheel has no starting value, a required one counts as answered only once it has been moved.
+
+**Keyboard:** the up and down arrow keys change a wheel, Page Up and Page Down move three steps, Home and End go to the limits, and typing a number jumps to it.
+
 **Reduced motion:** the numbers stay flat, and the wheel moves to a value without gliding.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
@@ -24,7 +28,7 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
   <p id="to" role="status" style="margin:0;text-align:center;color:var(--ink-2)">You will arrive at 1:15 PM.</p>
 </div>
 <script>
-TEDxStage.timeWheel('#tw', { step: 5, value: 13 * 60 + 15, onChange: function (minutes, label) {
+TEDxStage.timeWheel('#tw', { name: 'arrival', step: 5, value: '13:15', onChange: function (minutes, label) {
   document.getElementById('to').textContent = 'You will arrive at ' + label + '.';
 } });
 </script>

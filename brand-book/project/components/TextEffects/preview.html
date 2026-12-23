@@ -1,0 +1,36 @@
+<!-- @dsCard group="Motion" height=460 subtitle="A scramble reveal, a rolling word and a stat odometer" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TextEffects</title></head>
+<body>
+<div class="tx-frame" style="gap:24px">
+  <div style="display:grid;gap:10px">
+    <h2 class="tx-h" id="scr" style="font-size:clamp(28px,6vw,40px);line-height:1.05">The programme begins at 2:00 PM</h2>
+    <p style="margin:0;color:var(--ink-2);font-size:18px">Attend for the <span id="roll">ideas</span>, and stay for the conversations that follow.</p>
+  </div>
+  <div class="tx-stats">
+    <div class="tx-stat"><span class="tx-stat__n" id="o1">0</span><span class="tx-stat__l">days until the event</span></div>
+    <div class="tx-stat"><span class="tx-stat__n" id="o2">0</span><span class="tx-stat__l">minutes at most for each talk</span></div>
+    <div class="tx-stat"><span class="tx-stat__n" id="o3">0</span><span class="tx-stat__l">afternoon at Leong Hall</span></div>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Play it again</button>
+    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="more">Show the next day</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+var count = S.timeLeft('2027-04-17T13:00:00+08:00').d;
+var scr = S.scramble('#scr');
+var roll = S.wordRoll('#roll', ['ideas', 'stories', 'voices'], { ms: 2400 });
+function stats() { S.odometer('#o1', count); S.odometer('#o2', 18); S.odometer('#o3', 1); }
+stats();
+document.getElementById('replay').onclick = function () {
+  scr.replay(); roll.replay();
+  ['#o1', '#o2', '#o3'].forEach(function (s) { var el = document.querySelector(s); el.removeAttribute('data-shape'); });
+  stats();
+};
+document.getElementById('more').onclick = function () { count = Math.max(0, count - 1); S.odometer('#o1', count); };
+</script>
+</body>
+</html>

@@ -1,0 +1,1679 @@
+
+/* Inputs: field, counter, phone, segmented, stepper, slider, rating, otp, resend, fileDrop,
+   magnetic, hold, copyButton, burst, scramble, wordRoll, odometer. */
+(function () {
+  var S = window.TEDxStage;
+  function $(sel, root) { return typeof sel === 'string' ? (root || document).querySelector(sel) : sel; }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+  var uid = 0;
+  function id(prefix) { uid += 1; return 'tx-' + prefix + '-' + uid; }
+  function live(msg) {
+    var d = document.getElementById('tx-live');
+    if (!d) { d = document.createElement('div'); d.id = 'tx-live'; d.className = 'tx-sr'; d.setAttribute('aria-live', 'polite'); document.body.appendChild(d); }
+    d.textContent = ''; setTimeout(function () { d.textContent = msg; }, 30);
+  }
+  var ICON_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/></svg>';
+  var ICON_TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path pathLength="18" d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+
+  /* Shared amber error under a field wrapper. Returns true when an error is shown. */
+  function setError(wrap, input, msg, nudge) {
+    var old = wrap.querySelector(':scope > .tx-err');
+    var hint = wrap.getAttribute('data-hint-id');
+    if (!msg) {
+      if (old) old.remove();
+      wrap.removeAttribute('data-invalid'); input.removeAttribute('aria-invalid');
+      if (hint) input.setAttribute('aria-describedby', hint); else input.removeAttribute('aria-describedby');
+      return false;
+    }
+    var p = old;
+    if (!p) { p = document.createElement('p'); p.className = 'tx-err'; p.id = id('err'); p.innerHTML = ICON_ALERT + '<span></span>'; wrap.appendChild(p); }
+    if (p.querySelector('span').textContent !== msg) p.querySelector('span').textContent = msg;
+    wrap.setAttribute('data-invalid', ''); input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', (hint ? hint + ' ' : '') + p.id);
+    if (nudge) (S.shake || S.nudge)(wrap.querySelector('.tx-tf__box') || input);
+    return true;
+  }
+
+  /* field(wrapper, {validate(value) -> message, required, label}): floating label, clear button,
+     show toggle, a green tick for valid emails, and amber errors shown only after blur. */
+  function field(wrap, o) {
+    wrap = $(wrap); o = o || {};
+    var bin = S.bin(wrap, 'field');
+    var input = wrap.querySelector('.tx-tf__input'), box = wrap.querySelector('.tx-tf__box');
+    var clear = wrap.querySelector('.tx-tf__clear'), show = wrap.querySelector('.tx-tf__show');
+    var hint = wrap.querySelector('.tx-hint'), touched = false;
+    if (hint) { if (!hint.id) hint.id = id('hint'); wrap.setAttribute('data-hint-id', hint.id); input.setAttribute('aria-describedby', hint.id); }
+    if (!input.placeholder) input.placeholder = ' ';
+    var name = (wrap.querySelector('.tx-tf__label') || {}).textContent || 'field';
+    if (clear) clear.setAttribute('aria-label', 'Clear ' + name.toLowerCase());
+    function check() {
+      var v = input.value.trim(), msg = '';
+      if (input.matches(':disabled')) return '';
+      if (o.validate) msg = o.validate(v) || '';
+      else if (!v && (o.required || input.required)) msg = o.emptyMessage || 'Please complete this field to continue.';
+      else if (v && input.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) msg = 'Please enter a complete email address, such as name@example.com.';
+      return msg;
+    }
+    function sync() {
+      var has = input.value.length > 0;
+      wrap.classList.toggle('is-float', has || wrap.hasAttribute('data-float'));
+      if (clear) clear.hidden = !has || input.disabled || input.readOnly;
+      if (input.type === 'email' || wrap.hasAttribute('data-tick')) {
+        var good = has && !check();
+        if (good !== wrap.hasAttribute('data-valid')) { if (good) { wrap.setAttribute('data-valid', ''); if (input.type === 'email') live('The email address is valid.'); } else wrap.removeAttribute('data-valid'); }
+      }
+      if (touched) setError(wrap, input, check(), false);
+    }
+    bin.on(input, 'input', sync);
+    bin.on(wrap, 'focusout', function (e) {
+      if (e.relatedTarget && wrap.contains(e.relatedTarget)) return;
+      if (!input.value && !touched && !(o.required || input.required)) return;
+      setTimeout(function () {
+        if (wrap.contains(document.activeElement)) return;
+        touched = true; var msg = check(); var had = wrap.hasAttribute('data-invalid');
+        setError(wrap, input, msg, !!msg && !had);
+      }, 0);
+    });
+    if (clear) bin.on(clear, 'click', function () { input.value = ''; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); });
+    if (show) {
+      show.setAttribute('aria-pressed', 'false');
+      bin.on(show, 'click', function () {
+        var on = input.type === 'password'; input.type = on ? 'text' : 'password';
+        show.setAttribute('aria-pressed', on); show.textContent = on ? 'Hide' : 'Show'; input.focus();
+      });
+    }
+    if (box) bin.on(box, 'pointerdown', function (e) { if (e.target === box) { e.preventDefault(); input.focus(); } });
+    function clean() { touched = false; sync(); setError(wrap, input, '', false); }
+    function disable(on) { input.disabled = on !== false; wrap.classList.toggle('is-disabled', input.disabled); if (input.disabled) setError(wrap, input, '', false); sync(); }
+    if (input.disabled) wrap.classList.add('is-disabled');
+    sync(); bin.onReset(wrap, clean);
+    return { el: wrap, input: input, set: function (v) { input.value = v; sync(); }, setError: function (m) { touched = !!m || touched; setError(wrap, input, m || '', !!m); }, disable: disable, destroy: bin.destroy,
+      validate: function () { touched = true; var m = check(); setError(wrap, input, m, !!m); return !m; }, reset: function () { input.value = ''; clean(); } };
+  }
+
+  /* counter(textarea, {max}): a live "n of max" count that turns amber near the limit,
+     nudges when you go over, and grows the textarea with its content. */
+  function counter(ta, o) {
+    ta = $(ta); o = o || {};
+    var bin = S.bin(ta, 'counter');
+    var max = o.max || +ta.getAttribute('data-max') || 280, wrap = ta.closest('.tx-tf') || ta.parentNode;
+    var c = wrap.querySelector('.tx-tf__count');
+    if (!c) { c = document.createElement('p'); c.className = 'tx-tf__count'; wrap.appendChild(c); }
+    c.setAttribute('aria-hidden', 'true');
+    var sr = document.createElement('span'); sr.className = 'tx-sr'; sr.setAttribute('aria-live', 'polite'); wrap.appendChild(sr);
+    var wasOver = false, lastBand = 0;
+    function grow() { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 2 + 'px'; }
+    function upd() {
+      var n = ta.value.length, left = max - n, near = left <= Math.max(20, Math.round(max * 0.1));
+      c.textContent = left >= 0 ? n + ' of ' + max : Math.abs(left) + ' over the limit';
+      c.classList.toggle('is-near', near && left >= 0); c.classList.toggle('is-over', left < 0);
+      var band = left < 0 ? 3 : left <= 10 ? 2 : near ? 1 : 0;
+      if (band !== lastBand) { sr.textContent = band === 3 ? 'You are ' + Math.abs(left) + ' characters over the limit.' : band ? left + ' characters left.' : ''; lastBand = band; }
+      if (left < 0 && !wasOver) S.nudge(c);
+      wasOver = left < 0;
+      grow();
+    }
+    bin.on(ta, 'input', upd); bin.on(window, 'resize', grow);
+    upd(); bin.onReset(ta, upd); bin.add(function () { sr.remove(); });
+    return { destroy: bin.destroy, over: function () { return ta.value.length > max; } };
+  }
+
+  /* phone(input): formats a Philippine mobile number as "917 123 4567" while you type. */
+  function phone(input, o) {
+    input = $(input); o = o || {};
+    var bin = S.bin(input, 'phone');
+    input.setAttribute('inputmode', 'numeric'); input.setAttribute('autocomplete', 'tel-national');
+    function fmt(d) { return d.length > 6 ? d.slice(0, 3) + ' ' + d.slice(3, 6) + ' ' + d.slice(6) : d.length > 3 ? d.slice(0, 3) + ' ' + d.slice(3) : d; }
+    bin.on(input, 'input', function () {
+      var pos = input.selectionStart || 0, before = input.value.slice(0, pos).replace(/\D/g, '').length;
+      var d = input.value.replace(/\D/g, '');
+      if (d.indexOf('63') === 0 && d.length > 10) d = d.slice(2);
+      if (d.charAt(0) === '0') d = d.slice(1);
+      d = d.slice(0, 10);
+      var out = fmt(d); input.value = out;
+      var i = 0, seen = 0; while (i < out.length && seen < before) { if (/\d/.test(out[i])) seen++; i++; }
+      try { input.setSelectionRange(i, i); } catch (e) {}
+    });
+    /* The two messages can be replaced through o.text, for example for a form in another language. */
+    var text = Object.assign({ empty: 'Please enter your mobile number.', wrong: 'Please enter all 10 digits after +63, such as 917 123 4567.' }, o.text);
+    return {
+      /* The number as it should be stored, for example +639171234567, or an empty string. */
+      full: function () { var d = input.value.replace(/\D/g, ''); return d ? '+63' + d : ''; }, destroy: bin.destroy,
+      digits: function () { return input.value.replace(/\D/g, ''); },
+      check: function (v) { var d = (v == null ? input.value : v).replace(/\D/g, ''); if (!d) return (o.required === false ? '' : text.empty); return /^9\d{9}$/.test(d) ? '' : text.wrong; }
+    };
+  }
+
+  /* segmented(fieldset): radios drawn as a segmented control with a sliding pill. */
+  function segmented(root) {
+    root = $(root);
+    var bin = S.bin(root, 'segmented', true); var pill = root.querySelector('.tx-seg__pill'), placed = false;
+    if (!pill) { pill = document.createElement('span'); pill.className = 'tx-seg__pill'; pill.setAttribute('aria-hidden', 'true'); root.insertBefore(pill, root.firstChild); }
+    function place() {
+      var on = root.querySelector('input:checked'); if (!on) { pill.style.opacity = '0'; return; }
+      var l = on.closest('label'); pill.style.opacity = '1';
+      if (!placed) pill.style.transition = 'none';
+      pill.style.width = l.offsetWidth + 'px'; pill.style.transform = 'translateX(' + l.offsetLeft + 'px)';
+      if (!placed) { void pill.offsetWidth; pill.style.transition = ''; placed = true; }
+    }
+    bin.on(root, 'change', place); bin.on(window, 'resize', place);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { placed = false; place(); });
+    place(); bin.onReset(root, place);
+    return { place: place, destroy: bin.destroy };
+  }
+
+  /* stepper(el, {min, max, value, onChange}): minus, a spinbutton value with rolling digits, plus. */
+  function stepper(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'stepper', true);
+    var E, min = o.min == null ? 0 : o.min, max = o.max == null ? 9 : o.max;
+    var val = el.querySelector('.tx-step__val'), minus = el.querySelector('[data-step="-1"]'), plus = el.querySelector('[data-step="1"]');
+    var v = o.value == null ? +(val.getAttribute('aria-valuenow') || min) : o.value;
+    val.setAttribute('role', 'spinbutton'); val.tabIndex = 0;
+    val.setAttribute('aria-valuemin', min); val.setAttribute('aria-valuemax', max);
+    var out = document.createElement('span'); val.textContent = ''; val.appendChild(out);
+    function set(n, from) {
+      if (from && E.disabled()) return;
+      if (n < min || n > max) { S.nudge(val); live(n < min ? 'The smallest number is ' + min + '.' : 'The largest number is ' + max + '.'); return; }
+      v = n; S.rollDigits(out, v, 1); out.removeAttribute('aria-label'); out.removeAttribute('role');
+      val.setAttribute('aria-valuenow', v); val.setAttribute('aria-valuetext', o.text ? o.text(v) : String(v));
+      minus.setAttribute('aria-disabled', v <= min); plus.setAttribute('aria-disabled', v >= max);
+      if (from) { E.changed(); if (o.onChange) o.onChange(v); }
+    }
+    bin.on(minus, 'click', function () { set(v - 1, true); });
+    bin.on(plus, 'click', function () { set(v + 1, true); });
+    bin.on(val, 'keydown', function (e) {
+      var k = e.key, n = k === 'ArrowUp' || k === 'ArrowRight' ? v + 1 : k === 'ArrowDown' || k === 'ArrowLeft' ? v - 1 : k === 'Home' ? min : k === 'End' ? max : null;
+      if (n === null) return; e.preventDefault(); if (n !== v) set(n, true); else S.nudge(val);
+    });
+    var first = v; set(v, false);
+    E = S.entry(el, bin, o, { read: function () { return v; }, form: function () { return String(v); }, restore: function () { set(first, false); }, focus: function () { return val; }, controls: function () { return [val]; } });
+    return E.join({ get value() { return v; }, get: function () { return v; }, set: function (n) { set(n, false); E.write(); } });
+  }
+
+  /* toggle(button, {name, value, on, onChange}): a role="switch" button that also submits. When it is on,
+     the form receives name=value (value is "yes" unless you set it). When it is off, nothing is sent. */
+  function toggle(btn, o) {
+    btn = $(btn); o = o || {};
+    var bin = S.bin(btn, 'toggle'), host = btn.parentNode, on = o.on != null ? !!o.on : btn.getAttribute('aria-checked') === 'true', first = on, field = null;
+    if (o.name) { field = document.createElement('input'); field.type = 'hidden'; field.name = o.name; field.value = o.value || 'yes'; host.insertBefore(field, btn.nextSibling); bin.add(function () { field.remove(); }); }
+    function set(v) { on = !!v; btn.setAttribute('aria-checked', String(on)); if (field) field.disabled = !on || btn.disabled; }
+    bin.on(btn, 'click', function () { set(!on); btn.dispatchEvent(new Event('change', { bubbles: true })); if (o.onChange) o.onChange(on); });
+    bin.onReset(btn, function () { set(first); }); if (o.disabled) btn.disabled = true; set(on);
+    return { el: btn, get value() { return on; }, set: set, reset: function () { set(first); }, disable: function (x) { btn.disabled = x !== false; set(on); }, destroy: bin.destroy };
+  }
+
+  /* slider(el, {format(value)}): one or two native range inputs, a filled track and a value
+     bubble that follows the thumb on a spring. Two inputs make a range with a minimum gap. */
+  function slider(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'slider');
+    var ins = $$('input[type="range"]', el), dual = ins.length > 1, bubble = el.querySelector('.tx-slider__bubble');
+    var fmt = o.format || function (x) { return String(x); }, gap = o.gap || 0, bx = null, stop = null, first = true;
+    if (dual) el.classList.add('tx-slider--dual');
+    function pct(inp) { var mn = +inp.min, mx = +inp.max; return (+inp.value - mn) / (mx - mn); }
+    function thumbX(inp) { var w = inp.offsetWidth, t = 28; return t / 2 + pct(inp) * (w - t) + inp.offsetLeft; }
+    function moveBubble(x) {
+      if (!bubble) return;
+      var half = bubble.offsetWidth / 2, W = el.offsetWidth, cx = Math.max(half, Math.min(W - half, x));
+      bubble.style.left = cx + 'px';
+      var tail = x - cx; bubble.style.setProperty('--tail', tail + 'px');
+    }
+    function upd(active) {
+      ins.forEach(function (i) { i.setAttribute('aria-valuetext', fmt(+i.value)); });
+      var a = dual ? pct(ins[0]) : 0, b = pct(ins[dual ? 1 : 0]);
+      var W = ins[0].offsetWidth, t = 28;
+      el.style.setProperty('--a', dual ? ((t / 2 + a * (W - t)) / W * 100) + '%' : '0%');
+      el.style.setProperty('--b', ((t / 2 + b * (W - t)) / W * 100) + '%');
+      if (!bubble) return;
+      bubble.textContent = dual ? fmt(+ins[0].value) + ' to ' + fmt(+ins[1].value) : fmt(+ins[0].value);
+      var target = dual ? (thumbX(ins[0]) + thumbX(ins[1])) / 2 : thumbX(ins[0]);
+      if (first || bx === null) { bx = target; moveBubble(bx); first = false; return; }
+      if (stop) stop();
+      stop = S.spring(bx, target, function (x) { bx = x; moveBubble(x); }, { k: 420, c: 24 });
+    }
+    ins.forEach(function (inp, idx) {
+      bin.on(inp, 'input', function () {
+        if (dual) {
+          var lo = ins[0], hi = ins[1];
+          if (+lo.value > +hi.value - gap) { if (idx === 0) lo.value = +hi.value - gap; else hi.value = +lo.value + gap; }
+          ins.forEach(function (x) { x.style.zIndex = x === inp ? 2 : 1; });
+        }
+        upd();
+      });
+      bin.on(inp, 'pointerdown', function () { el.classList.add('is-drag'); });
+      bin.on(inp, 'focus', function () { if (dual) ins.forEach(function (x) { x.style.zIndex = x === inp ? 2 : 1; }); });
+    });
+    bin.on(window, 'pointerup', function () { el.classList.remove('is-drag'); });
+    bin.on(window, 'resize', function () { first = true; upd(); });
+    upd(); bin.onReset(el, function () { first = true; upd(); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { first = true; upd(); });
+    return { update: upd, destroy: bin.destroy };
+  }
+
+  /* rating(el, {labels, onChange}): five native radios drawn as stars. Arrow keys move,
+     hover previews, and the chosen stars fill on a spring with a short label. */
+  function rating(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'rating');
+    var labels = o.labels || ['Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
+    var stars = $$('.tx-rate__star', el), say = el.querySelector('.tx-rate__say'), cur = 0;
+    function paint(n, pop) {
+      stars.forEach(function (s, i) {
+        s.classList.toggle('is-on', i < n);
+        s.classList.remove('is-pop');
+        if (pop && i < n && !S.reduced()) { s.style.setProperty('--i', i); void s.offsetWidth; s.classList.add('is-pop'); }
+      });
+    }
+    function sayIt(n) { if (!say) return; say.innerHTML = ''; if (!n) return; var sp = document.createElement('span'); sp.textContent = labels[n - 1]; say.appendChild(sp); }
+    stars.forEach(function (s, i) {
+      var inp = s.querySelector('input');
+      bin.on(inp, 'change', function () { if (!inp.checked) return; cur = i + 1; paint(cur, true); sayIt(cur); if (o.onChange) o.onChange(cur, labels[i]); });
+      bin.on(s, 'pointerenter', function (e) { if (e.pointerType !== 'mouse') return; el.classList.add('is-preview'); stars.forEach(function (x, j) { x.classList.toggle('is-hover', j <= i); }); sayIt(i + 1); });
+    });
+    var row = el.querySelector('.tx-rate__stars');
+    bin.on(row, 'pointerleave', function () { el.classList.remove('is-preview'); stars.forEach(function (x) { x.classList.remove('is-hover'); }); sayIt(cur); });
+    function read() { var pre = el.querySelector('input:checked'); cur = pre ? stars.indexOf(pre.closest('.tx-rate__star')) + 1 : 0; paint(cur, false); sayIt(cur); }
+    read(); bin.onReset(el, read);
+    return { destroy: bin.destroy, get: function () { return cur; } };
+  }
+
+  /* otp(el, {length, onComplete(code) -> boolean | Promise<boolean>, errorMessage}):
+     one digit per box, auto-advance, paste fills every box, Backspace moves back.
+     Right: the boxes fold into a green "Verified" pill. Wrong: an amber shake and a sentence. */
+  function otp(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'otp', true);
+    var E, text = Object.assign({ label: 'Verification code', done: 'Verified', said: 'The code is correct.' }, o.text);
+    var n = o.length || 6, wrap = el.querySelector('.tx-otp__boxes');
+    if (!wrap) { wrap = document.createElement('div'); wrap.className = 'tx-otp__boxes'; el.insertBefore(wrap, el.firstChild); }
+    wrap.setAttribute('role', 'group'); if (!wrap.getAttribute('aria-label')) wrap.setAttribute('aria-label', text.label + ', ' + n + ' digits');
+    wrap.innerHTML = '';
+    var boxes = [];
+    for (var i = 0; i < n; i++) {
+      var b = document.createElement('input'); b.className = 'tx-otp__box'; b.type = 'text'; b.inputMode = 'numeric'; b.maxLength = n; b.style.setProperty('--i', i);
+      b.setAttribute('autocomplete', i === 0 ? 'one-time-code' : 'off'); b.setAttribute('aria-label', 'Digit ' + (i + 1) + ' of ' + n); b.setAttribute('pattern', '[0-9]*');
+      wrap.appendChild(b); boxes.push(b);
+    }
+    var done = el.querySelector('.tx-otp__done');
+    if (!done) { done = document.createElement('div'); done.className = 'tx-otp__done'; done.setAttribute('aria-hidden', 'true'); done.innerHTML = ICON_TICK.replace('pathLength="18"', 'pathLength="22"') + '<span></span>'; wrap.appendChild(done); }
+    if (done.querySelector('span')) done.querySelector('span').textContent = text.done;
+    var msg = el.querySelector('.tx-otp__msg');
+    function code() { return boxes.map(function (b) { return b.value; }).join(''); }
+    function fill(from, digits) {
+      for (var j = 0; j < digits.length && from + j < n; j++) { boxes[from + j].value = digits[j]; boxes[from + j].classList.add('is-set'); }
+      var next = Math.min(n - 1, from + digits.length); boxes[next].focus(); boxes[next].select();
+      if (code().length === n) submit();
+    }
+    function clearErr() { if (el.getAttribute('data-state') === 'error') { el.removeAttribute('data-state'); if (msg) msg.hidden = true; boxes.forEach(function (b) { b.removeAttribute('aria-invalid'); }); } }
+    function submit() {
+      var c = code(); E.changed(true); el.setAttribute('data-state', 'busy'); boxes.forEach(function (b) { b.readOnly = true; });
+      Promise.resolve(o.onComplete ? o.onComplete(c) : true).then(function (ok) {
+        boxes.forEach(function (b) { b.readOnly = false; });
+        if (ok) {
+          var r = wrap.getBoundingClientRect(), mid = r.left + r.width / 2;
+          boxes.forEach(function (b) { var br = b.getBoundingClientRect(); b.style.setProperty('--dx', (mid - (br.left + br.width / 2)) + 'px'); b.tabIndex = -1; b.blur(); });
+          el.setAttribute('data-state', 'ok'); live(text.said);
+          if (msg) msg.hidden = true;
+        } else {
+          el.setAttribute('data-state', 'error'); S.shake(wrap);
+          if (msg) { msg.hidden = false; var sp = msg.querySelector('span'); if (sp) sp.textContent = o.errorMessage || 'The code does not match the one sent to you. Please check your email and try again.'; }
+          boxes.forEach(function (b) { b.setAttribute('aria-invalid', 'true'); b.classList.remove('is-set'); });
+          setTimeout(function () { boxes.forEach(function (b) { b.value = ''; }); boxes[0].focus(); }, 420);
+        }
+      });
+    }
+    if (msg) { msg.hidden = true; msg.setAttribute('role', 'alert'); }
+    boxes.forEach(function (b, idx) {
+      bin.on(b, 'input', function () {
+        clearErr();
+        var d = b.value.replace(/\D/g, '');
+        if (!d) { b.value = ''; b.classList.remove('is-set'); return; }
+        if (d.length > 1) { b.value = ''; fill(idx, d.slice(0, n - idx)); return; }
+        b.value = d; b.classList.add('is-set');
+        if (idx < n - 1) { boxes[idx + 1].focus(); boxes[idx + 1].select(); }
+        if (code().length === n) submit();
+      });
+      bin.on(b, 'paste', function (e) {
+        var t = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+        if (!t) return; e.preventDefault(); clearErr(); fill(t.length >= n ? 0 : idx, t.slice(0, n));
+      });
+      bin.on(b, 'keydown', function (e) {
+        if (e.key === 'Backspace' && !b.value && idx > 0) { e.preventDefault(); var p = boxes[idx - 1]; p.value = ''; p.classList.remove('is-set'); p.focus(); }
+        else if (e.key === 'ArrowLeft' && idx > 0) { e.preventDefault(); boxes[idx - 1].focus(); boxes[idx - 1].select(); }
+        else if (e.key === 'ArrowRight' && idx < n - 1) { e.preventDefault(); boxes[idx + 1].focus(); boxes[idx + 1].select(); }
+      });
+      bin.on(b, 'focus', function () { b.select(); });
+    });
+    function clear(focus) { el.removeAttribute('data-state'); if (msg) msg.hidden = true; boxes.forEach(function (b) { b.value = ''; b.tabIndex = 0; b.classList.remove('is-set'); b.removeAttribute('aria-invalid'); }); if (focus) boxes[0].focus(); }
+    E = S.entry(el, bin, o, { read: function () { return code().length === n ? code() : ''; }, form: code, restore: function () { clear(false); }, message: 'Please enter all ' + n + ' digits of the code.',
+      focus: function () { return boxes.filter(function (b) { return !b.value; })[0] || boxes[0]; }, target: function () { return wrap; }, controls: function () { return boxes; } });
+    var api = E.join({ get value() { return code(); }, code: code });
+    api.reset = function () { clear(true); E.write(); E.setError(''); };
+    return api;
+  }
+
+  /* resend(button, {seconds, onSend}): "Send a new code" that waits before it can be used again. */
+  function resend(btn, o) {
+    btn = $(btn); o = o || {};
+    var bin = S.bin(btn, 'resend');
+    var secs = o.seconds || 30, label = btn.textContent, timer = null;
+    function tick(left) {
+      if (left <= 0) { btn.setAttribute('aria-disabled', 'false'); btn.textContent = label; return; }
+      btn.setAttribute('aria-disabled', 'true'); btn.textContent = label + ' in ' + left + 's';
+      timer = setTimeout(function () { tick(left - 1); }, 1000);
+    }
+    bin.on(btn, 'click', function () {
+      if (btn.getAttribute('aria-disabled') === 'true') return;
+      if (o.onSend) o.onSend(); live('A new code has been sent. You may request another in ' + secs + ' seconds.');
+      clearTimeout(timer); tick(secs);
+    });
+    if (o.start) tick(secs);
+    bin.add(function () { clearTimeout(timer); btn.textContent = label; });
+    return { stop: function () { clearTimeout(timer); tick(0); }, destroy: bin.destroy };
+  }
+
+  /* fileDrop(el, {accept, maxBytes, maxFiles, upload, name, required, text}): a drop zone that lifts on
+     drag, lists each file and explains wrong types or large files in amber.
+     Without upload, the chosen files stay in the native file input, so the form submits them.
+     With upload(file, { progress(0..1), signal }) -> Promise<string>, each file is sent at once. The bar
+     follows progress(), "Uploaded" appears only after the promise resolves, and a rejected promise
+     offers "Try again". The resolved string, such as a file id, is what the form then submits. */
+  function size(b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace(/\.0$/, '') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function fileDrop(el, o) {
+    el = $(el); o = o || {};
+    var zone = el.querySelector('.tx-drop'), input = zone.querySelector('input[type="file"]'), name = o.name || input.name, list = el.querySelector('.tx-files');
+    var bin = S.bin(el, 'fileDrop'), E, items = [], depth = 0, accept = o.accept || ['image/jpeg', 'image/png', 'image/webp'], max = o.maxBytes || 5 * 1048576, most = o.maxFiles || (input.multiple ? Infinity : 1);
+    var kinds = accept.map(function (a) { return { 'image/jpeg': 'JPG', 'image/png': 'PNG', 'image/webp': 'WebP', 'application/pdf': 'PDF' }[a] || a.replace(/^.*[/.]/, '').toUpperCase(); });
+    var allowed = kinds.length > 1 ? kinds.slice(0, -1).join(', ') + ' or ' + kinds[kinds.length - 1] : kinds[0];
+    /* Every word shown can be replaced through o.text. */
+    var text = Object.assign({ ready: 'Selected', busy: 'Uploading', done: 'Uploaded', failed: 'Not uploaded', retry: 'Try again',
+      wrongType: function (f, ext) { return 'This file is ' + (ext ? 'in ' + ext + ' format' : 'in a format we cannot read') + ', so please choose one in ' + allowed + ' format.'; },
+      tooLarge: function (f, s, m) { return 'This file is ' + s + ', so please choose one that is no larger than ' + m + '.'; },
+      tooMany: function (n) { return n === 1 ? 'Please choose one file only.' : 'Please choose no more than ' + n + ' files.'; },
+      waiting: 'Please wait until every file has been uploaded.', retryFirst: 'A file could not be uploaded, so please try again or remove it.', empty: 'Please choose a file.' }, o.text);
+    if (!list) { list = document.createElement('ul'); list.className = 'tx-files'; el.appendChild(list); bin.add(function () { list.remove(); }); }
+    input.setAttribute('accept', accept.join(','));
+    if (name && o.upload) input.removeAttribute('name'); else if (name) input.name = name;
+    function matches(f) { var n = f.name.toLowerCase(); return accept.some(function (a) { return a.charAt(0) === '.' ? n.slice(-a.length) === a.toLowerCase() : /\/\*$/.test(a) ? f.type.indexOf(a.slice(0, -1)) === 0 : f.type === a; }); }
+    /* Keeps the native input in step with the list, which is what makes a normal submit send the files. */
+    function store() {
+      if (o.upload) { input.value = ''; return; }
+      try { var d = new DataTransfer(); items.forEach(function (it) { d.items.add(it.file); }); input.files = d.files; } catch (e) { /* very old browsers keep the last selection only */ }
+    }
+    function changed() { store(); E.changed(); if (o.onFiles) o.onFiles(items.map(function (it) { return it.file; })); }
+    function add(f) {
+      var li = document.createElement('li'), isImg = /^image\//.test(f.type), url = null, it = { file: f, state: o.upload ? 'busy' : 'ready', result: '', stop: null }; li.className = 'tx-file';
+      li.innerHTML = '<span class="tx-file__thumb" aria-hidden="true">' + (isImg ? '' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>') + '</span>' +
+        '<span class="tx-file__main"><span class="tx-file__name"></span><span class="tx-file__meta"><span class="tx-file__size"></span><span class="tx-file__state"></span></span>' + (o.upload ? '<span class="tx-file__bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></span>' : '') + '</span>' +
+        '<button class="tx-btn tx-btn--secondary tx-btn--sm tx-file__retry" type="button" hidden></button>' +
+        '<button class="tx-file__x" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>';
+      var bar = li.querySelector('.tx-file__bar'), x = li.querySelector('.tx-file__x'), again = li.querySelector('.tx-file__retry'), st = li.querySelector('.tx-file__state');
+      li.querySelector('.tx-file__name').textContent = f.name; li.querySelector('.tx-file__size').textContent = size(f.size);
+      x.setAttribute('aria-label', 'Remove ' + f.name); again.textContent = text.retry; again.setAttribute('aria-label', text.retry + ': ' + f.name);
+      if (bar) bar.setAttribute('aria-label', text.busy + ' ' + f.name);
+      if (isImg && window.URL && URL.createObjectURL) { url = URL.createObjectURL(f); li.querySelector('.tx-file__thumb').style.backgroundImage = 'url("' + url + '")'; }
+      function paint(state) {
+        it.state = state; li.setAttribute('data-state', state); li.classList.toggle('is-done', state === 'done'); again.hidden = state !== 'failed';
+        st.innerHTML = (state === 'done' ? ICON_TICK.replace('stroke-width="2.4"', 'stroke-width="2.6"') : state === 'failed' ? ICON_ALERT : '') + '<span></span>'; st.lastChild.textContent = text[state];
+      }
+      function progress(v) { v = Math.max(0, Math.min(1, v || 0)); bar.querySelector('i').style.setProperty('--v', v); bar.setAttribute('aria-valuenow', Math.round(v * 100)); }
+      function send() {
+        var ctl = it.stop = new AbortController(); paint('busy'); progress(0); live(text.busy + ' ' + f.name + '.');
+        Promise.resolve().then(function () { return o.upload(f, { signal: ctl.signal, progress: function (v) { if (it.stop === ctl && it.state === 'busy') progress(v); } }); }).then(function (r) {
+          if (it.stop !== ctl || ctl.signal.aborted) return; it.result = r == null ? f.name : String(r); progress(1); paint('done'); live(text.done + ': ' + f.name + '.'); E.changed();
+        }, function (e) {
+          if (it.stop !== ctl || ctl.signal.aborted) return; paint('failed'); live(text.failed + ': ' + f.name + '.'); E.changed(); if (o.onError) o.onError(e, f);
+        });
+      }
+      it.free = function () { if (it.stop) it.stop.abort(); if (url) URL.revokeObjectURL(url); };
+      it.drop = function () { it.free(); li.remove(); };
+      again.addEventListener('click', function () { send(); x.focus(); });
+      x.addEventListener('click', function () {
+        if (E.disabled()) return;
+        var next = li.nextElementSibling || li.previousElementSibling, nb = next && next.querySelector('.tx-file__x');
+        items.splice(items.indexOf(it), 1); li.classList.add('is-leaving'); live(f.name + ' has been removed.');
+        setTimeout(it.drop, S.reduced() ? 0 : 180); (nb || input).focus(); changed();
+      });
+      items.push(it); list.appendChild(li); if (o.upload) send(); else paint('ready');
+    }
+    function take(files) {
+      files = Array.prototype.slice.call(files || []); if (!files.length || E.disabled()) return;
+      var good = [], bad = '';
+      files.forEach(function (f) {
+        var ext = /\.([a-z0-9]{1,5})$/i.exec(f.name);
+        if (!matches(f)) bad = bad || text.wrongType(f, ext ? ext[1].toUpperCase() : '');
+        else if (f.size > max) bad = bad || text.tooLarge(f, size(f.size), size(max));
+        else good.push(f);
+      });
+      if (most === 1 && good.length) { if (good.length > 1) bad = bad || text.tooMany(1); good = good.slice(0, 1); items.splice(0).forEach(function (it) { it.drop(); }); }
+      else if (items.length + good.length > most) { bad = bad || text.tooMany(most); good = good.slice(0, most - items.length); }
+      good.forEach(add); if (good.length) changed(); else store();
+      E.setError(bad); if (bad) S.shake(zone);
+    }
+    bin.on(input, 'change', function (e) { e.stopPropagation(); take(input.files); });
+    bin.on(zone, 'dragenter', function (e) { e.preventDefault(); if (E.disabled()) return; depth++; zone.classList.add('is-over'); });
+    bin.on(zone, 'dragover', function (e) { e.preventDefault(); if (e.dataTransfer) e.dataTransfer.dropEffect = E.disabled() ? 'none' : 'copy'; });
+    bin.on(zone, 'dragleave', function () { depth = Math.max(0, depth - 1); if (!depth) zone.classList.remove('is-over'); });
+    bin.on(zone, 'drop', function (e) { e.preventDefault(); depth = 0; zone.classList.remove('is-over'); take(e.dataTransfer && e.dataTransfer.files); });
+    var need = o.required || input.required; input.required = false;
+    E = S.entry(el, bin, { name: o.upload ? name : '', required: need, disabled: o.disabled || input.disabled, emptyMessage: o.emptyMessage || text.empty,
+      validate: function (v) {
+        if (items.some(function (it) { return it.state === 'busy'; })) return text.waiting;
+        if (items.some(function (it) { return it.state === 'failed'; })) return text.retryFirst;
+        return o.validate ? o.validate(v) : '';
+      } },
+    { read: function () { return items.map(function (it) { return it.file; }); }, form: function () { return items.filter(function (it) { return it.state === 'done'; }).map(function (it) { return it.result; }); },
+      restore: function () { items.splice(0).forEach(function (it) { it.drop(); }); store(); }, focus: function () { return input; }, target: function () { return zone; } });
+    bin.add(function () { items.splice(0).forEach(function (it) { it.drop(); }); input.required = !!need; if (name) input.name = name; });
+    return E.join({ get value() { return items.map(function (it) { return it.file; }); }, add: take, results: function () { return items.map(function (it) { return it.result; }); }, busy: function () { return items.some(function (it) { return it.state === 'busy'; }); } });
+  }
+
+  /* magnetic(btn, {strength, radius}): the button drifts toward a nearby pointer and springs home. */
+  function magnetic(btn, o) {
+    btn = $(btn); o = o || {};
+    var bin = S.bin(btn, 'magnetic');
+    var strength = o.strength || 0.28, radius = o.radius || 90, cap = o.max || 10, x = 0, y = 0, stop = null, near = false;
+    if (!window.matchMedia || !matchMedia('(hover: hover) and (pointer: fine)').matches) return { destroy: function () {} };
+    btn.classList.add('tx-btn--magnet');
+    function put(nx, ny) { x = nx; y = ny; btn.style.translate = nx.toFixed(2) + 'px ' + ny.toFixed(2) + 'px'; }
+    function home() {
+      near = false; if (stop) stop(); var sx = x, sy = y;
+      stop = S.spring(1, 0, function (t) { put(sx * t, sy * t); }, { k: 300, c: 18 });
+    }
+    function move(e) {
+      if (S.reduced()) return;
+      var r = btn.getBoundingClientRect(), cx = r.left + r.width / 2 - x, cy = r.top + r.height / 2 - y;
+      var dx = e.clientX - cx, dy = e.clientY - cy;
+      var inX = Math.abs(dx) < r.width / 2 + radius, inY = Math.abs(dy) < r.height / 2 + radius;
+      if (inX && inY) {
+        near = true; if (stop) { stop(); stop = null; }
+        put(Math.max(-cap, Math.min(cap, dx * strength)), Math.max(-cap * 0.6, Math.min(cap * 0.6, dy * strength)));
+      } else if (near) home();
+    }
+    bin.on(document, 'pointermove', move);
+    bin.on(document, 'pointerleave', function () { if (near) home(); });
+    bin.add(function () { if (stop) stop(); put(0, 0); });
+    return { destroy: bin.destroy };
+  }
+
+  /* hold(btn, {ms, onConfirm, hint}): press and hold to confirm. A fill sweeps across while held;
+     letting go early springs it back. Space and Enter work the same way. */
+  function hold(btn, o) {
+    btn = $(btn); o = o || {};
+    var bin = S.bin(btn, 'hold');
+    var ms = o.ms || 1500, t = null, busy = false;
+    btn.classList.add('tx-btn--hold'); btn.style.setProperty('--hold', ms + 'ms');
+    var hint = document.createElement('span'); hint.className = 'tx-sr'; hint.id = id('hold'); hint.textContent = o.hint || 'Press and hold for ' + (ms / 1000) + ' seconds to confirm.';
+    btn.appendChild(hint); btn.setAttribute('aria-describedby', hint.id);
+    function start(e) {
+      if (busy || btn.classList.contains('is-done')) return;
+      if (e && e.type === 'pointerdown') { if (e.button !== 0) return; try { btn.setPointerCapture(e.pointerId); } catch (x) {} }
+      busy = true; btn.classList.add('is-holding');
+      t = setTimeout(function () { busy = false; btn.classList.remove('is-holding'); btn.classList.add('is-done'); if (o.onConfirm) o.onConfirm(btn); }, ms);
+    }
+    function end() { if (!busy) return; busy = false; clearTimeout(t); btn.classList.remove('is-holding'); }
+    bin.on(btn, 'pointerdown', start);
+    bin.on(btn, 'pointerup', end); bin.on(btn, 'pointercancel', end); bin.on(btn, 'lostpointercapture', end);
+    bin.on(btn, 'keydown', function (e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); start(); } else if (e.key === ' ' || e.key === 'Enter') e.preventDefault(); });
+    bin.on(btn, 'keyup', function (e) { if (e.key === ' ' || e.key === 'Enter') end(); });
+    bin.on(btn, 'blur', end);
+    bin.on(btn, 'contextmenu', function (e) { e.preventDefault(); });
+    bin.add(function () { clearTimeout(t); hint.remove(); });
+    return { destroy: bin.destroy, reset: function () { btn.classList.remove('is-done', 'is-holding'); } };
+  }
+
+  /* copyButton(btn, text, {doneLabel, ms}): copies, swaps the icon to a tick and the label to
+     "Copied", then returns. Markup: .tx-swap (two svgs) and .tx-swap-label (two spans). */
+  function copyButton(btn, text, o) {
+    btn = $(btn); o = o || {};
+    var bin = S.bin(btn, 'copyButton');
+    var back = null, lab = btn.querySelector('.tx-swap-label');
+    if (lab && o.doneLabel) lab.lastElementChild.textContent = o.doneLabel;
+    bin.on(btn, 'click', function () {
+      var val = typeof text === 'function' ? text() : text;
+      var p = navigator.clipboard && navigator.clipboard.writeText ? navigator.clipboard.writeText(val) : Promise.reject();
+      p.catch(function () { var ta = document.createElement('textarea'); ta.value = val; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) {} ta.remove(); });
+      btn.classList.add('is-swapped'); live(o.said || 'The link has been copied.');
+      clearTimeout(back); back = setTimeout(function () { btn.classList.remove('is-swapped'); }, o.ms || 1800);
+    });
+    return { destroy: bin.destroy };
+  }
+
+  /* burst(btn, {count}): a small burst of red and white dots from the middle of an element. */
+  function burst(btn, o) {
+    btn = $(btn); o = o || {};
+    if (S.reduced()) return;
+    var r = btn.getBoundingClientRect(), host = document.createElement('span'), n = o.count || 12;
+    var at = btn.querySelector('svg') ? btn.querySelector('svg').getBoundingClientRect() : r;
+    host.className = 'tx-burst'; host.setAttribute('aria-hidden', 'true');
+    host.style.left = (at.left + at.width / 2) + 'px'; host.style.top = (at.top + at.height / 2) + 'px';
+    for (var i = 0; i < n; i++) {
+      var d = document.createElement('i'), ang = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.4, dist = 22 + Math.random() * 16;
+      host.appendChild(d);
+      if (d.animate) d.animate([{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: 'translate(' + (Math.cos(ang) * dist).toFixed(1) + 'px,' + (Math.sin(ang) * dist).toFixed(1) + 'px) scale(0.2)', opacity: 0 }], { duration: 520 + Math.random() * 160, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
+    }
+    document.body.appendChild(host); setTimeout(function () { host.remove(); }, 800);
+  }
+
+  /* scramble(el, {ms, stagger}): letters resolve from random glyphs, left to right. */
+  var GLYPHS = { up: 'ABCDEFGHJKLMNPRSTUVXYZ', low: 'abcdeghknopqrsuvxyz', num: '0123456789', sym: '-+=/:' };
+  function glyph(ch) { var set = /[A-Z]/.test(ch) ? GLYPHS.up : /[a-z]/.test(ch) ? GLYPHS.low : /\d/.test(ch) ? GLYPHS.num : GLYPHS.sym; return set[(Math.random() * set.length) | 0]; }
+  function scramble(el, o) {
+    el = $(el); o = o || {};
+    var text = el.getAttribute('data-text') || el.textContent.trim();
+    el.setAttribute('data-text', text); el.setAttribute('aria-label', text); el.classList.add('tx-scr');
+    if (el._txScr) cancelAnimationFrame(el._txScr);
+    if (S.reduced()) { el.textContent = text; el.removeAttribute('aria-label'); return { replay: function () {} }; }
+    el.innerHTML = '';
+    var cells = [];
+    text.split(' ').forEach(function (word, wi) {
+      if (wi) el.appendChild(document.createTextNode(' '));
+      var w = document.createElement('span'); w.className = 'tx-scr__w'; w.setAttribute('aria-hidden', 'true'); el.appendChild(w);
+      word.split('').forEach(function (ch) {
+        var c = document.createElement('span'); c.className = 'tx-scr__c';
+        c.innerHTML = '<span class="tx-scr__f"></span><span class="tx-scr__g"></span>';
+        c.firstChild.textContent = ch; c.lastChild.textContent = glyph(ch); w.appendChild(c); cells.push(c);
+      });
+    });
+    var stagger = o.stagger || Math.max(24, Math.min(60, (o.ms || 1100) / cells.length)), t0 = performance.now() + (o.delay || 0), lastSwap = 0;
+    function frame(now) {
+      var all = true, swap = now - lastSwap > 55; if (swap) lastSwap = now;
+      cells.forEach(function (c, i) {
+        if (c.classList.contains('is-done')) return;
+        if (now - t0 >= 240 + i * stagger) { c.classList.add('is-done'); return; }
+        all = false; if (swap) c.lastChild.textContent = glyph(c.firstChild.textContent);
+      });
+      if (!all) el._txScr = requestAnimationFrame(frame);
+    }
+    el._txScr = requestAnimationFrame(frame);
+    return { replay: function () { el.textContent = text; scramble(el, o); } };
+  }
+
+  /* wordRoll(el, words, {ms, cycles}): rotates words in place while the box width springs to
+     fit. Stops after a couple of cycles, pauses off screen, and stays still under reduced motion. */
+  function wordRoll(el, words, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'wordRoll', true);
+    var ms = o.ms || 2400, cycles = o.cycles == null ? 2 : o.cycles, i = 0, steps = 0, timer = null, visible = true;
+    el.classList.add('tx-wroll'); el.innerHTML = '';
+    var sr = document.createElement('span'); sr.className = 'tx-sr'; sr.textContent = words[0];
+    el.parentNode.insertBefore(sr, el); el.setAttribute('aria-hidden', 'true');
+    var spans = words.map(function (w, j) { var s = document.createElement('span'); s.textContent = w; if (j === 0) s.className = 'is-in'; el.appendChild(s); return s; });
+    function fit() { el.style.width = spans[i].offsetWidth + 'px'; }
+    function next() {
+      if (!visible || document.hidden) { timer = setTimeout(next, ms); return; }
+      var cur = spans[i]; i = (i + 1) % spans.length; steps++;
+      cur.classList.remove('is-in'); cur.classList.add('is-out');
+      var nx = spans[i]; nx.classList.remove('is-out'); void nx.offsetWidth; nx.classList.add('is-in');
+      setTimeout(function () { cur.classList.remove('is-out'); }, 560);
+      fit();
+      if (cycles && steps >= cycles * spans.length) return;
+      timer = setTimeout(next, ms);
+    }
+    fit();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
+    if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }); io.observe(el); bin.add(function () { io.disconnect(); }); }
+    bin.add(function () { clearTimeout(timer); sr.remove(); });
+    if (!S.reduced()) timer = setTimeout(next, ms);
+    return { destroy: bin.destroy, stop: function () { clearTimeout(timer); }, replay: function () { clearTimeout(timer); steps = 0; if (!S.reduced()) timer = setTimeout(next, 300); } };
+  }
+
+  /* odometer(el, value, {from}): formats with commas and rolls each digit column to the value. */
+  function odometer(el, value, o) {
+    el = $(el); o = o || {};
+    var s = Math.round(value).toLocaleString('en-US');
+    el.classList.add('tx-odo'); el.setAttribute('aria-label', s); el.setAttribute('role', 'img');
+    var shape = s.replace(/\d/g, '0');
+    var fresh = el.getAttribute('data-shape') !== shape;
+    if (fresh) {
+      el.setAttribute('data-shape', shape); el.innerHTML = '';
+      var di = 0, digits = s.replace(/\D/g, '').length;
+      s.split('').forEach(function (ch) {
+        if (/\d/.test(ch)) {
+          var dg = document.createElement('span'); dg.className = 'tx-dg'; dg.setAttribute('aria-hidden', 'true'); dg.style.setProperty('--i', digits - 1 - di); di++;
+          var col = document.createElement('span'); for (var n = 0; n < 10; n++) { var b = document.createElement('b'); b.textContent = n; col.appendChild(b); }
+          col.style.transform = 'translateY(0)'; dg.appendChild(col); el.appendChild(dg);
+        } else { var sep = document.createElement('span'); sep.className = 'tx-odo__sep'; sep.setAttribute('aria-hidden', 'true'); sep.textContent = ch; el.appendChild(sep); }
+      });
+    }
+    var cols = $$('.tx-dg > span', el), ds = s.replace(/\D/g, '');
+    function go() { cols.forEach(function (c, k) { c.style.transform = 'translateY(-' + ds[k] + 'em)'; }); }
+    if (fresh && !S.reduced()) { void el.offsetWidth; requestAnimationFrame(function () { requestAnimationFrame(go); }); } else go();
+    return el;
+  }
+
+  Object.assign(S, { toggle: toggle, field: field, counter: counter, phone: phone, segmented: segmented, stepper: stepper, slider: slider, rating: rating,
+    otp: otp, resend: resend, fileDrop: fileDrop, magnetic: magnetic, hold: hold, copyButton: copyButton, burst: burst,
+    scramble: scramble, wordRoll: wordRoll, odometer: odometer });
+})();
+
+/* Pickers. Every one takes { name, required, disabled, emptyMessage, validate, onChange } and returns
+   { value, set, reset, disable, validate, setError, destroy }. With a name, the answer is submitted
+   with the form: dates as 2027-04-17 and times as 14:30.
+   datePicker(field, {min, max, value, inline, month, placeholder, note})
+   dateRangePicker(field, {min, max, value: [from, to], quick, text})   submits name_from and name_to
+   timeSlots(el), timeField(el, {step, value})
+   select(el)                          built over a native <select>, which keeps the value
+   combobox(el, {options, noun, strict})
+   tags(el, {options, max, noun, text})   submits one entry per choice */
+(function () {
+  var S = window.TEDxStage || (window.TEDxStage = {});
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  var DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var WD = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  var SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">';
+  var ICON = {
+    cal: SVG + '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    chev: SVG.replace('aria-hidden', 'class="tx-pk-chev" aria-hidden') + '<path d="M6.5 9.5l5.5 5.5 5.5-5.5"/></svg>',
+    left: SVG + '<path d="M14.5 6l-6 6 6 6"/></svg>',
+    right: SVG + '<path d="M9.5 6l6 6-6 6"/></svg>',
+    check: SVG.replace('aria-hidden', 'class="tx-pk-opt__check" aria-hidden').replace('1.9', '2.4') + '<path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+    clock: SVG + '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+    x: SVG.replace('1.9', '2.2') + '<path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/></svg>',
+    search: SVG + '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg>'
+  };
+  var uid = 0;
+  function nid(p) { return 'tx-pk-' + p + '-' + (++uid); }
+  function $(s, r) { return typeof s === 'string' ? (r || document).querySelector(s) : s; }
+  function $$(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function reduced() { return S.reduced ? S.reduced() : false; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function nudge(el) { if (S.nudge && !reduced()) S.nudge(el); }
+  function replay(el, cls) { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); }
+
+  /* ── Dates (local calendar days, no time of day) ─────────────────── */
+  function d0(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+  function today() { return d0(new Date()); }
+  function parse(v) {
+    if (!v) return null; if (v instanceof Date) return d0(v);
+    var m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(v); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null;
+  }
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function cmp(a, b) { return (a.getFullYear() - b.getFullYear()) * 10000 + (a.getMonth() - b.getMonth()) * 100 + (a.getDate() - b.getDate()); }
+  function same(a, b) { return !!(a && b) && cmp(a, b) === 0; }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function som(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
+  function addMonths(d, n) {
+    var t = new Date(d.getFullYear(), d.getMonth() + n, 1), last = new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate();
+    return new Date(t.getFullYear(), t.getMonth(), Math.min(d.getDate(), last));
+  }
+  function fmt(d) { return DAYS[d.getDay()] + ', ' + d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear(); }
+  function nights(s, e) { return Math.round((new Date(e.getFullYear(), e.getMonth(), e.getDate(), 12) - new Date(s.getFullYear(), s.getMonth(), s.getDate(), 12)) / 864e5); }
+  function fmtRange(s, e) {
+    var y = s.getFullYear() === e.getFullYear(), m = y && s.getMonth() === e.getMonth();
+    var a = m ? s.getDate() : s.getDate() + ' ' + MONTHS[s.getMonth()] + (y ? '' : ' ' + s.getFullYear());
+    return a + ' to ' + e.getDate() + ' ' + MONTHS[e.getMonth()] + ' ' + e.getFullYear();
+  }
+
+  /* ── Shared: polite live region ──────────────────────────────────── */
+  var liveEl, liveT;
+  function live(msg) {
+    if (!liveEl) { liveEl = document.createElement('div'); liveEl.className = 'tx-sr'; liveEl.id = 'tx-pk-live'; liveEl.setAttribute('aria-live', 'polite'); document.body.appendChild(liveEl); }
+    clearTimeout(liveT); liveEl.textContent = ''; liveT = setTimeout(function () { liveEl.textContent = msg; }, 80);
+  }
+
+  /* ── Shared: popover. Opens under its anchor in the browser's top layer, so no parent can cut
+     it off. It flips up when there is no room, stays inside the window, and becomes a bottom
+     sheet under 480px when it has .tx-pk-pop--sheet. ─────────────────── */
+  var canPop = 'popover' in HTMLElement.prototype;
+  var scrimEl, sheetMQ = window.matchMedia ? window.matchMedia('(max-width: 479.98px)') : { matches: false };
+  function lift(el) { if (canPop) { el.setAttribute('popover', 'manual'); try { el.showPopover(); } catch (e) { /* already open */ } } }
+  function lower(el) { if (canPop) { try { el.hidePopover(); } catch (e) { /* already closed */ } } }
+  function scrim() {
+    if (!scrimEl || !scrimEl.isConnected) { scrimEl = document.createElement('div'); scrimEl.className = 'tx-pk-scrim'; scrimEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(scrimEl); }
+    return scrimEl;
+  }
+  function Pop(wrap, pop, o) {
+    o = o || {}; var open = false, t = null, queued = 0, anchor = o.anchor || wrap;
+    function isSheet() { return pop.classList.contains('tx-pk-pop--sheet') && sheetMQ.matches; }
+    function place() {
+      var st = pop.style, lst = pop.querySelector('.tx-pk-list');
+      st.left = st.top = st.minWidth = ''; pop.removeAttribute('data-side');
+      if (isSheet()) return;
+      var a = anchor.getBoundingClientRect(), vh = window.innerHeight, vw = document.documentElement.clientWidth, gap = 8, edge = 8;
+      if (pop.classList.contains('tx-pk-pop--list')) st.minWidth = Math.min(a.width, vw - edge * 2) + 'px';
+      if (lst) lst.style.maxHeight = '';
+      var h = pop.offsetHeight, below = vh - a.bottom - gap - edge, above = a.top - gap - edge, up = h > below && above > below, room = up ? above : below;
+      if (lst && h > room) { lst.style.maxHeight = Math.max(132, lst.offsetHeight - (h - room)) + 'px'; h = pop.offsetHeight; }
+      if (up) pop.setAttribute('data-side', 'top');
+      var x = Math.max(edge, Math.min(a.left, vw - pop.offsetWidth - edge)), y = up ? a.top - gap - h : a.bottom + gap;
+      st.left = Math.round(x) + 'px'; st.top = Math.round(Math.max(edge, Math.min(y, vh - h - edge))) + 'px';
+      st.transformOrigin = Math.round(Math.max(0, a.left - x)) + 'px ' + (up ? '100%' : '0');
+    }
+    function later(e) { if (e && e.type === 'scroll' && pop.contains(e.target)) return; if (!queued) queued = requestAnimationFrame(function () { queued = 0; if (open) place(); }); }
+    function onDown(e) { if (!wrap.contains(e.target) && !pop.contains(e.target)) close(false); }
+    function focusables() { return $$('button:not([disabled]), [tabindex="0"], input:not([disabled])', pop).filter(function (x) { return x.tabIndex >= 0 && x.getClientRects().length; }); }
+    o.bin.on(pop, 'keydown', function (e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(true); return; }
+      if (e.key === 'Tab' && o.trap) {
+        var f = focusables(); if (!f.length) return;
+        var i = f.indexOf(document.activeElement);
+        if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+        else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+      }
+    });
+    function listen(on) {
+      var k = on ? 'addEventListener' : 'removeEventListener';
+      document[k]('pointerdown', onDown, true); window[k]('resize', later); window[k]('scroll', later, true);
+    }
+    function show() {
+      if (open || (o.off && o.off())) return; open = true; clearTimeout(t);
+      if (isSheet()) { var sc = scrim(); sc.classList.remove('is-leaving'); lift(sc); void sc.offsetWidth; sc.classList.add('is-on'); }
+      pop.hidden = false; lift(pop); place(); void pop.offsetWidth; pop.classList.add('is-open');
+      if (o.trigger) o.trigger.setAttribute('aria-expanded', 'true');
+      wrap.classList.add('is-open'); listen(true);
+      if (o.onOpen) o.onOpen();
+    }
+    function close(focus) {
+      if (!open) return; open = false;
+      pop.classList.remove('is-open'); wrap.classList.remove('is-open');
+      if (scrimEl && scrimEl.classList.contains('is-on')) { scrimEl.classList.remove('is-on'); scrimEl.classList.add('is-leaving'); setTimeout(function () { scrimEl.classList.remove('is-leaving'); if (!scrimEl.classList.contains('is-on')) lower(scrimEl); }, 280); }
+      if (o.trigger) o.trigger.setAttribute('aria-expanded', 'false');
+      listen(false);
+      t = setTimeout(function () { if (!open) { lower(pop); pop.hidden = true; } }, 300);
+      if (focus && (o.focusBack || o.trigger)) (o.focusBack || o.trigger).focus();
+      if (o.onClose) o.onClose();
+    }
+    o.bin.add(function () { close(false); clearTimeout(t); lower(pop); });
+    return { show: show, close: close, isOpen: function () { return open; }, place: place };
+  }
+  function hhmm(m) { return m == null ? '' : pad(Math.floor(m / 60)) + ':' + pad(m % 60); }
+  /* accepts minutes after midnight or "14:30" */
+  function toMins(v) { if (v == null || v === '') return null; if (typeof v === 'number') return v; var m = /^(\d{1,2}):(\d{2})$/.exec(v); return m ? +m[1] * 60 + +m[2] : null; }
+
+  /* ── Calendar: one or two months, single day or range ────────────── */
+  function Calendar(host, o) {
+    o = o || {};
+    var min = parse(o.min), max = parse(o.max), t0 = today(), months = 0;
+    var st = { value: parse(o.value), start: parse(o.start), end: parse(o.end), hover: null };
+    function dis(d) { return !!((min && cmp(d, min) < 0) || (max && cmp(d, max) > 0)); }
+    function clampD(d) { return min && cmp(d, min) < 0 ? min : max && cmp(d, max) > 0 ? max : d; }
+    st.view = som(parse(o.month) || st.value || st.start || clampD(t0));
+    st.focus = st.value || st.start || clampD(t0);
+    host.classList.add('tx-pk-cal'); if (o.range) host.classList.add('tx-pk-cal--range');
+    host.innerHTML = '<div class="tx-pk-cal__nav"><button type="button" class="tx-pk-icon" data-nav="-1" aria-label="Previous month">' + ICON.left + '</button><button type="button" class="tx-pk-icon" data-nav="1" aria-label="Next month">' + ICON.right + '</button></div><div class="tx-pk-cal__months"></div>';
+    var nav = $$('[data-nav]', host), wrapM = host.querySelector('.tx-pk-cal__months');
+
+    function build(n) {
+      months = n; wrapM.innerHTML = ''; host.setAttribute('data-months', n);
+      for (var i = 0; i < n; i++) {
+        var m = document.createElement('div'), tid = nid('t'), wd = '';
+        m.className = 'tx-pk-cal__month';
+        for (var k = 0; k < 7; k++) wd += '<span role="columnheader"><span aria-hidden="true">' + WD[k] + '</span><span class="tx-sr">' + DAYS[k] + '</span></span>';
+        m.innerHTML = '<div class="tx-pk-cal__title" id="' + tid + '"' + (i === 0 ? ' aria-live="polite"' : '') + '></div><div role="grid" class="tx-pk-cal__grid" aria-labelledby="' + tid + '"><div role="row" class="tx-pk-cal__wd">' + wd + '</div><div role="rowgroup" class="tx-pk-cal__body"></div></div>';
+        wrapM.appendChild(m);
+      }
+    }
+    function lastVisible() { return new Date(st.view.getFullYear(), st.view.getMonth() + months, 0); }
+    function render(dir) {
+      $$('.tx-pk-cal__month', wrapM).forEach(function (m, i) {
+        var first = new Date(st.view.getFullYear(), st.view.getMonth() + i, 1), title = m.querySelector('.tx-pk-cal__title'), body = m.querySelector('.tx-pk-cal__body');
+        title.innerHTML = MONTHS[first.getMonth()] + ' <span>' + first.getFullYear() + '</span>';
+        var start = addDays(first, -first.getDay()), html = '';
+        for (var r = 0; r < 6; r++) {
+          html += '<div role="row" class="tx-pk-cal__row">';
+          for (var c = 0; c < 7; c++) {
+            var d = addDays(start, r * 7 + c), out = d.getMonth() !== first.getMonth();
+            if (out && o.range) { html += '<div role="gridcell" class="tx-pk-cell is-empty"></div>'; continue; }
+            var off = dis(d);
+            html += '<div role="gridcell" class="tx-pk-cell' + (out ? ' is-out' : '') + '" data-date="' + iso(d) + '" aria-selected="false"><button type="button" tabindex="-1" class="tx-pk-day" data-date="' + iso(d) + '" aria-label="' + fmt(d) + (same(d, t0) ? ', today' : '') + (off ? ', unavailable' : '') + '"' + (same(d, t0) ? ' aria-current="date"' : '') + (off ? ' aria-disabled="true"' : '') + '>' + d.getDate() + '</button></div>';
+          }
+          html += '</div>';
+        }
+        body.innerHTML = html;
+        if (dir) [title, body].forEach(function (el) { el.style.setProperty('--dir', dir); replay(el, 'is-slide'); });
+      });
+      nav[0].disabled = !!(min && cmp(addDays(st.view, -1), min) < 0);
+      nav[1].disabled = !!(max && cmp(addDays(lastVisible(), 1), max) > 0);
+      paint(); rove();
+    }
+    function paint() {
+      var cells = $$('.tx-pk-cell[data-date]', wrapM), s = st.start, e = st.end, pv = false;
+      if (o.range && s && !e && st.hover && cmp(st.hover, s) > 0) { e = st.hover; pv = true; }
+      cells.forEach(function (cell) {
+        var d = parse(cell.getAttribute('data-date')), b = cell.firstChild, sel, isS = false, isE = false, inR = false;
+        if (o.range) {
+          isS = same(d, s); isE = same(d, e); inR = !!(s && e && cmp(d, s) > 0 && cmp(d, e) < 0);
+          sel = isS || (isE && !pv);
+        } else sel = same(d, st.value);
+        b.classList.toggle('is-sel', !!sel);
+        cell.setAttribute('aria-selected', String(!!(sel || (inR && !pv))));
+        cell.classList.toggle('is-start', isS && !!e);
+        cell.classList.toggle('is-end', isE);
+        cell.classList.toggle('in-range', inR);
+        cell.classList.toggle('band', (isS && !!e) || isE || inR);
+        cell.classList.toggle('is-preview', pv && (isS || isE || inR));
+      });
+      $$('.tx-pk-cell', wrapM).forEach(function (cell) {
+        var band = cell.classList.contains('band'), p = cell.previousElementSibling, n = cell.nextElementSibling;
+        cell.classList.toggle('rl', band && !(p && p.classList.contains('band')));
+        cell.classList.toggle('rr', band && !(n && n.classList.contains('band')));
+      });
+    }
+    function btnFor(d) { return d ? wrapM.querySelector('.tx-pk-cell:not(.is-out) > .tx-pk-day[data-date="' + iso(d) + '"]') : null; }
+    function rove() {
+      $$('.tx-pk-day[tabindex="0"]', wrapM).forEach(function (b) { b.tabIndex = -1; });
+      var b = btnFor(st.focus) || btnFor(st.value) || btnFor(st.start) || btnFor(t0) || wrapM.querySelector('.tx-pk-cell:not(.is-out) > .tx-pk-day');
+      if (b) { b.tabIndex = 0; st.focus = parse(b.getAttribute('data-date')); }
+    }
+    function go(view, dir) { st.view = som(view); render(reduced() ? 0 : dir); if (reduced() && dir) $$('.tx-pk-cal__title, .tx-pk-cal__body', wrapM).forEach(function (el) { replay(el, 'is-fade'); }); }
+    function show(d, animate) {
+      if (cmp(d, st.view) < 0) go(som(d), animate ? -1 : 0);
+      else if (cmp(d, lastVisible()) > 0) go(new Date(d.getFullYear(), d.getMonth() - (months - 1), 1), animate ? 1 : 0);
+    }
+    function moveFocus(d) {
+      st.focus = d; show(d, true); rove();
+      var b = btnFor(d); if (b) b.focus();
+      if (o.range && st.start && !st.end) { st.hover = d; paint(); }
+    }
+    function popIn(d) { var b = btnFor(d); if (b) replay(b, 'is-pop'); }
+    function pick(d) {
+      if (o.range) {
+        if (!st.start || st.end || cmp(d, st.start) <= 0) { st.start = d; st.end = null; } else st.end = d;
+        st.hover = null;
+      } else st.value = d;
+      paint(); popIn(d);
+      if (o.onPick) o.onPick(d);
+    }
+    nav.forEach(function (b) {
+      o.bin.on(b, 'click', function () { var dir = +b.getAttribute('data-nav'); go(addMonths(st.view, dir), dir); });
+    });
+    o.bin.on(wrapM, 'click', function (e) {
+      var b = e.target.closest && e.target.closest('.tx-pk-day'); if (!b) return;
+      var d = parse(b.getAttribute('data-date'));
+      if (b.getAttribute('aria-disabled') === 'true') { nudge(b); return; }
+      st.focus = d;
+      if (b.parentNode.classList.contains('is-out')) { go(som(d), cmp(d, st.view) < 0 ? -1 : 1); }
+      rove(); pick(d);
+      var nb = btnFor(d); if (nb && document.activeElement !== nb) nb.focus();
+    });
+    o.bin.on(wrapM, 'keydown', function (e) {
+      var b = e.target.closest && e.target.closest('.tx-pk-day'); if (!b) return;
+      var d = parse(b.getAttribute('data-date')), n = null;
+      switch (e.key) {
+        case 'ArrowLeft': n = addDays(d, -1); break;
+        case 'ArrowRight': n = addDays(d, 1); break;
+        case 'ArrowUp': n = addDays(d, -7); break;
+        case 'ArrowDown': n = addDays(d, 7); break;
+        case 'Home': n = addDays(d, -d.getDay()); break;
+        case 'End': n = addDays(d, 6 - d.getDay()); break;
+        case 'PageUp': n = addMonths(d, e.shiftKey ? -12 : -1); break;
+        case 'PageDown': n = addMonths(d, e.shiftKey ? 12 : 1); break;
+      }
+      if (!n) return; e.preventDefault(); moveFocus(n);
+    });
+    if (o.range) {
+      o.bin.on(wrapM, 'pointerover', function (e) {
+        var b = e.target.closest && e.target.closest('.tx-pk-day');
+        if (!b || !st.start || st.end || b.getAttribute('aria-disabled') === 'true') return;
+        var d = parse(b.getAttribute('data-date')); if (same(d, st.hover)) return;
+        st.hover = d; paint();
+      });
+      o.bin.on(wrapM, 'pointerleave', function () { if (st.hover) { st.hover = null; paint(); } });
+    }
+    build(o.months || 1); render(0);
+
+    return {
+      el: host,
+      focus: function () { rove(); var b = wrapM.querySelector('.tx-pk-day[tabindex="0"]'); if (b) b.focus(); },
+      setValue: function (d) { st.value = parse(d); if (st.value) { st.focus = st.value; show(st.value, false); } paint(); rove(); },
+      setRange: function (s, e, animate) {
+        st.start = parse(s); st.end = parse(e); st.hover = null;
+        if (st.start) {
+          st.focus = st.start;
+          var target = som(st.start);
+          if (cmp(target, st.view) !== 0) go(target, animate ? (cmp(target, st.view) < 0 ? -1 : 1) : 0);
+        }
+        paint(); rove();
+        if (animate) { popIn(st.start); popIn(st.end); }
+      },
+      setMonths: function (n) { if (n !== months) { build(n); render(0); } },
+      setLimits: function (a, z) { min = parse(a); max = parse(z); render(0); },
+      goToday: function () {
+        var dir = cmp(t0, st.view) < 0 ? -1 : cmp(t0, lastVisible()) > 0 ? 1 : 0;
+        st.focus = t0; if (dir) go(som(t0), dir); rove();
+        if (!dis(t0)) pick(t0);
+        var b = btnFor(t0); if (b) b.focus();
+      },
+      todayAllowed: function () { return !dis(t0); },
+      state: st
+    };
+  }
+
+  function labelFor(field, o) {
+    var id = o.labelledby || field.getAttribute('aria-labelledby');
+    field.removeAttribute('aria-labelledby');
+    return id;
+  }
+
+  /* ── DatePicker ──────────────────────────────────────────────────── */
+  function datePicker(field, o) {
+    field = $(field); o = o || {};
+    var bin = S.bin(field, 'picker', true), first = parse(o.value), E;
+    var labelId = labelFor(field, o), value = parse(o.value), cal;
+    if (o.inline) {
+      field.classList.add('tx-pk-inline');
+      field.setAttribute('role', 'group'); if (labelId) field.setAttribute('aria-labelledby', labelId);
+      field.innerHTML = '<div class="tx-pk-cal-host"></div><div class="tx-pk-foot"><p class="tx-pk-foot__msg" aria-live="polite"></p><button type="button" class="tx-btn tx-btn--quiet tx-btn--sm" data-today>Today</button></div>';
+      var msg = field.querySelector('.tx-pk-foot__msg');
+      var say = function () { msg.innerHTML = value ? 'Selected date: <b>' + fmt(value) + '</b>.' : 'Please select a date.'; };
+      cal = Calendar(field.querySelector('.tx-pk-cal-host'), { bin: bin, value: value, min: o.min, max: o.max, month: o.month, onPick: function (d) { value = d; say(); E.changed(); if (o.onChange) o.onChange(d, fmt(d)); } });
+      var tbInline = field.querySelector('[data-today]'); tbInline.disabled = !cal.todayAllowed();
+      bin.on(tbInline, 'click', function () { cal.goToday(); });
+      say();
+      var put = function (d) { value = parse(d); cal.setValue(value); say(); };
+      E = S.entry(field, bin, o, { read: function () { return value; }, form: function () { return value ? iso(value) : ''; }, restore: function () { put(first); }, message: 'Please select a date.',
+        focus: function () { return field.querySelector('.tx-pk-day[tabindex="0"]') || field; }, target: function () { return field.querySelector('.tx-pk-cal-host'); }, controls: function () { return $$('button', field); } });
+      return E.join({ get value() { return value; }, set: function (d) { put(d); E.write(); }, setLimits: cal.setLimits });
+    }
+    var bid = nid('b'), vid = nid('v'), pid = nid('p'), ph = o.placeholder || 'Choose a date';
+    field.classList.add('tx-pk-anchor');
+    field.innerHTML = '<button type="button" class="tx-pk-trigger" id="' + bid + '" aria-haspopup="dialog" aria-expanded="false" aria-controls="' + pid + '" aria-labelledby="' + (labelId ? labelId + ' ' : '') + vid + '">' + ICON.cal +
+      '<span class="tx-pk-trigger__val is-empty" id="' + vid + '">' + esc(ph) + '</span>' + ICON.chev + '</button>' +
+      '<div class="tx-pk-pop tx-pk-pop--sheet tx-pk-pop--cal" id="' + pid + '" role="dialog" aria-label="' + esc(o.dialogLabel || 'Choose a date') + '" hidden><div class="tx-pk-grab" aria-hidden="true"></div><div class="tx-pk-cal-host"></div>' +
+      '<div class="tx-pk-foot">' + (o.note ? '<p class="tx-pk-foot__msg">' + esc(o.note) + '</p>' : '<span></span>') + '<button type="button" class="tx-btn tx-btn--quiet tx-btn--sm" data-today>Today</button></div></div>';
+    var btn = field.querySelector('.tx-pk-trigger'), val = field.querySelector('.tx-pk-trigger__val'), pop = field.querySelector('.tx-pk-pop');
+    var P = Pop(field, pop, { bin: bin, trigger: btn, trap: true, onOpen: function () { cal.setValue(value); cal.focus(); } });
+    function setVal(d, anim) {
+      value = d; val.textContent = d ? fmt(d) : ph; val.classList.toggle('is-empty', !d);
+      if (anim) replay(val, 'is-new');
+    }
+    cal = Calendar(field.querySelector('.tx-pk-cal-host'), {
+      bin: bin, value: value, min: o.min, max: o.max, month: o.month,
+      onPick: function (d) { setVal(d, true); E.changed(); if (o.onChange) o.onChange(d, fmt(d)); setTimeout(function () { P.close(true); }, reduced() ? 0 : 180); }
+    });
+    var tb = pop.querySelector('[data-today]'); tb.disabled = !cal.todayAllowed();
+    bin.on(tb, 'click', function () { cal.goToday(); });
+    bin.on(btn, 'click', function () { if (P.isOpen()) P.close(true); else P.show(); });
+    if (labelId && document.getElementById(labelId)) bin.on(document.getElementById(labelId), 'click', function () { btn.focus(); });
+    if (value) setVal(value, false);
+    E = S.entry(field, bin, o, { read: function () { return value; }, form: function () { return value ? iso(value) : ''; }, restore: function () { setVal(first, false); }, focus: function () { return btn; }, message: 'Please select a date.' });
+    return E.join({ get value() { return value; }, set: function (d) { setVal(parse(d), true); E.write(); }, setLimits: function (a, z) { cal.setLimits(a, z); tb.disabled = !cal.todayAllowed(); }, open: P.show, close: P.close });
+  }
+
+  /* ── DateRangePicker ─────────────────────────────────────────────── */
+  function dateRangePicker(field, o) {
+    field = $(field); o = o || {};
+    var bin = S.bin(field, 'picker', true), E, first = { s: parse((o.value || [])[0]), e: parse((o.value || [])[1]) };
+    var labelId = labelFor(field, o), t0 = today(), committed = { s: first.s, e: first.e }, cal;
+    /* Every word shown can be replaced through o.text. unit(n) names the length of the range. */
+    var text = Object.assign({ start: 'Please select the first date.', end: 'Please select the last date.', apply: 'Apply dates', clear: 'Clear', quick: 'Quick picks', unit: function (n) { return n + 1 + (n ? ' days' : ' day'); } }, o.text);
+    function say(s, e) { return fmtRange(s, e) + ', ' + text.unit(nights(s, e)); }
+    var bid = nid('b'), vid = nid('v'), pid = nid('p'), ph = o.placeholder || 'Add your dates';
+    var sat = addDays(t0, (6 - t0.getDay() + 7) % 7);
+    /* quick: [{ label, from, to }], or false for none */
+    var quick = o.quick === false ? [] : (o.quick || [{ label: 'This weekend', from: sat, to: addDays(sat, 1) }, { label: 'Next 7 days', from: t0, to: addDays(t0, 6) }]).map(function (q) { return { label: q.label, s: parse(q.from), e: parse(q.to) }; });
+    field.classList.add('tx-pk-anchor');
+    field.innerHTML = '<button type="button" class="tx-pk-trigger" id="' + bid + '" aria-haspopup="dialog" aria-expanded="false" aria-controls="' + pid + '" aria-labelledby="' + (labelId ? labelId + ' ' : '') + vid + '">' + ICON.cal +
+      '<span class="tx-pk-trigger__val is-empty" id="' + vid + '">' + esc(ph) + '</span>' + ICON.chev + '</button>' +
+      '<div class="tx-pk-pop tx-pk-pop--sheet tx-pk-pop--range" id="' + pid + '" role="dialog" aria-label="' + esc(o.dialogLabel || 'Choose your dates') + '" hidden><div class="tx-pk-grab" aria-hidden="true"></div>' +
+      (quick.length ? '<div class="tx-pk-chips" role="group" aria-label="' + esc(text.quick) + '">' : '<div hidden>') + quick.map(function (q, i) { return '<button type="button" class="tx-pk-chip" aria-pressed="false" data-q="' + i + '">' + esc(q.label) + '</button>'; }).join('') + '</div>' +
+      '<div class="tx-pk-cal-host"></div><div class="tx-pk-foot"><p class="tx-pk-foot__msg" aria-live="polite"></p><div class="tx-pk-foot__act"><button type="button" class="tx-btn tx-btn--quiet tx-btn--sm" data-clear>' + esc(text.clear) + '</button><button type="button" class="tx-btn tx-btn--primary tx-btn--sm" data-apply>' + esc(text.apply) + '</button></div></div></div>';
+    var btn = field.querySelector('.tx-pk-trigger'), val = field.querySelector('.tx-pk-trigger__val'), pop = field.querySelector('.tx-pk-pop');
+    var msg = pop.querySelector('.tx-pk-foot__msg'), apply = pop.querySelector('[data-apply]'), clear = pop.querySelector('[data-clear]'), chips = $$('.tx-pk-chip', pop);
+    function monthsFor() { return window.innerWidth >= 660 ? 2 : 1; }
+    function update() {
+      var s = cal.state.start, e = cal.state.end;
+      if (!s) msg.textContent = text.start;
+      else if (!e) msg.textContent = text.end;
+      else msg.textContent = text.unit(nights(s, e)) + ' selected';
+      apply.disabled = !(s && e); clear.disabled = !s;
+      chips.forEach(function (c, i) { c.setAttribute('aria-pressed', String(same(quick[i].s, s) && same(quick[i].e, e))); });
+    }
+    var P = Pop(field, pop, {
+      bin: bin, trigger: btn, trap: true,
+      onOpen: function () { cal.setMonths(monthsFor()); cal.setRange(committed.s, committed.e, false); update(); cal.focus(); }
+    });
+    cal = Calendar(pop.querySelector('.tx-pk-cal-host'), { bin: bin, range: true, months: monthsFor(), min: o.min || t0, max: o.max, month: o.month, onPick: update });
+    chips.forEach(function (c, i) { bin.on(c, 'click', function () { cal.setRange(quick[i].s, quick[i].e, true); update(); live(quick[i].label + ': ' + say(quick[i].s, quick[i].e) + '.'); }); });
+    bin.on(clear, 'click', function () { cal.setRange(null, null, false); update(); cal.focus(); });
+    bin.on(apply, 'click', function () {
+      committed = { s: cal.state.start, e: cal.state.end };
+      paint(true); P.close(true); E.changed();
+      if (o.onChange) o.onChange(committed.s, committed.e, nights(committed.s, committed.e));
+    });
+    bin.on(btn, 'click', function () { if (P.isOpen()) P.close(true); else P.show(); });
+    if (labelId && document.getElementById(labelId)) bin.on(document.getElementById(labelId), 'click', function () { btn.focus(); });
+    bin.on(window, 'resize', function () { if (P.isOpen()) { cal.setMonths(monthsFor()); P.place(); } });
+    function paint(anim) {
+      var s = committed.s, e = committed.e; val.textContent = s && e ? say(s, e) : ph; val.classList.toggle('is-empty', !(s && e)); if (anim) replay(val, 'is-new');
+    }
+    E = S.entry(field, bin, o, { read: function () { return committed.s && committed.e ? committed : null; }, form: function () { return { from: committed.s ? iso(committed.s) : '', to: committed.e ? iso(committed.e) : '' }; },
+      restore: function () { committed = { s: first.s, e: first.e }; paint(false); }, focus: function () { return btn; }, message: 'Please select both dates.' });
+    update(); paint(false);
+    return E.join({ get value() { return { from: committed.s, to: committed.e }; }, set: function (s, e) { committed = { s: parse(s), e: parse(e) }; paint(true); E.write(); }, open: P.show, close: P.close });
+  }
+
+  /* ── TimeSlots: a radio group of pills with a sliding selection ───── */
+  function timeSlots(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'picker', true), E;
+    el.classList.add('tx-pk-slots');
+    var slots = $$('[role="radio"]', el), placed = false;
+    var thumb = document.createElement('span'); thumb.className = 'tx-pk-slots__thumb'; thumb.setAttribute('aria-hidden', 'true'); el.insertBefore(thumb, el.firstChild);
+    function off(s) { return E && E.disabled() || s.getAttribute('aria-disabled') === 'true'; }
+    function cur() { return slots.filter(function (s) { return s.getAttribute('aria-checked') === 'true'; })[0]; }
+    function move() {
+      var c = cur(); thumb.style.opacity = c ? 1 : 0; if (!c) return;
+      if (!placed) thumb.style.transition = 'none';
+      thumb.style.width = c.offsetWidth + 'px'; thumb.style.height = c.offsetHeight + 'px';
+      thumb.style.transform = 'translate(' + c.offsetLeft + 'px,' + c.offsetTop + 'px)';
+      if (!placed) { void thumb.offsetWidth; thumb.style.transition = ''; placed = true; }
+    }
+    function rove() { var c = cur() || slots.filter(function (s) { return !off(s); })[0]; slots.forEach(function (s) { s.tabIndex = s === c ? 0 : -1; }); }
+    function select(s, focus) {
+      if (off(s)) { nudge(s); return; }
+      var was = cur();
+      slots.forEach(function (x) { x.setAttribute('aria-checked', String(x === s)); });
+      rove(); move(); if (focus) s.focus();
+      if (was !== s) { replay(s, 'is-pick'); E.changed(); if (o.onChange) o.onChange(s.getAttribute('data-value'), s); }
+    }
+    slots.forEach(function (s) {
+      bin.on(s, 'click', function () { select(s); });
+      bin.on(s, 'keydown', function (e) {
+        var k = e.key, en = slots.filter(function (x) { return !off(x) || x === s; }), i = en.indexOf(s), n = null;
+        if (k === 'ArrowRight') n = en[(i + 1) % en.length];
+        else if (k === 'ArrowLeft') n = en[(i - 1 + en.length) % en.length];
+        else if (k === 'ArrowDown' || k === 'ArrowUp') {
+          var down = k === 'ArrowDown', col = s.offsetLeft, cand = slots.filter(function (x) { return !off(x) && Math.abs(x.offsetLeft - col) < 4 && (down ? x.offsetTop > s.offsetTop : x.offsetTop < s.offsetTop); });
+          n = down ? cand[0] : cand[cand.length - 1];
+          if (!n) n = en[(i + (down ? 1 : -1) + en.length) % en.length];
+        }
+        else if (k === 'Home') n = en[0]; else if (k === 'End') n = en[en.length - 1];
+        else if (k === ' ' || k === 'Enter') { e.preventDefault(); select(s); return; }
+        if (!n) return; e.preventDefault(); select(n, true);
+      });
+    });
+    rove(); move();
+    if ('ResizeObserver' in window) { var ro = new ResizeObserver(function () { placed = false; move(); }); ro.observe(el); bin.add(function () { ro.disconnect(); }); }
+    function val() { var c = cur(); return c ? c.getAttribute('data-value') : null; }
+    function put(v) { slots.forEach(function (x) { x.setAttribute('aria-checked', String(v != null && x.getAttribute('data-value') === String(v))); }); rove(); move(); }
+    var first = val();
+    E = S.entry(el, bin, o, { read: val, form: val, restore: function () { put(first); }, controls: function () { return []; }, message: 'Please select a time.',
+      focus: function () { return slots.filter(function (s) { return s.tabIndex === 0; })[0] || slots[0]; }, target: function () { return el; } });
+    return E.join({ get value() { return val(); }, set: function (v) { put(v); E.write(); }, select: select });
+  }
+
+  /* ── Time helpers ────────────────────────────────────────────────── */
+  function fmtTime(mins) { var h = Math.floor(mins / 60) % 24, m = mins % 60; return ((h % 12) || 12) + ':' + pad(m) + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+
+  /* list keyboard + scrolling shared by time list, select, combobox, tags */
+  function scrollIntoList(list, opt, center) {
+    if (!opt) return;
+    if (center) { list.scrollTop = opt.offsetTop - list.clientHeight / 2 + opt.offsetHeight / 2; return; }
+    var top = opt.offsetTop, bot = top + opt.offsetHeight;
+    if (top < list.scrollTop + 4) list.scrollTop = top - 4;
+    else if (bot > list.scrollTop + list.clientHeight - 4) list.scrollTop = bot - list.clientHeight + 4;
+  }
+
+  /* ── TimeField: hour, minute, AM/PM spinbuttons plus a 15-minute list ─ */
+  function timeField(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'picker', true), E, first = toMins(o.value), ready = false;
+    var step = o.step || 15, labelId = labelFor(el, o), v = { h: null, m: null, p: null }, buf = '', bufT = null;
+    var lid = nid('l');
+    el.classList.add('tx-pk-tf', 'tx-pk-anchor'); el.setAttribute('role', 'group'); if (labelId) el.setAttribute('aria-labelledby', labelId);
+    var segHtml = function (k, label, mn, mx) { return '<span class="tx-pk-seg is-empty" role="spinbutton" tabindex="0" data-k="' + k + '" aria-label="' + label + '" aria-valuemin="' + mn + '" aria-valuemax="' + mx + '" aria-valuetext="Empty"><span>--</span></span>'; };
+    el.innerHTML = '<div class="tx-pk-tf__box">' + segHtml('h', 'Hour', 1, 12) + '<span class="tx-pk-tf__sep" aria-hidden="true">:</span>' + segHtml('m', 'Minute', 0, 59) + segHtml('p', 'AM or PM', 0, 1) +
+      '<button type="button" class="tx-pk-icon tx-pk-tf__btn" aria-label="Show times" aria-haspopup="listbox" aria-expanded="false" aria-controls="' + lid + '">' + ICON.clock + '</button></div>' +
+      '<div class="tx-pk-pop tx-pk-pop--list" hidden><div class="tx-pk-list" role="listbox" tabindex="-1" id="' + lid + '" aria-label="Times, every ' + step + ' minutes"></div></div>';
+    var segs = $$('.tx-pk-seg', el), btn = el.querySelector('.tx-pk-tf__btn'), pop = el.querySelector('.tx-pk-pop'), list = el.querySelector('.tx-pk-list');
+    var html = '';
+    for (var t = 0; t < 1440; t += step) html += '<div class="tx-pk-opt tx-pk-opt--time" role="option" id="' + lid + '-' + t + '" data-t="' + t + '" aria-selected="false"><span class="tx-pk-opt__name">' + fmtTime(t) + '</span>' + ICON.check + '</div>';
+    list.innerHTML = html;
+    var opts = $$('.tx-pk-opt', list), active = -1;
+    var P = Pop(el, pop, { bin: bin, anchor: el.querySelector('.tx-pk-tf__box'), off: function () { return E.disabled(); }, trigger: btn, focusBack: btn, onOpen: openList });
+    function mins() { return v.h == null || v.m == null || v.p == null ? null : ((v.h % 12) + (v.p ? 12 : 0)) * 60 + v.m; }
+    function seg(k) { return segs.filter(function (s) { return s.getAttribute('data-k') === k; })[0]; }
+    function paint(k, dir) {
+      var s = seg(k), x = v[k], txt = x == null ? '--' : k === 'h' ? String(x) : k === 'm' ? pad(x) : (x ? 'PM' : 'AM');
+      var sp = s.firstChild; if (sp.textContent !== txt) { sp.textContent = txt; if (dir) { s.style.setProperty('--dir', dir); replay(sp, 'is-tick'); } }
+      s.classList.toggle('is-empty', x == null);
+      if (x == null) s.removeAttribute('aria-valuenow'); else s.setAttribute('aria-valuenow', x);
+      s.setAttribute('aria-valuetext', x == null ? 'Empty' : txt);
+    }
+    function all() { paint('h'); paint('m'); paint('p'); }
+    function changed() {
+      var m = mins();
+      opts.forEach(function (op) { op.setAttribute('aria-selected', String(+op.getAttribute('data-t') === m)); });
+      if (!ready) return;
+      E.changed(); if (m != null && o.onChange) o.onChange(m, fmtTime(m));
+    }
+    function setK(k, x, dir) { v[k] = x; paint(k, dir); changed(); }
+    function bump(k, d) {
+      if (k === 'h') setK('h', v.h == null ? (d > 0 ? 1 : 12) : ((v.h - 1 + d + 12) % 12) + 1, d);
+      else if (k === 'm') {
+        var nm = v.m == null ? 0 : d > 0 ? (Math.floor(v.m / step) + 1) * step : (Math.ceil(v.m / step) - 1) * step;
+        setK('m', (nm + 60) % 60, d);
+      } else setK('p', v.p == null ? (d > 0 ? 0 : 1) : 1 - v.p, d);
+    }
+    function nextSeg(s, d) { var i = segs.indexOf(s) + d; if (segs[i]) segs[i].focus(); }
+    function type(s, k, n) {
+      clearTimeout(bufT); bufT = setTimeout(function () { buf = ''; }, 1200);
+      if (k === 'h') {
+        if (buf === '1' && n <= 2) { setK('h', 10 + n, 1); buf = ''; nextSeg(s, 1); return; }
+        if (n === 0) { buf = '1'; setK('h', 12, 1); return; }
+        if (n === 1) { buf = '1'; setK('h', 1, 1); return; }
+        buf = ''; setK('h', n, 1); nextSeg(s, 1);
+      } else if (k === 'm') {
+        if (buf !== '') { setK('m', +buf * 10 + n, 1); buf = ''; nextSeg(s, 1); return; }
+        if (n > 5) { setK('m', n, 1); nextSeg(s, 1); return; }
+        buf = String(n); setK('m', n, 1);
+      }
+    }
+    segs.forEach(function (s) {
+      var k = s.getAttribute('data-k');
+      bin.on(s, 'focus', function () { buf = ''; });
+      bin.on(s, 'keydown', function (e) {
+        var key = e.key; if (E.disabled()) return;
+        if (key === 'ArrowUp' || key === 'ArrowDown') { e.preventDefault(); bump(k, key === 'ArrowUp' ? 1 : -1); return; }
+        if (key === 'ArrowLeft' || key === 'ArrowRight') { e.preventDefault(); nextSeg(s, key === 'ArrowLeft' ? -1 : 1); return; }
+        if (key === 'Home' || key === 'End') { e.preventDefault(); setK(k, key === 'Home' ? (k === 'h' ? 1 : 0) : (k === 'h' ? 12 : k === 'm' ? 59 : 1)); return; }
+        if (key === 'Backspace' || key === 'Delete') { e.preventDefault(); buf = ''; v[k] = null; paint(k); changed(); return; }
+        if (/^[aApP]$/.test(key)) { e.preventDefault(); setK('p', /[pP]/.test(key) ? 1 : 0, 1); if (k === 'p') btn.focus(); return; }
+        if (/^[0-9]$/.test(key) && k !== 'p') { e.preventDefault(); type(s, k, +key); return; }
+        if (e.altKey && key === 'ArrowDown') { e.preventDefault(); P.show(); }
+      });
+      bin.on(s, 'click', function () { s.focus(); });
+    });
+    bin.on(el.querySelector('.tx-pk-tf__box'), 'click', function (e) { if (e.target === this) segs[0].focus(); });
+    function setActive(i, center) {
+      if (i < 0 || i >= opts.length) return;
+      if (opts[active]) opts[active].classList.remove('is-active');
+      active = i; opts[i].classList.add('is-active'); list.setAttribute('aria-activedescendant', opts[i].id);
+      scrollIntoList(list, opts[i], center);
+    }
+    function openList() {
+      var m = mins(), i;
+      if (m != null) { i = Math.round(m / step); } else i = Math.round(13 * 60 / step);
+      if (i >= opts.length) i = opts.length - 1;
+      setActive(i, true); list.focus();
+    }
+    function choose(i) {
+      var t2 = +opts[i].getAttribute('data-t'), h24 = Math.floor(t2 / 60);
+      v.h = (h24 % 12) || 12; v.m = t2 % 60; v.p = h24 >= 12 ? 1 : 0; all(); changed();
+      segs.forEach(function (s) { replay(s.firstChild, 'is-tick'); });
+      P.close(true); live('Set to ' + fmtTime(t2) + '.');
+    }
+    bin.on(list, 'keydown', function (e) {
+      var k = e.key, per = Math.round(60 / step);
+      if (k === 'ArrowDown') setActive(Math.min(opts.length - 1, active + 1));
+      else if (k === 'ArrowUp') setActive(Math.max(0, active - 1));
+      else if (k === 'PageDown') setActive(Math.min(opts.length - 1, active + per));
+      else if (k === 'PageUp') setActive(Math.max(0, active - per));
+      else if (k === 'Home') setActive(0);
+      else if (k === 'End') setActive(opts.length - 1);
+      else if (k === 'Enter' || k === ' ') choose(active);
+      else if (k === 'Tab') { P.close(false); return; }
+      else return;
+      e.preventDefault();
+    });
+    bin.on(list, 'click', function (e) { var op = e.target.closest('.tx-pk-opt'); if (op) choose(opts.indexOf(op)); });
+    bin.on(list, 'pointermove', function (e) { var op = e.target.closest('.tx-pk-opt'); if (op && opts.indexOf(op) !== active) { if (opts[active]) opts[active].classList.remove('is-active'); active = opts.indexOf(op); op.classList.add('is-active'); list.setAttribute('aria-activedescendant', op.id); } });
+    bin.on(btn, 'click', function () { if (P.isOpen()) P.close(true); else P.show(); });
+    if (labelId && document.getElementById(labelId)) bin.on(document.getElementById(labelId), 'click', function () { segs[0].focus(); });
+    function put(mv) { v.h = mv == null ? null : (Math.floor(mv / 60) % 12) || 12; v.m = mv == null ? null : mv % 60; v.p = mv == null ? null : mv >= 720 ? 1 : 0; ready = false; all(); changed(); ready = true; }
+    E = S.entry(el, bin, o, { read: mins, form: function () { return hhmm(mins()); }, restore: function () { put(first); }, message: 'Please enter the hour, the minute, and AM or PM.',
+      focus: function () { return segs.filter(function (s) { return v[s.getAttribute('data-k')] == null; })[0] || segs[0]; }, target: function () { return el.querySelector('.tx-pk-tf__box'); }, controls: function () { return segs.concat(btn); } });
+    put(first);
+    return E.join({ get value() { return mins(); }, get label() { var m = mins(); return m == null ? '' : fmtTime(m); }, set: function (x) { put(toMins(x)); E.write(); }, open: P.show, close: P.close });
+  }
+
+  /* ── Shared listbox logic for select, combobox and tags ──────────── */
+  function norm(s) { return s.split('').map(function (c) { var n = c.normalize ? c.normalize('NFD').replace(/[\u0300-\u036f]/g, '') : c; return (n || c).toLowerCase().charAt(0) || c; }).join(''); }
+  function highlight(text, q) {
+    if (!q) return esc(text);
+    var i = norm(text).indexOf(norm(q)); if (i < 0) return '<span class="tx-pk-dim">' + esc(text) + '</span>';
+    return '<span class="tx-pk-dim">' + esc(text.slice(0, i)) + '</span><mark class="tx-pk-hl">' + esc(text.slice(i, i + q.length)) + '</mark><span class="tx-pk-dim">' + esc(text.slice(i + q.length)) + '</span>';
+  }
+  function rank(options, q) {
+    if (!q) return options.slice();
+    var nq = norm(q), a = [], b = [];
+    options.forEach(function (t) { var n = norm(t), i = n.indexOf(nq); if (i === 0 || (i > 0 && n.charAt(i - 1) === ' ')) a.push(t); else if (i > 0) b.push(t); });
+    return a.concat(b);
+  }
+
+  /* ── Select: a select-only combobox built over a native <select> ─── */
+  function select(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'picker', true), E, native = el.querySelector('select'), lid = nid('l'), vid = nid('v');
+    var label = native && native.id ? document.querySelector('label[for="' + native.id + '"]') : null;
+    var labelId = label ? (label.id || (label.id = nid('lab'))) : (o.labelledby || '');
+    var items = [];
+    function readItems() { items = $$('option', native).filter(function (x) { return x.value !== ''; }).map(function (x) { return { value: x.value, text: x.textContent.trim(), desc: x.getAttribute('data-desc') || '', off: x.disabled, group: x.parentNode.nodeName === 'OPTGROUP' ? x.parentNode.label : '' }; }); }
+    readItems(); if (o.name) native.name = o.name;
+    var phOpt = native.querySelector('option[value=""]'), ph = phOpt ? phOpt.textContent : 'Choose one';
+    var sel = items.map(function (x) { return x.value; }).indexOf(native.value), active = -1, typed = '', typedT = null;
+    native.hidden = true; native.tabIndex = -1; native.setAttribute('aria-hidden', 'true');
+    el.classList.add('tx-pk-anchor', 'tx-pk-sel');
+    var cb = document.createElement('div');
+    cb.className = 'tx-pk-trigger'; cb.setAttribute('role', 'combobox'); cb.tabIndex = 0;
+    cb.setAttribute('aria-haspopup', 'listbox'); cb.setAttribute('aria-expanded', 'false'); cb.setAttribute('aria-controls', lid);
+    cb.setAttribute('aria-labelledby', (labelId ? labelId + ' ' : '') + vid);
+    cb.innerHTML = '<span class="tx-pk-trigger__val is-empty" id="' + vid + '">' + esc(ph) + '</span>' + ICON.chev;
+    var pop = document.createElement('div'); pop.className = 'tx-pk-pop tx-pk-pop--list'; pop.hidden = true;
+    pop.innerHTML = '<div class="tx-pk-list" role="listbox" id="' + lid + '"' + (labelId ? ' aria-labelledby="' + labelId + '"' : '') + ' tabindex="-1"></div>';
+    function drawItems() { return items.map(function (x, i) {
+      return (x.group && (!i || items[i - 1].group !== x.group) ? '<div class="tx-pk-group" role="presentation">' + esc(x.group) + '</div>' : '') + '<div class="tx-pk-opt" role="option" id="' + lid + '-' + i + '" aria-selected="false"' + (x.off ? ' aria-disabled="true"' : '') + '><span class="tx-pk-opt__text"><span class="tx-pk-opt__name">' + esc(x.text) + '</span>' + (x.desc ? '<small>' + esc(x.desc) + '</small>' : '') + '</span>' + ICON.check + '</div>';
+    }).join(''); }
+    el.appendChild(cb); el.appendChild(pop);
+    var list = pop.firstChild, opts = [], val = cb.firstChild;
+    var P = Pop(el, pop, { bin: bin, anchor: cb, off: function () { return E.disabled() || !opts.length; }, trigger: cb, onClose: function () { cb.removeAttribute('aria-activedescendant'); } });
+    bin.on(pop, 'mousedown', function (e) { e.preventDefault(); });
+    function setActive(i, dir) {
+      i = Math.max(0, Math.min(opts.length - 1, i));
+      while (items[i] && items[i].off && items[i + (dir || 1)]) i += dir || 1; /* step over unavailable options */
+      opts.forEach(function (x, j) { x.classList.toggle('is-active', j === i); });
+      active = i; cb.setAttribute('aria-activedescendant', opts[i].id); scrollIntoList(list, opts[i]);
+    }
+    function paintSel(anim) {
+      opts.forEach(function (x, j) { x.setAttribute('aria-selected', String(j === sel)); });
+      val.textContent = sel >= 0 ? items[sel].text : ph; val.classList.toggle('is-empty', sel < 0);
+      if (anim) replay(val, 'is-new');
+    }
+    function choose(i) {
+      if (!items[i] || items[i].off) return;
+      var changedNow = i !== sel; sel = i; paintSel(changedNow); P.close(false);
+      if (changedNow) { native.value = items[i].value; mute = true; native.dispatchEvent(new Event('change', { bubbles: true })); mute = false; E.changed(true); if (o.onChange) o.onChange(items[i].value, items[i].text); }
+    }
+    function open(i) { P.show(); if (P.isOpen()) setActive(i == null ? (sel >= 0 ? sel : 0) : i); }
+    function typeahead(ch) {
+      clearTimeout(typedT); typedT = setTimeout(function () { typed = ''; }, 600);
+      typed += ch.toLowerCase();
+      var startAt = typed.length === 1 ? active + 1 : active, n = items.length;
+      for (var k = 0; k < n; k++) { var j = (startAt + k + n) % n; if (!items[j].off && items[j].text.toLowerCase().indexOf(typed) === 0) return j; }
+      return -1;
+    }
+    bin.on(cb, 'keydown', function (e) {
+      var k = e.key, isOpen = P.isOpen(); if (E.disabled()) return;
+      if (!isOpen) {
+        if (k === 'ArrowDown' || k === 'ArrowUp' || k === 'Enter' || k === ' ') { e.preventDefault(); open(); return; }
+        if (k === 'Home') { e.preventDefault(); open(0); return; }
+        if (k === 'End') { e.preventDefault(); open(opts.length - 1); return; }
+        if (k.length === 1 && /\S/.test(k) && !e.metaKey && !e.ctrlKey) { var j0 = typeahead(k); open(j0 >= 0 ? j0 : null); return; }
+        return;
+      }
+      if (k === 'ArrowDown') { e.preventDefault(); setActive(active + 1); }
+      else if (k === 'ArrowUp') { e.preventDefault(); if (e.altKey) choose(active); else setActive(active - 1, -1); }
+      else if (k === 'Home') { e.preventDefault(); setActive(0); }
+      else if (k === 'End') { e.preventDefault(); setActive(opts.length - 1, -1); }
+      else if (k === 'Enter' || k === ' ') { e.preventDefault(); choose(active); }
+      else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); P.close(false); }
+      else if (k === 'Tab') { choose(active); }
+      else if (k.length === 1 && /\S/.test(k) && !e.metaKey && !e.ctrlKey) { var j = typeahead(k); if (j >= 0) setActive(j); }
+    });
+    bin.on(cb, 'click', function () { if (P.isOpen()) P.close(false); else open(); });
+    bin.on(cb, 'blur', function () { if (P.isOpen()) P.close(false); });
+    bin.on(list, 'click', function (e) { var op = e.target.closest('.tx-pk-opt'); if (op) choose(opts.indexOf(op)); });
+    bin.on(list, 'pointermove', function (e) { var op = e.target.closest('.tx-pk-opt'); if (op && opts.indexOf(op) !== active) { opts.forEach(function (x) { x.classList.toggle('is-active', x === op); }); active = opts.indexOf(op); cb.setAttribute('aria-activedescendant', op.id); } });
+    if (label) bin.on(label, 'click', function (e) { e.preventDefault(); cb.focus(); });
+    /* The native select stays the source of truth: its value, options and disabled state can change at any time. */
+    var mute = false;
+    function sync() { sel = items.map(function (x) { return x.value; }).indexOf(native.value); paintSel(false); }
+    function rebuild() { readItems(); list.innerHTML = drawItems(); opts = $$('.tx-pk-opt', list); sync(); }
+    rebuild(); bin.on(native, 'change', function () { if (!mute) { sync(); E.changed(true); } });
+    var need = o.required || native.required; native.required = false; /* a hidden required field would block the form without saying why */
+    E = S.entry(el, bin, { required: need, disabled: o.disabled || native.disabled, emptyMessage: o.emptyMessage, validate: o.validate }, { read: function () { return native.value; }, form: function () { return ''; }, restore: function () { native.selectedIndex = firstIx; sync(); }, focus: function () { return cb; }, controls: function () { return [cb]; }, message: 'Please select an option.' });
+    var firstIx = Math.max(0, $$('option', native).findIndex(function (x) { return x.defaultSelected; }));
+    var api = E.join({ get value() { return native.value; }, set: function (v) { native.value = v; sync(); } }), off = native.disabled;
+    /* disable() also switches the native select, so that it is left out of the form in the same way. */
+    var dis = api.disable; api.disable = function (x) { off = x !== false; native.disabled = off; dis(off); };
+    api.refresh = rebuild; bin.add(function () { native.required = !!need; });
+    if ('MutationObserver' in window) { var mo = new MutationObserver(function (m) { if (m.some(function (x) { return x.type === 'childList'; })) rebuild(); if (native.disabled !== off) { off = native.disabled; dis(off); } }); mo.observe(native, { childList: true, subtree: true, attributes: true, attributeFilter: ['disabled'] }); bin.add(function () { mo.disconnect(); }); }
+    return api;
+  }
+
+  /* ── Combobox: type to filter, matches highlighted ───────────────── */
+  function combobox(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'picker', true), E, input = el.querySelector('input'), first = input.value, options = o.options || [], lid = nid('l'), matches = [], active = -1, chosen = null, liveT2 = null;
+    var noun = o.noun || ['option', 'options'];
+    el.classList.add('tx-pk-anchor', 'tx-pk-cbx');
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', lid); input.setAttribute('autocomplete', 'off'); input.setAttribute('spellcheck', 'false');
+    var icon = document.createElement('span'); icon.className = 'tx-pk-cbx__icon'; icon.innerHTML = ICON.search; el.insertBefore(icon, input);
+    var pop = document.createElement('div'); pop.className = 'tx-pk-pop tx-pk-pop--list'; pop.hidden = true;
+    pop.innerHTML = '<div class="tx-pk-list" role="listbox" id="' + lid + '" tabindex="-1"' + (input.labels && input.labels[0] ? ' aria-label="' + esc(input.labels[0].textContent) + '"' : '') + '></div><p class="tx-pk-empty" hidden></p>';
+    el.appendChild(pop);
+    var list = pop.firstChild, empty = pop.lastChild;
+    var P = Pop(el, pop, { bin: bin, anchor: input, off: function () { return E.disabled(); }, trigger: input, onClose: function () { input.removeAttribute('aria-activedescendant'); } });
+    bin.on(pop, 'mousedown', function (e) { e.preventDefault(); });
+    function render() {
+      var q = input.value.trim(); matches = rank(options, q);
+      list.innerHTML = matches.map(function (t, i) { return '<div class="tx-pk-opt" role="option" id="' + lid + '-' + i + '" aria-selected="' + (t === chosen) + '"><span class="tx-pk-opt__name">' + highlight(t, q) + '</span>' + ICON.check + '</div>'; }).join('');
+      empty.hidden = matches.length > 0; list.hidden = !matches.length;
+      if (!matches.length) empty.textContent = 'No ' + noun[0] + ' matches "' + q + '"' + (o.strict ? ', so please try another word.' : ', so please try a shorter part of the name, or keep the name as you typed it.');
+      active = -1; input.removeAttribute('aria-activedescendant');
+      clearTimeout(liveT2);
+      if (q) liveT2 = setTimeout(function () { live(matches.length ? matches.length + ' ' + (matches.length === 1 ? noun[0] + ' matches' : noun[1] + ' match') + '.' : empty.textContent); }, 450);
+      if (P.isOpen()) P.place();
+    }
+    function setActive(i) {
+      var opts = $$('.tx-pk-opt', list); if (!opts.length) return;
+      i = (i + opts.length) % opts.length;
+      opts.forEach(function (x, j) { x.classList.toggle('is-active', j === i); });
+      active = i; input.setAttribute('aria-activedescendant', opts[i].id); scrollIntoList(list, opts[i]);
+    }
+    function choose(i) {
+      chosen = matches[i]; input.value = chosen; P.close(false); E.changed();
+      if (o.onChange) o.onChange(chosen);
+      replay(input, 'is-new');
+    }
+    function open() { render(); P.show(); }
+    bin.on(input, 'input', function () { chosen = null; render(); if (!P.isOpen()) P.show(); });
+    bin.on(input, 'click', function () { if (!P.isOpen()) open(); });
+    bin.on(input, 'keydown', function (e) {
+      var k = e.key;
+      if (k === 'ArrowDown') { e.preventDefault(); if (!P.isOpen()) { open(); setActive(0); } else setActive(active + 1); }
+      else if (k === 'ArrowUp') { e.preventDefault(); if (!P.isOpen()) { open(); setActive(-1); } else setActive(active - 1); }
+      else if (k === 'Enter') { if (P.isOpen() && active >= 0) { e.preventDefault(); choose(active); } }
+      else if (k === 'Escape') { e.preventDefault(); e.stopPropagation(); if (P.isOpen()) P.close(false); else { input.value = ''; chosen = null; } }
+      else if (k === 'Tab') { if (P.isOpen()) P.close(false); }
+    });
+    bin.on(input, 'blur', function () { if (P.isOpen()) P.close(false); E.changed(true); });
+    bin.on(list, 'click', function (e) { var op = e.target.closest('.tx-pk-opt'); if (op) choose($$('.tx-pk-opt', list).indexOf(op)); });
+    bin.on(list, 'pointermove', function (e) { var op = e.target.closest('.tx-pk-opt'); if (!op) return; var opts = $$('.tx-pk-opt', list), i = opts.indexOf(op); if (i !== active) { opts.forEach(function (x) { x.classList.toggle('is-active', x === op); }); active = i; input.setAttribute('aria-activedescendant', op.id); } });
+    if (o.name) input.name = o.name;
+    var need = o.required || input.required; input.required = false;
+    E = S.entry(el, bin, { required: need, disabled: o.disabled || input.disabled, emptyMessage: o.emptyMessage,
+      validate: function (v) { return o.validate && o.validate(v) || (o.strict && v && options.indexOf(v) < 0 ? 'Please select one of the ' + noun[1] + ' in the list.' : ''); } },
+    { read: function () { return input.value.trim(); }, form: function () { return ''; }, restore: function () { input.value = first; chosen = null; }, focus: function () { return input; }, message: 'Please enter or select an option.' });
+    bin.add(function () { input.required = !!need; });
+    return E.join({ get value() { return input.value; }, set: function (v) { input.value = v || ''; chosen = options.indexOf(v) >= 0 ? v : null; }, setOptions: function (list2) { options = list2 || []; if (P.isOpen()) render(); } });
+  }
+
+  /* ── Tags: multi-select with removable chips and a limit ─────────── */
+  function tags(el, o) {
+    el = $(el); o = o || {};
+    var noun = o.noun || ['option', 'options'];
+    /* Every word shown can be replaced through o.text. */
+    var text = Object.assign({ count: function (n, m) { return n + ' of ' + m + ' selected'; }, full: 'All ' + (o.max || 3) + ' selected', more: 'Add another ' + noun[0], search: 'Search the ' + noun[1],
+      none: function (q) { return 'No ' + noun[0] + ' matches "' + q + '", so please try another word.'; }, limit: function (m) { return 'You have already selected ' + m + ' ' + noun[1] + ', so please remove one before you add another.'; } }, o.text);
+    var bin = S.bin(el, 'picker', true), E, input = el.querySelector('input'), options = o.options || [], max = o.max || 3, chosen = [], lid = nid('l'), cid = nid('c'), matches = [], active = -1;
+    el.classList.add('tx-pk-anchor', 'tx-pk-tags');
+    var box = document.createElement('div'); box.className = 'tx-pk-tags__box';
+    var ul = document.createElement('ul'); ul.className = 'tx-pk-tags__list'; ul.setAttribute('aria-label', o.listLabel || 'Your selection');
+    input.parentNode.insertBefore(box, input); box.appendChild(ul); box.appendChild(input);
+    input.setAttribute('role', 'combobox'); input.setAttribute('aria-autocomplete', 'list'); input.setAttribute('aria-expanded', 'false');
+    input.setAttribute('aria-controls', lid); input.setAttribute('autocomplete', 'off');
+    input.setAttribute('aria-describedby', ((input.getAttribute('aria-describedby') || '') + ' ' + cid).trim());
+    var meta = document.createElement('div'); meta.className = 'tx-pk-tags__meta';
+    meta.innerHTML = '<span class="tx-pk-tags__count" id="' + cid + '"></span>';
+    var pop = document.createElement('div'); pop.className = 'tx-pk-pop tx-pk-pop--list'; pop.hidden = true;
+    pop.innerHTML = '<div class="tx-pk-list" role="listbox" id="' + lid + '" aria-multiselectable="true" tabindex="-1" aria-label="' + esc(o.listboxLabel || noun[1].charAt(0).toUpperCase() + noun[1].slice(1)) + '"></div><p class="tx-pk-empty" hidden></p>';
+    box.parentNode.insertBefore(pop, box.nextSibling);
+    el.appendChild(meta);
+    var list = pop.firstChild, empty = pop.lastChild, count = meta.firstChild;
+    var P = Pop(el, pop, { bin: bin, anchor: box, off: function () { return E.disabled(); }, trigger: input, onClose: function () { input.removeAttribute('aria-activedescendant'); } });
+    bin.on(pop, 'mousedown', function (e) { e.preventDefault(); });
+    function full() { return chosen.length >= max; }
+    function paintMeta() {
+      count.textContent = text.count(chosen.length, max);
+      count.classList.toggle('is-full', full());
+      input.placeholder = full() ? text.full : chosen.length ? text.more : (o.placeholder || text.search);
+    }
+    function render(keep) {
+      var q = input.value.trim(); matches = rank(options, q);
+      list.innerHTML = matches.map(function (t, i) {
+        var on = chosen.indexOf(t) >= 0, dis = !on && full();
+        return '<div class="tx-pk-opt" role="option" id="' + lid + '-' + i + '" aria-selected="' + on + '"' + (dis ? ' aria-disabled="true"' : '') + '><span class="tx-pk-opt__name">' + highlight(t, q) + '</span>' + ICON.check + '</div>';
+      }).join('');
+      empty.hidden = matches.length > 0; list.hidden = !matches.length;
+      if (!matches.length) empty.textContent = text.none(q);
+      if (keep && active >= 0 && active < matches.length) setActive(active); else { active = -1; input.removeAttribute('aria-activedescendant'); }
+      if (P.isOpen()) P.place();
+    }
+    function setActive(i) {
+      var opts = $$('.tx-pk-opt', list); if (!opts.length) return;
+      i = (i + opts.length) % opts.length;
+      opts.forEach(function (x, j) { x.classList.toggle('is-active', j === i); });
+      active = i; input.setAttribute('aria-activedescendant', opts[i].id); scrollIntoList(list, opts[i]);
+    }
+    function chip(t) {
+      var li = document.createElement('li'); li.className = 'tx-pk-tag';
+      li.innerHTML = '<span>' + esc(t) + '</span><button type="button" aria-label="Remove ' + esc(t) + '">' + ICON.x + '</button>';
+      li.querySelector('button').addEventListener('click', function () { if (E.disabled()) return; remove(t); input.focus(); });
+      li.setAttribute('data-t', t);
+      return li;
+    }
+    function add(t) {
+      if (chosen.indexOf(t) >= 0) return;
+      if (full()) { nudge(box); live(text.limit(max)); return; }
+      chosen.push(t); ul.appendChild(chip(t)); paintMeta();
+      var left = max - chosen.length;
+      live('Added ' + t + '. ' + (left ? 'You may select ' + left + ' more.' : 'You have reached the limit of ' + max + '.'));
+      E.changed(); if (o.onChange) o.onChange(chosen.slice());
+    }
+    function remove(t) {
+      var i = chosen.indexOf(t); if (i < 0) return;
+      chosen.splice(i, 1);
+      var li = $$('.tx-pk-tag', ul).filter(function (x) { return x.getAttribute('data-t') === t && !x.classList.contains('is-leaving'); })[0];
+      if (li) {
+        if (reduced()) li.remove();
+        else { li.style.maxWidth = li.offsetWidth + 'px'; void li.offsetWidth; li.classList.add('is-leaving'); setTimeout(function () { li.remove(); }, 220); }
+      }
+      paintMeta(); if (P.isOpen()) render(true);
+      live('Removed ' + t + '. ' + text.count(chosen.length, max) + '.');
+      E.changed(); if (o.onChange) o.onChange(chosen.slice());
+    }
+    function toggle(i) {
+      var t = matches[i]; if (!t) return;
+      if (chosen.indexOf(t) >= 0) remove(t); else add(t);
+      input.value = ''; render(false); setActive(Math.min(i, matches.length - 1));
+    }
+    bin.on(input, 'input', function () { render(false); if (!P.isOpen()) P.show(); });
+    bin.on(input, 'click', function () { if (!P.isOpen()) { render(false); P.show(); } });
+    bin.on(input, 'keydown', function (e) {
+      var k = e.key;
+      if (k === 'ArrowDown') { e.preventDefault(); if (!P.isOpen()) { render(false); P.show(); setActive(0); } else setActive(active + 1); }
+      else if (k === 'ArrowUp') { e.preventDefault(); if (P.isOpen()) setActive(active - 1); }
+      else if (k === 'Enter') { if (P.isOpen() && active >= 0) { e.preventDefault(); toggle(active); } }
+      else if (k === 'Escape') { if (P.isOpen()) { e.preventDefault(); e.stopPropagation(); P.close(false); } }
+      else if (k === 'Backspace' && input.value === '' && chosen.length) { e.preventDefault(); remove(chosen[chosen.length - 1]); }
+      else if (k === 'Tab') { if (P.isOpen()) P.close(false); }
+    });
+    bin.on(input, 'blur', function () { if (P.isOpen()) P.close(false); });
+    bin.on(box, 'click', function (e) { if (e.target === box || e.target === ul) input.focus(); });
+    bin.on(list, 'click', function (e) {
+      var op = e.target.closest('.tx-pk-opt'); if (!op) return;
+      var i = $$('.tx-pk-opt', list).indexOf(op);
+      if (op.getAttribute('aria-disabled') === 'true') { nudge(box); live(text.limit(max)); return; }
+      toggle(i);
+    });
+    bin.on(list, 'pointermove', function (e) { var op = e.target.closest('.tx-pk-opt'); if (!op) return; var opts = $$('.tx-pk-opt', list), i = opts.indexOf(op); if (i !== active) { opts.forEach(function (x) { x.classList.toggle('is-active', x === op); }); active = i; input.setAttribute('aria-activedescendant', op.id); } });
+    function put(v) { chosen = []; ul.textContent = ''; (v || []).forEach(function (t) { if (options.indexOf(t) >= 0 && chosen.length < max && chosen.indexOf(t) < 0) { chosen.push(t); ul.appendChild(chip(t)); } }); paintMeta(); }
+    var need = o.required || input.required; input.required = false; bin.add(function () { input.required = !!need; });
+    E = S.entry(el, bin, Object.assign({}, o, { required: need }), { read: function () { return chosen; }, form: function () { return chosen.slice(); }, restore: function () { input.value = ''; put(o.value); }, focus: function () { return input; }, target: function () { return box; },
+      controls: function () { return [input].concat($$('button', ul)); }, message: 'Please select at least one ' + noun[0] + '.' });
+    put(o.value);
+    return E.join({ get value() { return chosen.slice(); }, set: function (v) { put(v); E.write(); }, add: add, remove: remove });
+  }
+
+  Object.assign(S, { datePicker: datePicker, dateRangePicker: dateRangePicker, timeSlots: timeSlots, timeField: timeField, select: select, combobox: combobox, tags: tags,
+    formatDate: fmt });
+})();
+
+/* shake(el): a clear side-to-side shake for a field that is wrong, plus a short buzz on
+   phones that support it. Under reduced motion the outline pulses instead of moving.
+   validateForm(form, {fields, groups, summary, noun}): checks a whole form on submit. */
+(function () {
+  var S = window.TEDxStage;
+  var ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16.3v.2"/></svg>';
+  var seq = 0;
+  function $(x) { return typeof x === 'string' ? document.querySelector(x) : x; }
+
+  function shake(el) {
+    el = $(el); if (!el) return;
+    el.classList.remove('tx-shake'); void el.offsetWidth; el.classList.add('tx-shake');
+    el.addEventListener('animationend', function done() { el.classList.remove('tx-shake'); el.removeEventListener('animationend', done); });
+    if (!S.reduced() && navigator.vibrate && window.matchMedia && matchMedia('(pointer: coarse)').matches) { try { navigator.vibrate([18, 40, 18]); } catch (e) { /* not allowed here */ } }
+  }
+
+  /* Error line under a group (radio cards, a consent box, a select). */
+  function groupError(host, focusEl, msg) {
+    /* A checkbox row is a flex label, so its error goes underneath it rather than inside. */
+    var after = host.matches('label'), nx = host.nextElementSibling;
+    var old = after ? (nx && nx.classList.contains('tx-err') ? nx : null) : host.querySelector(':scope > .tx-err');
+    if (!msg) { if (old) old.remove(); host.removeAttribute('data-invalid'); if (focusEl) { focusEl.removeAttribute('aria-invalid'); if (old) { var left = (focusEl.getAttribute('aria-describedby') || '').split(/\s+/).filter(function (x) { return x && x !== old.id; }).join(' '); if (left) focusEl.setAttribute('aria-describedby', left); else focusEl.removeAttribute('aria-describedby'); } } return false; }
+    if (!old) { old = document.createElement('p'); old.className = 'tx-err'; old.id = 'tx-gerr-' + (++seq); old.innerHTML = ALERT + '<span></span>'; if (after) host.insertAdjacentElement('afterend', old); else host.appendChild(old); }
+    old.querySelector('span').textContent = msg;
+    host.setAttribute('data-invalid', '');
+    if (focusEl) { focusEl.setAttribute('aria-invalid', 'true'); var d = focusEl.getAttribute('aria-describedby') || ''; if (d.indexOf(old.id) < 0) focusEl.setAttribute('aria-describedby', (d + ' ' + old.id).trim()); }
+    return true;
+  }
+
+  /* fields: what field(), a picker or fileDrop() returned.
+     groups: [{ el, message, check(el) -> bool, focus(el) -> element, shake(el) -> element }]
+     Built-in kinds by markup: anything enhanced by this library, a fieldset of radios, a required
+     checkbox, or a wrapper around a native control. Pickers marked required are found by themselves. */
+  function kindOf(g) {
+    var el = $(g.el), E = el._txEntry;
+    /* Every picker, stepper, code field and file drop from this library brings its own check. */
+    if (E) return { el: el, entry: E, ok: function () { return !E.message(g.must); }, get focus() { return E.focus(); }, get target() { return E.target(); }, get text() { return g.message && E.message(true) ? g.message : E.message(g.must); } };
+    if (g.check) return { el: el, ok: function () { return g.check(el); }, focus: g.focus ? g.focus(el) : el, target: g.shake ? g.shake(el) : el };
+    if (el.querySelector('input[type="radio"]')) return { el: el, ok: function () { return !!el.querySelector('input:checked'); }, focus: el.querySelector('input'), target: el.querySelector('.tx-rcards') || el };
+    if (el.matches('.tx-check') || el.querySelector('input[type="checkbox"]')) { var cb = el.querySelector('input[type="checkbox"]'); return { el: el, ok: function () { return cb.checked; }, focus: cb, target: el.querySelector('.tx-check__box') || el }; }
+    var native = el.matches('select, input, textarea') ? el : el.querySelector('select, input:not([type="hidden"]), textarea');
+    if (!native) throw new Error('validateForm: this group has no control to check, so please give it a check(el) function.');
+    return { el: el, ok: function () { return !!native.value; }, focus: el.querySelector('[role="combobox"]') || native, target: el.querySelector('.tx-pk-trigger') || native };
+  }
+
+  function validateForm(form, o) {
+    form = $(form); o = o || {};
+    var bin = S.bin(form, 'validateForm'), listed = (o.groups || []).map(function (g) { return Object.assign({ must: true }, g); }), fields = [];
+    (o.fields || []).forEach(function (f) { if (f.input) fields.push(f); else listed.push({ el: f.el, must: false }); });
+    [].forEach.call(form.querySelectorAll('*'), function (n) { if (n._txEntry && n._txEntry.required() && !listed.some(function (g) { return $(g.el) === n; })) listed.push({ el: n }); });
+    var groups = listed.map(function (g) { var k = kindOf(g); k.message = g.message; k.label = g.label; return k; });
+    function order(a, b) { return a === b ? 0 : a.compareDocumentPosition(b) & 4 ? -1 : 1; }
+    var sum = o.summary ? $(o.summary) : null, tried = false;
+    function check(g) { var m = g.ok() ? '' : g.text || g.message; if (g.entry) return g.entry.setError(m); return groupError(g.el, g.focus, m); }
+    /* Once someone has tried to submit, each group clears its error the moment it is fixed. */
+    groups.forEach(function (g) {
+      ['change', 'click', 'keyup'].forEach(function (ev) { bin.on(g.el, ev, function () { if (tried) setTimeout(function () { check(g); update(); }, 0); }); });
+    });
+    /* Fields clear their own error a moment after a change or blur, so the summary waits for them. */
+    ['focusout', 'input', 'change'].forEach(function (ev) { bin.on(form, ev, function () { if (tried) setTimeout(update, 150); }); });
+    /* A reset clears every message as well as every answer. */
+    bin.onReset(form, function () { tried = false; groups.forEach(function (g) { if (g.entry) g.entry.setError(''); else groupError(g.el, g.focus, ''); }); update(); });
+    function problems() {
+      var out = [];
+      fields.forEach(function (f) { var w = f.input.closest('.tx-tf'); if (w && w.hasAttribute('data-invalid')) out.push({ el: f.input, text: labelOf(w) }); });
+      groups.forEach(function (g) { if (g.el.hasAttribute('data-invalid')) out.push({ el: g.focus, text: g.label || labelOf(g.el) }); });
+      return out.sort(function (a, b) { return order(a.el, b.el); });
+    }
+    /* The summary names each field by its label, so it stays short on a phone. */
+    function labelOf(el) {
+      var by = (el.getAttribute('aria-labelledby') || '').split(' ')[0];
+      var l = el.querySelector('.tx-tf__label') || (by && document.getElementById(by)) || el.querySelector(':scope > legend');
+      if (!l) { var s = el.querySelector('select, input'); l = s && s.id ? document.querySelector('label[for="' + s.id + '"]') : null; }
+      if (!l && el.closest('.tx-field')) l = el.closest('.tx-field').querySelector('label, .tx-label');
+      return l ? l.textContent.trim() : 'This field';
+    }
+    function update() {
+      if (!sum) return;
+      var p = problems();
+      if (!p.length) { sum.hidden = true; return; }
+      var n = p.length;
+      sum.innerHTML = ALERT + '<div><b>' + (n === 1 ? 'One field requires' : n + ' fields require') + ' attention</b> before we can ' + (o.noun || 'send this') + '. Please review the following:<ul>' +
+        p.map(function (x, i) { return '<li><a href="#" data-i="' + i + '"></a></li>'; }).join('') + '</ul></div>';
+      Array.prototype.forEach.call(sum.querySelectorAll('a'), function (a, i) {
+        a.textContent = p[i].text || 'This field';
+        a.onclick = function (e) { e.preventDefault(); p[i].el.focus(); };
+      });
+      sum.hidden = false;
+    }
+    return {
+      /* Returns true when everything is fine. Otherwise it shakes every broken control,
+         shows the summary and moves focus to the first problem. */
+      check: function () {
+        tried = true;
+        var bad = [];
+        fields.forEach(function (f) { if (!f.validate()) bad.push({ focus: f.input, target: f.input.closest('.tx-tf') ? f.input.closest('.tx-tf').querySelector('.tx-tf__box') : f.input }); });
+        groups.forEach(function (g) { if (check(g)) bad.push({ focus: g.focus, target: g.target }); });
+        if (o.extra) o.extra().forEach(function (x) { bad.push(x); });
+        update(); bad.sort(function (a, b) { return order(a.focus || a.target, b.focus || b.target); });
+        if (!bad.length) return true;
+        bad.forEach(function (b, i) { setTimeout(function () { shake(b.target); }, i * 40); });
+        if (bad[0].focus) bad[0].focus.focus({ preventScroll: false });
+        return false;
+      },
+      update: update, destroy: bin.destroy
+    };
+  }
+
+  Object.assign(S, { shake: shake, validateForm: validateForm, groupError: groupError });
+})();
+
+/* timeWheel(el, {step, value, name, required, onChange}): hour, minute and AM/PM wheels. value is
+   minutes after midnight or "14:30". Returns { value, get, set, reset, disable, validate, destroy }. */
+(function () {
+  var S = window.TEDxStage;
+  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
+  function timeWheel(el, o) {
+    el = $(el); o = o || {};
+    /* A wheel always shows a time, so a required one counts as answered only once it has been moved. */
+    var bin = S.bin(el, 'picker', true), E, touched = o.value != null;
+    function mins(x) { if (x == null || x === '') return null; if (typeof x === 'number') return x; var p = /^(\d{1,2}):(\d{2})$/.exec(x); return p ? +p[1] * 60 + +p[2] : null; }
+    var step = o.step || 5, ROW = 44, ms = [], v = mins(o.value) == null ? 540 : mins(o.value), start = v, was = touched, said = null;
+    for (var m = 0; m < 60; m += step) ms.push(m);
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    var defs = [
+      { name: 'Hour', items: [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(String) },
+      { name: 'Minute', items: ms.map(pad) },
+      { name: 'AM or PM', items: ['AM', 'PM'] }
+    ];
+    el.classList.add('tx-wheel'); el.setAttribute('role', 'group'); el.textContent = '';
+    var cols = defs.map(function (d, i) {
+      if (i === 1) { var s = document.createElement('span'); s.className = 'tx-wheel__sep'; s.setAttribute('aria-hidden', 'true'); s.textContent = ':'; el.appendChild(s); }
+      var cell = document.createElement('div'), c = document.createElement('div');
+      cell.className = 'tx-wheel__cell'; c.className = 'tx-wheel__col'; c.tabIndex = 0;
+      c.setAttribute('role', 'spinbutton'); c.setAttribute('aria-label', d.name); c.setAttribute('aria-valuemin', 0); c.setAttribute('aria-valuemax', d.items.length - 1);
+      c.innerHTML = d.items.map(function (t) { return '<span aria-hidden="true"><b>' + t + '</b></span>'; }).join('');
+      cell.appendChild(c); el.appendChild(cell);
+      var api = { el: c, at: 0, n: d.items.length, go: null }, typed = '', typedT = 0, idle = 0;
+      function draw() {
+        var y = c.scrollTop / ROW, at = Math.max(0, Math.min(api.n - 1, Math.round(y)));
+        for (var k = 0; k < api.n; k++) {
+          var q = k - y, b = c.children[k].firstChild, a = Math.min(3, Math.abs(q));
+          b.style.setProperty('--r', (-q * 20).toFixed(1) + 'deg'); b.style.setProperty('--o', (1 - a * 0.3).toFixed(2)); b.style.setProperty('--s', (1 - a * 0.07).toFixed(3));
+        }
+        if (at !== api.at) { api.at = at; label(); }
+      }
+      function label() { c.setAttribute('aria-valuenow', api.at); c.setAttribute('aria-valuetext', d.items[api.at]); }
+      api.go = function (k, still) {
+        k = Math.max(0, Math.min(api.n - 1, k)); api.at = k; label();
+        c.scrollTo({ top: k * ROW, behavior: still || S.reduced() ? 'auto' : 'smooth' }); if (still) draw(); settle();
+      };
+      function settle() { clearTimeout(idle); idle = setTimeout(tell, 140); }
+      bin.on(c, 'scroll', function () { requestAnimationFrame(draw); settle(); }, { passive: true });
+      bin.on(c, 'click', function (e) { var s = e.target.closest('span'); if (s && !E.disabled()) api.go(Array.prototype.indexOf.call(c.children, s)); });
+      bin.on(c, 'keydown', function (e) {
+        if (E.disabled()) return;
+        /* Up moves to the later value, as a spinbutton does */
+        var k = { ArrowUp: api.at + 1, ArrowDown: api.at - 1, PageUp: api.at + 3, PageDown: api.at - 3, Home: 0, End: api.n - 1 }[e.key];
+        if (k != null) { e.preventDefault(); api.go(k); return; }
+        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var to = cols[i + (e.key === 'ArrowRight' ? 1 : -1)]; if (to) { e.preventDefault(); to.el.focus(); } return; }
+        if (!/^[0-9apAP]$/.test(e.key) || e.metaKey || e.ctrlKey) return;
+        clearTimeout(typedT); typed += e.key.toLowerCase(); typedT = setTimeout(function () { typed = ''; }, 900);
+        var hit = d.items.findIndex(function (t) { return i === 1 && typed.length > 1 ? t === typed : i === 0 ? t === typed : t.toLowerCase().indexOf(typed) === 0; });
+        if (hit >= 0) { e.preventDefault(); api.go(hit); }
+      });
+      api.stop = function () { clearTimeout(idle); clearTimeout(typedT); }; api.draw = draw; return api;
+    });
+    function get() { return (cols[2].at * 12 + cols[0].at) * 60 + ms[cols[1].at]; }
+    function text(t) { var h = Math.floor(t / 60); return ((h % 12) || 12) + ':' + pad(t % 60) + ' ' + (h >= 12 ? 'PM' : 'AM'); }
+    function tell() { var t = get(); if (t === said) return; var first = said == null; said = t; if (first) return; touched = true; E.changed(); if (o.onChange) o.onChange(t, text(t)); }
+    function set(t, still) { cols[0].go(Math.floor(t / 60) % 12, still); cols[1].go(Math.round((t % 60) / step), still); cols[2].go(t >= 720 ? 1 : 0, still); }
+    set(v, true); said = get();
+    bin.add(function () { cols.forEach(function (c) { c.stop(); }); });
+    /* a wheel built inside a closed dialog has no height yet, so place it again once it appears */
+    if ('IntersectionObserver' in window) { var seen = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { seen.disconnect(); cols.forEach(function (c) { c.go(c.at, true); }); } }); seen.observe(el); bin.add(function () { seen.disconnect(); }); }
+    E = S.entry(el, bin, o, { read: function () { return touched ? get() : null; }, form: function () { var t = get(); return touched ? pad(Math.floor(t / 60)) + ':' + pad(t % 60) : ''; }, message: 'Please choose a time.',
+      restore: function () { touched = was; said = start; set(start, true); }, focus: function () { return cols[0].el; }, target: function () { return el; }, controls: function () { return cols.map(function (c) { return c.el; }); } });
+    return E.join({ get value() { return touched ? get() : null; }, get: get, set: function (t) { said = mins(t); touched = true; set(said); E.write(); } });
+  }
+
+  S.timeWheel = timeWheel;
+})();

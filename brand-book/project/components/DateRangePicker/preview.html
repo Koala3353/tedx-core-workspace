@@ -1,0 +1,27 @@
+<!-- @dsCard group="Pickers" height=640 subtitle="A start and an end with a live band, quick picks, and two months on laptops" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DateRangePicker</title></head>
+<body>
+<div class="tx-frame">
+  <div class="tx-field" style="max-width:400px">
+    <span class="tx-label" id="lr">Dates of stay</span>
+    <div id="dr" aria-labelledby="lr"></div>
+    <p class="tx-hint">Accommodation near campus is arranged for visiting speakers. Please select your arrival and departure dates.</p>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.dateRangePicker('#dr', {
+  name: 'stay',
+  quick: [
+    { label: 'Event weekend', from: '2027-04-16', to: '2027-04-18' },
+    { label: 'Event week', from: '2027-04-12', to: '2027-04-18' }
+  ],
+  /* A stay is counted in nights here, so the wording replaces the built-in one. */
+  text: { start: 'Please select your arrival date.', end: 'Please select your departure date.', unit: function (n) { return n + (n === 1 ? ' night' : ' nights'); } },
+  onChange: function (start, end, n) { S.toast('You have selected ' + n + (n === 1 ? ' night.' : ' nights.')); }
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!-- @dsCard group="Feedback" height=380 subtitle="Typed toasts that stack, spread on hover and swipe away" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Toaster</title></head>
+<body>
+<div class="tx-frame">
+  <p class="tx-cap">Try each type, then hover the stack to spread it out, or drag a toast sideways to dismiss it.</p>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="ok">Reserve a seat</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="info">Show a note</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="warn">Show a warning</button>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="load">Save a shift</button>
+    <button class="tx-btn tx-btn--secondary" type="button" id="prom">Check the waitlist</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="plain">Copy the event link</button>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage, T = S.toaster, n = 0;
+document.getElementById('ok').onclick = function () {
+  T.success('Your seat is reserved, and your ticket has been sent by email.', { action: 'View ticket', onAction: function () { T.info('Your ticket opens in a new tab on the real site.'); } });
+};
+document.getElementById('info').onclick = function () { T.info('Doors open at 1:00 PM, and the first talk begins at 2:00 PM.'); };
+document.getElementById('warn').onclick = function () { T.warn('Registration closes soon, so please complete the form to keep your seat.'); };
+document.getElementById('load').onclick = function () {
+  var t = T.loading('Saving your volunteer shift now.');
+  setTimeout(function () { t.done('Your shift is confirmed for 1:00 PM to 4:00 PM.'); }, 1600);
+};
+document.getElementById('prom').onclick = function () {
+  var ok = n++ % 2 === 0;
+  T.promise(new Promise(function (res, rej) { setTimeout(ok ? res : rej, 1500); }), {
+    loading: 'Checking the waitlist.',
+    success: 'A seat has become available and will be held for you for 15 minutes.',
+    error: 'The waitlist could not be reached. Please try again in one minute.'
+  }).catch(function () {});
+};
+document.getElementById('plain').onclick = function () { S.toast('The link has been copied.'); };
+</script>
+</body>
+</html>

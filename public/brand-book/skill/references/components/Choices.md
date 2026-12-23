@@ -13,6 +13,10 @@ Every group sits in a `fieldset` with a `legend`, so a screen reader hears the q
 - Never preselect a choice that costs money or shares data. The switch for emails starts off.
 - Keep each row and card at least 48px tall, so they are easy to tap.
 
+**In a form:** checkboxes and radio cards are native inputs, so give them a `name`. For the switch, call `TEDxStage.toggle(button, { name })`, which sends `yes` when it is on and nothing when it is off.
+
+**Keyboard:** Tab moves between groups, the arrow keys move within radio cards and the segmented control, and Space ticks a checkbox or flips the switch.
+
 **Reduced motion:** the tick and ring still appear, but the pop and slide are instant.
 
 _Intentional addition: the portal has no radio cards or segmented radios, so we designed these for the public site._
@@ -23,7 +27,7 @@ _Intentional addition: the portal has no radio cards or segmented radios, so we 
 <div class="tx-frame" style="max-width:560px;gap:28px">
   <fieldset class="tx-fs">
     <legend>Talks of interest</legend>
-    <p class="tx-hint">You may select more than one, and a priority seat will be held for one of them.</p>
+    <p class="tx-hint">You may select more than one, and every choice is submitted with the form.</p>
     <div class="tx-checks">
       <label class="tx-check"><input type="checkbox" name="talks" value="Designing a city for walking" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>Designing a city for walking<span class="tx-check__sub">Talk 1, 2:00 PM</span></span></label>
       <label class="tx-check"><input type="checkbox" name="talks" value="What a seed bank remembers"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span><span>What a seed bank remembers<span class="tx-check__sub">Talk 3, 3:10 PM</span></span></label>
@@ -35,7 +39,7 @@ _Intentional addition: the portal has no radio cards or segmented radios, so we 
     <div class="tx-rcards">
       <label class="tx-rcard"><input type="radio" name="ticket" value="Student" checked><span class="tx-rcard__t">Student</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">A valid Ateneo ID is required on entry.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
       <label class="tx-rcard"><input type="radio" name="ticket" value="Staff"><span class="tx-rcard__t">Staff</span><span class="tx-rcard__p">Free</span><span class="tx-rcard__d">For faculty and staff of the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
-      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">PHP 350</span><span class="tx-rcard__d">For guests from outside the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
+      <label class="tx-rcard"><input type="radio" name="ticket" value="Guest"><span class="tx-rcard__t">Guest</span><span class="tx-rcard__p">₱000</span><span class="tx-rcard__d">For guests from outside the university.</span><span class="tx-rcard__tick" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span></label>
     </div>
   </fieldset>
   <fieldset class="tx-fs">
@@ -57,7 +61,6 @@ S.segmented('#seg');
 document.getElementById('seg').addEventListener('change', function (e) {
   document.getElementById('mode-hint').textContent = e.target.value === 'hall' ? 'You will attend at Leong Hall, where doors open at 1:00 PM.' : 'The livestream link will be sent by email on the morning of 17 April.';
 });
-var sw = document.querySelector('.tx-switch');
-sw.onclick = function () { sw.setAttribute('aria-checked', sw.getAttribute('aria-checked') !== 'true'); };
+S.toggle('.tx-switch', { name: 'notify' });
 </script>
 ```

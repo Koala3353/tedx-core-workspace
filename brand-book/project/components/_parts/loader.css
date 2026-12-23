@@ -1,0 +1,39 @@
+/* ── Loading logo (the Core Workspace loader, public/boot.css .boot-loader) ──
+   The lockup comes into focus behind a soft wipe, a red bloom warms behind the x,
+   then a band of light passes over the artwork every 4.8s while loading continues. */
+.tx-loader { display: grid; place-items: center; align-content: center; gap: 14px; width: 100%; }
+.tx-loader__mark { position: relative; display: block; width: var(--loader-w, min(78%, 360px)); aspect-ratio: 2087 / 322; }
+.tx-loader__mark img { position: relative; z-index: 1; display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.tx-loader__mark .tx-logo { display: block; width: 100%; position: relative; z-index: 1; }
+/* The bloom sits behind the superscript x (about 22% across, 24% down the artwork). */
+.tx-loader__bloom { position: absolute; z-index: 0; left: 22%; top: 24%; width: 26%; aspect-ratio: 1; margin: -13% 0 0 -13%; border-radius: 50%; background: radial-gradient(closest-side, rgba(235,0,40,0.42), rgba(235,0,40,0.14) 50%, transparent); opacity: 0.5; pointer-events: none; }
+/* A band of light masked to the logo's own shape, so it only crosses the artwork. */
+.tx-loader__glint { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; -webkit-mask: var(--tx-logo) 0 0 / 100% 100% no-repeat; mask: var(--tx-logo) 0 0 / 100% 100% no-repeat; }
+.tx-loader__glint::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 32%, rgba(255,248,236,0.55) 50%, transparent 68%); transform: translateX(-110%); }
+.tx-loader__label { margin: 0; font-family: var(--font-display); font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+.tx-loader--sm { --loader-w: 160px; gap: 10px; }
+.tx-loader--lg { --loader-w: min(78vw, 560px); }
+/* A full-cover version for a section or the whole page while data loads. */
+.tx-loader--cover { position: absolute; inset: 0; z-index: 5; background: #000; border-radius: inherit; }
+[data-theme="light"] .tx-loader--cover { background: #fff; }
+.tx-stage .tx-loader--cover, .tx-loader--cover.tx-stage { background: var(--stage-black); }
+.tx-loader[data-leaving] { pointer-events: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tx-loader.is-on .tx-loader__mark > :is(img, .tx-logo) {
+    animation: tx-focus 1000ms cubic-bezier(0.16, 1, 0.3, 1) 300ms backwards, tx-wipe 950ms var(--ease-stage) 300ms backwards;
+  }
+  .tx-loader.is-on .tx-loader__bloom { animation: tx-bloom 900ms ease-out 520ms both, tx-glow 5200ms ease-in-out 1420ms infinite; }
+  .tx-loader.is-on .tx-loader__mark { animation: tx-push 9000ms ease-in-out 1700ms infinite alternate; }
+  .tx-loader.is-on .tx-loader__glint::before { animation: tx-glint 4800ms var(--ease-shutter) 1450ms infinite; }
+  .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 600ms var(--ease-out) 900ms backwards; }
+  /* Short version for repeat loads: artwork and light rise together in about half a second. */
+  .tx-loader--short.is-on .tx-loader__mark > :is(img, .tx-logo) { animation: tx-focus-short 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
+  .tx-loader--short.is-on .tx-loader__bloom { animation: tx-bloom 520ms ease-out both, tx-glow 5200ms ease-in-out 520ms infinite; }
+  .tx-loader--short.is-on .tx-loader__glint::before { animation: tx-glint 4800ms var(--ease-shutter) 600ms infinite; }
+  .tx-loader--short.is-on .tx-loader__label { animation: tx-loader-label 400ms var(--ease-out) 300ms backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tx-loader.is-on .tx-loader__mark, .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 400ms ease-out backwards; }
+}
+@keyframes tx-loader-label { from { opacity: 0; transform: translateY(4px); } }

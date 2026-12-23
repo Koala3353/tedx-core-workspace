@@ -15,6 +15,8 @@ The site footer carries the wording and links that TED requires on the homepage 
 - The homepage shows the whole footer. Other pages may leave out the "What is TEDx?" section, but they keep the logo and the licence line together.
 - Never add a sponsor's name or logo to the footer, because the footer appears on the homepage.
 
+**Keyboard:** Tab moves through the links in order.
+
 _Intentional addition: the portal has no public footer, so we designed this one to meet TED's requirements._
 
 ## Working markup

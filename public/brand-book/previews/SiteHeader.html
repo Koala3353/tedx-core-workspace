@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Site header</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
+<body>
+<div>
+<header class="tx-hd tx-hd--sticky" id="hd">
+  <div class="tx-hd__in">
+    <a class="tx-hd__logo" href="#home"><img src="../assets/tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, home"></a>
+    <button class="tx-hd__btn" type="button" aria-label="Menu"><i></i><i></i></button>
+    <nav class="tx-hd__nav" aria-label="Main">
+      <ul>
+        <li><a href="#speakers">Speakers</a></li>
+        <li><a href="#programme" aria-current="page">Programme</a></li>
+        <li><a href="#venue">Venue</a></li>
+        <li><a href="#about">About</a></li>
+        <li><a href="#sponsors">Sponsors</a></li>
+        <li class="tx-hd__only"><a class="tx-btn tx-btn--inverse" href="#register">Register</a></li>
+      </ul>
+    </nav>
+    <a class="tx-btn tx-btn--inverse tx-btn--sm" href="#register">Register</a>
+  </div>
+</header>
+<main class="tx-frame" style="min-height:300px;align-content:start"><h1 class="tx-h" style="font-size:1.75rem">Programme</h1><p style="margin:0;max-width:56ch;color:var(--ink-2)">Doors open at 1:00 PM, and the first talk begins at 2:00 PM. On a phone, the links move into the menu button.</p></main>
+</div>
+<script>
+TEDxStage.siteHeader('#hd');
+document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) e.preventDefault(); }); /* preview only */
+</script>
+</body>
+</html>

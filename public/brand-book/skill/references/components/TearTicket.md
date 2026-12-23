@@ -10,6 +10,8 @@ This is the Ticket with a stub that tears away along its perforation. The stub t
 - If the check-in has to reach a server, wait for the reply before stating that it succeeded, and call `reset()` with an explanation if it fails.
 - The stub is the one red fill in the view, so the button beside it is secondary.
 
+**Keyboard:** Tab reaches the button, and Enter tears the stub, so dragging is never required. The button keeps the focus afterwards.
+
 **Reduced motion:** the stub moves to its torn position at once, without turning on the way.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._

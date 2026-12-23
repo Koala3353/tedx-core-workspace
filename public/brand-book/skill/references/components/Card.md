@@ -12,7 +12,7 @@ Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and
 <div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
   <div class="tx-card"><h3>Doors open at 1:00 PM</h3><p>Registration takes place in the Leong Hall lobby, where your QR code will be scanned.</p></div>
   <div class="tx-card tx-card--raised tx-card--lift" tabindex="0"><h3>Raised card</h3><p>Use this card for linked content, because it rises 3px under the pointer.</p></div>
-  <div class="tx-hero"><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>Registration open</span><h3 style="margin-top:12px">17 April 2027</h3><p>An afternoon programme of eight talks at Leong Hall.</p></div>
+  <div class="tx-hero"><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>Registration open</span><h3 style="margin-top:12px">17 April 2027</h3><p>An afternoon programme of talks at Leong Hall.</p></div>
 </div>
 <script>
 

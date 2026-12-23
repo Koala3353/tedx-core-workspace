@@ -12,6 +12,10 @@ In the slot grid, each time is a bordered cell, and the selected one is marked b
 - Never hide a full slot, because a missing time makes people think the schedule is wrong. Disable it and say "Full".
 - The slots are a radio group, so arrow keys move and choose at once. The segments are `spinbutton`s, so Up and Down change the value, Left and Right move between them, and A or P sets the half of the day.
 
+**In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`. A time is sent as `14:30`.
+
+**Keyboard:** the arrow keys move between slots. In the time field, type the digits or use the up and down arrow keys, press A or P for AM or PM, and press Enter on the clock button for the list.
+
 **Reduced motion:** the selection marker jumps instead of sliding, and the digits change without rising.
 
 _Intentional addition: the portal has no time picker, so we designed this for the public site._
@@ -53,10 +57,10 @@ _Intentional addition: the portal has no time picker, so we designed this for th
 <script>
 var S = window.TEDxStage;
 function end(v) { var h = +v.slice(0, 2) + 2; return ((h % 12) || 12) + ':00 ' + (h >= 12 ? 'PM' : 'AM'); }
-function say(v, btn) { document.getElementById('so').innerHTML = 'You are registered for the <b>' + btn.querySelector('.tx-pk-slot__t').textContent + '</b> shift, which ends at ' + end(v) + '.'; }
-var slots = S.timeSlots('#slots', { onChange: say });
+function say(v, btn) { document.getElementById('so').innerHTML = 'You have selected the <b>' + btn.querySelector('.tx-pk-slot__t').textContent + '</b> shift, which ends at ' + end(v) + '.'; }
+var slots = S.timeSlots('#slots', { name: 'shift', onChange: say });
 say('09:00', document.querySelector('[data-value="09:00"]'));
-S.timeField('#tf', { step: 15, onChange: function (mins, label) {
+S.timeField('#tf', { name: 'arrival', step: 15, onChange: function (mins, label) {
   document.getElementById('to').innerHTML = mins < 13 * 60 ? 'You will arrive at <b>' + label + '</b>, before the doors open at 1:00 PM.' : 'You will arrive at <b>' + label + '</b>, after the doors open at 1:00 PM.';
 } });
 </script>

@@ -1,0 +1,44 @@
+/* ── Modes: disabled groups, touch screens, high contrast and printing. Loaded last. ── */
+.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.is-disabled :where(button, input, label, [role]) { cursor: not-allowed; }
+.is-disabled .is-disabled { opacity: 1; }
+.tx-btn[aria-disabled="true"]:not([data-state]) { opacity: 0.5; cursor: not-allowed; }
+[data-invalid] > .tx-pk-tags__box, [data-invalid] > .tx-pk-tf__box, [data-invalid] > .tx-pk-trigger, [data-invalid] > .tx-drop, .tx-step[data-invalid], .tx-wheel[data-invalid] { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
+[data-invalid] > .tx-pk-cal-host { border-radius: var(--r-md); box-shadow: 0 0 0 2px var(--warn); }
+.tx-pk-slots[data-invalid] .tx-pk-slot[aria-checked="false"]:not([aria-disabled]) { box-shadow: inset 0 0 0 1.5px var(--warn); }
+
+/* A small control keeps its look, while the area that responds to a finger is 44px. */
+.tx-switch::before { content: ""; position: absolute; inset: -6px 0; }
+.tx-notice a { padding-block: 11px; margin-block: -7px; }
+@media (prefers-reduced-motion: reduce) { .tx-dg > span, .tx-odo .tx-dg > span { transition: none; } }
+
+/* Fingers need 44px. Small sizes stay small only where a mouse is used. */
+@media (pointer: coarse) {
+  .tx-btn--sm, .tx-tabs__tab, .tx-toast__act, .tx-pk-icon, .tx-pk-chip, .tx-pk-seg, .tx-pk-opt--time, .tx-sum li a { min-height: 44px; }
+  .tx-pk-icon, .tx-pk-seg { min-width: 44px; }
+  .tx-foot p a, .tx-check a { padding-block: 10px; margin-block: -10px; }
+}
+
+/* Windows high contrast and similar modes remove backgrounds and shadows, so shape and
+   selection are drawn again with borders and system colours. */
+@media (forced-colors: active) {
+  .tx-btn, .tx-tabs, .tx-seg, .tx-card, .tx-hero, .tx-toast, .tx-float, .tx-tip, .tx-dlg__panel, .tx-pk-pop, .tx-file, .tx-step, .tx-status, .tx-ticket, .tx-drop, .tx-rcard, .tx-pk-slot, .tx-pk-chip, .tx-pk-tag, .tx-wheel, .tx-sum { border: 1px solid ButtonBorder; }
+  .tx-check__box, .tx-rcard__tick, .tx-switch, .tx-slider__track, .tx-prog__track, .tx-file__bar, .tx-steps__dot, .tx-otp__box { border: 1px solid ButtonText; }
+  .tx-tabs__tab[aria-selected="true"], .tx-seg label:has(input:checked), .tx-rcard:has(input:checked), .tx-pk-slot[aria-checked="true"], .tx-pk-day[aria-selected="true"], .tx-pk-day[aria-pressed="true"], .tx-pk-day[data-edge], .tx-pk-opt.is-active, .tx-pk-seg:focus, .tx-menu__item:focus, .tx-steps__item[aria-current="step"] .tx-steps__dot, .tx-switch[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  :is(.tx-tabs__tab[aria-selected="true"], .tx-seg label:has(input:checked), .tx-rcard:has(input:checked), .tx-pk-slot[aria-checked="true"], .tx-pk-opt.is-active, .tx-menu__item:focus) * { color: HighlightText; }
+  .tx-tabs__pill, .tx-seg__pill, .tx-pk-slots__thumb, .tx-menu__hl { display: none; }
+  .tx-check input:checked + .tx-check__box, .tx-slider__fill, .tx-prog__bar, .tx-file__bar i { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .tx-check__box::before, .tx-rcard__tick::before { display: none; }
+  .tx-slider input[type="range"]::-webkit-slider-thumb { forced-color-adjust: none; background: ButtonText; border: 2px solid ButtonFace; }
+  .tx-slider input[type="range"]::-moz-range-thumb { forced-color-adjust: none; background: ButtonText; border: 2px solid ButtonFace; }
+  .tx-switch::after { forced-color-adjust: none; background: ButtonText; }
+  .tx-switch[aria-checked="true"]::after { background: HighlightText; }
+  .tx-ring__arc { stroke: Highlight; } .tx-ring__track { stroke: GrayText; }
+  .tx-rate__star.is-on, .tx-rate__star.is-on svg path { color: Highlight; fill: Highlight; forced-color-adjust: none; }
+  .tx-rcard:has(input:focus-visible), .tx-check input:focus-visible + .tx-check__box, .tx-slider input:focus-visible, .tx-pk-opt.is-active { outline: 2px solid CanvasText; outline-offset: 2px; }
+  [aria-disabled="true"], .is-disabled { color: GrayText; opacity: 1; }
+  [data-invalid] > .tx-pk-trigger, [data-invalid] .tx-tf__box, [data-invalid] .tx-input, [aria-invalid="true"] { border: 2px dashed CanvasText; }
+  .tx-index a::before, .tx-steps__item + .tx-steps__item::before { background: CanvasText; } .tx-index a[aria-current]::before { background: Highlight; }
+  .tx-light { display: none; }
+}
+@media print { .tx-toaster, .tx-light, .tx-hd, .tx-notice { display: none; } [data-tx-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; } }

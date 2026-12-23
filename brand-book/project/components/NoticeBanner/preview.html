@@ -1,0 +1,21 @@
+<!-- @dsCard group="Feedback" height=330 subtitle="One line above the page for something everyone must know" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Notice banner</title></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;padding-inline:0">
+  <div class="tx-notice" id="n1" role="region" aria-label="Notice">
+    <div class="tx-notice__in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.8v.2"/></svg><p>Registration opens soon, and the date will be announced on this page. <a href="#programme">View the programme</a></p><button class="tx-notice__x" type="button" aria-label="Dismiss this notice"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  </div>
+  <div class="tx-notice tx-notice--warn" role="region" aria-label="Important notice">
+    <div class="tx-notice__in"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4l9 16H3z"/><path d="M12 10v4M12 17v.2"/></svg><p>The starting time has changed, so doors now open at 1:30 PM. <a href="#programme">View the new times</a></p></div>
+  </div>
+  <div class="tx-row" style="justify-content:center"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Show the first notice again</button></div>
+</div>
+<script>
+var n = TEDxStage.notice('#n1'); /* add an id, such as { id: 'registration-1' }, so that it stays dismissed */
+document.getElementById('again').onclick = n.show;
+document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) e.preventDefault(); }); /* preview only */
+</script>
+</body>
+</html>

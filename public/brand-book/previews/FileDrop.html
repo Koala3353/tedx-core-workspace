@@ -3,18 +3,18 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileDrop</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
-<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
-<link rel="stylesheet" href="../preview.css?v=202612222214">
-<script src="../assets/stage.js?v=202612222214"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
 <body>
 <div class="tx-frame" style="max-width:500px">
   <div id="drop" style="display:grid;gap:10px">
-    <span class="tx-label" id="drop-l">Upload a photo for your speaker nomination</span>
+    <span class="tx-label" id="drop-l">Portrait photograph</span>
     <label class="tx-drop">
       <input type="file" multiple aria-labelledby="drop-l" aria-describedby="drop-h">
       <span class="tx-drop__icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V5M7.5 9.5L12 5l4.5 4.5"/><path d="M5 15v2.5A2.5 2.5 0 0 0 7.5 20h9a2.5 2.5 0 0 0 2.5-2.5V15"/></svg></span>
-      <span class="tx-drop__t">Drop a photo here, or <u>choose one</u></span>
+      <span class="tx-drop__t">Drop a photograph here, or <u>choose one</u></span>
       <span class="tx-drop__s" id="drop-h">JPG, PNG and WebP images up to 5 MB are accepted, and a clear portrait is preferred.</span>
     </label>
     <ul class="tx-files"></ul>
@@ -27,7 +27,17 @@
 </div>
 <script>
 var S = window.TEDxStage;
-var drop = S.fileDrop('#drop', { accept: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5 * 1024 * 1024 });
+/* This preview pretends to upload, so nothing leaves the page. The first try of every third file fails,
+   which shows the "Try again" button. In your own page, send the file to your server here instead. */
+var tries = 0;
+function pretend(file, o) {
+  var fail = ++tries % 3 === 0;
+  return new Promise(function (resolve, reject) {
+    var v = 0, t = setInterval(function () { v += 0.08; o.progress(v); if (fail && v > 0.6) { clearInterval(t); reject(new Error('Sample failure')); } else if (v >= 1) { clearInterval(t); resolve('sample-' + tries); } }, 90);
+    o.signal.addEventListener('abort', function () { clearInterval(t); });
+  });
+}
+var drop = S.fileDrop('#drop', { name: 'photo', accept: ['image/jpeg', 'image/png', 'image/webp'], maxBytes: 5 * 1024 * 1024, upload: pretend });
 function sample(name, type, bytes, cb) {
   if (type.indexOf('image/') !== 0) return cb(new File([new Uint8Array(bytes)], name, { type: type }));
   var c = document.createElement('canvas'); c.width = c.height = 88; var x = c.getContext('2d');

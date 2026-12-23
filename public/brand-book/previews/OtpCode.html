@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OtpCode</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
-<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
-<link rel="stylesheet" href="../preview.css?v=202612222214">
-<script src="../assets/stage.js?v=202612222214"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
 <body>
 <div class="tx-frame" style="max-width:460px">
   <div style="display:grid;gap:6px">
@@ -25,8 +25,8 @@
 </div>
 <script>
 var S = window.TEDxStage;
-var code = S.otp('#otp', { length: 6, onComplete: function (c) { return new Promise(function (r) { setTimeout(function () { r(c !== '000000'); }, 500); }); } });
-S.resend('#resend', { seconds: 30, onSend: function () { S.toast('We sent a new code, so check your inbox.'); } });
+var code = S.otp('#otp', { name: 'code', length: 6, onComplete: function (c) { return new Promise(function (r) { setTimeout(function () { r(c !== '000000'); }, 500); }); } });
+S.resend('#resend', { seconds: 30, onSend: function () { S.toast('A new code has been sent, so please check your inbox.'); } });
 document.getElementById('again').onclick = function () { code.reset(); };
 </script>
 </body>

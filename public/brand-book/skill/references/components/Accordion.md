@@ -6,6 +6,8 @@ The accordion holds FAQs and other content that people can open when they want m
 
 **Rules:** write questions the way people ask them ("Are refunds available?"). Answers run one to three sentences and lead with the answer, and rows are at least 56px tall.
 
+**Keyboard:** Tab moves between the questions, and Enter or Space opens or closes the one in focus.
+
 **Reduced motion:** the body opens instantly, with no movement.
 
 ## Working markup

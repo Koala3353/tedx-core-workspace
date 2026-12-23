@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Countdown</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
-<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
-<link rel="stylesheet" href="../preview.css?v=202612222214">
-<script src="../assets/stage.js?v=202612222214"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
 <body>
 <div class="tx-frame">
   <div class="tx-row"><span class="tx-chip"><span class="tx-chip__dot"></span><span id="chip">117 days to go</span></span></div>
@@ -22,7 +22,7 @@
   </div>
 </div>
 <script>
-var S = window.TEDxStage, end = new Date('2027-04-17T13:00:00+08:00'), d = Math.max(0, Math.ceil((end - Date.now()) / 864e5));
+var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
 document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
 document.getElementById('hero').textContent = d;
 S.stageLight('#cd', { haze: 4, breathe: true });

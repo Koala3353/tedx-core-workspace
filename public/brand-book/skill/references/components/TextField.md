@@ -13,6 +13,8 @@ The label floats up and shrinks on `spring-snappy` when the field has focus or a
 - Give every field a real `autocomplete` value, and keep the +63 outside the input, so people type only the 10 digits.
 - Focus turns the border to `ink`, never red, and the caret is the only red in a field.
 
+**Keyboard:** Tab moves through the fields. The Clear button returns focus to its field, and Show switches the password in place.
+
 **Reduced motion:** the label moves without the spring, the clear button and tick fade instead of popping, and nothing nudges.
 
 _Intentional addition: the portal has no floating-label field, so we designed this for the public site._

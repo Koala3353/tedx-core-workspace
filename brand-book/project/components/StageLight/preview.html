@@ -1,0 +1,21 @@
+<!-- @dsCard group="Brand" height=560 subtitle="One soft beam, haze, a pool of light and the red carpet. Five variations" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StageLight</title></head>
+<body>
+<div style="display:grid;gap:10px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
+  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="steady" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Steady: hero and sign-up ground</figcaption></figure>
+  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="breathe" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Breathe: 7s, for long-lived pages</figcaption></figure>
+  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="swing" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Swing with rig: searching (404)</figcaption></figure>
+  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="dim" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Dim: a failing lamp (errors)</figcaption></figure>
+  <figure style="margin:0;display:grid;gap:6px;grid-column:1/-1"><div class="tx-stage" data-v="follow" style="height:190px;border-radius:var(--r-lg);display:grid;place-items:center;cursor:crosshair"><p style="margin:0;font-family:var(--font-display);font-weight: 600;color:var(--ink-2)">Move the pointer across</p></div><figcaption class="tx-cap">Follow: the beam tracks the pointer on a spring (new)</figcaption></figure>
+</div>
+<script>
+var S = window.TEDxStage;
+document.querySelectorAll('[data-v]').forEach(function (el) {
+  var v = el.dataset.v;
+  S.stageLight(el, { haze: 6, breathe: v === 'breathe', swing: v === 'swing', rig: v === 'swing', dim: v === 'dim', pool: v !== 'dim', follow: v === 'follow' });
+});
+</script>
+</body>
+</html>

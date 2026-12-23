@@ -1,0 +1,62 @@
+<!-- @dsCard group="Feedback" height=600 subtitle="A bar with a spotlight sweep, a rolling ring and steps for long forms" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Progress</title>
+<style>.demo-split { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; } .demo-split > .tx-prog { flex: 1 1 220px; } .demo-col { display: grid; gap: 18px; max-width: 520px; }</style></head>
+<body>
+<div class="tx-frame demo-col">
+  <div class="tx-prog" id="up">
+    <div class="tx-prog__head"><span id="upl">Uploading your photo</span><span class="tx-prog__val" data-prog-val>0%</span></div>
+    <div class="tx-prog__track" role="progressbar" aria-labelledby="upl"><div class="tx-prog__bar"></div></div>
+  </div>
+  <div class="tx-prog" id="busy" data-value="indeterminate">
+    <div class="tx-prog__head"><span id="bsl">Checking availability</span><span class="tx-prog__val" data-prog-val></span></div>
+    <div class="tx-prog__track" role="progressbar" aria-labelledby="bsl"><div class="tx-prog__bar"></div></div>
+  </div>
+  <div class="demo-split">
+    <div class="tx-ring" id="ring" role="progressbar" aria-label="Volunteer shifts filled">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><circle class="tx-ring__track" cx="24" cy="24" r="20"/><circle class="tx-ring__arc" cx="24" cy="24" r="20" pathLength="100"/></svg>
+      <span class="tx-ring__num" aria-hidden="true"><span class="tx-ring__digits"></span><small>%</small></span>
+    </div>
+    <div style="display:grid;gap:10px;flex:1 1 200px">
+      <p class="tx-cap">Volunteer shifts filled so far</p>
+      <div class="tx-row"><button class="tx-btn tx-btn--secondary" type="button" id="go">Upload a photo</button><button class="tx-btn tx-btn--quiet" type="button" id="rf">Refresh the count</button></div>
+    </div>
+  </div>
+  <div class="tx-steps" id="st">
+    <p class="tx-steps__cap" aria-live="polite"></p>
+    <ol class="tx-steps__list">
+      <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">1</span></span><span class="tx-steps__lab">Your details</span></li>
+      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Ticket type</span></li>
+      <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">3</span></span><span class="tx-steps__lab">Volunteer shift</span></li>
+      <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">4</span></span><span class="tx-steps__lab">Confirm</span></li>
+    </ol>
+    <div class="tx-row" style="justify-content:space-between">
+      <button class="tx-btn tx-btn--quiet" type="button" id="back">Go back</button>
+      <button class="tx-btn tx-btn--primary" type="button" id="next"></button>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+var up = S.progress('#up'), busy = S.progress('#busy', { busyText: 'Looking it up' }), ring = S.progress('#ring'), st = S.steps('#st');
+up.set(0); ring.set(0);
+setTimeout(function () { ring.set(0.68); }, 300);
+var timer = null;
+document.getElementById('go').onclick = function () {
+  clearInterval(timer); var v = 0; up.set(0);
+  timer = setInterval(function () { v = Math.min(1, v + 0.06 + Math.random() * 0.14); up.set(v); if (v >= 1) clearInterval(timer); }, 380);
+};
+var counts = [0.68, 0.74, 0.81, 0.93, 1];
+var ci = 0;
+document.getElementById('rf').onclick = function () { ci = (ci + 1) % counts.length; ring.set(counts[ci]); };
+var labels = ['Continue to ticket type', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
+var next = document.getElementById('next'), back = document.getElementById('back');
+function paint() { var i = st.index(); next.textContent = labels[i]; back.disabled = i === 0 || i >= 4; }
+next.onclick = function () { if (st.index() >= 4) st.go(0); else st.next(); paint(); };
+back.onclick = function () { st.back(); paint(); };
+paint();
+setTimeout(function () { busy.set(null); }, 0);
+</script>
+</body>
+</html>

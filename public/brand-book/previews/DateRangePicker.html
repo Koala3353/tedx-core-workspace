@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DateRangePicker</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612222214">
-<link rel="stylesheet" href="../assets/stage.css?v=202612222214">
-<link rel="stylesheet" href="../preview.css?v=202612222214">
-<script src="../assets/stage.js?v=202612222214"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
+<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
+<link rel="stylesheet" href="../preview.css?v=202612232042">
+<script src="../assets/stage.js?v=202612232042"></script></head>
 <body>
 <div class="tx-frame">
   <div class="tx-field" style="max-width:400px">
@@ -18,7 +18,14 @@
 <script>
 var S = window.TEDxStage;
 S.dateRangePicker('#dr', {
-  onChange: function (start, end, n) { S.toast('We saved ' + n + (n === 1 ? ' night' : ' nights') + ' for you.'); }
+  name: 'stay',
+  quick: [
+    { label: 'Event weekend', from: '2027-04-16', to: '2027-04-18' },
+    { label: 'Event week', from: '2027-04-12', to: '2027-04-18' }
+  ],
+  /* A stay is counted in nights here, so the wording replaces the built-in one. */
+  text: { start: 'Please select your arrival date.', end: 'Please select your departure date.', unit: function (n) { return n + (n === 1 ? ' night' : ' nights'); } },
+  onChange: function (start, end, n) { S.toast('You have selected ' + n + (n === 1 ? ' night.' : ' nights.')); }
 });
 </script>
 </body>

@@ -1,0 +1,80 @@
+/* ── Loaders: ring, dots, voice and spotlight, in five sizes ──
+   Every shape is drawn in em, so the size classes only change the font size.
+   They take currentColor, so they follow the text or button they sit in. */
+.tx-load { --load: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1em; height: 1em; font-size: var(--load); line-height: 1; color: var(--ink); }
+.tx-load--xs { --load: 16px; }
+.tx-load--sm { --load: 20px; }
+.tx-load--md { --load: 28px; }
+.tx-load--lg { --load: 44px; }
+.tx-load--xl { --load: 72px; }
+.tx-load i { display: block; }
+
+.tx-load--ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, currentColor); --w: max(2px, 0.085em); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 0.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 0.5px)); animation: tx-spin 900ms linear infinite; }
+
+.tx-load--dots { gap: 0.14em; }
+.tx-load--dots i { width: 0.22em; height: 0.22em; border-radius: 50%; background: currentColor; animation: tx-load-dot 1200ms var(--ease-in-out) infinite both; animation-delay: calc(var(--n, 0) * 140ms); }
+.tx-load--dots i:nth-child(2), .tx-load--voice i:nth-child(2) { --n: 1; }
+.tx-load--dots i:nth-child(3), .tx-load--voice i:nth-child(3) { --n: 2; }
+@keyframes tx-load-dot { 0%, 60%, 100% { transform: none; opacity: 0.35; } 30% { transform: translateY(-0.26em); opacity: 1; } }
+
+.tx-load--voice { gap: 0.09em; }
+.tx-load--voice i { width: 0.1em; height: 0.9em; border-radius: 1em; background: currentColor; transform: scaleY(0.25); animation: tx-load-voice 1100ms ease-in-out infinite; animation-delay: calc(var(--n, 0) * -230ms); }
+.tx-load--voice i:nth-child(4) { --n: 3; }
+.tx-load--voice i:nth-child(5) { --n: 4; }
+@keyframes tx-load-voice { 0%, 100% { transform: scaleY(0.25); } 30% { transform: scaleY(1); } 55% { transform: scaleY(0.45); } 75% { transform: scaleY(0.8); } }
+
+/* A small stage light: the cone swings from its lamp and the pool of light follows it. */
+.tx-load--beam::before { content: ""; position: absolute; left: 50%; top: 0; width: 0.62em; height: 0.92em; margin-left: -0.31em; clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); background: linear-gradient(to bottom, currentColor, color-mix(in srgb, currentColor 12%, transparent)); transform-origin: 50% 0; animation: tx-load-swing 2400ms ease-in-out infinite alternate; }
+.tx-load--beam::after { content: ""; position: absolute; left: 50%; bottom: 0; width: 0.6em; height: 0.13em; margin-left: -0.3em; border-radius: 50%; background: currentColor; opacity: 0.75; animation: tx-load-pool 2400ms ease-in-out infinite alternate; }
+@keyframes tx-load-swing { from { transform: rotate(17deg); } to { transform: rotate(-17deg); } }
+@keyframes tx-load-pool { from { transform: translateX(-0.27em); } to { transform: translateX(0.27em); } }
+
+/* A loader with words beside it, or centred in a section. */
+.tx-loading { display: inline-flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-2); font-size: 0.9375rem; }
+.tx-loading--block { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-height: 200px; padding: 24px; text-align: center; }
+
+/* The loading line across the top of the page. */
+.tx-pagebar { position: fixed; z-index: 1000; inset: 0 0 auto; height: 3px; pointer-events: none; overflow: hidden; }
+.tx-pagebar--in { position: absolute; }
+.tx-pagebar i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.tx-pagebar[data-state="run"] i { transform: scaleX(0.92); transition: transform 2400ms cubic-bezier(0.1, 0.7, 0.2, 1); }
+.tx-pagebar[data-state="done"] i { transform: scaleX(1); transition: transform 220ms var(--ease-out); }
+.tx-pagebar[data-state="done"] { opacity: 0; transition: opacity 260ms ease-out 220ms; }
+
+/* ── Skeleton shapes: combine these inside .tx-skel to match any layout ── */
+.tx-skel--bare { background: none; box-shadow: none; padding: 0; border-radius: 0; }
+.tx-skel--pad { padding: 18px; }
+.tx-sk { display: block; height: 11px; border-radius: 6px; background: var(--fill-2); }
+.tx-sk + .tx-sk { margin-top: 10px; }
+.tx-sk--sm { height: 8px; }
+.tx-sk--title { height: 22px; width: 55%; border-radius: 7px; }
+.tx-sk--title + .tx-sk { margin-top: 18px; }
+.tx-sk--media { height: auto; aspect-ratio: 4 / 5; border-radius: var(--r-lg); }
+.tx-sk--field { height: 56px; border-radius: var(--r-sm); }
+.tx-sk--field + .tx-sk--field { margin-top: 14px; }
+.tx-sk--btn { height: 48px; width: 150px; border-radius: var(--r-control); }
+.tx-sk + .tx-sk--btn { margin-top: 18px; }
+.tx-sk--tag { height: 24px; width: 64px; border-radius: var(--r-xs); flex: none; }
+.tx-skel__av--sm { width: 24px; height: 24px; }
+.tx-skel__av--lg { width: 56px; height: 56px; }
+.tx-skel__row--sm { height: 48px; }
+.tx-skel__row--lg { height: 84px; gap: 16px; }
+.tx-skel__row--lg .tx-skel__lines i { height: 14px; }
+.tx-skel__row--lg .tx-skel__lines i + i { height: 10px; }
+.tx-skel__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 16px; }
+.tx-skel__grid .tx-sk--media { margin-bottom: 12px; }
+[data-theme="light"] .tx-skel :is(.tx-sk, .tx-skel__av, .tx-skel__lines i) { background: var(--fill-3); }
+.tx-skel[data-wait] { visibility: hidden; }
+.tx-skel-in { animation: tx-skel-in 420ms var(--ease-stage) both; }
+@keyframes tx-skel-in { from { opacity: 0; transform: translateY(6px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-load--ring::before { animation-duration: 2400ms; }
+  .tx-load--beam::before, .tx-load--voice i { animation: none; }
+  .tx-load--voice i { transform: scaleY(0.6); }
+  .tx-load--dots i { animation-name: tx-load-fade; }
+  .tx-load--beam::after, .tx-load--voice { animation: tx-load-fade 1600ms ease-in-out infinite; }
+  .tx-pagebar i, .tx-pagebar[data-state] i { transition: none; }
+  .tx-skel-in { animation: tx-loader-label 160ms ease-out; transform: none; }
+}
+@keyframes tx-load-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }

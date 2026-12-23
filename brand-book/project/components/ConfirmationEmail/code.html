@@ -1,0 +1,20 @@
+<!-- On the server, after the registration is saved. `send` is your mail service. -->
+<script type="module">
+import { readFile } from 'node:fs/promises';
+
+const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const fill = (file, data, safe) => file.replace(/\{\{(\w+)\}\}/g, (_, key) => {
+  if (!(key in data)) throw new Error(`Missing ${key}`);
+  return safe(data[key]);
+});
+
+const html = await readFile('email/registration-confirmed.html', 'utf8');
+const text = await readFile('email/registration-confirmed.txt', 'utf8');
+
+await send({
+  to: attendee.email,
+  subject: 'Your seat at TEDxAteneodeManilaU is reserved',
+  html: fill(html, data, esc),
+  text: fill(text, data, String),
+});
+</script>

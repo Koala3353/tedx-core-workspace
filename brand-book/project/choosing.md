@@ -1,0 +1,64 @@
+# Choosing a component
+
+Several components do similar work, so this page says which one suits each situation. When two would work, take the first one listed, because it is the simpler choice.
+
+## Telling people something
+
+| Situation | Use | Avoid |
+|---|---|---|
+| Every visitor must know it, such as a change of time | **Notice banner** | A toast, because it disappears |
+| It confirms what the person has just done | **Toaster** | A dialog, because it interrupts |
+| Something is wrong with an answer | The error line under that field | A toast, because it is far from the problem |
+| A decision cannot be undone | **Dialog** | A popover, because it closes too easily |
+| Extra detail about one item | **Popover** | A tooltip, because it cannot hold a link |
+| The name of an icon button | A tooltip (see **Popover**) | A popover |
+
+## Asking for an answer
+
+| Situation | Use |
+|---|---|
+| Two to four options with a description or a price | Radio cards (see **Choices**) |
+| Two or three short options | The segmented control (see **Choices**) |
+| Five to seven options | **Select** |
+| A long list, such as schools | The combobox (see **Select**) |
+| Several answers from a list | Checkboxes up to about six, and tags beyond that |
+| Yes or no, saved with the form | A checkbox for consent, and the switch for a preference |
+| A small number | The stepper (see **Number input**) |
+| An approximate value | The slider (see **Number input**) |
+
+## Asking for a date or a time
+
+| Situation | Use |
+|---|---|
+| One day | **Date picker** |
+| A first and a last day that belong together | **Date range picker** |
+| A few fixed times, some of which may be full | Time slots (see **Time picker**) |
+| Any time, mostly on laptops | The time field (see **Time picker**) |
+| Any time, mostly on phones | **Time wheel** |
+
+## Showing people and the programme
+
+| Situation | Use |
+|---|---|
+| All speakers, with links to their pages | **Speaker card** in a grid |
+| Four to seven speakers as a feature | **Speaker line-up** |
+| The full programme | **Agenda** |
+| The programme told session by session | **Session stack** |
+| What is on stage now | **Programme board** |
+| A talk to watch | **Talk video** |
+
+## Waiting
+
+| Situation | Use |
+|---|---|
+| A button is working | The busy state of **Button** |
+| The page or a section is loading, and its layout is known | **Skeleton** |
+| The layout is not known | **Loaders** |
+| The length of the wait is known | **Progress** |
+| The first visit, or a wait of more than two seconds | **Loading logo** |
+
+## How many at once
+
+- One red button, one stage and one large scroll effect in each view.
+- Use **Lit text** and **Curtain open** once each on a page at most.
+- Never combine two entrances on the same element.

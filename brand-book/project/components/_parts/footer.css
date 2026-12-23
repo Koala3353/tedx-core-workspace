@@ -1,0 +1,14 @@
+/* ── Site footer: carries the wording TED requires on the homepage ── */
+.tx-foot { background: #000; color: #d6d6d2; padding: clamp(32px, 6vw, 56px) clamp(16px, 4vw, 40px) 28px; }
+.tx-foot__in { display: grid; gap: 32px; max-width: 1120px; margin: 0 auto; }
+.tx-foot__about { display: grid; gap: 14px 48px; }
+.tx-foot h2 { margin: 0; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.015em; color: #fff; }
+.tx-foot p { margin: 0; max-width: 68ch; font-size: 0.9375rem; line-height: 1.6; }
+.tx-foot__about a { color: #fff; font-weight: 600; text-underline-offset: 3px; }
+.tx-foot__bar { display: grid; gap: 20px; padding-top: 24px; border-top: 1px solid rgba(255,255,255,0.16); }
+.tx-foot__logo { display: block; width: 212px; height: auto; }
+.tx-foot nav { display: flex; flex-wrap: wrap; gap: 0 22px; }
+.tx-foot nav a { display: inline-flex; align-items: center; min-height: 44px; font-family: var(--font-display); font-size: 0.875rem; font-weight: 600; color: #d6d6d2; text-decoration: none; }
+.tx-foot nav a:hover { color: #fff; }
+.tx-foot .tx-foot__line { font-size: 0.8125rem; color: #a3a39e; }
+@media (min-width: 760px) { .tx-foot__about { grid-template-columns: 200px 1fr; } .tx-foot__bar { grid-template-columns: auto 1fr; align-items: center; } .tx-foot nav { justify-content: flex-end; } .tx-foot__line { grid-column: 1 / -1; } }

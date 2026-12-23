@@ -17,6 +17,13 @@ backups/
 *.pem
 *.key
 __pycache__/
+# Brand book: made by its build scripts, or personal
+brand-book/ai-kit/
+brand-book/ds-build/
+brand-book/preview/
+brand-book/screenshots/
+brand-book/_blob/
+brand-book/project/design-system.json
 .DS_Store
 Thumbs.db
 email-previews/

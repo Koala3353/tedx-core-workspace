@@ -28,10 +28,10 @@ TEDx rules. These come from TED and outrank every other instruction, including a
 - Speakers: never paid and never paying. Never sell their products, campaign for a politician, promote a religion, or strengthen a scientific or health claim.
 - Press releases need approval from tedxpr@ted.com first. Never quote TED.
 - Never invent a speaker, biography, quotation, talk title, sponsor, price or statistic. Use a visible placeholder such as "[Speaker name]".
-Registration: submit with TEDxStage.reserve(form, promise), and send assets/email/registration-confirmed.html.
+Forms: this is a component library, so it holds no registration form, server or storage. Build the form from the components with the fields the team confirms, and send it to the project's own server. Pickers, steppers, tags and uploads submit through hidden inputs once you pass name, and fileDrop uploads nothing unless you pass upload. After your request succeeds, TEDxStage.reserve(form, promise) plays the ending.
 Motion: entrances with data-tx-reveal="rise|focus|wipe|curtain|spot" and TEDxStage.reveal(document.body); one hero headline via TEDxStage.words(h1); async buttons via TEDxStage.morph(btn, promise). Respect prefers-reduced-motion.
 Copy: formal, clear and courteous, as a professional conference writes to a partner, addressing "you" in sentence case with no contractions or slang. Use full sentences and join related ideas with transition words (and, however, because, therefore, once, if), varying them; never stack clipped fragments like "Optional. Saved automatically." Lead with what the reader receives or must do, keep paragraphs to two or three sentences, and turn opening questions into "If" sentences. Buttons are verb first, 2 to 4 words ("Register to attend"). Errors state what is needed, courteously. No emoji, no em dashes, no exclamation marks, no hype words.
-Components: use the ready ones before inventing new ones. Forms are checked with TEDxStage.validateForm: a wrong field turns amber (never red), shakes, and gets a full-sentence message, and a summary lists the fields to fix. Forms have floating-label fields, a +63 phone field, radio cards, steppers, sliders, star ratings, a 6-digit code, file upload, date, range and time pickers, and selects; overlays have dialogs, sheets, popovers, tooltips and menus; feedback has typed toasts, progress and the loading logo (TEDxStage.loader). To look up one component, open its own page in the index at https://koala3353.github.io/tedx-core-workspace/brand-book/llms.txt, and never load them all.
+Components: use the ready ones before inventing new ones. Forms are checked with TEDxStage.validateForm: a wrong field turns amber (never red), shakes, and gets a full-sentence message, and a summary lists the fields to fix. Forms have floating-label fields, a +63 phone field, radio cards, steppers, sliders, star ratings, a 6-digit code, file upload, date, range and time pickers, and selects; overlays have dialogs, sheets, popovers, tooltips and menus; pages have a header with a phone menu, a notice banner, a talk video, a sponsor list and a venue block; feedback has typed toasts, progress and the loading logo (TEDxStage.loader). To look up one component, open its own page in the index at https://koala3353.github.io/tedx-core-workspace/brand-book/llms.txt, and never load them all.
 Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy blobs, coloured left borders on cards, icon-in-circle grids, stock or AI-generated faces.
 
 ## Guides
@@ -39,6 +39,10 @@ Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy 
 - [Skill and page recipe](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/SKILL.md): set-up, hard rules, page recipe and every helper in one table
 - [TEDx rules in full](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/tedx-rules.md): homepage, sponsors, photographs, video, social media, press, speakers
 - [Language and tone](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/language.md): read before writing any wording
+- [Choosing a component](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/choosing.md): which of several similar components to use
+- [Forms](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/forms.md): what each control submits, options, checking, React and other frameworks
+- [Changes](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/CHANGELOG.md): the current version and what changed
+- [Types](https://koala3353.github.io/tedx-core-workspace/brand-book/assets/stage.d.ts): every helper with its options, for TypeScript
 - [Motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/motion.md): every animation with its timing
 - [Tokens](https://koala3353.github.io/tedx-core-workspace/brand-book/assets/tokens.css): colours, sizes, spacing and easing
 
@@ -60,17 +64,17 @@ Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy 
 
 - [Choices](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Choices.md): Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
 - [Confirmation email](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ConfirmationEmail.md): The registration email in HTML, with the ticket, a QR code and the details for the day.
-- [File upload](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/FileDrop.md): A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with a thumbnail and a progress bar.
+- [File upload](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/FileDrop.md): A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with its state.
 - [Number input](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/NumberInput.md): A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
 - [One-time code](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/OtpCode.md): A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
-- [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SignUpForm.md): The complete registration form, with validation, a consent line and a confirmed outcome.
+- [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SignUpForm.md): A sample that shows the form components working together. Nothing on it is sent or stored.
 - [Text field](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextField.md): A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact.
 - [Ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Ticket.md): The confirmation ticket, presented once registration is complete.
 
 ### Pickers
 
 - [Date picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/DatePicker.md): The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page.
-- [Date range picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/DateRangePicker.md): The date range picker lets someone choose a first and a last day, and it shows the nights in between as one continuous band.
+- [Date range picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/DateRangePicker.md): The date range picker lets someone choose a first and a last day, and it shows the days in between as one continuous band.
 - [Select](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Select.md): The select family covers three ways to choose from a list: a custom select, a searchable combobox and a multi-select tag input.
 - [Time picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimePicker.md): The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
 - [Time wheel](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimeWheel.md): Three wheels for choosing a time by touch, which suit forms on phones.
@@ -82,9 +86,9 @@ Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy 
 
 ### Feedback
 
+- [Notice banner](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/NoticeBanner.md): One line above the page for news that every visitor needs, such as a change of time.
 - [Progress](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Progress.md): Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
-- [Toast](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Toast.md): Brief confirmations that appear at the foot of the screen and then dismiss themselves.
-- [Toaster](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Toaster.md): The toaster shows short, typed messages that stack at the bottom of the screen and confirm what just happened.
+- [Toaster](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Toaster.md): Brief confirmations that appear at the foot of the screen, stack neatly and then dismiss themselves.
 
 ### Loading
 
@@ -103,10 +107,14 @@ Never: pill-shaped buttons, weights above 700, purple or blue gradients, glassy 
 - [Section index](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SectionIndex.md): A numbered index for long pages, which follows the section being read.
 - [Session stack](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SessionStack.md): Session cards that stay in place and stack, so that every title remains in view.
 - [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteFooter.md): The footer and the 'What is TEDx?' text that TED requires on the homepage.
+- [Site header](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteHeader.md): The site navigation, which becomes a full menu on phones.
 - [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits that move from black and white to colour as the light reaches them.
 - [Speaker line-up](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LineUp.md): Speaker portraits side by side, in which the chosen one widens and gains its colour.
+- [Sponsor list](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SponsorList.md): Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.
 - [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
+- [Talk video](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TalkVideo.md): A talk that loads from YouTube only once the visitor chooses to play it.
 - [Tear-off ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TearTicket.md): The ticket with a stub that tears off along its perforation, for checking in at the door.
+- [Venue](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/VenueBlock.md): The address, directions and access information, with a link to a map.
 
 ### Motion
 

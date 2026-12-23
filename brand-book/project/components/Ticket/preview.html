@@ -1,0 +1,17 @@
+<!-- @dsCard group="Forms" height=260 subtitle="The confirmation ticket that drops in after sign-up" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Ticket</title></head>
+<body>
+<div class="tx-frame" style="max-width:460px">
+  <div class="tx-ticket is-new" id="tk">
+    <div class="tx-ticket__main"><span class="tx-cap">Your seat is reserved</span><strong style="font-family:var(--font-display);font-size:20px;letter-spacing:-0.02em">Juan dela Cruz</strong><span style="color:var(--ink-2);font-size:14px">Saturday, 17 April 2027, 1:00 PM</span><span style="color:var(--muted);font-size:13px">Leong Hall, Ateneo de Manila University</span></div>
+    <div class="tx-ticket__stub" aria-label="Seat B 14"><span><small>SEAT</small><b>B14</b></span></div>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button>
+</div>
+<script>
+document.querySelector('[data-replay]').onclick = function () { var t = document.getElementById('tk'); t.classList.remove('is-new'); void t.offsetWidth; t.classList.add('is-new'); };
+</script>
+</body>
+</html>

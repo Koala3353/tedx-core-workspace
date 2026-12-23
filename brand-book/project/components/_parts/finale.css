@@ -1,0 +1,40 @@
+/* ── Registration finish: the form gives way to a black stage, the light strikes,
+   the ticket rises into it and is stamped with the seat ── */
+.tx-final { position: relative; overflow: hidden; border-radius: var(--r-xl); padding: clamp(28px, 7vw, 48px) clamp(16px, 5vw, 36px); color: #fff; }
+.tx-final .tx-light__beam { top: 0; height: 104%; }
+.tx-final .tx-light__carpet { bottom: -5%; }
+.tx-final .tx-light__pool { bottom: -4%; }
+.tx-final__in { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; text-align: center; }
+.tx-final__tick { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--ok); color: var(--on-ok); }
+.tx-final__tick svg { width: 28px; height: 28px; }
+.tx-final__tick path { stroke-dasharray: 22; stroke-dashoffset: 0; }
+.tx-final h2 { margin: 0; font-family: var(--font-display); font-size: clamp(1.5rem, 1.2rem + 1.6vw, 2rem); font-weight: 700; letter-spacing: -0.015em; line-height: 1.15; text-wrap: balance; }
+.tx-final h2:focus { outline: none; }
+.tx-final p { margin: 0; max-width: 42ch; color: #d6d6d2; font-size: 1rem; line-height: 1.55; overflow-wrap: anywhere; }
+.tx-final__ticket { position: relative; width: 100%; max-width: 420px; margin: 10px 0 6px; perspective: 900px; text-align: left; }
+.tx-final__ticket .tx-ticket__name { font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; letter-spacing: -0.01em; line-height: 1.2; overflow-wrap: anywhere; }
+.tx-final__ticket .tx-ticket__when { font-size: 0.875rem; color: var(--ink-2); }
+.tx-final__ticket .tx-ticket__where { font-size: 0.8125rem; color: var(--muted); }
+.tx-final__glint { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 38%, rgba(255,248,236,0.34) 50%, transparent 62%); transform: translateX(-110%); }
+.tx-final__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tx-final.is-on .tx-light__beam { animation: tx-strike 900ms var(--ease-stage) 200ms both; }
+  .tx-final.is-on .tx-light__pool, .tx-final.is-on .tx-light__carpet { animation: tx-show 900ms ease-out 420ms both; }
+  .tx-final.is-on .tx-final__tick { animation: tx-final-pop var(--d-pop) var(--spring-pop) 420ms both; }
+  .tx-final.is-on .tx-final__tick path { animation: tx-final-draw 380ms var(--ease-out) 720ms both; }
+  .tx-final.is-on :is(h2, .tx-final__msg) { animation: tx-final-rise 700ms var(--ease-stage) 760ms both; }
+  .tx-final.is-on .tx-final__msg { animation-delay: 840ms; }
+  .tx-final.is-on .tx-ticket { animation: tx-final-ticket 1000ms var(--ease-stage) 900ms both; }
+  .tx-final.is-on .tx-ticket__main > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(1300ms + var(--i, 0) * 80ms); }
+  .tx-final.is-on .tx-ticket__stub > span { animation: tx-final-stamp 520ms var(--spring-settle) 1720ms both; }
+  .tx-final.is-on .tx-final__glint { animation: tx-final-glint 1100ms var(--ease-shutter) 2050ms both; }
+  .tx-final.is-on .tx-final__acts > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(2250ms + var(--i, 0) * 90ms); }
+}
+@media (prefers-reduced-motion: reduce) { .tx-final.is-on { animation: tx-show 160ms linear both; } }
+@keyframes tx-final-pop { from { opacity: 0; transform: scale(0.4); } }
+@keyframes tx-final-draw { from { stroke-dashoffset: 22; } }
+@keyframes tx-final-rise { from { opacity: 0; transform: translateY(12px); } }
+@keyframes tx-final-ticket { 0% { opacity: 0; transform: translateY(70px) rotateX(-28deg) scale(0.94); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes tx-final-stamp { from { opacity: 0; transform: scale(1.7); } }
+@keyframes tx-final-glint { to { transform: translateX(110%); } }

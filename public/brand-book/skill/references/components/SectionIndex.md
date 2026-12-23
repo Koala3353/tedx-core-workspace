@@ -10,6 +10,8 @@ The section index lists the parts of a long page as numbered lines. The lines ne
 - Give each section a `scroll-margin-top` equal to the height of a fixed header.
 - The red line is a hairline, so it may appear in the same view as the red button.
 
+**Keyboard:** Tab moves through the links, and Enter goes to the section.
+
 **Reduced motion:** the lines keep their length, and only the current section is marked.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._

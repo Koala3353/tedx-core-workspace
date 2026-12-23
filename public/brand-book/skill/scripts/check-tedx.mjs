@@ -48,6 +48,7 @@ if (home) {
   if (!/x\s*=\s*independently organized TED event/i.test(words)) problems.push(`${home}  Include "x = independently organized TED event" in the text.`);
   if (!words.includes(LICENCE)) problems.push(`${home}  Add the licence line: "${LICENCE}"`);
   for (const tag of src.match(/<img\b[^>]*>/gi) || []) if (/sponsor|partner/i.test(tag)) problems.push(`${home}  Move this sponsor image to the sponsors page: ${tag.slice(0, 90)}`);
+  if (/class=["'][^"']*\btx-sponsors\b/.test(src)) problems.push(`${home}  Move the sponsor list to the sponsors page, because sponsors never appear on the homepage.`);
   if (/\b(sponsored|supported|presented|powered) by\b/i.test(words)) problems.push(`${home}  Remove the sponsor credit, because sponsors never appear on the homepage.`);
 }
 

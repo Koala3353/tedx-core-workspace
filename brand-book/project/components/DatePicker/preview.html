@@ -1,0 +1,42 @@
+<!-- @dsCard group="Pickers" height=680 subtitle="A popover calendar that becomes a sheet on phones, a min and max date, and an inline calendar" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DatePicker</title>
+<style>
+  .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 32px; align-items: start; }
+  .col { display: grid; gap: 22px; align-content: start; }
+</style>
+</head>
+<body>
+<div class="tx-frame">
+  <div class="demo">
+    <div class="col">
+      <div class="tx-field">
+        <span class="tx-label" id="l1">Available date</span>
+        <div id="dp1" aria-labelledby="l1"></div>
+        <p class="tx-hint">You will be assigned to a team that requires support on that day.</p>
+      </div>
+      <div class="tx-field">
+        <span class="tx-label" id="l2">Request date</span>
+        <div id="dp2" aria-labelledby="l2"></div>
+        <p class="tx-hint">If you are unable to attend, you may send a request until 10 April 2027.</p>
+      </div>
+    </div>
+    <div class="tx-field">
+      <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
+      <div id="dp3" aria-labelledby="l3"></div>
+    </div>
+  </div>
+</div>
+<script>
+var S = window.TEDxStage;
+S.datePicker('#dp1', { name: 'available', required: true, onChange: function (d, label) { S.toast('You have selected ' + label + '.'); } });
+S.datePicker('#dp2', {
+  name: 'request',
+  max: '2027-04-10', month: '2027-04-01', min: new Date(),
+  note: 'Days after 10 April are crossed out, because this sample closes requests a week before the event.'
+});
+S.datePicker('#dp3', { inline: true, name: 'rehearsal', value: '2027-04-16', month: '2027-04-01', min: new Date() });
+</script>
+</body>
+</html>

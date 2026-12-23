@@ -12,6 +12,8 @@ The button has softly rounded 12px corners (`r-control`) and is set in Inter 600
 - A disabled button is 42% opacity with no shadow, though explaining why is better than disabling.
 - The focus ring is 2px `focus` with a 3px offset.
 
+**Keyboard:** Tab reaches each button, and Enter or Space presses it. A busy button keeps the focus and ignores further presses until the work ends.
+
 ## Working markup
 
 ```html

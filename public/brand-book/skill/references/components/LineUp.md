@@ -10,6 +10,8 @@ The line-up presents the speakers side by side as narrow portraits in black and 
 - Photographs are real portraits at least 800px tall, with the face near the centre, because the narrow state shows only the middle of the picture.
 - Pointing at a portrait chooses it on a laptop, and a tap does so on a phone. The arrow keys, Home and End move between speakers. On narrow screens, the strip scrolls sideways when the portraits do not fit.
 
+**Keyboard:** the left and right arrow keys move between speakers, and Home and End go to the first and last.
+
 **Reduced motion:** the widths change at once, and only the colour fades.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
