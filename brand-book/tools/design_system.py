@@ -10,7 +10,7 @@ def put(rel, text):
 def copy(rel):
     f = OUT / rel; f.parent.mkdir(parents=True, exist_ok=True); shutil.copy(P / rel, f)
 
-for rel in ('README.md', 'language.md', 'motion.md', 'tedx-rules.md', 'tokens.json', 'tokens.css', 'assets/Logos/README.md'): copy(rel)
+for rel in ('README.md', 'language.md', 'motion.md', 'tedx-rules.md', 'choosing.md', 'forms.md', 'CHANGELOG.md', 'tokens.json', 'tokens.css', 'assets/Logos/README.md'): copy(rel)
 for ext in ('css', 'js'):
     parts = sorted((P / 'components' / '_parts').glob('*.' + ext))
     text = '\n'.join([(P / 'components' / ('bundle.' + ext)).read_text()] + [f.read_text() for f in parts])
