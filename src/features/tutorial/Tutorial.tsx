@@ -17,24 +17,24 @@ type Stop = { id: string; anchor: string; path?: string; title: string; body: st
   memberBody?: string }
 
 // About two minutes. Anchors are data-tour attributes on real elements in the shell and pages.
-// Regular members and heads have different bottom bars (src/app/navigation.ts), so some stops
-// belong to one set only. Tab anchors ("tab-…") are the tab itself in the sidebar or bottom bar.
+// Regular members and heads have different phone bars (src/app/navigation.ts), so some stops
+// belong to one set only. "nav-…" anchors are the menu entry in the sidebar or the phone bar.
 const allStops: Stop[] = [
   { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Everything you owe, approvals waiting on you and announcements to read land here, so start your day on this screen.',
     memberBody: 'Your tasks, what is coming up and announcements to read land here, so start your day on this screen.' },
   { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. Once you finish the work, it leaves your list and your head sees the progress.',
     memberBody: 'Each row has one button, like Open or Acknowledge. Once you finish the work, it leaves your list and your head sees the progress.' },
-  // Members: Today, Tasks, Schedule, Requests, Team.
-  { id: 'tasks', set: 'member', path: '/tasks', anchor: 'tab-tasks', title: 'Your tasks', body: 'Tasks lists everything assigned to you, with its due date. Mark one done and your head sees it.' },
-  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'tab-calendar', title: 'Schedule', body: 'Meetings, deadlines and event dates show here. If you add the team calendar, you also see them in your own Google Calendar.' },
-  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or a hand. If you are not sure who to ask, pick what you need and it shows you the right person. Your past asks are tracked here too.' },
-  { id: 'team-member', set: 'member', path: '/team', anchor: 'team-people', title: 'Your team', body: 'Team has everyone on the core team, every committee and who is on point, plus the Start here guides.' },
-  // Heads and admins: Today, Tasks, Schedule, Requests, Team, Desk. This tour is also the heads' intro (it replaced the separate one).
-  { id: 'ask', set: 'head', path: '/work', anchor: 'tab-work', title: 'Give out the work', body: 'Tasks has your own tasks and your committee\'s. Create a task, pick who does it and when it\'s due, and it lands on their Today.' },
-  { id: 'requests', set: 'head', path: '/inbox', anchor: 'tab-requests', title: 'Requests', body: 'Work sent for your OK, requests from other committees and handovers land here. You can approve each one or send it back with a note, and you can ask another committee for a room, budget or a poster from here too.' },
-  { id: 'event', set: 'head', path: '/calendar', anchor: 'tab-event', title: 'Schedule', body: 'Meetings, deadlines and the Gantt chart live here. Event day, with the run of show and the war room, is here too.' },
-  { id: 'committee', set: 'head', path: '/team', anchor: 'team-committee', capability: 'committee.manage', title: 'Your committee', body: 'As a head, Team opens on My committee, where you see what your members owe and what other committees asked of you.' },
-  { id: 'desk', set: 'head', path: '/desk', anchor: 'desk-admin', capability: 'admin.configure', title: 'Your desk', body: 'Admin tools like roles, imports, services and site setup live under Desk, so they stay out of everyday work.' },
+  // Core team: Today, My tasks, Calendar, Files, then More.
+  { id: 'tasks', set: 'member', path: '/tasks', anchor: 'nav-tasks', title: 'Your tasks', body: 'My tasks lists everything assigned to you, with its due date. Once you mark one done, your head sees it.' },
+  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'nav-calendar', title: 'Calendar', body: 'Meetings, deadlines and event dates show here. If you add the team calendar, you also see them in your own Google Calendar.' },
+  { id: 'files', set: 'member', path: '/files', anchor: 'nav-files', title: 'Files and links', body: 'Your committee keeps its Drive folders, trackers and group chats here, so you never have to scroll back through a chat to find them.' },
+  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or a hand. If you are not sure who to ask, pick what you need and it shows you the right person.' },
+  // Heads and admins. This tour is also the heads' intro (it replaced the separate one).
+  { id: 'approve', set: 'head', path: '/approve', anchor: 'nav-approve', title: 'To approve', body: 'Work sent for your OK, requests from other committees and handovers all land here. You can approve each one, or send it back with a note.' },
+  { id: 'committee', set: 'head', path: '/committee', anchor: 'nav-committee', capability: 'committee.manage', title: 'Your committee', body: 'This shows who is doing what, along with the tasks that still need a person or a date. You can assign a task from here too.' },
+  { id: 'all', set: 'head', path: '/committees', anchor: 'nav-committees', capability: 'admin.configure', title: 'All committees', body: 'Every committee is listed with its late work and its next deliverable, so the ones that need you are at the top.' },
+  { id: 'event', set: 'head', path: '/calendar', anchor: 'nav-calendar', title: 'Calendar', body: 'Meetings and deadlines are here, and the Gantt chart shows the same work over the weeks.' },
+  { id: 'more', anchor: 'nav-more', optional: true, title: 'Everything else', body: 'More lists every page you can open, so nothing is more than two taps away.' },
   { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. If you turn on reminders, deadlines reach your phone too.',
     memberBody: 'The bell shows new tasks, replies and mentions. If you turn on reminders, deadlines reach your phone too.' },
 ]

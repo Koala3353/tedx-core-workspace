@@ -9,7 +9,7 @@ import './organization.css'
  * button to the same place, so this hides there unless `always` is set (use it when the target
  * differs from the app bar's parent, like a service back to All services).
  */
-export function AdminBack({ to = '/admin', label = 'Admin', always = false }: { to?: string; label?: string; always?: boolean }) {
+export function AdminBack({ to = '/admin', label = 'Setup', always = false }: { to?: string; label?: string; always?: boolean }) {
   return <Link className={`admin-back${always ? ' admin-back--always' : ''}`} to={to}>
     <ChevronLeft size={20} strokeWidth={2} aria-hidden="true" /><span>{label}</span>
   </Link>

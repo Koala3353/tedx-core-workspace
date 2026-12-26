@@ -261,7 +261,7 @@ function useLoad<T>(load: (() => Promise<T>) | null, key: string): { value: T | 
 
 function Upcoming({ api, termId, unit, today }: { api?: CommitteePagesApi; termId: string; unit: BoardUnit; today: string }) {
   const result = useLoad(api ? () => api.upcoming(termId, unit.id, today) : null, termId + unit.id + today)
-  const all = <Link to="/calendar">Schedule</Link>
+  const all = <Link to="/calendar">Calendar</Link>
   if (api && result && !result.failed && result.value?.length) return <RowList title="Coming up" count={result.value.length} action={all}>
     {result.value.map(e => {
       const when = formatDay(e.startsAt ?? e.startOn) + (!e.allDay && e.startsAt ? ', ' + formatTime(e.startsAt) : '')

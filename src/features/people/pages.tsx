@@ -28,7 +28,7 @@ function hiddenLabel(fields: string[]) {
 
 /**
  * People: search first, committee chips, the directory grouped by committee (yours first), and a
- * person sheet with contact buttons. Admins also get a way into Team setup for that person.
+ * person sheet with contact buttons. Admins also get a way into People and roles for that person.
  */
 /** People in charge of something: each opens their contact sheet; you show as "you". */
 function Names({ list, self, onOpen }: { list: { id: string; name: string }[]; self: string[]; onOpen: (id: string) => void }) {
@@ -118,7 +118,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
       </dl>
       {pm && api.setName ? <NameEditor key={person.id} person={person} save={(name, requestId) => api.setName!(termId, person.id, name, requestId)} onSaved={name => renamed(person.id, name)} /> : null}
       {manager ? <RowList label="Admin" plain>
-        <Row icon={<Settings2 />} title="Manage in Team setup" meta="Position, nudges, remove from the team" to={`/team/setup?person=${encodeURIComponent(person.id)}`} />
+        <Row icon={<Settings2 />} title="Manage in People and roles" meta="Position, nudges, remove from the team" to={`/team/setup?person=${encodeURIComponent(person.id)}`} />
       </RowList> : null}
     </Sheet> : null}
   </div>

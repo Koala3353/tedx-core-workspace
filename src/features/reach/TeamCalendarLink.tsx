@@ -26,13 +26,13 @@ export function useTeamCalendar(term: string | undefined): TeamCalendar | null |
 /**
  * "Add the team calendar": one link that adds the shared Google Calendar the workspace already fills
  * (meetings, deadlines and event dates) to the person's own Google Calendar. Shown in Settings >
- * Connections and on Schedule. Says nothing while no calendar is connected, unless `explain`.
+ * Connections and on Calendar. Says nothing while no calendar is connected, unless `explain`.
  */
 export function TeamCalendarLink({ term, explain = false, compact = false }: { term: string; explain?: boolean; compact?: boolean }) {
   const { clientState } = useShellServices()
   const calendar = useTeamCalendar(term)
   if (calendar === undefined) return explain ? <p className="muted" role="status">Checking the team calendar…</p> : null
-  if (!calendar) return explain ? <p className="muted">The team calendar isn't connected yet, but meetings and deadlines are still on Schedule.</p> : null
+  if (!calendar) return explain ? <p className="muted">The team calendar isn't connected yet, but meetings and deadlines are still on Calendar.</p> : null
   return <div className={'team-calendar' + (compact ? ' team-calendar--compact' : '')}>
     {compact ? null : <p>See every meeting, deadline and event date in your own Google Calendar, next to your classes. It updates on its own.</p>}
     <a className={'button button--sm' + (compact ? ' button--secondary' : '')} href={googleAddUrl(calendar.calendarId)} target="_blank" rel="noopener noreferrer"

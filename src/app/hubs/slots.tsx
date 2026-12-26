@@ -18,7 +18,6 @@ export type HubSlotName =
   | 'team.setup'
   | 'team.whoToAsk'
   | 'team.committeePages'
-  | 'desk.tools'
 
 export type HubSlot = {
   label: string
@@ -40,13 +39,9 @@ export const hubSlots: Partial<Record<HubSlotName, HubSlot | readonly HubSlot[]>
   'event.runOfShow': { label: 'Run of show', description: 'The event-day running order, and the live stage view on the day.', href: '/event/run-of-show' },
   'event.contestBoard': contestBoardSlot,
   'event.tedifyBoard': tedifyBoardSlot,
-  'team.setup': { label: 'Team setup', description: 'Who has signed in, installed the app and finished the tour.', anyCapability: rosterManagers, element: <TeamSetupCard /> },
+  'team.setup': { label: 'People and roles', description: 'Who has signed in, installed the app and finished the tour.', anyCapability: rosterManagers, element: <TeamSetupCard /> },
   'team.whoToAsk': whoToAskSlot,
   'team.committeePages': committeePagesSlot,
-  'desk.tools': [
-    { label: 'Team setup', description: 'Add people, check who has signed in and send reminders', href: '/team/setup', anyCapability: rosterManagers, icon: 'team.setup' },
-    { label: 'Preview the member view', description: 'See Today and the tabs the way a regular member does, read-only', href: '/member-preview', anyCapability: ['admin.configure', 'committee.manage'], icon: 'visibility' },
-  ],
 }
 
 const allowed = (slot: HubSlot, capabilities: readonly string[]) =>

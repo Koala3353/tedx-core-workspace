@@ -270,7 +270,7 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
   // Members can't add links, so an empty list would only be noise for them.
   const units = (current?.value?.units ?? []).filter(u => u.links.length || u.canManage)
   if (!units.length) return null
-  const page = (unitId: string, add = false) => '/team?view=links&unit=' + unitId + (add ? '&add=1' : '')
+  const page = (unitId: string, add = false) => '/files?unit=' + unitId + (add ? '&add=1' : '')
   return <section className="my-links" aria-labelledby="my-links-title">
     <h2 id="my-links-title" className="today-section__title">Committee links</h2>
     <div className="my-links__grid">{units.map(u => <Card key={u.unitId} className="my-links__unit" aria-label={u.name + ' links'}>

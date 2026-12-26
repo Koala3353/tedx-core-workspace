@@ -8,7 +8,7 @@ import type { TeamSetupApi } from './api'
 import './team-setup.css'
 
 /**
- * "Positions" panel for Admin > Roles & access: pick anyone on the roster, including people who
+ * "Positions" panel for Admin > Roles and access: pick anyone on the roster, including people who
  * haven't signed in yet, and give or change their position. Hidden for people who can't manage
  * the roster and before the database update is applied.
  */
@@ -34,6 +34,6 @@ export function RosterPositionsPanel({ api: apiProp }: { api?: TeamSetupApi }) {
         positions={openPositions} onChanged={message => { setNotice(message); refresh() }} /> : null}
     </div>
     {notice ? <p className="ts-notice" role="status">{notice}</p> : null}
-    <div className="ts-panel-foot"><p className="ts-muted">Someone new? Add them in Team setup first.</p><Link className="button button--secondary button--sm" to="/team/setup">Open Team setup</Link></div>
+    <div className="ts-panel-foot"><p className="ts-muted">Someone new? Add them in People and roles first.</p><Link className="button button--secondary button--sm" to="/team/setup">Open People and roles</Link></div>
   </Panel>
 }

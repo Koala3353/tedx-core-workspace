@@ -118,7 +118,7 @@ export function PersonSheet({ person: p, open, api, termId, positions, caps, onC
 
     {caps.placements || caps.access ? <RowList title="Committee and access" headingLevel={3} plain>
       {caps.placements ? <Row icon={<Shuffle />} title="Move to another committee" meta="Change their placement in Admin" to="/admin?view=placements" /> : null}
-      {caps.access ? <Row icon={<KeyRound />} title="Change their role" meta="Roles & access: what they can see and do" to="/admin/access" /> : null}
+      {caps.access ? <Row icon={<KeyRound />} title="Change their role" meta="Roles and access: what they can see and do" to="/admin/access" /> : null}
     </RowList> : null}
 
     {api ? <section className="ts-psec ts-psec--end" aria-labelledby="ts-ps-remove">

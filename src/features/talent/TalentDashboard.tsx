@@ -43,7 +43,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
   const head = <header className="talent-head">
     <div><h2>Talent Management</h2><p>Here you'll find the speaker lineup and what the committee is working on. Your own tasks are under My Tasks.</p></div>
     {load.state === 'ready' ? <div className="talent-head__actions">
-      <Link className="button button--secondary" to="/event/speakers"><Mic className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Speakers</Link>
+      <Link className="button button--secondary" to="/speakers"><Mic className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Speakers</Link>
       <Link className="button button--secondary" to="/event?view=nominations"><Inbox className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Nominations</Link>
       {tasks.execute ? <Button icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>Add task</Button> : null}
     </div> : null}
@@ -81,7 +81,7 @@ function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canM
   const people = [...new Map(list.flatMap(s => s.assignees).map(a => [a.membershipId, a])).values()]
   return <section className="talent-section" aria-labelledby="talent-lineup">
     <div className="talent-section__head"><h3 id="talent-lineup">Speaker lineup</h3>
-      {canManage ? <Link to="/event/speakers">{list.length ? 'Edit lineup' : 'Add speakers'}</Link> : null}</div>
+      {canManage ? <Link to="/speakers">{list.length ? 'Edit lineup' : 'Add speakers'}</Link> : null}</div>
     {people.length ? <ul className="talent-legend" aria-label="Who handles which speakers">
       {people.map(p => <li key={p.membershipId}><AssigneeChip contact={p} /><span className="talent-muted tnum">{list.filter(s => s.assignees.some(a => a.membershipId === p.membershipId)).length}</span></li>)}
     </ul> : null}

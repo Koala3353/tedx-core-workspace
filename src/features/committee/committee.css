@@ -1,5 +1,5 @@
 /* My committee (Stage): pulse, who owes what, then the committee's sections */
-.committee-shell { display: grid; gap: 0; min-width: 0; max-width: 60rem; }
+.committee-shell { display: grid; gap: 0; min-width: 0; }
 .committee-shell > .page-heading { margin-bottom: var(--sp-5); }
 .committee-lead { margin: calc(-1 * var(--sp-2)) 0 var(--sp-5); color: var(--ink-2); }
 .committee-page { margin-top: 0; display: grid; gap: var(--sp-6); min-width: 0; }
@@ -17,3 +17,18 @@
 .committee-page .st-group .st-row__ic:has(.st-av) { background: none; }
 @media (min-width: 768px) { .committee-pulse { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .committee-shell :is(.st-group__act, .committee-section__act) a { display: inline-flex; align-items: center; min-height: var(--tap); padding-inline: 4px; margin-block: -12px; }
+
+/* Overview: the work on the left; what to fix, what is next and the files on the right. */
+.committee-two { display: grid; gap: var(--sp-6); }
+@media (min-width: 68rem) { .committee-two { grid-template-columns: minmax(0, 1fr) 340px; gap: 32px; align-items: start; } }
+.committee-people { width: 100%; border-collapse: collapse; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); font-size: .9375rem; }
+.committee-people th, .committee-people td { padding: 10px 14px; text-align: left; }
+.committee-people thead th { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; }
+.committee-people tbody tr { border-top: 1px solid var(--line); }
+.committee-people tbody th { font-weight: 600; font-family: var(--font-display); }
+.committee-people tbody th > span { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+.committee-ok { color: var(--muted); }
+@media (max-width: 40rem) { .committee-people th, .committee-people td { padding: 10px; } .committee-people :is(th, td):nth-child(3) { display: none; } }
+/* The side column is narrow: each date goes under its task. */
+@media (min-width: 68rem) { .committee-two > :last-child .nodue__row { grid-template-columns: minmax(0, 1fr); gap: 8px; } }
+.committee-nobody { flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1.5px dashed var(--warn); }

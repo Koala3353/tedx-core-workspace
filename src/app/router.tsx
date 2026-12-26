@@ -13,7 +13,7 @@ import { openPalette } from '../features/palette/events'
 import { AppShell } from './AppShell'
 import { NoAccessPage } from './NoAccessPage'
 import { SampleToday, canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from './MemberPreview'
-import { deskCapabilities, movedHref, navigationItems, tabSetFor, type NavigationCapability } from './navigation'
+import { movedHref, navigationItems, tabSetFor, type NavigationCapability } from './navigation'
 import { ShellServicesProvider } from './shellServices'
 import { TodayPage } from '../features/today/Today'
 import { BootScreen } from '../components/BrandLoader'
@@ -59,13 +59,18 @@ function lazyPage<C extends (props: never) => ReactNode>(load: () => Promise<C>)
 }
 
 // The hubs and Team setup were first-load code; they now load on first visit like other pages.
-const WorkHub = lazyPage(() => import('./hubs/Hubs').then(m => m.WorkHub))
+const CommitteeTasksHub = lazyPage(() => import('./hubs/Hubs').then(m => m.CommitteeTasksHub))
 const EventHub = lazyPage(() => import('./hubs/Hubs').then(m => m.EventHub))
-const TeamHub = lazyPage(() => import('./hubs/Hubs').then(m => m.TeamHub))
-const DeskHub = lazyPage(() => import('./hubs/Hubs').then(m => m.DeskHub))
+const PeopleHub = lazyPage(() => import('./hubs/Hubs').then(m => m.PeopleHub))
+const SpeakersHub = lazyPage(() => import('./hubs/Hubs').then(m => m.SpeakersHub))
+const CommitteesHub = lazyPage(() => import('./hubs/Hubs').then(m => m.CommitteesHub))
+const FilesPage = lazyPage(() => import('./hubs/Hubs').then(m => m.FilesPage))
+const SetupStrip = lazyPage(() => import('./hubs/Hubs').then(m => m.SetupStrip))
 const HelpHub = lazyPage(() => import('./hubs/Hubs').then(m => m.HelpHub))
-const InboxHub = lazyPage(() => import('./hubs/Hubs').then(m => m.InboxHub))
+const ApproveHub = lazyPage(() => import('./hubs/Hubs').then(m => m.ApproveHub))
 const ScheduleHub = lazyPage(() => import('./hubs/Hubs').then(m => m.ScheduleHub))
+const WaitingForYou = lazyPage(() => import('../features/approve/WaitingForYou').then(m => m.WaitingForYou))
+const CommitteesStatus = lazyPage(() => import('../features/committees-overview/CommitteesStatus').then(m => m.CommitteesStatus))
 const GuestPreviewPage = lazyPage(() => import('./views/GuestPreview').then(m => m.GuestPreviewPage))
 const TeamSetupPage = lazyPage(() => import('../features/team-setup/TeamSetupPage').then(m => m.TeamSetupPage))
 // Mirrors teamSetupCapabilities in TeamSetupPage.tsx (kept here so the loader gate doesn't pull that page
@@ -154,7 +159,7 @@ const CalendarSyncCallback = lazyPage(() => import('../features/integrations/cal
 
 // Link intent (hover, focus, touch) warms the page a link opens. Paths are app paths; /preview/* is dev only.
 const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
-  [/^(?:\/preview)?\/(?:work|inbox|event|team|desk|help)\/?$/, WorkHub.preload],
+  [/^\/(?:event|people|speakers|committees|files|help|approve|committee\/tasks)\/?$/, ApproveHub.preload],
   [/^\/calendar\/?$/, CalendarPage.preload],
   [/^\/tasks\/?$/, TasksPage.preload],
   [/^\/tasks\/[^/]+\/?$/, TaskDetail.preload],
@@ -167,11 +172,9 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/announcements\/[^/]+\/?$/, AnnouncementDetail.preload],
   [/^\/requests\/?$/, CatalogPage.preload],
   [/^\/requests\/mine\/?$/, MyRequestsPage.preload],
-  [/^\/reviews\/?$/, ReviewInbox.preload],
   [/^\/search\/?$/, Search.preload],
   [/^\/reports\/?$/, Reports.preload],
   [/^\/resources\/?$/, ResourcesPage.preload],
-  [/^\/people\/?$/, DirectoryPage.preload],
   [/^\/committee\/?$/, CommitteePage.preload],
   [/^\/publicity\/?$/, PublicityDesk.preload],
   [/^\/finance\/?$/, FinanceDesk.preload],
@@ -180,13 +183,9 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/prism/, EvaluationsPage.preload],
   [/^\/my-part/, MyPartPage.preload],
   [/^\/shared\/?$/, SharedWork.preload],
-  [/^\/guests\/?$/, SponsorPage.preload],
   [/^\/overview\/?$/, Overview.preload],
   [/^\/team\/setup\/?$/, TeamSetupPage.preload],
   [/^\/team\/ask\/?$/, WhoToAskPage.preload],
-  [/^\/team\/committees/, CommitteeIndexPage.preload],
-  [/^\/event\/war-room\/?$/, WarRoomPage.preload],
-  [/^\/event\/speakers\/?$/, SpeakerTrackerPage.preload],
   [/^\/event\/(?:online-contest|tedify)\/?$/, ContestBoardPage.preload],
   [/^\/event\/run-of-show\/?$/, RunOfShowPage.preload],
   [/^\/event\/qr\/?$/, EventQrPage.preload],
@@ -217,7 +216,7 @@ function prefetchPageData(path: string) {
   const scope = intentScope
   if (!scope || isGuest(scope.context)) return
   const { gateway, context: { termId } } = scope
-  if (path === '/' || path === '/work') { if (gateway.overview) prefetchPageRead(overviewRead(gateway.overview, termId)) }
+  if (path === '/' || path === '/approve' || path === '/committee') { if (gateway.overview) prefetchPageRead(overviewRead(gateway.overview, termId)) }
   if (path === '/' || path === '/event') { if (gateway.calendar) prefetchPageRead(comingUpRead(gateway.calendar, termId)) }
   if (path === '/' && gateway.announcements) prefetchPageRead(announcementsRead(gateway.announcements, termId))
   const task = /^\/tasks\/([0-9a-f-]{36})\/?$/i.exec(path)
@@ -324,7 +323,7 @@ function MovedPage({ to }: { to: string }) {
 }
 
 /**
- * Round 10 declutter: a page that became a view of another page sends people there (see movedPages
+ * Round 10 declutter: a page that became a view of another page sends people there (see movedHref
  * in navigation.ts), keeping the query string. Pages members still use from their own tabs only
  * move for heads, so for members this renders the page as before.
  */
@@ -332,23 +331,27 @@ function MovedToView({ children }: { children?: ReactNode }) {
   const { pathname, search, hash } = useLocation()
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const set = !context || isGuest(context) ? 'member' : tabSetFor({ audience: 'core', capabilities: context.capabilities as NavigationCapability[] })
-  const to = movedHref(stripBase(pathname), search, set)
+  // PMs who lead no committee have no committee overview of their own, so /team opens everyone's instead.
+  const lead = !!context?.capabilities.includes('committee.manage')
+  const moved = movedHref(stripBase(pathname), search, set)
+  const to = moved?.startsWith('/committee') && !moved.startsWith('/committee/') && !moved.startsWith('/committees') && !lead
+    ? (context?.capabilities.includes('admin.configure') ? '/committees' : '/people') : moved
   return to ? <Navigate replace to={to + hash} /> : <>{children}</>
 }
 
-/** Work > Talent Management (members of that committee and PMs). */
+/** Committee tasks > Talent Management (members of that committee and PMs). */
 function TalentRoute({ api, tasks }: { api: NonNullable<AuthGateway['speakerPortal']>; tasks: NonNullable<AuthGateway['tasks']> }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
   return <TalentDashboardPage key={context.termId} api={api} tasks={tasks} termId={context.termId} />
 }
 
-/** Schedule (/calendar): the month, the agenda and the planning Gantt. Everyone calls it Schedule (UX proposal 2026-12). */
+/** Calendar (/calendar): the month, the agenda and the Gantt chart. */
 function SchedulePage({ gateway }: { gateway: AuthGateway }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const guest = !context || isGuest(context)
   const timeline = !guest ? gateway.timeline : undefined
-  return <ScheduleHub title={guest ? 'Calendar' : 'Schedule'}
+  return <ScheduleHub
     month={() => gateway.calendar ? <CalendarPage api={gateway.calendar} /> : <Unavailable title="Calendar" />}
     agenda={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'list', param: 'agenda' }} /> : undefined}
     gantt={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'gantt', param: 'gantt' }} /> : undefined} />
@@ -372,12 +375,12 @@ function adminCapabilities(path: string): string[] | null {
   if (path === '/admin') return ['admin.configure']
   if (path === '/admin/access' || path === '/admin/imports') return ['admin.configure', 'roles.manage']
   if (/^\/admin\/(?:config|process|layouts|visibility)(?:\/|$)/.test(path)) return ['admin.configure', 'committee.manage']
-  if (path === '/team/setup') return [...teamSetupCapabilities]
+  if (path === '/team/setup' || path === '/committees') return [...teamSetupCapabilities]
   return null
 }
 
 // Areas declared below as explicit routes; navigation items must not add a second route for them.
-const explicitAreas = new Set(['/calendar', '/inbox', '/help', '/shared', '/search', '/reports', '/publicity', '/finance', '/prism', '/mentoring', '/committee', '/reviews', '/work', '/event', '/team', '/desk', '/announcements', '/working-together/timeline', '/inventory', '/my-part', '/my-part/info'])
+const explicitAreas = new Set(['/calendar', '/help', '/shared', '/search', '/reports', '/publicity', '/finance', '/prism', '/mentoring', '/committee', '/committee/tasks', '/committees', '/approve', '/files', '/speakers', '/people', '/event', '/announcements', '/my-part', '/my-part/info', '/developer'])
 
 // Search-param-only changes on the same page (filters, pagination, views) keep the
 // workspace context. A different `term` changes the context, so it still reloads.
@@ -406,7 +409,6 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         { index: true, element: <FoundationPage environment={environment} /> },
         // Development only: the new surfaces with sample data, without signing in.
         { path: 'today', element: <SampleToday /> },
-        { path: 'work', element: <WorkHub /> }, { path: 'event', element: <EventHub /> }, { path: 'team', element: <TeamHub /> }, { path: 'desk', element: <DeskHub /> },
       ] }] : []),
       { id:'workspace', path: '/', element: <ProtectedShell notifications={gateway.notifications} gateway={gateway}/>, loader: async ({ request }) => {
         const term=new URL(request.url).searchParams.get('term')??undefined
@@ -432,11 +434,10 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
           // Guests have one list: tasks and deliverables shared with them sit on My part (deep links still open).
           if(isGuest(result) && (path==='/tasks' || path==='/shared'))return redirect('/my-part')
           if (isMemberPreviewPath(path) && !canPreviewAsMember(result)) return noAccess()
-          if(path==='/guests' && !result.capabilities.includes('roles.manage'))return isGuest(result)?redirect('/my-part'):noAccess()
-          if(path==='/desk' && !result.capabilities.some(capability=>(deskCapabilities as readonly string[]).includes(capability)))return noAccess()
+          if(path==='/guests' && isGuest(result))return redirect('/my-part')
           const adminNeeds=adminCapabilities(path)
           if(adminNeeds && !adminNeeds.some(capability=>result.capabilities.includes(capability)))return noAccess()
-          // Data needs both: the page itself refuses anyone without Admin and Roles & access.
+          // Data needs both: the page itself refuses anyone without Admin and Roles and access.
           if(path==='/admin/data' && !(['admin.configure','roles.manage'] as const).every(capability=>result.capabilities.includes(capability)))return noAccess()
           return result
         }
@@ -466,38 +467,40 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'today', element: <MovedPage to="/"/> },
       { path: 'no-access', element: <NoAccessPage/> },
       // Round 10: one page per job, with views (?view=). Old addresses redirect into them (MovedToView).
-      { path: 'work', element: <WorkHub
-        myTasks={gateway.tasks?()=><TasksPage api={gateway.tasks!} files={gateway.files} mineOnly/>:undefined}
-        committee={gateway.tasks?()=><TasksPage api={gateway.tasks!} files={gateway.files} committee exportCsv={gateway.exportOperationalWork}/>:undefined}
+      { path: 'committee', element: <CommitteePage tasks={gateway.tasks} deliverables={gateway.deliverables} handoffs={gateway.handoffs} links={gateway.committeePages}/> },
+      { path: 'committee/tasks', element: <CommitteeTasksHub
+        tasks={gateway.tasks?()=><TasksPage api={gateway.tasks!} files={gateway.files} committee exportCsv={gateway.exportOperationalWork}/>:undefined}
         deliverables={gateway.deliverables?()=><DeliverablesRoute api={gateway.deliverables!} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork}/>:undefined}
         talent={gateway.speakerPortal&&gateway.tasks?()=><TalentRoute api={gateway.speakerPortal!} tasks={gateway.tasks!}/>:undefined}/> },
-      { path: 'inbox', element: <InboxHub
+      { path: 'committees', element: <CommitteesHub status={()=><CommitteesStatus api={gateway.warRoom}/>} timeline={()=><WarRoomPage api={gateway.warRoom} scope={{units:[],all:true}}/>}/> },
+      { path: 'approve', element: <ApproveHub
+        waiting={gateway.overview?()=><WaitingForYou/>:undefined}
         review={gateway.inbox?()=><ReviewInbox api={gateway.inbox!}/>:undefined}
         between={gateway.synergies?()=><WorkingTogetherPage api={gateway.synergies!}/>:undefined}
-        handovers={gateway.handoffs?()=><HandoffsPage api={gateway.handoffs!}/>:undefined}
-        mine={gateway.requests?()=><MyRequestsPage api={gateway.requests!}/>:undefined}/> },
+        handovers={gateway.handoffs?()=><HandoffsPage api={gateway.handoffs!}/>:undefined}/> },
+      { path: 'files', element: <FilesPage/> },
+      { path: 'speakers', element: <SpeakersHub
+        tracker={()=><SpeakerTrackerPage api={gateway.speakerPortal}/>}
+        nominations={()=><NominationsPage api={gateway.nominations}/>}
+        guests={gateway.guests?()=><SponsorPage api={gateway.guests!}/>:undefined}/> },
+      { path: 'people', element: <PeopleHub
+        people={gateway.people?()=><DirectoryPage api={gateway.people!}/>:undefined}
+        committees={()=><CommitteeIndexPage api={gateway.committeePages}/>}/> },
+      // Old addresses, in links people already have. movedHref says where each one lives now.
+      ...['work','inbox','team','desk','reviews','guests','event/speakers'].map(path=>({path,element:<MovedToView/>})),
       { path: 'calendar', element: <SchedulePage gateway={gateway}/> },
-      { path: 'event', element: <EventHub
+      { path: 'event', element: <MovedToView><EventHub
         runOfShow={gateway.runOfShow?()=><RunOfShowPage api={gateway.runOfShow!}/>:undefined}
         progress={()=><ProgressPage api={gateway.progress}/>}
-        nominations={()=><NominationsPage api={gateway.nominations}/>}
         warRoom={scope=><WarRoomPage api={gateway.warRoom} scope={scope}/>}
         inventory={gateway.inventory?()=><InventoryPage api={gateway.inventory!} requests={gateway.requests} catalog={gateway.catalog}/>:undefined}
-        qr={()=><EventQrPage api={gateway.eventQr} inventory={gateway.inventory}/>}/> },
-      { path: 'team', element: <TeamHub
-        people={gateway.people?()=><DirectoryPage api={gateway.people!}/>:undefined}
-        committees={()=><CommitteeIndexPage api={gateway.committeePages}/>}
-        committee={()=><CommitteePage tasks={gateway.tasks} deliverables={gateway.deliverables} handoffs={gateway.handoffs} links={gateway.committeePages}/>}
-        ask={()=><WhoToAskPage api={gateway.whoToAsk}/>}
-        speakers={()=><SpeakerTrackerPage api={gateway.speakerPortal}/>}
-        guests={gateway.guests?()=><SponsorPage api={gateway.guests!}/>:undefined}/> },
+        qr={()=><EventQrPage api={gateway.eventQr} inventory={gateway.inventory}/>}/></MovedToView> },
       // Preview as guest: the speaker's two pages with sample data, read-only (Talent Relations, guest inviters).
       { path: 'guest-preview/:page?', element: <GuestPreviewPage/> },
-      { path: 'desk', element: <DeskHub/> },
       { path: 'help', element: <HelpHub/> },
       // Team and Event pages. Each page also checks the viewer itself; the loader gates Team setup.
-      { path: 'team/setup', element: gateway.teamSetup?<TeamSetupPage api={gateway.teamSetup}/>:<Unavailable title="Team setup"/> },
-      { path: 'team/ask', element: <MovedToView><WhoToAskPage api={gateway.whoToAsk}/></MovedToView> },
+      { path: 'team/setup', element: <><SetupStrip at="/team/setup"/>{gateway.teamSetup?<TeamSetupPage api={gateway.teamSetup}/>:<Unavailable title="People and roles"/>}</> },
+      { path: 'team/ask', element: <WhoToAskPage api={gateway.whoToAsk}/> },
       { path: 'feature-requests', element: <FeatureRequestPage api={gateway.featureRequests}/> },
       // The developer's inbox moved into the developer portal (round 10); old links land on its Inbox view.
       { path: 'feature-requests/inbox', element: <Navigate to="/developer?view=inbox" replace /> },
@@ -513,7 +516,6 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'team/committees/:code', element: <CommitteeOnePage api={gateway.committeePages}/> },
       { path: 'my-part/:view?', element: <MyPartPage api={gateway.speakerPortal}/> },
       { path: 'event/war-room', element: <MovedToView/> },
-      { path: 'event/speakers', element: <SpeakerTrackerPage api={gateway.speakerPortal}/> },
       { path: 'event/online-contest', element: <ContestBoardPage api={gateway.eventBoards}/> },
       { path: 'event/tedify', element: <TedifyBoardPage api={gateway.eventBoards}/> },
       { path: 'event/run-of-show', element: <MovedToView/> },
@@ -522,15 +524,14 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       ...(gateway.turnover?[{path:'archive/:archivedWorkId?',element:<ArchivePage api={gateway.turnover}/>},{path:'handover/:turnoverCaseId?',element:<TurnoverPage api={gateway.turnover}/>}]:[]),
       {path:'prism/:evaluationId?/:view?',element:gateway.evaluations?<EvaluationsPage api={gateway.evaluations}/>:<Unavailable title="Check-ins" description="Check-ins (PRISM) aren't turned on yet."/>},
       {path:'feedback',element:<MovedPage to="/prism"/>},
-      {path:'department',element:<MovedPage to="/reviews"/>},
-      {path:'committee',element:<MovedToView/>},
+      {path:'department',element:<MovedPage to="/approve"/>},
       {path:'mentoring',element:gateway.growth?<GrowthPage api={gateway.growth}/>:<Unavailable title="Mentoring" description="Mentoring isn't turned on yet."/>},
       {path:'inventory',element:<MovedToView/>},
       ...(gateway.inventory?[{path:'inventory/:inventoryLoanId',element:<InventoryPage api={gateway.inventory} requests={gateway.requests} catalog={gateway.catalog}/>}]:[]),
       {path:'announcements',element:gateway.announcements?<Announcements api={gateway.announcements}/>:<Unavailable title="Announcements"/>},
       {path:'privacy',element:gateway.privacy?<PrivacyPage api={gateway.privacy}/>:<Unavailable title="Privacy information"/>},
       {path:'privacy/requests/:privacyRequestId',element:gateway.privacy?<PrivacyRequestPage api={gateway.privacy}/>:<Unavailable title="Privacy request"/>},
-      {path:'admin/privacy',element:gateway.privacy?<PrivacyAdministration api={gateway.privacy}/>:<Unavailable title="Privacy custodian tools"/>},
+      {path:'admin/privacy',element:<><SetupStrip at="/admin/privacy"/>{gateway.privacy?<PrivacyAdministration api={gateway.privacy}/>:<Unavailable title="Privacy custodian tools"/>}</>},
       {path:'admin/privacy/retention',element:gateway.privacy?.retention?<RetentionPage api={gateway.privacy.retention}/>:<Unavailable title="Retention tools"/>},
       {path:'admin/privacy/emergency',element:gateway.privacy?.emergency?<EmergencyPage api={gateway.privacy.emergency}/>:<Unavailable title="Temporary access"/>},
       {path:'admin/privacy/disposition',element:gateway.privacy?.retention?<DispositionPage api={gateway.privacy.retention}/>:<Unavailable title="Data sources"/>},
@@ -539,16 +540,15 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'admin/announcements',element:gateway.announcements?<AnnouncementPublisher api={gateway.announcements}/>:<Unavailable title="Publishing"/>},
       {path:'shared',element:<><PageHeading title="Shared with me" description="Work shared with you."/>
         <SharedWork api={gateway.guests}/><nav className="auth-actions" aria-label="Guest help"><Link className="button button--secondary" to="/account#guest-contacts">Find guest contacts</Link></nav><ContextAnnouncements api={gateway.announcements}/></>},
-      {path:'admin/process',element:gateway.process?<ProcessPage api={gateway.process}/>:<Unavailable title="Process setup"/>},
+      {path:'admin/process',element:<><SetupStrip at="/admin/process"/>{gateway.process?<ProcessPage api={gateway.process}/>:<Unavailable title="Process setup"/>}</>},
       {path:'search',element:gateway.search?<Search api={gateway.search}/>:<Unavailable title="Search"/>},
       {path:'reports',element:gateway.reports?<Reports api={gateway.reports}/>:<Unavailable title="Reports"/>},
-      {path:'admin/imports',element:<CsvPreparation api={gateway.taskImports} rosterApi={gateway.rosterImports}/>},
-      {path:'admin/visibility',element:gateway.visibility?<VisibilityPage api={gateway.visibility}/>:<Unavailable title="Visibility and security"/>},
-      {path:'admin/layouts',element:gateway.layouts?<LayoutsPage api={gateway.layouts}/>:<Unavailable title="Layout settings"/>},
-      {path:'admin/data',element:gateway.adminData?<DataPage api={gateway.adminData}/>:<Unavailable title="Data"/>},
-      {path:'admin/access',element:gateway.access?<AccessPage api={gateway.access}/>:<Unavailable title="Access check"/>},
-      {path:'admin/config/:configurationType?',element:gateway.configuration?<ConfigurationPage api={gateway.configuration} catalog={gateway.catalog}/>:<Unavailable title="Service setup"/>},
-      {path:'reviews',element:<MovedToView/>},
+      {path:'admin/imports',element:<><SetupStrip at="/admin/imports"/>{<CsvPreparation api={gateway.taskImports} rosterApi={gateway.rosterImports}/>}</>},
+      {path:'admin/visibility',element:<><SetupStrip at="/admin/visibility"/>{gateway.visibility?<VisibilityPage api={gateway.visibility}/>:<Unavailable title="Visibility and security"/>}</>},
+      {path:'admin/layouts',element:<><SetupStrip at="/admin/layouts"/>{gateway.layouts?<LayoutsPage api={gateway.layouts}/>:<Unavailable title="Layout settings"/>}</>},
+      {path:'admin/data',element:<><SetupStrip at="/admin/data"/>{gateway.adminData?<DataPage api={gateway.adminData}/>:<Unavailable title="Data"/>}</>},
+      {path:'admin/access',element:<><SetupStrip at="/admin/access"/>{gateway.access?<AccessPage api={gateway.access}/>:<Unavailable title="Access check"/>}</>},
+      {path:'admin/config/:configurationType?',element:<><SetupStrip at="/admin/config"/>{gateway.configuration?<ConfigurationPage api={gateway.configuration} catalog={gateway.catalog}/>:<Unavailable title="Services"/>}</>},
       {path:'publicity',element:gateway.publicity?<PublicityDesk api={gateway.publicity}/>:<Unavailable title="Publicity sign-off"/>},
       {path:'publicity/:publicityTerm/:publicityId',element:gateway.publicity&&gateway.requests?<PublicityPage api={gateway.publicity} requests={gateway.requests} forms={gateway.forms} files={gateway.files}/>:<Unavailable title="Publicity sign-off"/>},
       {path:'finance',element:gateway.finance?<FinanceRoute api={gateway.finance} reviews={gateway.finAuthority?<FinanceReviewQueue api={gateway.finAuthority}/>:null}/>:<Unavailable title="Budget"/>},
@@ -568,7 +568,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'deliverables/:deliverableId',element:gateway.deliverables?<DeliverablePage process={gateway.process} readiness={gateway.readiness} publicity={gateway.publicity} finance={gateway.finance} timeline={gateway.timeline} api={gateway.deliverables} commands={gateway.deliverableCommands} comments={gateway.comments} files={gateway.files} synergies={gateway.synergies}/>:<Unavailable title="Deliverable"/>},
       ...navigationItems.filter((item) => item.href !== '/' && !explicitAreas.has(item.href)).map((item) => ({
         path: item.href.slice(1),
-        element: <MovedToView>{item.id === 'admin' && gateway.organization ? <OrganizationPage api={gateway.organization} process={gateway.process}/> : item.id === 'resources' && gateway.resources ? <ResourcesPage api={gateway.resources} people={gateway.people}/> : item.id === 'calendar' && gateway.calendar ? <CalendarPage api={gateway.calendar}/> : item.id === 'notifications' ? <><Notifications/><ContextAnnouncements api={gateway.announcements}/></> : item.id === 'requests' && gateway.catalog ? <CatalogPage api={gateway.catalog} process={gateway.process}/> : item.href === '/working-together' && gateway.synergies ? <WorkingTogetherPage api={gateway.synergies}/> : item.id === 'tasks' && gateway.tasks ? <TasksPage api={gateway.tasks} exportCsv={gateway.exportOperationalWork} /> : item.id === 'deliverables' && gateway.deliverables ? <DeliverablesRoute api={gateway.deliverables} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork} /> : item.id === 'people' && gateway.people ? <DirectoryPage api={gateway.people} /> : item.id === 'guests' && gateway.guests ? <SponsorPage api={gateway.guests} /> : item.id === 'account' ? <AccountPage gateway={gateway} /> : <Unavailable title={item.label} />}</MovedToView>,
+        element: <MovedToView>{item.id === 'admin' && gateway.organization ? <OrganizationPage api={gateway.organization} process={gateway.process}/> : item.id === 'resources' && gateway.resources ? <ResourcesPage api={gateway.resources} people={gateway.people}/> : item.id === 'calendar' && gateway.calendar ? <CalendarPage api={gateway.calendar}/> : item.id === 'notifications' ? <><Notifications/><ContextAnnouncements api={gateway.announcements}/></> : item.id === 'requests' && gateway.catalog ? <CatalogPage api={gateway.catalog} process={gateway.process}/> : item.href === '/working-together' && gateway.synergies ? <WorkingTogetherPage api={gateway.synergies}/> : item.id === 'tasks' && gateway.tasks ? <TasksPage api={gateway.tasks} files={gateway.files} exportCsv={gateway.exportOperationalWork} /> : item.id === 'deliverables' && gateway.deliverables ? <DeliverablesRoute api={gateway.deliverables} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork} /> : item.id === 'account' ? <AccountPage gateway={gateway} /> : <Unavailable title={item.label} />}</MovedToView>,
         errorElement: <ShellRouteError />,
       })),
       ...(import.meta.env.DEV ? [{ path: '__error-preview', element: <ErrorPreview /> }] : []),
@@ -596,7 +596,7 @@ export function createAppRouter() {
     VITE_INVENTORY_SHEET_ENABLED: import.meta.env.VITE_INVENTORY_SHEET_ENABLED,
   })
   const router = createBrowserRouter(createAppRoutes(environment), { basename: basePath || '/' })
-  // From Today the likely next stops are the Work hub (all four hubs share a chunk) and Calendar.
-  installRoutePrefetch(prefetchRules, [WorkHub.preload, CalendarPage.preload, TasksPage.preload, TaskDetail.preload], prefetchPageData)
+  // From Today the likely next stops are the hub pages (they share a chunk) and Calendar.
+  installRoutePrefetch(prefetchRules, [ApproveHub.preload, CalendarPage.preload, TasksPage.preload, TaskDetail.preload], prefetchPageData)
   return router
 }

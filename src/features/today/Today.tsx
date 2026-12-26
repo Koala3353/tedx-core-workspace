@@ -10,7 +10,6 @@ import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { OverviewResult } from '../overview/api'
 import type { Announcement } from '../announcements/api'
 import type { CalendarEvent } from '../calendar/api'
-import type { Deliverable, DeliverablesApi } from '../deliverables/api'
 import type { TasksApi } from '../tasks/api'
 import { lazyExport } from '../../lib/appUpdate'
 import { MyCommitteeLinks } from '../committee-links'
@@ -19,7 +18,7 @@ import { ReachCard } from '../reach/ReachCard'
 import { replayTour } from '../tutorial/events'
 import { onPageReturn } from '../../lib/pageReturn'
 import { buildSections, type TodayItem, type TodaySections } from './model'
-import { announcementsRead, comingUpRead, overviewRead, usePageRead, type PageRead } from './reads'
+import { announcementsRead, comingUpRead, okDeliverablesRead, overviewRead, usePageRead, type OkRow } from './reads'
 import { TodaySection } from './TodayList'
 import { LayoutSections } from '../overview/widgets'
 import { CustomizeSheet } from '../overview/CustomizeSheet'
@@ -49,28 +48,6 @@ function greeting(name: string, now = new Date()) {
   return {
     date: `${parts.weekday}, ${parts.day} ${parts.month}`,
     hello: `${hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening'}, ${first}`,
-  }
-}
-
-/* ── Heads: deliverables to accept, and publicity to check ── */
-
-type OkRow = { key: string; title: string; meta: string; href: string; kind: 'accept' | 'publicity' }
-
-function okDeliverablesRead(api: DeliverablesApi, termId: string): PageRead<OkRow[]> {
-  return {
-    name: 'today.okDeliverables', args: [termId],
-    load: async () => {
-      const units = (await api.myUnits?.(termId) ?? []).filter(unit => unit.head).map(unit => unit.id)
-      if (!units.length) return []
-      const list = await api.list(termId, { phase: '', unit: 'mine', units, owner: '', blocked: false, overdue: false, mine: false, review: true, page: 1 })
-      const rows: OkRow[] = []
-      for (const item of list.items as Deliverable[]) {
-        const committee = item.leadUnit?.name ?? 'Your committee'
-        if (item.workflowState === 'submitted') rows.push({ key: 'accept:' + item.id, kind: 'accept', title: item.title, meta: `${committee} · ready for you to accept`, href: '/deliverables/' + item.id })
-        if (item.gates.publicity === 'pending') rows.push({ key: 'publicity:' + item.id, kind: 'publicity', title: `Check before sending to Publicity: ${item.title}`, meta: 'Goes to Publicity (MCD) after your OK', href: '/deliverables/' + item.id })
-      }
-      return rows
-    },
   }
 }
 
@@ -112,7 +89,6 @@ function WaitingForOk({ reviews, extra, spotlight }: { reviews: TodayItem[]; ext
   const navigate = useNavigate()
   const total = reviews.length + extra.length
   if (!total) return null
-  const first = reviews[0]?.href ?? extra[0]!.href
   // Five rows keep the card short; the rest open one by one from the review pages.
   const shownReviews = reviews.slice(0, 5), shownExtra = extra.slice(0, Math.max(0, 5 - shownReviews.length))
   const more = total - shownReviews.length - shownExtra.length
@@ -132,7 +108,7 @@ function WaitingForOk({ reviews, extra, spotlight }: { reviews: TodayItem[]; ext
       </Link></li>)}
     </ul>
     {more > 0 ? <p className="today-ok__more">{more} more after these</p> : null}
-    <Button block variant={spotlight ? 'primary' : 'secondary'} onClick={() => { void navigate(first) }}>Start reviewing</Button>
+    <Button block variant={spotlight ? 'primary' : 'secondary'} onClick={() => { void navigate('/approve') }}>Start reviewing</Button>
   </section>
 }
 
@@ -255,24 +231,28 @@ function TodayBody({ context }: { context: MemberContext }) {
       {!data ? <Skeleton rows={4} label="Loading Today" />
         : data.overviewError || !sections ? <ErrorState title="Today didn't load" description="Check your connection, then try again." action={<Button variant="secondary" onClick={() => setEpoch(n => n + 1)}>Try again</Button>} />
           : <>
-            {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight /> : null}
-            {next || sections.week.length || sections.overdue.length ? <ReachCard where="today" urgent={urgent} /> : null}
-            <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
-            {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
-            <ToRead items={sections.toRead} onRead={acknowledge} />
-            {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
-              description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'When new work, approvals or announcements come in, they show up here.'}
-              action={<Link className="button button--secondary button--sm" to="/calendar">Look at this week</Link>} /> : null}
-            <TodaySection title="Overdue" items={without(sections.overdue)} tourFirstVerb />
-            <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />
-            <TodaySection title="Sent to you" items={without(sections.incoming)} />
-            <TodaySection title="Happening now" items={live} />
-            <MyCommitteeLinks api={gateway?.committeePages} termId={termId} />
-            <LayoutSections layout={mine.layout} items={data.overview?.items ?? []} label="Your sections"
-              waiting={sections.waiting.length ? <TodaySection title="Waiting on others" items={sections.waiting} /> : null}
-              calendar={upcoming.length ? <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Schedule</Link>} /> : null} />
-            <TodaySection title="Later" items={without(sections.later)} collapsible />
-            {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/work">See all your tasks</Link>.</p> : null}
+            <div className="today-main">
+              {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight /> : null}
+              <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
+              {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
+              {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
+                description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'When new work, approvals or announcements come in, they show up here.'}
+                action={<Link className="button button--secondary button--sm" to="/calendar">Look at this week</Link>} /> : null}
+              <TodaySection title="Overdue" items={without(sections.overdue)} tourFirstVerb />
+              <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />
+              <TodaySection title="Sent to you" items={without(sections.incoming)} />
+              <TodaySection title="Later" items={without(sections.later)} collapsible />
+              {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/tasks">See all your tasks</Link>.</p> : null}
+            </div>
+            <div className="today-side">
+              <ToRead items={sections.toRead} onRead={acknowledge} />
+              {next || sections.week.length || sections.overdue.length ? <ReachCard where="today" urgent={urgent} /> : null}
+              <TodaySection title="Happening now" items={live} />
+              <LayoutSections layout={mine.layout} items={data.overview?.items ?? []} label="Your sections"
+                waiting={sections.waiting.length ? <TodaySection title="Waiting on others" items={sections.waiting} /> : null}
+                calendar={upcoming.length ? <TodaySection title="Coming up" items={upcoming} action={<Link className="today-section__link" to="/calendar">Calendar</Link>} /> : null} />
+              <MyCommitteeLinks api={gateway?.committeePages} termId={termId} />
+            </div>
           </>}
     </div>
     <InstallBanner />

@@ -1,5 +1,5 @@
 /* Today in the Stage look: a greeting, one lit "Next up" card, then short groups of rows. */
-.today { max-width: 46rem; }
+.today { min-width: 0; }
 
 /* Header: the date and how much needs you, the greeting, and the overflow menu. */
 .today-head { display: flex; align-items: flex-start; gap: var(--sp-3); margin-bottom: var(--sp-5); }
@@ -14,6 +14,12 @@
 
 .today-body { display: grid; gap: var(--sp-6); }
 .today-body > :empty { display: none; }
+/* Laptops: your work on the left; news, dates and files on the right. Phones: one column in the same order. */
+.today-main, .today-side { display: grid; gap: var(--sp-6); align-content: start; min-width: 0; }
+.today-side:not(:has(> *)) { display: none; }
+@media (min-width: 68rem) {
+  .today-body:has(> .today-side > *) { grid-template-columns: minmax(0, 1fr) 320px; gap: 32px; }
+}
 
 /* Small chip used in the hero label. */
 .today-chip { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs); white-space: nowrap; }
@@ -108,4 +114,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .today-row__link, .today-section--folded > summary::after { transition: none; }
+}
+
+/* In the side column the reminder card has no room for a separate icon column. */
+@media (min-width: 68rem) {
+  .today-side .reach-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .today-side .reach-card__icon { display: none; }
 }

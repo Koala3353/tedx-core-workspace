@@ -7,11 +7,11 @@ import type { Layout } from './layout'
 
 /** Plain words and a destination for each Today section an admin or member can switch on. */
 export const widgetInfo: Record<WidgetId, { label: string; hint: string; icon: LucideIcon; href: string; guestHref?: string }> = {
-  waiting: { label: 'Waiting on others', hint: 'Work you handed off, waiting on someone else', icon: Clock, href: '/work' },
+  waiting: { label: 'Waiting on others', hint: 'Work you handed off, waiting on someone else', icon: Clock, href: '/tasks' },
   tasks: { label: 'My tasks', hint: 'A shortcut to all your tasks', icon: ListChecks, href: '/tasks' },
   deliverables: { label: 'Deliverables', hint: 'Event outputs you own', icon: Package, href: '/deliverables' },
   working: { label: 'Requests between committees', hint: 'What committees asked of each other', icon: ArrowRightLeft, href: '/working-together' },
-  reviews: { label: 'Requests and reviews', hint: 'Asks and reviews sent to you', icon: Inbox, href: '/reviews' },
+  reviews: { label: 'Requests and reviews', hint: 'Asks and reviews sent to you', icon: Inbox, href: '/approve?view=review' },
   calendar: { label: 'Coming up', hint: 'Meetings, deadlines and event dates', icon: CalendarDays, href: '/calendar' },
   resources: { label: 'Start here', hint: 'Guides, templates and who to ask', icon: BookOpen, href: '/resources' },
 }

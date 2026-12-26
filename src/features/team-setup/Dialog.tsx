@@ -4,7 +4,7 @@ import { Sheet } from '../../components/stage'
 const EXIT_MS = 260
 
 /**
- * Team setup's dialogs on the Stage sheet: a bottom sheet on phones, a centred dialog from 40rem.
+ * People and roles's dialogs on the Stage sheet: a bottom sheet on phones, a centred dialog from 40rem.
  * Mounting opens it; Esc, the scrim, the close button or a swipe down play the exit and then call
  * onClose. Focus is trapped and returns to whatever opened it (the kit handles both).
  */

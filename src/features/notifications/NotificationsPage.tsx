@@ -5,7 +5,7 @@ const failureState:Record<string,string>={failed:'failed',pending:'waiting to re
 const failureCode:Record<string,string>={dispatch_failed:'the update could not be created',lease_expired:'a run stopped before finishing'}
 import{Suspense,useContext,useEffect,useRef,useState}from 'react'
 import{Link,useRouteLoaderData}from 'react-router'
-import{AtSign,Bug,CheckCheck,CircleCheckBig,Clock,Code2,FileCheck2,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
+import{AtSign,Bug,CalendarClock,CheckCheck,CircleCheckBig,Clock,Code2,FileCheck2,Flag,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
 import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField,announce,toast}from '../../components/stage'
 import type{WorkspaceContext}from '../auth/gateway'
 import{useFinDecision}from '../finance/DecisionMemory'
@@ -102,7 +102,7 @@ const relTime=new Intl.RelativeTimeFormat('en',{numeric:'auto'})
 function when(at:string){const minutes=Math.round((Date.parse(at)-Date.now())/60000);if(Math.abs(minutes)<1)return 'Just now';if(Math.abs(minutes)<60)return relTime.format(minutes,'minute');const hours=Math.round(minutes/60);if(Math.abs(hours)<24)return relTime.format(hours,'hour');const days=Math.round(hours/24);if(Math.abs(days)<7)return relTime.format(days,'day');return formatDay(at)}
 /** Icons for updates with a kind (requests, the developer portal, announcements, reviews, handovers, shared tasks). */
 const kindIcon=(kind:string)=>kind==='developer.error'?TriangleAlert:kind.startsWith('developer.')?Code2:kind==='feature.reply'?MessageSquareText:kind.startsWith('feature.')?Bug
- :kind==='announcement'?Megaphone:kind.startsWith('review.')?CircleCheckBig:kind.startsWith('handoff.')?Handshake:kind==='request'?Inbox_:ListChecks
+ :kind==='task.stuck'?Flag:kind==='task.more_time'||kind.startsWith('task.time_')?CalendarClock:kind==='announcement'?Megaphone:kind.startsWith('review.')?CircleCheckBig:kind.startsWith('handoff.')?Handshake:kind==='request'?Inbox_:ListChecks
 const isTaskNote=(n:NotificationRow)=>n.reference?n.reference.startsWith('TASK-'):n.href.includes('/tasks/')
 function GroupedUpdates({items,locked,read}:{items:NotificationRow[];locked:boolean;read:(n:NotificationRow)=>void}){
  const enter=useListEnter(items.length>0)

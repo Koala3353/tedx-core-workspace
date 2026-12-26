@@ -110,7 +110,7 @@ export function HandoffPage({api,files}:{api:HandoffsApi;files?:FilesApi}){
  const current=state?.key===handoffId+':'+epoch?state:undefined,h=current?.h
  if(!current)return <div className="handoff-page"><h1 className="visually-hidden">Handover request</h1><Skeleton rows={4} variant="lines" label="Loading this handover"/></div>
  if(current.error)return <div className="handoff-page"><PageHeading title="Handover request"/><InlineError title="Couldn't load this handover" description="Check your connection and try again. What you typed is kept." onRetry={refresh}/></div>
- if(!h)return <div className="handoff-page"><PageHeading title="Handover request"/><StageEmptyState framed art="noAccess" title="You can't open this handover" description="It may have been withdrawn, or it isn't shared with you." action={<Link className="button button--secondary" to="/working-together/handoffs">All handover requests</Link>}/></div>
+ if(!h)return <div className="handoff-page"><PageHeading title="Handover request"/><StageEmptyState framed art="noAccess" title="You can't open this handover" description="It may have been withdrawn, or it isn't shared with you." action={<Link className="button button--secondary" to="/approve?view=handovers">All handover requests</Link>}/></div>
  return <div className="handoff-page">
   <Card raised className="handoff-title"><div className="handoff-title__top"><StatusPill state={h.state} label={label(h.state)} tone={tone(h.state)}/><span className="muted">Version {h.revision}</span></div>
    <h1>{h.package.output}</h1>

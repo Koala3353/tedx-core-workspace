@@ -50,7 +50,7 @@ export function WorkingTogetherPage({api}:{api:SynergiesApi}){
   <SegmentedTabs label="Show" idPrefix="synergy" value={view} onChange={v=>setParams({view:v})} options={[{value:'outgoing',label:'We asked'},{value:'incoming',label:'Asked of us'},{value:'contributions',label:'My part'}]}/>
   <div className="synergy-list" role="tabpanel" id={'synergy-panel-'+view} aria-labelledby={'synergy-tab-'+view}><CommitteeWork key={context.termId+('memberId'in context?context.memberId:context.guestAccessId)+view} api={api} termId={context.termId} view={view}/></div>
   <RowList title="Also here" headingLevel={2}>
-   <Row to="/working-together/handoffs" icon={<PackageCheck size={18} strokeWidth={1.75}/>} title="Handover requests" meta="Finished work passed from one committee to another"/>
+   <Row to="/approve?view=handovers" icon={<PackageCheck size={18} strokeWidth={1.75}/>} title="Handover requests" meta="Finished work passed from one committee to another"/>
    <Row to="/working-together/timeline" icon={<CalendarRange size={18} strokeWidth={1.75}/>} title="Committee timeline" meta="Who needs what from whom, by date"/>
    <Row to="/requests" icon={<ArrowRightLeft size={18} strokeWidth={1.75}/>} title="Need a room, a poster or a budget?" meta="Request from another committee"/>
   </RowList>

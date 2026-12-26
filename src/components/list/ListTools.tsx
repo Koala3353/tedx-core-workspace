@@ -29,7 +29,7 @@ export function ListToolbar<T>({ filter, label, placeholder, noun, sort, group, 
   actions?: ReactNode
   sticky?: boolean
   /** For server-paged lists: matching rows and the unfiltered total ("12 of 340"). Defaults to the client filter's counts. */
-  count?: { shown: number; total: number }
+  count?: { shown: number; total: number } | 'hidden'
 }) {
   const id = useId()
   const input = useRef<HTMLInputElement>(null)
@@ -63,7 +63,7 @@ export function ListToolbar<T>({ filter, label, placeholder, noun, sort, group, 
           {sort.options.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select></label> : null}
       {group ? <label className="list-toolbar__toggle"><input type="checkbox" checked={group.on} onChange={event => group.onChange(event.target.checked)} />{group.label}</label> : null}
-      <p className="list-toolbar__count numeric" role="status" aria-live="polite">{count ? countLabel(count.shown, count.total, noun) : countLabel(filter.results.length, filter.total, noun)}</p>
+      {count === 'hidden' ? null : <p className="list-toolbar__count numeric" role="status" aria-live="polite">{count ? countLabel(count.shown, count.total, noun) : countLabel(filter.results.length, filter.total, noun)}</p>}
       {filter.active ? <button type="button" className="button button--quiet list-toolbar__clear" onClick={filter.clear}><X className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Clear</button> : null}
       {actions}
     </div>

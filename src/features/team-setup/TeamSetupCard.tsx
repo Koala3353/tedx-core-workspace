@@ -21,7 +21,7 @@ export function TeamSetupCard({ api: apiProp, href = '/team/setup' }: { api?: Te
   return <Link className="ts-tile" to={href}>
     <UsersRound className="icon ts-tile__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
     <span className="ts-tile__text">
-      <span className="ts-tile__label">Team setup</span>
+      <span className="ts-tile__label">People and roles</span>
       {totals && totals.people > 0
         ? <span className="ts-tile__value"><span className="numeric">{totals.signedIn}</span><span className="ts-kpi__total">/{totals.people}</span> signed in</span>
         : null}

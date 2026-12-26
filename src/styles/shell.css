@@ -83,24 +83,55 @@
   .header-countdown { display: none; }
 }
 
-/* Count on a sidebar sub-item (the Developer portal's tickets that need the developer). */
+/* How many things wait behind a menu entry. */
 .nav-link__count { flex: none; min-width: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-min); font-weight: 700; line-height: 20px; text-align: center; }
 
-/* Six tabs (heads with Desk) on narrow phones: keep "Schedule" and "Requests" from touching. */
-@media (max-width: 400px) {
-  .spot-bar__row:has(> .spot-bar__tab:nth-of-type(6)) .spot-bar__lbl { font-size: 11px; letter-spacing: -.01em; }
+/* ── Sidebar: three flat groups, then who you are ─────────────────────────────── */
+.sidebar { gap: 20px; padding: 20px 12px 12px; }
+.workspace-identity { padding-inline: 10px; }
+.desktop-navigation { display: grid; gap: 18px; }
+.nav-group__title { margin: 0 0 4px; padding: 0 10px; color: var(--muted); font-family: var(--font-display); font-size: .8125rem; font-weight: 600; letter-spacing: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.nav-group .navigation-group { gap: 1px; }
+.nav-group .nav-link { gap: 11px; min-height: 36px; padding: 6px 10px; border-radius: var(--r-xs); font-family: var(--font-display); font-size: .875rem; font-weight: 500; }
+.nav-group .nav-link.active { border-radius: var(--r-xs); background: var(--fill-2); box-shadow: none; font-weight: 600; }
+.nav-group .nav-link.active .icon { color: var(--accent-ink); }
+.nav-group .nav-link:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sidebar-footer { gap: 12px; padding: 0; }
+.sidebar-footer .license-line, .sidebar-footer .dev-contact { margin: 0; padding: 0 10px; }
+.sidebar-user { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: var(--r-sm); color: var(--ink); text-decoration: none; }
+.sidebar-user:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .sidebar-user:hover { background: var(--fill-1); } }
+.sidebar-user__txt { display: grid; min-width: 0; line-height: 1.3; }
+.sidebar-user__txt b { font-family: var(--font-display); font-size: .875rem; font-weight: 600; }
+.sidebar-user__txt span { color: var(--muted); font-size: .8125rem; }
+.sidebar-user__txt > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ── Header: where you are (inside a page only), then Find. ───────────────────── */
+@media (min-width: 60.01rem) {
+  .workspace-header { justify-content: flex-start; min-height: 60px; padding-inline: 28px; }
+  .workspace-header .location-heading:empty { display: none; }
+  .workspace-header .account-summary { margin-left: auto; flex-wrap: nowrap; }
+  .header-search { flex: 0 1 440px; min-width: 12rem; margin: 0; border: 0; border-radius: var(--r-sm); background: var(--fill-2); }
+  .header-search__label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .workspace-main { padding: 28px 28px 64px; }
 }
 
-/* Sidebar sections: the name opens the page, the arrow shows what is inside without leaving. */
-.nav-section { position: relative; }
-.nav-section > .nav-link--tab { padding-right: 44px; }
-.nav-section__toggle { position: absolute; top: 2px; right: 2px; display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); cursor: pointer; }
-.nav-section__toggle svg { transform: rotate(-90deg); transition: transform var(--d-fast) var(--ease-out); }
-.nav-section__toggle[aria-expanded="true"] svg { transform: none; }
-.nav-section__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-@media (hover: hover) and (pointer: fine) { .nav-section__toggle:hover { color: var(--ink); background: var(--fill-2); } }
-.navigation-sub[hidden] { display: none; }
-@media (prefers-reduced-motion: reduce) { .nav-section__toggle svg { transition: none; } }
+/* More on the phone bar: a button that looks like the four places beside it. */
+button.spot-bar__tab { padding-inline: 0; padding-bottom: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.spot-bar__tab[data-current] { color: var(--ink, var(--color-ink)); }
+.spot-bar__n { position: absolute; top: -4px; left: 60%; min-width: 17px; padding: 0 4px; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-size: 11px; font-weight: 700; line-height: 17px; text-align: center; }
+
+/* All pages (phones): the same three groups, with rows big enough to tap. */
+.all-pages .nav-group + .nav-group { margin-top: 18px; }
+.all-pages .nav-group .nav-link { min-height: 46px; font-size: 1rem; }
+
+/* Setup pages that share one menu entry. */
+.setup-strip { display: flex; gap: 4px; margin: 0 0 var(--sp-5); overflow-x: auto; scrollbar-width: none; }
+.setup-strip::-webkit-scrollbar { display: none; }
+.setup-strip a { flex: none; display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 14px; border-radius: var(--r-pill); color: var(--muted); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
+.setup-strip a[aria-current="page"] { background: var(--fill-2); color: var(--ink); }
+.setup-strip a:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@media (hover: hover) and (pointer: fine) { .setup-strip a:hover { color: var(--ink); } }
 
 /* "Add" in the header: white pill on laptops, a round button on phones. Red stays with the page's own action. */
 .add-menu__button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 16px 0 12px; border: 0; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-family: var(--font-display); font-size: .875rem; font-weight: 700; cursor: pointer; transition: transform var(--d-press) var(--ease-out); }
@@ -115,3 +146,11 @@
   .menu.add-menu { position: static; }
   .menu.add-menu .menu__list { left: auto; right: 8px; width: min(288px, calc(100vw - 16px)); max-width: none; }
 }
+
+/* A page heading with one or two buttons beside it. */
+@media (min-width: 40rem) {
+  .page-heading--actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 20px; }
+  .page-heading--actions > :is(h1, p) { grid-column: 1; }
+  .page-heading__actions { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+}
+@media (max-width: 39.99rem) { .page-heading__actions { margin-top: 12px; } }

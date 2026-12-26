@@ -390,7 +390,7 @@ export function PlanList({rows,units,canEdit,deps,onRefresh}:{rows:PlanRow[];uni
   setEditRow(null);onRefresh?.();return true
  }
  return <div className="plan-list">
-  {canEdit?<p className="plan-note"><Pencil aria-hidden="true"/>To drag bars, open Schedule on a computer or tablet. Here, use Change dates on a row, or open it to change anything else.</p>:null}
+  {canEdit?<p className="plan-note"><Pencil aria-hidden="true"/>To drag bars, open Calendar on a computer or tablet. Here, use Change dates on a row, or open it to change anything else.</p>:null}
   {!rows.length?<p className="gantt-none">Nothing planned yet.</p>:null}
   {[...groups].map(([k,g])=><section key={k} aria-label={g.name}><h3><span className={'plan-swatch plan-tone-'+g.tone} aria-hidden="true"/>{g.name}</h3><ul className="gantt-mobile__list">{g.rows.map(r=>{const can=canEdit&&!!deps&&r.canPlan&&(editableFields(r).dates||editableFields(r).due);return <li key={r.id} className={r.overdue?'is-overdue':undefined}>
    <Link to={r.href}>{r.title}</Link>

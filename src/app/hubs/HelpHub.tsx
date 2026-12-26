@@ -18,7 +18,7 @@ import { AskTedxCard } from '../../features/tedx-assist/AskTedx'
 import './hubs.css'
 
 /*
- * Help, the members' fourth tab (prototype "Help" phone). One door:
+ * Requests, for everyone. One door:
  *  1. "Who do I ask?" chips. They worked for everyone in testing, and always end at a person.
  *  2. My requests, with where each one stands.
  *  3. Request from another committee (the service catalog; deals between committees too).
@@ -40,15 +40,15 @@ export function HelpHub() {
   return <div className="hub help-hub">
     <header className="hub-head">
       <div><h1>Requests</h1><p>Ask another committee for something, and see what you asked for. If you're not sure who, pick what you need.</p></div>
+      <div className="hub-head__actions">
+        <Link className="button button--secondary" to="/event?view=inventory">Borrow equipment</Link>
+        <Link className="button" to="/requests"><Plus size={16} strokeWidth={1.75} aria-hidden="true" />New request</Link>
+      </div>
     </header>
     {member ? <WhoToAsk termId={member.termId} memberId={member.memberId} chipsRef={chips} /> : null}
     {member ? <MyRequests termId={member.termId} onAsk={focusChips} /> : null}
     <AskTedxCard />
-    <section className="help-new" aria-label="Request from another committee">
-      <Link className="button button--secondary button--block" to="/requests"><Plus size={18} strokeWidth={1.75} aria-hidden="true" />Request from another committee</Link>
-      <p className="help-new__note">A committee that isn't taking requests yet shows who to message instead.</p>
-      <p className="help-new__more"><Link to="/working-together">Requests between committees</Link></p>
-    </section>
+    <p className="help-new__more"><Link to="/working-together">Requests between committees</Link></p>
   </div>
 }
 

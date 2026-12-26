@@ -17,7 +17,7 @@ type Shared = {
 }
 
 const failureText = {
-  not_deployed: "Team setup isn't switched on yet because the database update is pending.",
+  not_deployed: "People and roles isn't switched on yet because the database update is pending.",
   denied: 'Only project managers can add people.',
   invalid: 'Something in the list could not be read. Check the rows and try again.',
   unavailable: "Couldn't reach the workspace, but your entries are kept. Check your connection and try again.",

@@ -125,7 +125,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
     </div>
 
     {current?.error ? current.error.code === 'denied'
-      ? <EmptyState illustration={<NoAccess />} title="Only full admins can open Data" description="You need both Admin and Roles & access. Ask a project manager." />
+      ? <EmptyState illustration={<NoAccess />} title="Only full admins can open Data" description="You need both Admin and Roles and access. Ask a project manager." />
       : <ErrorState title="Couldn't load this sheet" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <div ref={gridRef} className="data-grid" tabIndex={0} role="region" aria-label={`${datasets.find(d => d.id === sheet)?.label} sheet`} aria-busy={busy} onKeyDown={move}>
         {data ? <table>

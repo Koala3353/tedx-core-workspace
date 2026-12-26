@@ -296,7 +296,7 @@ function parseRemoved(data: unknown): RemovedMembers | null {
 }
 
 /**
- * Team setup data for project managers: public.read_team_setup, public.add_roster_members,
+ * People and roles data for project managers: public.read_team_setup, public.add_roster_members,
  * public.nudge_members and public.set_member_position, plus the term's committees for the pickers. Every method resolves; a
  * missing function (before the migration is deployed) comes back as `not_deployed`.
  */

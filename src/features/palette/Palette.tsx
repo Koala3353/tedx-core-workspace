@@ -1,9 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowRight, Bell, CalendarClock, CalendarPlus, CornerDownLeft, History, Link2, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, X } from 'lucide-react'
+import { ArrowRight, Bell, CalendarClock, CalendarPlus, CornerDownLeft, History, Link2, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, Sparkles, X } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { navIcon } from '../../app/navIcons'
-import { getSectionViews, hasDesk, tabSetFor, getVisibleTabs, type NavigationContext, type NavigationItem } from '../../app/navigation'
+import { openAskTedx } from '../tedx-assist/store'
+import { getMenu, type NavigationContext, type NavigationItem } from '../../app/navigation'
 import { formatDayLabel } from '../../lib/format'
 import { Button } from '../../components/stage'
 import { StageEmptyState } from '../../components/stage/states'
@@ -32,16 +33,23 @@ const icon = (Icon: typeof Search) => <Icon size={18} strokeWidth={1.75} aria-hi
 
 /** Team and Event pages that live under a hub rather than in the navigation. Members only. */
 const hubPages: { id: string; label: string; description: string; href: string; icon: string; keywords?: string; anyOf?: readonly string[] }[] = [
-  { id: 'team-setup', label: 'Team setup', description: 'Who has signed in, installed and finished the tour', href: '/team/setup', icon: 'team.setup', keywords: 'members roster invite remove', anyOf: ['roles.manage', 'admin.configure'] },
   { id: 'war-room', label: 'War room', description: 'Every deliverable at risk, by committee and week', href: '/event?view=war-room', icon: 'event.warRoom', keywords: 'risk late overdue', anyOf: ['committee.manage', 'admin.configure', 'roles.manage'] },
-  { id: 'speakers', label: 'Speakers', description: 'Speaker checklists, rehearsals and contacts (Talent Relations)', href: '/event/speakers', icon: 'speakers', keywords: 'talent rehearsal guests' },
   { id: 'guest-preview', label: 'Preview as guest', description: 'See what an invited speaker sees, with sample data', href: '/guest-preview', icon: 'visibility', keywords: 'speaker guest my part view as', anyOf: ['roles.manage', 'admin.configure'] },
   { id: 'borrow', label: 'Borrow equipment', description: 'Inventory: equipment and borrowed items, run by Logistics', href: '/event?view=inventory', icon: 'inventory', keywords: 'inventory equipment loan logistics mic' },
   { id: 'online-contest', label: 'Online contest', description: 'What is due, who runs it and the run checklist', href: '/event/online-contest', icon: 'event.contestBoard' },
   { id: 'tedify', label: 'TEDify', description: 'Breakout sessions, what is due and the run checklist', href: '/event/tedify', icon: 'event.tedifyBoard', keywords: 'breakout' },
-  { id: 'nominations', label: 'Speaker nominations', description: 'The public nomination form and what people have sent', href: '/event?view=nominations', icon: 'speakers', keywords: 'nominate nominee nomination form responses submissions speaker' },
+  { id: 'nominations', label: 'Speaker nominations', description: 'The public nomination form and what people have sent', href: '/speakers?view=nominations', icon: 'speakers', keywords: 'nominate nominee nomination form responses submissions speaker' },
   { id: 'run-of-show', label: 'Run of show', description: 'The event-day running order and live stage view', href: '/event?view=run-of-show', icon: 'event.runOfShow', keywords: 'cues schedule program' },
   { id: 'visibility', label: 'Visibility and security', description: 'What members can see, and your devices', href: '/admin/visibility', icon: 'visibility', keywords: 'privacy hide calendar contacts sign out devices', anyOf: ['committee.manage', 'admin.configure'] },
+  { id: 'agenda', label: 'Agenda', description: 'Committee work as a dated list', href: '/calendar?view=agenda', icon: 'agenda', keywords: 'list timeline schedule' },
+  { id: 'gantt', label: 'Gantt chart', description: 'Committee work laid out over the weeks', href: '/calendar?view=gantt', icon: 'timeline', keywords: 'planning chart timeline plan weeks' },
+  { id: 'my-requests', label: 'My requests', description: 'What you asked other committees for', href: '/requests/mine', icon: 'requests' },
+  { id: 'who-to-ask', label: 'Who do I ask', description: 'Who to ask about a poster, a room, money or anything else', href: '/team/ask', icon: 'team.whoToAsk', keywords: 'help contact' },
+  { id: 'committee-list', label: 'What each committee does', description: 'Every committee, who leads it and how to reach them', href: '/people?view=committees', icon: 'team.committeePages', keywords: 'committees teams departments heads' },
+  { id: 'my-deliverables', label: 'Deliverables', description: 'Event outputs and who owns them', href: '/deliverables', icon: 'deliverables' },
+  { id: 'roles', label: 'Roles and access', description: 'Give someone a role, or change what a role can do', href: '/admin/access', icon: 'admin', keywords: 'permissions', anyOf: ['roles.manage', 'admin.configure'] },
+  { id: 'imports', label: 'Imports', description: 'Bring in tasks or people from a spreadsheet', href: '/admin/imports', icon: 'resources', keywords: 'csv', anyOf: ['roles.manage', 'admin.configure'] },
+  { id: 'phases', label: 'Phases and statuses', description: 'The project phases, and what each status means', href: '/admin/process', icon: 'timeline', anyOf: ['admin.configure'] },
   // Views inside the round 10 pages (src/app/views): findable by name even though they are not in the sidebar.
   { id: 'event-qr', label: 'Event QR codes', description: 'Print item labels and the crew check-in code', href: '/event?view=qr', icon: 'qr', keywords: 'labels check-in' },
 ]
@@ -141,16 +149,12 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
 
   const pages = useMemo(() => {
     const extra = member ? hubPages.filter(page => !page.anyOf || page.anyOf.some(capability => member.capabilities.includes(capability))) : []
-    // One row per destination: Publicity sign-off is listed under both Event and Desk.
-    // Views inside a page (Committee links, Gantt chart, To review) are places too, so list them by name.
+    // The menu first, in its own words, then the views inside pages, then anything left over.
     const nav: NavigationContext | null = member ? { audience: 'core', capabilities: member.capabilities as NavigationContext['capabilities'] } : null
-    const views = nav ? getVisibleTabs(nav).flatMap(tab => getSectionViews(nav, tab.id)) : []
-    const named = new Set(views.map(view => view.label.toLowerCase()))
-    // A page whose views are listed, or that belongs to the other set of tabs, would show up twice under another name.
-    const covered = !nav ? [] : ['work', 'tasks', 'calendar', 'timeline', 'department', ...(tabSetFor(nav) === 'member' ? ['inbox', 'desk'] : ['working', 'help', ...(hasDesk(nav) ? [] : ['desk'])])]
-    const listed = items.filter(item => !covered.includes(item.id))
-    const ask = nav && tabSetFor(nav) === 'member' ? [{ id: 'who-to-ask', label: 'Who do I ask', description: 'Who to ask about a poster, a room, money or anything else', href: '/team/ask', icon: 'team.whoToAsk', keywords: 'help contact' }] : []
-    return [...views.map(view => ({ ...view, keywords: view.keywords ?? '' })), ...listed.filter(item => !named.has(item.label.toLowerCase())).map(item => ({ ...item, icon: item.id, keywords: '' })), ...ask, ...extra]
+    const groups = nav ? getMenu(nav) : []
+    // Two groups have an "Overview", so a menu name gets its group's name where it would be unclear on its own.
+    const places = groups.flatMap(group => group.entries.map(entry => ({ ...entry, label: entry.label === 'Overview' ? (group.id === 'all' ? 'All committees' : 'Committee overview') : group.id === 'setup' && entry.id !== 'setup-people' ? `Setup: ${entry.label}` : entry.label, keywords: entry.keywords ?? '' })))
+    return [...places, ...extra, ...items.map(item => ({ ...item, icon: item.id, keywords: '' }))]
       .filter((item, index, all) => all.findIndex(other => other.href === item.href) === index)
   }, [items, member])
 
@@ -167,10 +171,11 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
     const actions: (Option & { keywords: string })[] = [
       ...(canCreate ? [{ id: 'new-task', group: 'Actions', label: 'New task', detail: 'Type a title, then a committee or date', icon: icon(SquarePlus), run: () => { setMode('add'); setQuery(''); setActive(0); input.current?.focus() }, keywords: 'add create todo to do' }] : []),
       ...(member?.capabilities.some(c => c === 'committee.manage' || c === 'admin.configure') ? [
-        { id: 'add-link', group: 'Actions', label: 'Add a committee link', detail: 'A Drive folder, tracker or group chat', icon: icon(Link2), run: () => go('/team?view=links&add=1'), keywords: 'quick link drive folder gdrive google url new' },
+        { id: 'add-link', group: 'Actions', label: 'Add a committee link', detail: 'A Drive folder, tracker or group chat', icon: icon(Link2), run: () => go('/files?add=1'), keywords: 'quick link drive folder gdrive google url new' },
         { id: 'add-event', group: 'Actions', label: 'Add an event or meeting', detail: 'It goes on the shared schedule', icon: icon(CalendarClock), run: () => go('/calendar?compose=1'), keywords: 'new calendar meeting schedule create' }] : []),
       ...(member ? [{ id: 'ask', group: 'Actions', label: 'Ask another committee', detail: 'Send a request for a room, budget, poster or a hand', icon: icon(Send), run: () => go('/requests'), keywords: 'new request help room budget poster equipment' }] : []),
       ...(member ? [{ id: 'my-asks', group: 'Actions', label: 'My requests', detail: 'What you asked other committees for', icon: icon(Send), run: () => go('/requests/mine'), keywords: 'ask help request room budget poster' }] : []),
+      ...(member ? [{ id: 'ask-tedx', group: 'Actions', label: 'Ask TEDx a question', detail: 'An outside AI that knows the TEDx rules', icon: icon(Sparkles), run: () => { onClose(); openAskTedx() }, keywords: 'ai assistant rules help question' }] : []),
       { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Email and this phone', icon: icon(Bell), run: () => go('/account#alerts'), keywords: 'notifications email alerts push' },
       ...(member ? [{ id: 'telegram', group: 'Actions', label: 'Connect Telegram', detail: 'Get deadlines as Telegram messages', icon: icon(Send), run: () => go('/account#telegram'), keywords: 'telegram reminders alerts chat' },
         { id: 'team-calendar', group: 'Actions', label: 'Add the team calendar', detail: 'Meetings and deadlines in your Google Calendar', icon: icon(CalendarPlus), run: () => go('/account#calendar'), keywords: 'google calendar subscribe schedule' }] : []),
@@ -199,7 +204,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
         return { id: 'recent:' + item.href, group: 'Opened recently', label: item.title, detail: item.meta, icon: icon(Icon), run: () => go(item.href, { kind: item.kind, id: item.id, title: item.title, href: item.href, meta: item.meta }) }
       }))
       list.push(...recents.queries.slice(0, 3).map(q => ({ id: 'q:' + q, group: 'Recent searches', label: q, icon: icon(History), run: () => { setQuery(q); setActive(0); input.current?.focus() } })))
-      list.push(...actions.filter(a => ['new-task', 'add-link', 'add-event', 'ask'].includes(a.id)))
+      list.push(...actions.filter(a => ['new-task', 'ask-tedx', 'add-link', 'add-event', 'ask'].includes(a.id)))
       // Everything there is, so people can look through it when they don't know the name.
       list.push(...pages.map(pageOption).map(option => ({ ...option, group: 'All pages' })))
       return list
@@ -229,6 +234,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
         .sort((a, b) => b.score - a.score).slice(0, 3)
         .map(({ entry }) => ({ id: entry.id, group: entry.group, label: entry.label, detail: entry.detail, icon: icon(navIcon('team.whoToAsk')), run: () => go(entry.href) })))
     }
+    if (member && trimmed.length >= 4) list.push({ id: 'ask-tedx-now', group: 'More', label: `Ask TEDx: "${trimmed}"`, detail: 'An outside AI that knows the TEDx rules answers', icon: icon(Sparkles), run: () => { onClose(); openAskTedx({ ask: trimmed }) } })
     if (member && trimmed.length >= 2) list.push({ id: 'find', group: 'More', label: `See all results for "${trimmed}"`, detail: 'Filter by tasks, people, calendar and more', icon: icon(Search), run: () => go('/search?q=' + encodeURIComponent(trimmed)) })
     if (parsed && canCreate && !parsed.committee && !parsed.dueOn && parsed.title.length >= 3) {
       list.push({ id: 'quick-add-plain', group: 'More', label: `Add task "${parsed.title}"`, detail: 'No committee or date yet', icon: icon(SquarePlus), run: () => setDraft(parsed) })
@@ -238,7 +244,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
   }, [trimmed, parsed, canCreate, rows, fresh, searching, pages, mode, member, recents])
 
   const current = Math.min(active, Math.max(options.length - 1, 0))
-  const realMatches = options.filter(o => o.id !== 'find' && o.id !== 'quick-add-plain' && o.id !== 'quick-add').length
+  const realMatches = options.filter(o => o.id !== 'find' && o.id !== 'ask-tedx-now' && o.id !== 'quick-add-plain' && o.id !== 'quick-add').length
   const noMatches = !!trimmed && mode === 'find' && !searching && (found.status !== 'loading') && realMatches === 0 && !options.some(o => o.id === 'quick-add')
   const failed = found.status === 'error'
 
@@ -286,7 +292,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
         <div className="palette__search">
           {mode === 'add' ? <SquarePlus className="icon" size={20} strokeWidth={1.75} aria-hidden="true" /> : <Search className="icon" size={20} strokeWidth={1.75} aria-hidden="true" />}
           <input ref={input} className="palette__input" value={query} enterKeyHint="go" autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false}
-            placeholder={mode === 'add' ? 'Task title, like "Logistics: floor plan by Fri"' : member ? 'Search tasks, people, events, pages…' : 'Search pages…'}
+            placeholder={mode === 'add' ? 'Task title, like "Logistics: floor plan by Fri"' : member ? 'Search, or ask TEDx a question' : 'Search pages…'}
             role="combobox" aria-expanded={options.length > 0} aria-controls={listId} aria-activedescendant={options.length ? `${listId}-${current}` : undefined}
             aria-autocomplete="list" aria-label={mode === 'add' ? 'New task title' : 'Search the workspace'} aria-describedby={statusId}
             maxLength={200} onChange={event => { setQuery(event.target.value); setActive(0) }} />

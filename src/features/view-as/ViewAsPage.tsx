@@ -104,10 +104,10 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
       : 'The member list did not load, so this shows sample data.'
   else if (notFound) hint = admin ? 'That link does not match anyone on this term’s roster, so this shows sample data.' : 'That person is not a member of your committee, so they are not shown and this is sample data.'
   else if (member) hint = admin
-    ? `This is read-only, so nothing you do here changes ${member.name}’s work. Today and Tasks show their real data, while other tabs show samples.`
-    : `This is read-only, so nothing you do here changes ${member.name}’s work. Today and Tasks show their real data, but anything from outside your committee is hidden.`
-  else if (!admin && roster.value.length === 0) hint = 'This is sample data, since your committee has no regular members yet. Once members join, you can preview their real Today and Tasks here.'
-  else hint = admin ? 'This is sample data. Pick a person to see their real Today and Tasks, read-only.' : 'This is sample data. Pick someone from your committee to see their real Today and Tasks, read-only.'
+    ? `This is read-only, so nothing you do here changes ${member.name}’s work. Today and My tasks show their real data, while other tabs show samples.`
+    : `This is read-only, so nothing you do here changes ${member.name}’s work. Today and My tasks show their real data, but anything from outside your committee is hidden.`
+  else if (!admin && roster.value.length === 0) hint = 'This is sample data, since your committee has no regular members yet. Once members join, you can preview their real Today and My tasks here.'
+  else hint = admin ? 'This is sample data. Pick a person to see their real Today and My tasks, read-only.' : 'This is sample data. Pick someone from your committee to see their real Today and My tasks, read-only.'
   const retry = live && roster && !roster.ok && roster.reason === 'unavailable'
 
   let content: ReactNode
@@ -159,11 +159,11 @@ type Shared = { api: ViewAsApi; termId: string; member: DirectoryMember; onSampl
 
 function MemberContent({ path, ...shared }: Shared & { path: string }) {
   if (path === '/') return <PreviewToday {...shared} />
-  if (path === '/work' || path === '/tasks') return <PreviewWork {...shared} title={path === '/tasks' ? 'Tasks' : 'Work'} />
+  if (path === '/tasks') return <PreviewWork {...shared} title="My tasks" />
   // Notifications are private to each member: heads see a labelled sample there.
   if (path === '/notifications') return shared.admin ? <PreviewNotifications {...shared} />
     : <SamplePreviewContent path={path} note={`Notifications are private to ${shared.member.name}, so this shows sample data.`} />
-  // The preview API covers Today, Tasks and notifications. Other tabs show labelled samples.
+  // The preview API covers Today, My tasks and notifications. Other tabs show labelled samples.
   return <SamplePreviewContent path={path} note={`${shared.member.name}’s real data is not part of this tab’s preview yet, so it shows sample data.`} />
 }
 
@@ -180,8 +180,8 @@ function Gate<V extends PreviewView>({ outcome, member, onRetry, onSample, child
   }
   const result = outcome.value
   if (result.state === 'not_signed_in_yet') return <StageEmptyState art="noAccess" title={`${member.name} has not signed in yet`}
-    description="Their pages fill in after their first sign-in. Until then, pick someone else or send a sign-in reminder from Team setup."
-    action={<Link className="button button--secondary" to="/team/setup">Open Team setup</Link>} />
+    description="Their pages fill in after their first sign-in. Until then, pick someone else or send a sign-in reminder from People and roles."
+    action={<Link className="button button--secondary" to="/team/setup">Open People and roles</Link>} />
   if (result.state === 'unavailable') return <StageEmptyState art="noAccess" title={`${member.name} can’t open this page`} description="Their account does not have access to it right now." />
   return <>{children(result as Ready<V>)}</>
 }

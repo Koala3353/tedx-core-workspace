@@ -6,7 +6,7 @@ import { Package, Plus } from 'lucide-react'
 import type { WorkspaceContext } from '../auth/gateway'
 import { LoadingState, ErrorState, EmptyState } from '../../components/FeedbackState'
 import { EmptyResults, ListToolbar } from '../../components/list'
-import { Button, Row, RowList, Skeleton, StatusPill, stateLabel } from '../../components/stage'
+import { Button, Row, RowList, SegmentedTabs, Skeleton, StatusPill, stateLabel } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
 import { formatDay, formatDue } from '../shared/dates'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -17,6 +17,8 @@ import { Pager } from '../shared/Pager'
 import { OverflowMenu } from '../shared/OverflowMenu'
 import { TaskEditor } from './TaskEditor'
 import { TaskQuickMenu } from './TaskQuickMenu'
+import { CommitteeBoard } from './CommitteeBoard'
+import { safeStorage } from '../../lib/clientState'
 import type { TasksApi, OwnedTask, TaskPage } from './api'
 import type { FilesApi } from '../files/api'
 import { WorkCsvDownload } from '../exports/WorkCsvDownload'
@@ -32,18 +34,24 @@ const taskStates = [['todo', 'To do'], ['in_progress', 'In progress'], ['blocked
 const filterKeys = ['unit', 'state'] as const
 type Loaded = { key: string; items: (TaskPage['items'][number] | OwnedTask)[]; total: number; unfilteredTotal?: number; facets?: TaskPage['facets']; error: boolean }
 
-/** /tasks: the member "Tasks" tab and the heads' task list. */
+const layouts = [{ value: 'board', label: 'Board' }, { value: 'list', label: 'List' }, { value: 'person', label: 'By person' }] as const
+type Layout = typeof layouts[number]['value']
+const layoutKey = 'tedx-committee-tasks-layout'
+function savedLayout(): Layout {
+  const kept = safeStorage.get(layoutKey)
+  return layouts.some(l => l.value === kept) ? kept as Layout : window.matchMedia('(max-width: 60rem)').matches ? 'list' : 'board'
+}
+
 /**
- * Inside Work: `mineOnly` is the "My Tasks" tab (only tasks assigned to you, no view chips);
- * `committee` is the Committee tab (every view except "Assigned to me", opening on Committee tasks).
- * Neither lists "My deliverables".
+ * /tasks is everyone's My tasks, with chips for shared, overdue and created. `committee` is the
+ * Committee tasks page: every task of the committee as a board, a list or by person.
  */
-export function TasksPage({ api, files, exportCsv, committee = false, mineOnly = false }: { api: TasksApi; files?: FilesApi; exportCsv?: OperationalExport; committee?: boolean; mineOnly?: boolean }) {
+export function TasksPage({ api, files, exportCsv, committee = false }: { api: TasksApi; files?: FilesApi; exportCsv?: OperationalExport; committee?: boolean }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
-  const fallbackView: TaskView = committee ? 'unit' : 'assigned'
-  const view: TaskView = mineOnly ? 'assigned' : taskViews.some(([v]) => v === params.get('view')) && !(committee && params.get('view') === 'assigned') ? params.get('view') as TaskView : fallbackView
+  const view: TaskView = committee ? 'unit' : taskViews.some(([v]) => v === params.get('view') && v !== 'unit') ? params.get('view') as TaskView : 'assigned'
+  const [layout, setLayout] = useState<Layout>(savedLayout)
   const parsed = Number(params.get('page') ?? 1)
   const page = Number.isInteger(parsed) && parsed >= 1 && parsed <= 10000 ? parsed : 1
   const [reload, setReload] = useState(0)
@@ -89,38 +97,40 @@ export function TasksPage({ api, files, exportCsv, committee = false, mineOnly =
     return () => { active = false }
   }, [api, context.termId, page, view, key, filterSignature, waiting])
   useEffect(() => {
-    if (!api.list || waiting) return
+    if (!api.list || waiting || committee) return
     let active = true
     const list = api.list
     const f = JSON.parse(filterSignature) as ServerFilters
-    void Promise.all(taskViews.map(([v]) => list(context.termId, 1, v, f).then(r => [v, r.total] as const).catch(() => null))).then(rows => { if (active) setCounts(Object.fromEntries(rows.filter(r => r !== null))) })
+    void Promise.all(taskViews.filter(([v]) => v !== 'unit').map(([v]) => list(context.termId, 1, v, f).then(r => [v, r.total] as const).catch(() => null))).then(rows => { if (active) setCounts(Object.fromEntries(rows.filter(r => r !== null))) })
     return () => { active = false }
-  }, [api, context.termId, reload, filterSignature, waiting])
+  }, [api, context.termId, reload, filterSignature, waiting, committee])
   const current = settled(state, key)
   const move = useCallback((p: number) => setParams(prev => { const next = new URLSearchParams(prev); next.set('view', view); next.set('page', String(p)); return next }), [setParams, view])
   const showView = (v: TaskView) => setParams(prev => { const next = new URLSearchParams(prev); next.set('view', v); next.delete('page'); return next })
   const toolbar = toolbarState(filter, [committeeChips(current?.facets?.units, myUnits.units, filter.values.unit), stateChips(current?.facets?.states, taskStates, filter.values.state)])
-  const views = taskViews.filter(([value]) => (member || (value !== 'created' && value !== 'unit')) && !(committee && value === 'assigned'))
-    .sort(([a], [b]) => committee ? Number(b === 'unit') - Number(a === 'unit') : 0)
+  const views = taskViews.filter(([value]) => value !== 'unit' && (member || value !== 'created'))
+  const cards = committee && layout !== 'list' && !!api.list
 
   return <div className="tl">
-    <header className="tl-head">
-      <h1>{mineOnly ? 'My tasks' : committee ? 'Committee tasks' : 'Tasks'}</h1>
+    <header className={`tl-head${committee ? ' tl-head--committee' : ''}`}>
+      <h1>{committee ? 'Committee tasks' : member ? 'My tasks' : 'Tasks'}</h1>
+      {committee && api.list ? <div className="tl-layout"><SegmentedTabs as="radio" size="sm" label="Show tasks as" value={layout} onChange={value => { setLayout(value); safeStorage.set(layoutKey, value) }} options={layouts.map(l => ({ value: l.value, label: l.label }))} /></div> : null}
       {canCreate ? <Button variant={creating ? 'secondary' : 'primary'} icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>New task</Button> : null}
       {exportCsv ? <OverflowMenu><WorkCsvDownload api={exportCsv} context={context} kind="task" /></OverflowMenu> : null}
-      <p>{mineOnly ? 'Tasks assigned to you.' : committee ? 'Your committee\'s tasks, and what\'s shared with you or you created.' : 'What you\'re working on and what\'s shared with you.'}</p>
+      {committee ? null : <p>What you're working on, and what's shared with you.</p>}
     </header>
     {creating && canCreate ? <section className="tl-create" aria-label="New task"><h2>New task</h2>
       {/* Wait for the viewer's committees: the form reads its starting committee once, when it opens. */}
       {!myUnits.ready ? <Skeleton rows={4} label="Opening the form" /> : <TaskEditor api={api} files={files} termId={context.termId} prefill={{ ...prefill, leadUnitId: prefill?.leadUnitId || committeeDefault?.leadUnitId }} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} />}</section> : null}
-    {api.list && !mineOnly ? <div className="tl-chips" role="group" aria-label="Which tasks">
+    {api.list && !committee ? <div className="tl-chips" role="group" aria-label="Which tasks">
       {views.map(([value, label]) => <button key={value} type="button" className="tl-chip" aria-pressed={view === value} onClick={() => showView(value)}>
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}
       </button>)}
     </div> : null}
     {api.list ? <ListToolbar filter={toolbar} label="Search tasks" placeholder="Search by title, TASK-012, person or committee" noun={['task', 'tasks']}
-      count={current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
-    {!current ? <LoadingState title="Loading tasks" rows={4} />
+      count={cards ? 'hidden' : current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
+    {cards ? waiting ? <Skeleton rows={5} label="Loading your committee's tasks" /> : <CommitteeBoard layout={layout === 'person' ? 'person' : 'board'} api={api} termId={context.termId} filters={filters} epoch={reload} onChanged={() => setReload(n => n + 1)} />
+      : !current ? <LoadingState title="Loading tasks" rows={4} />
       : current.error ? <ErrorState title="Couldn't load tasks" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <>
         {current.items.length ? <RowList label="Tasks">{current.items.map(t => <TaskRow key={t.id} task={t} api={api} termId={context.termId} onChanged={() => setReload(n => n + 1)} />)}</RowList>
@@ -130,7 +140,7 @@ export function TasksPage({ api, files, exportCsv, committee = false, mineOnly =
             action={canCreate && !creating && view !== 'overdue' ? <Button variant="secondary" icon={<Plus aria-hidden="true" />} onClick={() => setCreating(true)}>Create a task</Button> : undefined} />}
         <Pager label="Task pages" page={page} total={current.total} onMove={move} />
       </>}
-    {member && !committee && !mineOnly ? <MyDeliverables termId={context.termId} memberId={context.memberId} /> : null}
+    {member && !committee ? <MyDeliverables termId={context.termId} memberId={context.memberId} /> : null}
   </div>
 }
 

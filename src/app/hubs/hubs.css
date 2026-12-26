@@ -52,7 +52,7 @@
 
 /* ── Help (members' tab) ───────────────────────────────────────────────────────
  * Prototype "Help" phone: chips first, then the answer card, then My requests, then a new request. */
-.help-hub { max-width: 40rem; }
+.help-hub { max-width: 64rem; }
 .help-chips { position: relative; display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--sp-2, 8px); }
 .help-chips__pill { position: absolute; left: 0; top: 0; z-index: 0; border-radius: var(--r-pill, 999px); background: var(--inverse, var(--color-ink)); pointer-events: none;
   transition: transform var(--d-snappy, 340ms) var(--spring-snappy, ease-out), width var(--d-snappy, 340ms) var(--spring-snappy, ease-out), height var(--d-snappy, 340ms) var(--spring-snappy, ease-out), opacity var(--d-fast, 160ms) ease; }

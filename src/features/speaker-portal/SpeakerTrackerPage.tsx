@@ -16,7 +16,7 @@ type Load = { state: 'loading' } | { state: 'ready'; data: SpeakerTracker } | { 
 
 const description = 'Who\'s speaking, what they\'ve sent, and what\'s still missing.'
 
-/** Talent Management view of every speaker and what they still owe. Route "/event/speakers". */
+/** Talent Management view of every speaker and what they still owe. Route "/speakers". */
 export function SpeakerTrackerPage({ api }: { api?: SpeakerPortalApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
@@ -55,7 +55,7 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
   return <div className="speaker-page speaker-page--wide ev-page">
     <EventHead title="Speakers" description={description}
       actions={data.canManage ? <>
-        <Link className="button button--secondary" to="/guests"><UserPlus className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Invite a speaker</Link>
+        <Link className="button button--secondary" to="/speakers?view=guests"><UserPlus className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Invite a speaker</Link>
         <Button icon={<Plus />} onClick={() => setAdding(true)}>Add speaker</Button>
       </> : undefined} />
     {data.speakers.length ? <StatTiles items={[
@@ -238,7 +238,7 @@ function SpeakerBlock({ api, termId, speaker, data, today, onChanged }: { api: S
     </header>
     <div className="speaker-block__actions">
       {speaker.email ? <Button variant="secondary" size="sm" icon={<Copy />} onClick={() => void copyEmail()}>Copy email</Button> : null}
-      {data.canManage && speaker.email ? <Link className="button button--secondary button--sm" to="/guests"><Link2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Get invite link</Link> : null}
+      {data.canManage && speaker.email ? <Link className="button button--secondary button--sm" to="/speakers?view=guests"><Link2 className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Get invite link</Link> : null}
     </div>
     {notice ? <p className="speaker-muted" role="status">{notice}</p> : null}
     <ul className="speaker-list">{speaker.requirements.map(r => <RequirementRow key={r.id + ':' + r.version} item={r} canManage={data.canManage} today={today} onEdit={() => setItem(r)} />)}</ul>

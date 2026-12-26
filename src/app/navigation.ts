@@ -20,13 +20,7 @@ export type NavigationContext = {
   developer?: boolean
 }
 
-/**
- * The bottom-bar places, in the same words for everyone (UX proposal 2026-12): Today, Tasks,
- * Schedule, Requests and Team, plus Desk for heads and admins (Desk capability or committee.manage).
- * Heads' Tasks opens Work (theirs and the committee's), their Requests opens the Inbox; members'
- * Tasks is their own list and their Requests is "who do I ask" with their requests. Ids are stable.
- */
-export type TabId = 'today' | 'work' | 'event' | 'requests' | 'team' | 'desk' | 'tasks' | 'calendar' | 'help'
+/** Regular members and heads differ in a few words and in what the tour shows. */
 export type TabSet = 'member' | 'head'
 
 export type NavigationItem = {
@@ -38,89 +32,11 @@ export type NavigationItem = {
   group: 'workspace' | 'role' | 'account'
   audiences: readonly NavigationAudience[]
   capability?: NavigationCapability
-  /** Tab this page belongs to in the heads' set. Pages without a tab (Account) live in the header menu. */
-  tab?: TabId
-  /** Tab in the members' set when it differs from `tab`. */
-  memberTab?: TabId
-  /** True for the tab's own landing page. */
-  hub?: boolean
-  /** True for the landing page of its members' tab (when that differs from `hub`). */
-  memberHub?: boolean
   /** Only for the workspace developer (context.developer). */
   developerOnly?: boolean
 }
 
-export type Tab = { id: TabId; label: string; href: string; description: string }
-
-export const tabs: readonly Tab[] = [
-  { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
-  { id: 'work', label: 'Tasks', href: '/work', description: 'Your tasks and your committee\'s, and deliverables' },
-  { id: 'event', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines, the Gantt chart and event day' },
-  { id: 'requests', label: 'Requests', href: '/inbox', description: 'Reviews, requests between committees and handovers' },
-  { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
-  { id: 'desk', label: 'Desk', href: '/desk', description: 'Budget, sign-off, check-ins, reports and admin' },
-]
-
-/** The regular member's five tabs. */
-export const memberTabs: readonly Tab[] = [
-  { id: 'today', label: 'Today', href: '/', description: 'What needs you now' },
-  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines' },
-  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and event dates' },
-  { id: 'help', label: 'Requests', href: '/help', description: 'Ask another committee, and what you asked for' },
-  { id: 'team', label: 'Team', href: '/team', description: 'People, committees and where to start' },
-]
-
-/** A view of a page (`?view=`), listed under its section in the sidebar and in Find. */
-export type SectionView = { id: string; label: string; href: string; description: string; icon: string; keywords?: string }
-
-/**
- * The views inside each section, so the sidebar can list every place without opening it first.
- * Views that depend on the viewer's committee (Speakers, Talent Management, Inventory) stay on their
- * page's own tabs. Keep labels the same as the tabs in src/app/hubs/Hubs.tsx.
- */
-export function getSectionViews(context: NavigationContext, tab: TabId): SectionView[] {
-  if (context.audience === 'guest') return []
-  const can = (...wanted: NavigationCapability[]) => wanted.some(capability => context.capabilities.includes(capability))
-  const head = can('committee.manage')
-  switch (tab) {
-    case 'work': return [
-      { id: 'my-tasks', label: 'My tasks', href: '/work?view=my-tasks', description: 'Tasks assigned to you', icon: 'tasks' },
-      { id: 'committee-tasks', label: 'Committee tasks', href: '/work?view=committee', description: 'Everything your committee is working on', icon: 'work', keywords: 'assign team members' },
-      { id: 'deliverables', label: 'Deliverables', href: '/work?view=deliverables', description: 'Event outputs and who owns them', icon: 'deliverables' },
-    ]
-    case 'tasks': return [
-      { id: 'my-tasks', label: 'My tasks', href: '/tasks?view=assigned', description: 'Tasks assigned to you', icon: 'tasks' },
-      { id: 'committee-tasks', label: 'Committee tasks', href: '/tasks?view=unit', description: 'Everything your committee is working on', icon: 'work' },
-    ]
-    case 'event': case 'calendar': return [
-      { id: 'month', label: 'Calendar', href: '/calendar?view=month', description: 'Meetings, deadlines and event dates by month', icon: 'calendar', keywords: 'schedule month meeting events' },
-      { id: 'agenda', label: 'Agenda', href: '/calendar?view=agenda', description: 'Committee work as a dated list', icon: 'agenda', keywords: 'list timeline' },
-      { id: 'gantt', label: 'Gantt chart', href: '/calendar?view=gantt', description: 'Committee work laid out over the weeks', icon: 'timeline', keywords: 'planning chart timeline plan weeks' },
-    ]
-    case 'requests': return [
-      ...(can('department.review') ? [{ id: 'to-review', label: 'To review', href: '/inbox?view=review', description: 'Requests waiting for your OK', icon: 'inbox', keywords: 'approve inbox' }] : []),
-      { id: 'between', label: 'Between committees', href: '/inbox?view=between', description: 'What committees asked of each other', icon: 'working' },
-      { id: 'handovers', label: 'Handovers', href: '/inbox?view=handovers', description: 'Finished work passed between committees', icon: 'deliverables', keywords: 'handoff pass on' },
-      { id: 'my-requests', label: 'My requests', href: '/inbox?view=mine', description: 'What you asked other committees for', icon: 'department' },
-    ]
-    case 'team': return [
-      ...(head ? [{ id: 'my-committee', label: 'My committee', href: '/team?view=committee', description: 'Who owes what in the committee you lead', icon: 'committee', keywords: 'members workload' }] : []),
-      { id: 'links', label: 'Committee links', href: '/team?view=links', description: 'Drive folders, trackers and group chats', icon: 'links', keywords: 'quick links drive folder gdrive google sheet tracker group chat messenger add link files resources' },
-      { id: 'people', label: 'People', href: '/team?view=people', description: 'Everyone in the core team and how to reach them', icon: 'people', keywords: 'directory contacts members' },
-      { id: 'committees', label: 'Committees', href: '/team?view=committees', description: 'What each committee does and who leads it', icon: 'team.committeePages', keywords: 'teams departments heads' },
-      ...(tabSetFor(context) === 'head' ? [{ id: 'who-to-ask', label: 'Who do I ask', href: '/team?view=ask', description: 'Who to ask about a poster, a room, money or anything else', icon: 'team.whoToAsk', keywords: 'help contact' }] : []),
-    ]
-    default: return []
-  }
-}
-
-/** The view a page opens with when its address has no `?view=`. */
-export function defaultViewOf(path: string, context: NavigationContext): string | null {
-  return path === '/work' ? 'my-tasks' : path === '/tasks' ? 'assigned' : path === '/calendar' ? 'month' : path === '/team' ? (context.capabilities.includes('committee.manage') ? 'committee' : 'people')
-    : path === '/inbox' ? (context.capabilities.includes('department.review') ? 'review' : 'between') : null
-}
-
-/** Any one of these shows the Desk tab. */
+/** Any one of these means the person has a role tool, so they get the heads' words. */
 export const deskCapabilities: readonly NavigationCapability[] = ['finance.review', 'mcd.review', 'feedback.review', 'department.review', 'reports.view', 'admin.configure', 'roles.manage', 'mentoring.view']
 
 export const setupNavigation: NavigationContext = { audience: 'setup', capabilities: [] }
@@ -128,54 +44,40 @@ export const setupNavigation: NavigationContext = { audience: 'setup', capabilit
 const member = ['setup', 'core'] as const
 const core = ['core'] as const
 
-// Order inside a tab is the order of the sidebar sub-items. Ids are stable: published
-// site wording and saved layouts refer to them.
-//
-// Round 10 declutter (email-previews/round10/ia-plan.md): heads get one page per job with views
-// (?view=) instead of a page per view. Pages that became a view keep their item (wording, routes,
-// search) but have no head `tab`, so they leave the heads' sidebar; members keep theirs via memberTab.
+// Pages by id. Ids are stable: published site wording and saved layouts refer to them. Which of them
+// a person sees in the menu, and in what order, is decided by getMenu below.
 export const navigationItems: readonly NavigationItem[] = [
-  // Today
-  { id: 'overview', label: 'Today', href: '/', description: 'What needs you now', group: 'workspace', audiences: member, tab: 'today', hub: true },
-  { id: 'notifications', label: 'Notifications', href: '/notifications', description: 'Updates and reminder settings', group: 'account', audiences: ['setup', 'core', 'guest'], tab: 'today' },
-  { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages from the PMs and committees', group: 'workspace', audiences: member, tab: 'today' },
-  // Work
-  { id: 'work', label: 'Tasks', href: '/work', description: 'Mine, the committee\'s and deliverables', group: 'workspace', audiences: member, tab: 'work', hub: true },
-  { id: 'tasks', label: 'Tasks', href: '/tasks', description: 'Your tasks and deadlines', group: 'workspace', audiences: ['setup', 'core', 'guest'], memberTab: 'tasks', memberHub: true },
-  { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member, memberTab: 'tasks' },
-  { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member, memberTab: 'help' },
-  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member, tab: 'requests', memberTab: 'help' },
-  { id: 'department', label: 'Requests to review', href: '/reviews', description: 'Requests and reviews sent to your committee', group: 'role', audiences: core, capability: 'department.review' },
-  // One inbox for heads: reviews sent to the committee, requests between committees, handovers and their own requests.
-  { id: 'inbox', label: 'Requests', href: '/inbox', description: 'Reviews, requests between committees and handovers', group: 'workspace', audiences: core, tab: 'requests', hub: true },
+  { id: 'overview', label: 'Today', href: '/', description: 'What needs you now', group: 'workspace', audiences: member },
+  { id: 'tasks', label: 'My tasks', href: '/tasks', description: 'Tasks assigned to you', group: 'workspace', audiences: ['setup', 'core', 'guest'] },
+  { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and the Gantt chart', group: 'workspace', audiences: ['setup', 'core', 'guest'] },
+  { id: 'help', label: 'Requests', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member },
+  { id: 'requests', label: 'Request from another committee', href: '/requests', description: 'A room, budget, a poster or a hand from another team', group: 'workspace', audiences: member },
+  { id: 'working', label: 'Requests between committees', href: '/working-together', description: 'What committees asked of each other, and handovers', group: 'workspace', audiences: member },
+  { id: 'notifications', label: 'Notifications', href: '/notifications', description: 'Updates and reminder settings', group: 'account', audiences: ['setup', 'core', 'guest'] },
+  { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages from the PMs and committees', group: 'workspace', audiences: member },
   { id: 'search', label: 'Find', href: '/search', description: 'Find work, guides and people', group: 'account', audiences: core },
-  // Event
-  { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member, tab: 'event', memberTab: 'calendar' },
-  { id: 'calendar', label: 'Schedule', href: '/calendar', description: 'Meetings, deadlines and the Gantt chart', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'event', hub: true, memberTab: 'calendar', memberHub: true },
-  { id: 'timeline', label: 'Timeline', href: '/working-together/timeline', description: 'Committee work laid out over time', group: 'workspace', audiences: member },
-  // Publicity sign-off left Event (owner decision D1): MCD keeps it under Desk ("signoff" below),
-  // heads reach it from Today. The id stays for site wording; with no tab it shows in no tab list.
+  // The committee's own pages
+  { id: 'committee', label: 'Overview', href: '/committee', description: 'Work for the committee you lead', group: 'role', audiences: core, capability: 'committee.manage' },
+  { id: 'approve', label: 'To approve', href: '/approve', description: 'Work, requests and handovers waiting for an answer', group: 'workspace', audiences: core },
+  { id: 'committee-tasks', label: 'Committee tasks', href: '/committee/tasks', description: 'Everything your committee is working on', group: 'workspace', audiences: core },
+  { id: 'files', label: 'Files and links', href: '/files', description: 'Drive folders, trackers and group chats', group: 'workspace', audiences: core },
+  // Every committee
+  { id: 'committees', label: 'All committees', href: '/committees', description: 'How each committee is doing, most urgent first', group: 'role', audiences: core },
+  { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', group: 'workspace', audiences: member },
+  { id: 'speakers', label: 'Speakers', href: '/speakers', description: 'Speakers, nominations and guest invitations', group: 'workspace', audiences: core },
+  { id: 'reports', label: 'Reports', href: '/reports', description: 'Reports for your area', group: 'role', audiences: core, capability: 'reports.view' },
+  // Role tools
+  { id: 'finance', label: 'Budget', href: '/finance', description: 'Budget requests to review', group: 'role', audiences: core, capability: 'finance.review' },
+  { id: 'signoff', label: 'Publicity sign-off', href: '/publicity', description: 'Review final publicity', group: 'role', audiences: core, capability: 'mcd.review' },
   { id: 'publicity', label: 'Publicity sign-off', href: '/publicity', description: 'Final publicity and its sign-off', group: 'role', audiences: core, capability: 'committee.manage' },
-  { id: 'inventory', label: 'Inventory', href: '/inventory', description: 'Equipment and borrowed items', group: 'workspace', audiences: core },
-  { id: 'guests', label: 'Guest invitations', href: '/guests', description: 'Invite speakers and partners as guests', group: 'role', audiences: core, capability: 'roles.manage' },
-  // Help (members' tab; heads find the same things under Team and Work)
-  { id: 'help', label: 'Requests', href: '/help', description: 'Who to ask, your requests and asking another committee', group: 'workspace', audiences: member, memberTab: 'help', memberHub: true },
-  // Team
-  { id: 'team', label: 'Team', href: '/team', description: 'People, committees and who to ask', group: 'workspace', audiences: member, tab: 'team', hub: true },
-  { id: 'people', label: 'People', href: '/people', description: 'Committee contacts and the member directory', group: 'workspace', audiences: member },
-  { id: 'committee', label: 'My committee', href: '/committee', description: 'Work for the committee you lead', group: 'role', audiences: core, capability: 'committee.manage' },
-  { id: 'resources', label: 'Start here', href: '/resources', description: 'Guides, templates and who to ask', group: 'workspace', audiences: ['setup', 'core', 'guest'], tab: 'team' },
-  // Desk
-  { id: 'desk', label: 'Desk', href: '/desk', description: 'Your role tools', group: 'role', audiences: core, tab: 'desk', hub: true },
-  { id: 'finance', label: 'Budget', href: '/finance', description: 'Budget requests to review', group: 'role', audiences: core, capability: 'finance.review', tab: 'desk' },
-  { id: 'signoff', label: 'Publicity sign-off', href: '/publicity', description: 'Review final publicity', group: 'role', audiences: core, capability: 'mcd.review', tab: 'desk' },
-  { id: 'feedback', label: 'Check-ins', href: '/prism', description: 'PRISM check-ins assigned to you', group: 'role', audiences: core, capability: 'feedback.review', tab: 'desk' },
-  { id: 'mentoring', label: 'Mentoring', href: '/mentoring', description: 'Goals and check-ins with your mentees', group: 'role', audiences: core, capability: 'mentoring.view', tab: 'desk' },
-  { id: 'reports', label: 'Reports', href: '/reports', description: 'Reports for your area', group: 'role', audiences: core, capability: 'reports.view', tab: 'desk' },
-  { id: 'admin', label: 'Admin', href: '/admin', description: 'Workspace setup for administrators', group: 'role', audiences: core, capability: 'admin.configure', tab: 'desk' },
-  // The developer's portal: every feature request, bug report and message, and app errors. Members who are
-  // the developer find it under Help.
-  { id: 'developer', label: 'Developer', href: '/developer', description: 'Feature requests, bug reports, messages and app errors', group: 'role', audiences: core, tab: 'desk', memberTab: 'help', developerOnly: true },
+  { id: 'feedback', label: 'Check-ins', href: '/prism', description: 'PRISM check-ins assigned to you', group: 'role', audiences: core, capability: 'feedback.review' },
+  { id: 'mentoring', label: 'Mentoring', href: '/mentoring', description: 'Goals and check-ins with your mentees', group: 'role', audiences: core, capability: 'mentoring.view' },
+  { id: 'admin', label: 'Setup', href: '/admin', description: 'What still needs setting up', group: 'role', audiences: core, capability: 'admin.configure' },
+  { id: 'developer', label: 'Developer', href: '/developer', description: 'Feature requests, bug reports, messages and app errors', group: 'role', audiences: core, developerOnly: true },
+  // Everyone
+  { id: 'people', label: 'People', href: '/people', description: 'Everyone in the core team, and what each committee does', group: 'workspace', audiences: member },
+  { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member },
+  { id: 'resources', label: 'Guides', href: '/resources', description: 'Guides, templates and where to start', group: 'workspace', audiences: ['setup', 'core', 'guest'] },
   // Guests: a speaker's two places, then anything else shared with them.
   { id: 'my-part', label: 'My part', href: '/my-part', description: 'What we need from you, and when', group: 'workspace', audiences: ['guest'] },
   { id: 'event-info', label: 'Event info', href: '/my-part/info', description: 'Where and when, and who to contact', group: 'workspace', audiences: ['guest'] },
@@ -186,7 +88,7 @@ export const navigationItems: readonly NavigationItem[] = [
 
 // Areas that only exist when their optional workspace connection is configured
 // (ProtectedShell passes the ids whose gateway API is present).
-const optionalConnections = ['mentoring', 'inventory']
+const optionalConnections = ['mentoring']
 
 // Presentation only. Database/route authorization must be enforced separately.
 export function getVisibleNavigation(context: NavigationContext): NavigationItem[] {
@@ -196,35 +98,131 @@ export function getVisibleNavigation(context: NavigationContext): NavigationItem
     && (!item.capability || context.capabilities.includes(item.capability)))
 }
 
-export function hasDesk(context: NavigationContext): boolean {
-  return context.audience === 'core' && (context.developer === true || context.capabilities.some(capability => deskCapabilities.includes(capability)))
-}
+const has = (context: NavigationContext, ...wanted: NavigationCapability[]) => wanted.some(capability => context.capabilities.includes(capability))
 
-/** Regular members (no Desk capability, not a head) get the members' five tabs; guests get none. */
+/** Regular members (no role tool, not a head) get the members' words; everyone else the heads'. */
 export function tabSetFor(context: NavigationContext): TabSet {
-  return context.audience !== 'guest' && !hasDesk(context) && !context.capabilities.includes('committee.manage') ? 'member' : 'head'
+  return context.audience !== 'guest' && !context.developer && !context.capabilities.some(c => deskCapabilities.includes(c)) && !has(context, 'committee.manage') ? 'member' : 'head'
 }
 
-/** Tabs shown to this person. Guests do not use tabs (see getGuestNavigation). */
-export function getVisibleTabs(context: NavigationContext): Tab[] {
+// ── The menu ───────────────────────────────────────────────────────────────────
+
+/** One place in the menu. `bar` is its shorter name on the phone bar. */
+export type MenuEntry = { id: string; label: string; href: string; description: string; icon: string; bar?: string; keywords?: string }
+export type MenuGroup = { id: 'you' | 'committee' | 'all' | 'setup' | 'everyone'; label: string; entries: MenuEntry[] }
+/** The viewer's committees, once known. Only names the group and hides it from PMs who lead no committee. */
+export type MenuUnits = readonly { name: string }[] | null
+
+/**
+ * The whole menu in three parts: yours, your role's, and everyone's. Nothing is nested, so every page
+ * is one press away. PMs and admins hold the same permissions, so they see both "All committees" and
+ * "Setup"; one who also leads a committee sees that group too.
+ */
+export function getMenu(context: NavigationContext, units: MenuUnits = null): MenuGroup[] {
   if (context.audience === 'guest') return []
-  if (tabSetFor(context) === 'member') return [...memberTabs]
-  return tabs.filter(tab => tab.id !== 'desk' || hasDesk(context))
+  const admin = has(context, 'admin.configure', 'roles.manage')
+  const head = has(context, 'committee.manage')
+  const staff = tabSetFor(context) === 'head'
+  const talent = !!units?.some(unit => /talent/i.test(unit.name))
+  const own = admin ? !!units?.length : true
+  const approve: MenuEntry = { id: 'approve', label: 'To approve', bar: 'Approve', href: '/approve', description: 'Work, requests and handovers waiting for an answer', icon: 'approve', keywords: 'review inbox requests between committees handover' }
+  const speakers: MenuEntry = { id: 'speakers', label: 'Speakers', href: '/speakers', description: 'Speakers, nominations and guest invitations', icon: 'speakers', keywords: 'talent rehearsal guests nominate nominee nomination form responses' }
+  const groups: MenuGroup[] = [{ id: 'you', label: 'You', entries: [
+    { id: 'overview', label: 'Today', href: '/', description: 'What needs you now', icon: 'overview' },
+    { id: 'tasks', label: 'My tasks', bar: 'Tasks', href: '/tasks', description: 'Tasks assigned to you', icon: 'tasks' },
+    { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and the Gantt chart', icon: 'calendar', keywords: 'schedule month meeting events' },
+    { id: 'help', label: 'Requests', href: '/help', description: 'Who to ask, and what you asked other committees for', icon: 'requests', keywords: 'help ask borrow equipment room budget poster' },
+    ...(has(context, 'mentoring.view') && context.connected?.includes('mentoring') ? [{ id: 'mentoring', label: 'Mentoring', href: '/mentoring', description: 'Goals and check-ins with your mentees', icon: 'mentoring' }] : []),
+  ] }]
+  const tools: MenuEntry[] = [
+    ...(has(context, 'finance.review') ? [{ id: 'finance', label: 'Budget', href: '/finance', description: 'Budget requests to review', icon: 'finance', keywords: 'finance money' }] : []),
+    ...(has(context, 'mcd.review') ? [{ id: 'signoff', label: 'Publicity sign-off', href: '/publicity', description: 'Review final publicity before it goes out', icon: 'signoff' }] : []),
+    ...(has(context, 'feedback.review') ? [{ id: 'feedback', label: 'Check-ins', href: '/prism', description: 'PRISM check-ins assigned to you', icon: 'feedback', keywords: 'prism feedback' }] : []),
+    ...(context.developer ? [{ id: 'developer', label: 'Developer', href: '/developer', description: 'Feature requests, bug reports, messages and app errors', icon: 'developer' }] : []),
+  ]
+  const mine: MenuEntry[] = own ? [
+    ...(head ? [{ id: 'committee', label: 'Overview', bar: 'Committee', href: '/committee', description: 'Who is doing what in the committee you lead', icon: 'committee', keywords: 'my committee members workload' }] : []),
+    ...(staff && !admin ? [approve] : []),
+    { id: 'committee-tasks', label: 'Committee tasks', href: '/committee/tasks', description: 'Everything your committee is working on', icon: 'work', keywords: 'assign team members' },
+    { id: 'files', label: 'Files and links', bar: 'Files', href: '/files', description: 'Drive folders, trackers and group chats', icon: 'links', keywords: 'committee links quick links drive folder gdrive google sheet tracker group chat messenger add link files resources' },
+    ...(talent && !admin ? [speakers] : []),
+  ] : []
+  if (mine.length || tools.length) groups.push({ id: 'committee', label: units?.length === 1 ? units[0].name : units && units.length > 1 ? 'Your committees' : own ? 'Your committee' : 'Your tools', entries: [...mine, ...tools] })
+  if (admin) {
+    groups.push({ id: 'all', label: 'All committees', entries: [
+      { id: 'committees', label: 'Overview', bar: 'Committees', href: '/committees', description: 'How each committee is doing, most urgent first', icon: 'committees', keywords: 'all committees status war room risk late' },
+      approve,
+      { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', icon: 'deliverables' },
+      speakers,
+      { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages to the whole team', icon: 'announcements' },
+      ...(has(context, 'reports.view') ? [{ id: 'reports', label: 'Reports', href: '/reports', description: 'Progress and exports', icon: 'reports' }] : []),
+    ] })
+    groups.push({ id: 'setup', label: 'Setup', entries: [
+      ...(has(context, 'admin.configure') ? [{ id: 'setup', label: 'Checklist', href: '/admin', description: 'What still needs setting up', icon: 'setup', keywords: 'admin' }] : []),
+      { id: 'setup-people', label: 'People and roles', href: '/team/setup', description: 'Add people, set their role and see who is set up', icon: 'team.setup', keywords: 'team setup members roster invite remove access' },
+      ...(has(context, 'admin.configure') ? [
+        { id: 'setup-committees', label: 'Committees', href: '/admin?view=committees', description: 'Committee names, codes and heads', icon: 'team.committeePages' },
+        { id: 'setup-services', label: 'Services and phases', href: '/admin/config', description: 'What committees can be asked for, and project phases', icon: 'admin', keywords: 'process layouts service forms' },
+        { id: 'setup-privacy', label: 'Privacy and data', href: '/admin/privacy', description: 'Privacy notice, retention, visibility and data', icon: 'visibility', keywords: 'security retention export' },
+      ] : []),
+    ] })
+  } else if (has(context, 'reports.view')) groups.find(group => group.id === 'committee')?.entries.push({ id: 'reports', label: 'Reports', href: '/reports', description: 'Progress and exports for your area', icon: 'reports' })
+  groups.push({ id: 'everyone', label: 'Everyone', entries: [
+    { id: 'people', label: 'People', href: '/people', description: 'Everyone in the core team, and what each committee does', icon: 'people', keywords: 'directory contacts members team' },
+    { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', icon: 'event', keywords: 'war room inventory progress' },
+    { id: 'resources', label: 'Guides', href: '/resources', description: 'Guides, templates and where to start', icon: 'resources', keywords: 'start here help' },
+  ] })
+  return groups
 }
 
-const tabOf = (item: NavigationItem, set: TabSet) => set === 'member' ? item.memberTab ?? item.tab : item.tab
-const hubOf = (item: NavigationItem, set: TabSet) => set === 'member' ? item.memberHub ?? (item.hub && !item.memberTab) : item.hub
+/** The four places on the phone bar; everything else is one press away under More. */
+export function getPhoneBar(context: NavigationContext, menu: MenuGroup[]): MenuEntry[] {
+  const entries = menu.flatMap(group => group.entries)
+  const ids = has(context, 'admin.configure', 'roles.manage') ? ['overview', 'committees', 'approve', 'calendar']
+    : has(context, 'committee.manage') ? ['overview', 'approve', 'committee', 'calendar']
+      : tabSetFor(context) === 'head' ? ['overview', 'tasks', 'approve', 'calendar'] : ['overview', 'tasks', 'calendar', 'files']
+  return ids.flatMap(id => entries.filter(entry => entry.id === id))
+}
 
-/** Sub-pages under a tab, without the tab's own landing page. */
-export function getTabItems(context: NavigationContext, tab: TabId, visible = getVisibleNavigation(context)): NavigationItem[] {
-  const set = tabSetFor(context)
-  const landing = getVisibleTabs(context).find(t => t.id === tab)?.href
-  const seen = new Set<string>()
-  return visible.filter(item => {
-    if (tabOf(item, set) !== tab || hubOf(item, set) || item.href === landing || seen.has(item.href)) return false
-    seen.add(item.href)
-    return true
-  })
+// Which entry a page lights up: the first id in the list that is in this person's menu.
+const placeOf: [RegExp, string[]][] = [
+  [/^\/(?:announcements|admin\/announcements)(?:\/|$)/, ['announcements', 'overview']],
+  [/^\/(?:notifications|overview|search)(?:\/|$)/, ['overview']],
+  [/^\/tasks(?:\/|$)/, ['tasks']],
+  [/^\/committee\/tasks(?:\/|$)/, ['committee-tasks']],
+  [/^\/committee(?:\/|$)/, ['committee']],
+  [/^\/committees(?:\/|$)/, ['committees']],
+  [/^\/deliverables(?:\/|$)/, ['deliverables', 'committee-tasks']],
+  [/^\/(?:approve|reviews|working-together)(?:\/|$)/, ['approve', 'help']],
+  [/^\/files(?:\/|$)/, ['files']],
+  [/^\/calendar(?:\/|$)/, ['calendar']],
+  [/^\/(?:help|requests|team\/ask)(?:\/|$)/, ['help']],
+  [/^\/(?:speakers|guest-preview)(?:\/|$)/, ['speakers', 'event']],
+  [/^\/(?:event|inventory)(?:\/|$)/, ['event']],
+  [/^\/(?:people|team\/committees)(?:\/|$)/, ['people']],
+  [/^\/resources(?:\/|$)/, ['resources']],
+  [/^\/reports(?:\/|$)/, ['reports']],
+  [/^\/finance(?:\/|$)/, ['finance']],
+  [/^\/publicity(?:\/|$)/, ['signoff', 'committee']],
+  [/^\/prism(?:\/|$)/, ['feedback']],
+  [/^\/mentoring(?:\/|$)/, ['mentoring']],
+  [/^\/developer(?:\/|$)/, ['developer']],
+  [/^\/(?:team\/setup|admin\/access|admin\/imports)(?:\/|$)/, ['setup-people']],
+  [/^\/admin\/(?:config|process|layouts)(?:\/|$)/, ['setup-services']],
+  [/^\/admin\/(?:privacy|data|visibility)(?:\/|$)/, ['setup-privacy']],
+  [/^\/(?:admin|archive|handover)(?:\/|$)/, ['setup']],
+]
+
+/** The menu entry the current page belongs to; null for Settings and other header pages. */
+export function activeEntry(path: string, search: string, menu: MenuGroup[]): string | null {
+  const ids = new Set(menu.flatMap(group => group.entries.map(entry => entry.id)))
+  if (path === '/' || path === '') return 'overview'
+  if (path === '/admin') {
+    const view = new URLSearchParams(search).get('view')
+    if (view === 'committees' && ids.has('setup-committees')) return 'setup-committees'
+    if ((view === 'roles' || view === 'roster' || view === 'placements') && ids.has('setup-people')) return 'setup-people'
+  }
+  return placeOf.find(([pattern]) => pattern.test(path))?.[1].find(id => ids.has(id)) ?? null
 }
 
 /**
@@ -237,74 +235,62 @@ export function getGuestNavigation(context: NavigationContext): NavigationItem[]
   return ids.flatMap(id => visible.filter(item => item.id === id))
 }
 
-const headPrefixes: [RegExp, TabId][] = [
-  [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
-  [/^\/working-together\/timeline(?:\/|$)/, 'event'],
-  [/^\/(?:inbox|working-together|requests|reviews|department)(?:\/|$)/, 'requests'],
-  [/^\/(?:work|tasks|deliverables|search)(?:\/|$)/, 'work'],
-  [/^\/(?:event|calendar|inventory|guests)(?:\/|$)/, 'event'],
-  [/^\/(?:team|people|committee|resources|help|guest-preview)(?:\/|$)/, 'team'],
-  [/^\/(?:desk|finance|publicity|prism|feedback|mentoring|reports|admin|archive|handover|developer)(?:\/|$)/, 'desk'],
-]
+// ── Old addresses ──────────────────────────────────────────────────────────────
 
-const memberPrefixes: [RegExp, TabId][] = [
-  [/^\/(?:notifications|announcements|overview)(?:\/|$)/, 'today'],
-  [/^\/working-together\/timeline(?:\/|$)/, 'calendar'],
-  [/^\/team\/ask(?:\/|$)/, 'help'],
-  [/^\/(?:help|inbox|requests|working-together|developer)(?:\/|$)/, 'help'],
-  [/^\/(?:tasks|work|deliverables|search)(?:\/|$)/, 'tasks'],
-  [/^\/(?:calendar|event|inventory)(?:\/|$)/, 'calendar'],
-  [/^\/(?:team|people|committee|resources)(?:\/|$)/, 'team'],
-]
-
-/** Which tab a path belongs to; null for Account, privacy and other header pages. Heads' set unless told otherwise. */
-export function tabForPath(path: string, set: TabSet = 'head'): TabId | null {
-  if (path === '/' || path === '') return 'today'
-  return (set === 'member' ? memberPrefixes : headPrefixes).find(([pattern]) => pattern.test(path))?.[1] ?? null
-}
-
-// Kept for older imports: the mobile bar is now the tab bar.
-export function getMobilePrimaryNavigation(context: NavigationContext): NavigationItem[] {
-  return context.audience === 'guest' ? getGuestNavigation(context) : []
-}
+/** The old timeline's own views, as Calendar views. */
+const timelineViews: Record<string, string> = { list: 'agenda', calendar: 'month', gantt: 'gantt' }
+const workScopes: Record<string, string> = { mine: '/tasks', committee: '/committee/tasks', between: '/approve?view=between', all: '/deliverables' }
 
 /**
- * Pages that became a view of another page (round 10 declutter). The router sends the old address
- * to `to?view=<view>`, keeping the query string; the old page's own `view` moves to `tab`.
- * `headsOnly`: members still use the old page from their own tabs, so only heads are moved.
+ * Where an old address lives now, with its query string carried over; null when it has not moved for
+ * this person. Links in old emails, Telegram messages and notifications all pass through here.
+ * `view` picks the target's view. A page that sat inside a view kept its own view in `tab`: it keeps
+ * that name when it still sits inside one (`nested`), and becomes `view` again when it stands alone.
  */
-export type MovedPage = { from: string; to: string; view: string; headsOnly?: boolean }
-export const movedPages: readonly MovedPage[] = [
-  { from: '/tasks', to: '/work', view: 'tasks', headsOnly: true },
-  { from: '/deliverables', to: '/work', view: 'deliverables', headsOnly: true },
-  { from: '/reviews', to: '/inbox', view: 'review' },
-  { from: '/working-together', to: '/inbox', view: 'between', headsOnly: true },
-  { from: '/working-together/handoffs', to: '/inbox', view: 'handovers', headsOnly: true },
-  { from: '/requests/mine', to: '/inbox', view: 'mine', headsOnly: true },
-  { from: '/working-together/timeline', to: '/calendar', view: 'agenda' },
-  { from: '/event/run-of-show', to: '/event', view: 'run-of-show' },
-  { from: '/event/war-room', to: '/event', view: 'war-room' },
-  { from: '/event/qr', to: '/event', view: 'qr' },
-  { from: '/inventory', to: '/event', view: 'inventory' },
-  { from: '/people', to: '/team', view: 'people' },
-  { from: '/team/committees', to: '/team', view: 'committees' },
-  { from: '/committee', to: '/team', view: 'committee' },
-  { from: '/team/ask', to: '/team', view: 'ask', headsOnly: true },
-]
-
-/** The old timeline's own views, as Schedule views. */
-const timelineViews: Record<string, string> = { list: 'agenda', calendar: 'month', gantt: 'gantt' }
-
-/** Where an old address lives now, with its query string carried over; null when it has not moved for this person. */
 export function movedHref(path: string, search: string, set: TabSet): string | null {
   const clean = path.length > 1 ? path.replace(/\/$/, '') : path
-  const moved = movedPages.find(page => page.from === clean)
-  if (!moved || (moved.headsOnly && set !== 'head')) return null
   const old = new URLSearchParams(search)
-  const next = new URLSearchParams()
-  const inner = old.get('view')
-  next.set('view', moved.from === '/working-together/timeline' ? timelineViews[inner ?? 'list'] ?? 'agenda' : moved.view)
-  if (inner !== null && moved.from !== '/working-together/timeline') next.set('tab', inner)
-  for (const [key, value] of old) if (key !== 'view') next.append(key, value)
-  return moved.to + '?' + next.toString()
+  const view = old.get('view'), tab = old.get('tab')
+  const go = (to: string, own: string | null = null, options: { nested?: string | null; drop?: string[] } = {}) => {
+    const next = new URLSearchParams()
+    if (own) next.set('view', own)
+    if (options.nested) next.set('tab', options.nested)
+    for (const [key, value] of old) if (!['view', 'tab', 'scope', ...(options.drop ?? [])].includes(key)) next.append(key, value)
+    return to + (next.size ? '?' + next.toString() : '')
+  }
+  switch (clean) {
+    case '/work': {
+      const scope = workScopes[old.get('scope') ?? '']
+      if (scope) return scope
+      // Shared with me, overdue and created by me are about the person, so they sit with their own tasks.
+      if ((view === 'committee' || view === 'tasks') && tab && ['watching', 'overdue', 'created'].includes(tab)) return go('/tasks', tab)
+      if (view === 'committee' || (view === 'tasks' && tab === 'unit')) return go('/committee/tasks')
+      if (view === 'talent') return go('/committee/tasks', 'talent', { nested: tab })
+      if (view === 'deliverables') return go('/deliverables', tab)
+      return go('/tasks')
+    }
+    // The members' old "Committee tasks" chip. Everyone's committee list is its own page now.
+    case '/tasks': return view === 'unit' ? go('/committee/tasks') : null
+    case '/inbox': return view === 'mine' ? go('/requests/mine', tab) : go('/approve', view, { nested: tab })
+    case '/reviews': return go('/approve', 'review', { nested: view })
+    case '/working-together': return set === 'head' ? go('/approve', 'between', { nested: view }) : null
+    case '/working-together/handoffs': return set === 'head' ? go('/approve', 'handovers', { nested: view }) : null
+    case '/working-together/timeline': return go('/calendar', timelineViews[view ?? 'list'] ?? 'agenda')
+    case '/team':
+      if (view === 'links') return go('/files')
+      if (view === 'committees') return go('/people', 'committees')
+      if (view === 'ask') return go('/team/ask')
+      if (view === 'speakers') return go('/speakers', tab)
+      return view === 'committee' || (!view && set === 'head') ? go('/committee') : go('/people')
+    case '/team/committees': return go('/people', 'committees')
+    case '/desk': return '/'
+    case '/guests': return go('/speakers', 'guests')
+    case '/event': return view === 'nominations' ? go('/speakers', 'nominations') : null
+    case '/event/speakers': return go('/speakers')
+    case '/event/run-of-show': return go('/event', 'run-of-show', { nested: view })
+    case '/event/war-room': return go('/event', 'war-room', { nested: view })
+    case '/event/qr': return go('/event', 'qr', { nested: view })
+    case '/inventory': return go('/event', 'inventory', { nested: view })
+    default: return null
+  }
 }

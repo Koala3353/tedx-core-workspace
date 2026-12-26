@@ -155,7 +155,7 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
           {step === 'assign' ? <Intro headingId={headingId} eyebrow={`Head of ${committee}`} icon={<ClipboardList size={22} strokeWidth={1.75} />}
             title={`${firstName(name)}, you lead ${committee}${coHeads.length ? ` with ${listNames(coHeads.map(h => firstName(h.name)))}` : ''}.`}
             lead="Heads do three things here, and this intro takes under a minute.">
-            <Point n={1} title="Give out the work" text="Create tasks in Tasks and pick who does each one and when it's due. Each task then lands on their Today." />
+            <Point n={1} title="Give out the work" text="Press Add, choose Task, then pick who does each one and when it's due. Each task then lands on their Today." />
             <p className="hs-preview__label">Example</p>
             <Preview>
               <span className="hs-preview__row"><span className="hs-preview__dot" /><span><b>Confirm the sound quote</b><small>A member · due Fri</small></span></span>
@@ -164,15 +164,15 @@ export function HeadOnboarding({ api, termId, memberId, name, committees, coHead
           </Intro>
             : step === 'review' ? <Intro headingId={headingId} eyebrow="Review" icon={<CheckCheck size={22} strokeWidth={1.75} />}
               title="Say OK to finished work."
-              lead="When someone sends work for review, it waits for you on Today under Waiting for your OK.">
+              lead="When someone sends work for review, it waits for you under To approve, and Today reminds you too.">
               <Point n={2} title="Check, then accept or send back" text="Open it and look it over before you accept it. If it needs changes, send it back with a short note." />
               <Point title="Publicity goes through you first" text="Anything headed to Publicity shows up as Check before sending to Publicity." />
             </Intro>
-              : step === 'desk' ? <Intro headingId={headingId} eyebrow="Desk" icon={<Briefcase size={22} strokeWidth={1.75} />}
-                title="Your head tools live in Desk."
-                lead="It is the last tab on your bar, and members don't have it.">
-                <Point n={3} title="Everything only heads need" text="Your committee page, reviews, reports and committee settings are kept together there." />
-                <Point title="Your committee page" text="Members open it for your links, your people and what's coming up, so keep it current." />
+              : step === 'desk' ? <Intro headingId={headingId} eyebrow="Your committee" icon={<Briefcase size={22} strokeWidth={1.75} />}
+                title="Your committee has its own place in the menu."
+                lead="Members don't have it, so this is where you run things.">
+                <Point n={3} title="Overview, tasks and files" text="Overview shows who is doing what and what needs fixing first, and Committee tasks shows the same work as a board." />
+                <Point title="Files and links" text="Members open it for your Drive folders, trackers and group chats, so keep it current." />
               </Intro>
                 : <SetupStep headingId={headingId} api={api} termId={termId} memberId={memberId}
                   onNavigate={() => { onClose() }} />}

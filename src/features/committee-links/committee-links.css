@@ -66,3 +66,6 @@
   .quick-links__item, .ql-tool { transition: none; }
   .ql-tool:active:not(:disabled) { transform: none; }
 }
+
+/* Files and links: two columns of files on laptops. */
+.files-page { max-width: 64rem; }

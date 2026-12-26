@@ -61,7 +61,7 @@ function useRemoved(api: TeamSetupApi | undefined, termId: string | undefined) {
 }
 
 function NotSwitchedOn() {
-  return <EmptyState illustration={<SwitchArt />} title="Team setup isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet, so message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
+  return <EmptyState illustration={<SwitchArt />} title="People and roles isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet, so message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
 }
 
 function Stat({ label, value, total }: { label: string; value: number; total: number }) {
@@ -132,9 +132,9 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   useEffect(() => { if (data) announce(`${filtered.length} ${filtered.length === 1 ? 'person' : 'people'} shown`) }, [filtered.length, data])
 
   if (!manager) {
-    return <><PageHeading title="Team setup" /><EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Ask a project manager if someone needs to be added to the team." action={<Link className="button button--secondary" to="/team">Back to Team</Link>} /></>
+    return <><PageHeading title="People and roles" /><EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Ask a project manager if someone needs to be added to the team." action={<Link className="button button--secondary" to="/team">Back to Team</Link>} /></>
   }
-  const heading = <PageHeading title="Team setup" description="Add people, see who's set up, nudge anyone who's stuck, and remove people who've left." />
+  const heading = <PageHeading title="People and roles" description="Add people, see who's set up, nudge anyone who's stuck, and remove people who've left." />
   if (load.state === 'loading') return <>{heading}<LoadingState title="Loading the roster" rows={6} /></>
   if (load.state === 'failed') {
     if (load.reason === 'not_deployed') return <>{heading}<NotSwitchedOn /></>
@@ -161,7 +161,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   function clearFilters() { setQuery(''); setCommittee(''); setWave(''); setStatus('all') }
 
   async function sendNudge(kind: NudgeKind, targets: TeamPerson[]): Promise<string | null> {
-    if (!api || !termId) return 'Team setup is unavailable.'
+    if (!api || !termId) return 'People and roles is unavailable.'
     let queued = 0
     for (let i = 0; i < targets.length; i += 200) {
       const outcome = await api.nudge(termId, targets.slice(i, i + 200).map(p => p.membershipId), kind)
@@ -179,7 +179,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   }
 
   async function restore(membershipId: string, version: number, name: string, reason: string): Promise<string | null> {
-    if (!api || !termId) return 'Team setup is unavailable.'
+    if (!api || !termId) return 'People and roles is unavailable.'
     let outcome = await api.restoreMember(termId, membershipId, version, reason, crypto.randomUUID())
     if (!outcome.ok && outcome.reason === 'stale') {
       // The removal moved on since we read it: read the current version once and try again.
@@ -241,7 +241,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
       </div>
 
       {view === 'removed' && removed ? <div role="tabpanel" id="ts-view-panel-removed" aria-labelledby="ts-view-tab-removed">
-        <RemovedMembers data={removed} restore={(m: RemovedMember) => restore(m.membershipId, m.version, m.name, 'Restored from Team setup')} />
+        <RemovedMembers data={removed} restore={(m: RemovedMember) => restore(m.membershipId, m.version, m.name, 'Restored from People and roles')} />
       </div> : <div role={removed ? 'tabpanel' : undefined} id={removed ? 'ts-view-panel-team' : undefined} aria-labelledby={removed ? 'ts-view-tab-team' : undefined}>
         <div className="ts-find">
           <div className="ts-search">

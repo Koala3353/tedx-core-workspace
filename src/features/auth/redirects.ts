@@ -16,7 +16,7 @@ export function callbackUrl(origin: string, configuredOrigin?: string): string |
 }
 
 // Every in-app area a signed-out deep link may return to. Anything else falls back to the overview.
-const knownRoots = new Set(['admin', 'requests', 'reviews', 'finance', 'publicity', 'prism', 'inventory', 'handover', 'archive', 'working-together', 'guests', 'guest', 'shared', 'account', 'notifications', 'calendar', 'people', 'resources', 'search', 'reports', 'committee', 'mentoring', 'privacy', 'tasks', 'deliverables', 'announcements', 'feedback', 'department', 'member-preview', 'work', 'event', 'team', 'desk', 'my-part', 'overview'])
+const knownRoots = new Set(['admin', 'requests', 'reviews', 'finance', 'publicity', 'prism', 'inventory', 'handover', 'archive', 'working-together', 'guests', 'guest', 'shared', 'account', 'notifications', 'calendar', 'people', 'resources', 'search', 'reports', 'committee', 'mentoring', 'privacy', 'tasks', 'deliverables', 'announcements', 'feedback', 'department', 'member-preview', 'work', 'event', 'team', 'desk', 'inbox', 'approve', 'files', 'committees', 'speakers', 'help', 'developer', 'feature-requests', 'my-part', 'overview'])
 const safeSegment = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,127}$/
 // Crew door QR codes: /event/check-in/<token>. Only this exact shape may survive sign-in.
 const checkInPath = /^\/event\/check-in\/[A-Za-z0-9_-]{16,128}$/

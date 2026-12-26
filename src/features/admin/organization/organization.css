@@ -156,3 +156,17 @@
 .organization-panel-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .admin-stage-flat .organization-row > .button, .admin-stage-flat .organization-row__actions > .button { justify-self: end; }
 .admin-stage .panel .list-toolbar { background: var(--s1); }
+
+/* Checklist: what is missing first, what is done at the side. */
+.admin-term__two { display: grid; gap: var(--sp-4); align-items: start; }
+.admin-term__done h3 { margin: 0 0 6px; color: var(--muted); font-size: var(--fs-sm); font-weight: 600; }
+.admin-term__done ul { margin: 0; padding: 0; list-style: none; }
+.admin-term__done a { display: flex; align-items: center; gap: 8px; min-height: 40px; color: var(--ink-2); font-size: var(--fs-sm); text-decoration: none; }
+.admin-term__done svg { flex: none; color: var(--ok-ink); }
+@media (hover: hover) and (pointer: fine) { .admin-term__done a:hover { color: var(--ink); text-decoration: underline; } }
+@media (min-width: 60.01rem) { .admin-term__two:has(> .admin-term__done) { grid-template-columns: minmax(0, 1fr) 240px; gap: 28px; } }
+/* Finished steps run in columns under the ones still missing, so neither side is left empty. */
+@media (min-width: 60.01rem) {
+  .admin-term__two:has(> .admin-term__done) { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .admin-term__done ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
+}

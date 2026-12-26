@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 
-export function PageHeading({ title, description }: { title: string; description?: string }) {
-  return <header className="page-heading"><h1>{title}</h1>{description ? <p>{description}</p> : null}</header>
+export function PageHeading({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
+  return <header className={`page-heading${actions ? ' page-heading--actions' : ''}`}><h1>{title}</h1>{description ? <p>{description}</p> : null}{actions ? <div className="page-heading__actions">{actions}</div> : null}</header>
 }
 
 export function Panel({ title, children, className = '', id }: { title: string; children: ReactNode; className?: string; id?: string }) {

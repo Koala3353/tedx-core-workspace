@@ -1,0 +1,25 @@
+/* All committees: a table on laptops, one card per committee on phones. */
+.co-table { width: 100%; border-collapse: collapse; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); font-size: .9375rem; }
+.co-table th, .co-table td { padding: 10px 14px; text-align: left; vertical-align: middle; }
+.co-table thead th { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
+.co-table tbody tr { border-top: 1px solid var(--line); }
+.co-table tbody th { font-family: var(--font-display); font-weight: 600; }
+.co-table a { color: var(--ink); text-decoration: none; }
+.co-table a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+@media (hover: hover) and (pointer: fine) { .co-table a:hover { text-decoration: underline; } .co-table tbody tr:hover { background: var(--fill-1); } }
+.co-done { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.co-bar { width: 72px; height: 6px; border-radius: var(--r-pill); background: var(--fill-2); overflow: hidden; }
+.co-bar i { display: block; height: 100%; border-radius: inherit; background: var(--ink-2); }
+.co-none, .co-day { color: var(--muted); }
+.co-day { display: block; font-size: var(--fs-sm); }
+.co-warn, .co-table .co-late { color: var(--warn); font-weight: 600; }
+@media (max-width: 60rem) {
+  .co-table { display: block; background: none; box-shadow: none; }
+  .co-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .co-table tbody { display: grid; gap: 12px; }
+  .co-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; border: 0; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
+  .co-table tbody th { grid-column: 1 / -1; padding: 0; font-size: 1.0625rem; }
+  .co-table tbody td { min-width: 0; padding: 0; overflow-wrap: anywhere; }
+  .co-table tbody td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: var(--fs-sm); }
+  .co-table .co-late { display: inline-block; min-width: 24px; min-height: 24px; }
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
-import { ListChecks, Target } from 'lucide-react'
+import { Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { TasksApi, TaskSummary } from '../tasks/api'
@@ -10,15 +10,16 @@ import type { HandoffsApi, HandoffView } from '../handoffs/api'
 import { dateLabel } from '../deliverables/DeliverableFacts'
 import { readinessLabel } from '../deliverables/Readiness'
 import { HandoffSummary } from '../handoffs/HandoffScreens'
-import { validWorkReference } from '../work-references/api'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 import { formatDay, formatDue } from '../shared/dates'
 import { refreshKey, settled } from '../shared/settled'
-import { useListEnter } from '../../components/useListEnter'
 import { QuickLinks } from '../committee-links'
 import type { CommitteeLinksApi } from '../committee-links/api'
 import { Avatar, Row, RowList, StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { useShellServices } from '../../app/shellServices'
+import { buildSections } from '../today/model'
+import { okDeliverablesRead, overviewRead, usePageRead } from '../today/reads'
 import './committee.css'
 
 type Unit = { id: string; name: string }
@@ -62,11 +63,9 @@ function Section({ title, count, action, children }: { title: string; count?: nu
   </section>
 }
 
-const reference = (value: unknown, kind: 'task' | 'deliverable') => validWorkReference(value, kind) ? value.value : null
-
 export function CommitteePage(apis: Apis) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext
-  if (isGuest(context)) return <div className="committee-shell"><PageHeading title="My committee" /><StageEmptyState framed art="noAccess" title="No committee for guests" description="Guests aren't part of a committee, so use the links that were shared with you instead." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
+  if (isGuest(context)) return <div className="committee-shell"><PageHeading title="Your committee" /><StageEmptyState framed art="noAccess" title="No committee for guests" description="Guests aren't part of a committee, so use the links that were shared with you instead." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
   return <CommitteeBody key={context.termId + context.termMembershipId} {...apis} termId={context.termId} />
 }
 
@@ -76,21 +75,27 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
   const readOptions = tasks?.options
   const again = () => setReload(n => n + 1)
   const units = useLoaded(termId + ':units', reload, readOptions ? () => readOptions(termId).then(o => (o?.units ?? []).filter(u => u.canManage).map(({ id, name }) => ({ id, name }))) : null)
-  const heading = <PageHeading title="My committee" description="See who owes what, along with your links, deliverables and incoming requests." />
+  const heading = <PageHeading title="Your committee" description="Who is doing what, and what needs you." />
   if (!readOptions) return <div className="committee-shell">{heading}<StageEmptyState framed art="offline" title="Couldn't load your committee" description="The connection isn't available right now. Please try again later." action={<Link className="button button--secondary" to="/">Go to Today</Link>} /></div>
   if (!units) return <div className="committee-shell">{heading}<Skeleton rows={4} label="Loading your committees" /></div>
   if (units.error || !units.value) return <div className="committee-shell">{heading}<InlineError title="Couldn't load your committees" description="Check your connection, then try again." onRetry={again} /></div>
   if (!units.value.length) return <div className="committee-shell">{heading}<StageEmptyState framed art="noAccess" title="You don't head a committee" description="This page is for committee heads. If you head one this term, ask an admin to update the roster." action={<Link className="button button--secondary" to="/deliverables?mine=1">Deliverables involving my committee</Link>} /></div>
   const managed = units.value
   return <div className="committee-shell">
-    {heading}
-    <p className="committee-lead">You lead {managed.map(u => u.name).join(', ')}.</p>
-    <div className="committee-page">
-      <CommitteeTasks epoch={reload} onRetry={again} api={tasks} termId={termId} />
-      {links ? managed.slice(0, maxUnits).map(unit => <QuickLinks key={'links' + unit.id} compact api={links} termId={termId} unitId={unit.id} unitName={unit.name} />) : null}
-      {managed.slice(0, maxUnits).map(unit => <CommitteeDeliverables key={unit.id} epoch={reload} onRetry={again} api={deliverables} termId={termId} unit={unit} />)}
-      {managed.length > maxUnits ? <p className="committee-note">Showing the first {maxUnits} committees. Use the deliverables committee filter for the others.</p> : null}
-      <CommitteeHandoffs epoch={reload} onRetry={again} api={handoffs} termId={termId} units={managed} />
+    <PageHeading title={managed.length === 1 ? managed[0].name : 'Your committees'} description={managed.length === 1 ? 'Who is doing what, and what needs you.' : `You lead ${managed.map(u => u.name).join(', ')}.`}
+      actions={<Link className="button button--secondary" to="/committee/tasks?new=1">Assign a task</Link>} />
+    <div className="committee-two">
+      <div className="committee-page">
+        <NeedsYourOk epoch={reload} termId={termId} />
+        <CommitteeTasks epoch={reload} onRetry={again} api={tasks} termId={termId} />
+        <CommitteeHandoffs epoch={reload} onRetry={again} api={handoffs} termId={termId} units={managed} />
+      </div>
+      <div className="committee-page">
+        <FixFirst epoch={reload} onSaved={again} api={tasks} termId={termId} />
+        {managed.slice(0, maxUnits).map(unit => <CommitteeDeliverables key={unit.id} epoch={reload} onRetry={again} api={deliverables} termId={termId} unit={unit} many={managed.length > 1} />)}
+        {links ? managed.slice(0, maxUnits).map(unit => <QuickLinks key={'links' + unit.id} compact api={links} termId={termId} unitId={unit.id} unitName={unit.name} />) : null}
+        {managed.length > maxUnits ? <p className="committee-note">Showing the first {maxUnits} committees. Use the deliverables committee filter for the others.</p> : null}
+      </div>
     </div>
   </div>
 }
@@ -105,21 +110,18 @@ function deliverableState(item: Deliverable) {
   return <StatusPill state={item.readiness} label={readinessLabel(item.readiness)} />
 }
 
-function CommitteeDeliverables({ api, termId, unit, epoch, onRetry }: Section & { api?: DeliverablesApi; termId: string; unit: Unit }) {
+/** The committee's next deliverables: the first three that are still open. */
+function CommitteeDeliverables({ api, termId, unit, many, epoch, onRetry }: Section & { api?: DeliverablesApi; termId: string; unit: Unit; many: boolean }) {
   const result = useLoaded(termId + unit.id, epoch, api ? () => api.list(termId, { ...noFilters, unit: unit.id }) : null)
-  const path = '/deliverables?unit=' + unit.id
-  const total = result?.value?.items.length ? result.value.total : undefined
-  return <Section title={unit.name + ' deliverables'} count={total} action={total !== undefined ? <Link to={path}>See all</Link> : undefined}>
+  const path = '/committee/tasks?view=deliverables&unit=' + unit.id
+  const items = (result?.value?.items ?? []).filter((item: Deliverable) => item.workflowState !== 'accepted' && item.workflowState !== 'cancelled').slice(0, 3)
+  return <Section title={many ? `Next for ${unit.name}` : 'Next deliverables'} action={result?.value?.items.length ? <Link to={path}>See all</Link> : undefined}>
     {!api ? unavailable('Deliverables')
       : !result ? <Skeleton rows={2} label="Loading deliverables" />
       : result.error || !result.value ? <InlineError title="Couldn't load deliverables" description="Check your connection, then try again." onRetry={onRetry} />
-      : !result.value.items.length ? <StageEmptyState level={3} compact framed art="nothingAssigned" title="No deliverables yet" description="Nothing is led by or involves this committee yet." action={<Link className="button button--secondary button--sm" to={path}>All {unit.name} deliverables</Link>} />
-      : <>
-        <RowList label={unit.name + ' deliverables'}>{result.value.items.map((item: Deliverable) => <Row key={item.id} to={'/deliverables/' + item.id} icon={<Target size={18} strokeWidth={1.75} />}
-          title={item.title} meta={[reference(item.reference, 'deliverable'), item.owner.name, dateLabel(item.dueAt, item.dueOn), item.nextAction].filter(Boolean).join(' · ')}
-          value={deliverableState(item)} label={`Open ${item.title}`} />)}</RowList>
-        {result.value.total > result.value.items.length ? <p className="committee-note" role="status">Showing {result.value.items.length} of {result.value.total}.</p> : null}
-      </>}
+      : !items.length ? <p className="committee-note">{result.value.items.length ? 'Every deliverable here is finished.' : 'Nothing is led by this committee yet.'}</p>
+      : <RowList label={unit.name + ' deliverables'}>{items.map((item: Deliverable) => <Row key={item.id} to={'/deliverables/' + item.id} icon={<Target size={18} strokeWidth={1.75} />}
+        title={item.title} meta={<>{dateLabel(item.dueAt, item.dueOn)} {deliverableState(item)}</>} label={`Open ${item.title}`} chevron={false} />)}</RowList>}
   </Section>
 }
 
@@ -127,52 +129,74 @@ const closed = new Set(['done', 'completed', 'cancelled', 'accepted', 'approved'
 
 /** Open tasks per person, worst first: overdue, then stuck, then everything else. From the first page of committee tasks. */
 function owes(items: TaskSummary[]) {
-  const people = new Map<string, { name: string; open: number; overdue: number; stuck: number }>()
+  const people = new Map<string, { name: string; open: number; overdue: number; stuck: number; checking: number }>()
   for (const t of items) {
     if (closed.has(t.state)) continue
     const name = t.assigneeName ?? 'Unassigned'
-    const row = people.get(name) ?? { name, open: 0, overdue: 0, stuck: 0 }
-    row.open++; if (t.overdue) row.overdue++; if (t.state === 'blocked') row.stuck++
+    const row = people.get(name) ?? { name, open: 0, overdue: 0, stuck: 0, checking: 0 }
+    row.open++; if (t.overdue) row.overdue++; if (t.state === 'blocked') row.stuck++; if (t.state === 'ready_for_review') row.checking++
     people.set(name, row)
   }
   return [...people.values()].sort((a, b) => (a.name === 'Unassigned' ? -1 : 0) - (b.name === 'Unassigned' ? -1 : 0) || b.overdue - a.overdue || b.stuck - a.stuck || b.open - a.open || a.name.localeCompare(b.name))
 }
 
+/** Work waiting for the head's answer: the first three, then the rest under To approve. */
+function NeedsYourOk({ termId, epoch }: { termId: string; epoch: number }) {
+  const { gateway } = useShellServices()
+  const work = usePageRead(gateway?.overview ? overviewRead(gateway.overview, termId) : null, epoch)
+  const extra = usePageRead(gateway?.deliverables ? okDeliverablesRead(gateway.deliverables, termId) : null, epoch)
+  const items = [
+    ...(work.value ? buildSections(work.value.items, [], []).reviews.map(item => ({ key: item.key, title: item.title, who: item.person || item.title, meta: [item.person || item.committee, item.when].filter(Boolean).join(' · ') })) : []),
+    ...(extra.value ?? []).map(row => ({ key: row.key, title: row.title, who: row.title, meta: row.meta })),
+  ]
+  if (!items.length) return null
+  return <Section title="Needs your OK" count={items.length} action={<Link to="/approve">See all</Link>}>
+    <RowList label="Needs your OK">{items.slice(0, 3).map(item => <Row key={item.key} to={'/approve?item=' + encodeURIComponent(item.key)} icon={<Avatar name={item.who} size="sm" />} title={item.title} meta={item.meta} />)}</RowList>
+  </Section>
+}
+
+/** Who is doing what: open, late and stuck per person, from up to 100 open tasks. */
 function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: TasksApi; termId: string }) {
   const list = api?.list
-  const result = useLoaded(termId + ':tasks', epoch, list ? () => list(termId, 1, 'unit') : null)
-  const undated = useLoaded(termId + ':undated', epoch, list ? () => readUndated(list, termId) : null)
-  const enter = useListEnter(!!result?.value?.items.length)
+  const result = useLoaded(termId + ':tasks', epoch, list ? async () => {
+    const read = (page: number) => list(termId, page, 'unit', { states: ['todo', 'in_progress', 'blocked', 'ready_for_review'] })
+    const first = await read(1)
+    const rest = await Promise.all(Array.from({ length: Math.min(4, Math.max(0, Math.ceil(first.total / 20) - 1)) }, (_, i) => read(i + 2)))
+    return { total: first.total, items: [first, ...rest].flatMap(page => page.items) }
+  } : null)
   const items = result?.value?.items ?? []
-  const open = items.filter(t => !closed.has(t.state))
   const people = owes(items)
-  const partial = !!result?.value && result.value.total > items.length
+  return <Section title="Who is doing what" count={people.length || undefined} action={people.length ? <Link to="/committee/tasks">Open the board</Link> : undefined}>
+    {!list ? unavailable('Tasks')
+      : !result ? <Skeleton rows={4} label="Loading tasks" />
+      : result.error || !result.value ? <InlineError title="Couldn't load tasks" description="Check your connection, then try again." onRetry={onRetry} />
+      : !people.length ? <StageEmptyState level={3} compact framed art="nothingAssigned" title="No open tasks yet" description="Assign the first task to get your committee going, and it shows up here with who is doing it." action={<Link className="button button--secondary button--sm" to="/committee/tasks?new=1">New task</Link>} />
+      : <>
+        <table className="committee-people">
+          <thead><tr><th scope="col">Person</th><th scope="col">Open</th><th scope="col">Being checked</th><th scope="col">Status</th></tr></thead>
+          <tbody>{people.map(p => <tr key={p.name}>
+            <th scope="row"><span>{p.name === 'Unassigned' ? <i className="committee-nobody" aria-hidden="true" /> : <Avatar name={p.name} size="sm" />}{p.name === 'Unassigned' ? 'No one yet' : p.name}</span></th>
+            <td className="tnum">{p.open}</td><td className="tnum">{p.checking}</td>
+            <td>{p.name === 'Unassigned' ? <StatusPill state="not_started" tone="warn" label="Needs a person" /> : p.overdue ? <StatusPill state="overdue" label={`${p.overdue} late`} /> : p.stuck ? <StatusPill state="blocked" label={`${p.stuck} stuck`} /> : <span className="committee-ok">On track</span>}</td>
+          </tr>)}</tbody>
+        </table>
+        {result.value.total > items.length ? <p className="committee-note">Counted from the first {items.length} of {result.value.total} open tasks.</p> : null}
+      </>}
+  </Section>
+}
+
+/** Tasks that can't move yet: nobody is doing them, or nobody gets a reminder about them. */
+function FixFirst({ api, termId, epoch, onSaved }: { api?: TasksApi; termId: string; epoch: number; onSaved: () => void }) {
+  const list = api?.list
+  const undated = useLoaded(termId + ':undated', epoch, list ? () => readUndated(list, termId) : null)
+  const first = useLoaded(termId + ':unassigned', epoch, list ? () => list(termId, 1, 'unit', { states: ['todo', 'in_progress', 'blocked'] }) : null)
+  const nobody = (first?.value?.items ?? []).filter(t => !t.assigneeName).slice(0, 5)
+  if (!api || (!undated?.value?.length && !nobody.length)) return null
   return <>
-    {result?.value && items.length ? <dl className="committee-pulse" aria-label="Committee pulse">
-      <div><dt>Overdue</dt><dd className="tnum">{open.filter(t => t.overdue).length}</dd></div>
-      <div><dt>Stuck</dt><dd className="tnum">{open.filter(t => t.state === 'blocked').length}</dd></div>
-      <div><dt>Waiting for your OK</dt><dd className="tnum">{open.filter(t => ['ready_for_review', 'in_review', 'submitted'].includes(t.state)).length}</dd></div>
-      <div><dt>Unassigned</dt><dd className="tnum">{open.filter(t => !t.assigneeName).length}</dd></div>
-    </dl> : null}
-    {api && undated?.value?.length ? <NoDueDate tasks={undated.value} api={api} termId={termId} onSaved={onRetry} /> : null}
-    {people.length ? <RowList title="Who owes what" count={people.length} action={<Link to="/tasks?view=unit">See tasks</Link>}>
-      {people.map(p => <Row key={p.name} icon={<Avatar name={p.name} size="sm" />} title={p.name}
-        meta={[`${p.open} to do`, p.overdue ? `${p.overdue} overdue` : null, p.stuck ? `${p.stuck} stuck` : null].filter(Boolean).join(' · ')}
-        value={p.overdue ? <StatusPill state="overdue" label={`${p.overdue} overdue`} /> : p.stuck ? <StatusPill state="blocked" label={`${p.stuck} stuck`} /> : undefined}
-        to="/tasks?view=unit" label={`${p.name}: ${p.open} to do${p.overdue ? `, ${p.overdue} overdue` : ''}. Open committee tasks`} />)}
-    </RowList> : null}
-    {partial && people.length ? <p className="committee-note committee-note--tight">Counted from the first {items.length} of {result?.value?.total} tasks.</p> : null}
-    <Section title="Committee tasks" count={result?.value?.items.length ? result.value.total : undefined} action={result?.value?.items.length ? <Link to="/tasks?view=unit">See all</Link> : undefined}>
-      {!list ? unavailable('Tasks')
-        : !result ? <Skeleton rows={3} label="Loading tasks" />
-        : result.error || !result.value ? <InlineError title="Couldn't load tasks" description="Check your connection, then try again." onRetry={onRetry} />
-        : !result.value.items.length ? <StageEmptyState level={3} compact framed art="nothingAssigned" title="No committee tasks yet" description="Assign the first tasks to get your committee going, and they show up here with who owes what." action={<Link className="button button--secondary button--sm" to="/tasks?view=unit&new=1">New task</Link>} />
-        : <div className={enter}>
-          <RowList label="Committee tasks">{result.value.items.map((t: TaskSummary) => <Row key={t.id} to={'/tasks/' + t.id} icon={<ListChecks size={18} strokeWidth={1.75} />} title={t.title}
-            meta={[reference(t.reference, 'task'), t.assigneeName ?? 'Unassigned', dueText(t)].filter(Boolean).join(' · ')} value={<StatusPill state={t.state} />} label={`Open ${t.title}`} />)}</RowList>
-          {result.value.total > result.value.items.length ? <p className="committee-note" role="status">Showing {result.value.items.length} of {result.value.total}.</p> : null}
-        </div>}
-    </Section>
+    {nobody.length ? <Section title="No one is doing these" count={nobody.length}>
+      <RowList label="Tasks without a person">{nobody.map(t => <Row key={t.id} title={t.title} meta={dueText(t)} value={<Link className="button button--secondary button--sm" to={`/tasks/${t.id}?assign=1`} aria-label={`Assign ${t.title}`}>Assign</Link>} />)}</RowList>
+    </Section> : null}
+    {undated?.value?.length ? <NoDueDate tasks={undated.value} api={api} termId={termId} onSaved={onSaved} /> : null}
   </>
 }
 
@@ -180,11 +204,11 @@ function CommitteeHandoffs({ api, termId, units, epoch, onRetry }: Section & { a
   const result = useLoaded(termId + ':handoffs', epoch, api ? () => api.list(termId, 'incoming', null, 1) : null)
   const ids = new Set(units.map(u => u.id))
   const items = result?.value?.items.filter((h: HandoffView) => ids.has(h.receiverUnitId)) ?? []
-  return <Section title="Incoming requests" count={items.length || undefined} action={items.length ? <Link to="/working-together/handoffs">See all</Link> : undefined}>
+  return <Section title="Incoming requests" count={items.length || undefined} action={items.length ? <Link to="/approve?view=handovers">See all</Link> : undefined}>
     {!api ? unavailable('Handover requests')
       : !result ? <Skeleton rows={2} label="Loading handoffs" />
       : result.error ? <InlineError title="Couldn't load handoffs" description="Check your connection, then try again." onRetry={onRetry} />
-      : !items.length ? <StageEmptyState level={3} compact framed art="noRequests" title="No incoming requests" description="Nothing has come in from other committees recently." action={<Link className="button button--secondary button--sm" to="/working-together/handoffs">All requests</Link>} />
+      : !items.length ? <StageEmptyState level={3} compact framed art="noRequests" title="No incoming requests" description="Nothing has come in from other committees recently." action={<Link className="button button--secondary button--sm" to="/approve?view=handovers">All handovers</Link>} />
       : <><p className="committee-note">These are recent requests to your committees.</p><RowList label="Incoming requests">{items.map(h => <HandoffSummary key={h.id} h={h} />)}</RowList></>}
   </Section>
 }

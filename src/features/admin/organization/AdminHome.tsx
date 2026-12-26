@@ -81,7 +81,7 @@ export function AdminHome({ term, data, process, extraAreas }: {
       detail: !roster ? 'Checking' : roster.headless.length ? `No head yet: ${roster.headless.slice(0, 3).join(', ')}${roster.headless.length > 3 ? ` and ${roster.headless.length - 3} more` : ''}` : `${roster.committees} committees, all with a head` },
     { key: 'services', title: 'Services open for requests', to: '/admin/config', icon: <Wrench />, action: 'Open services',
       done: services === undefined || services === null ? null : services.total > 0 && services.open === services.total,
-      detail: services === undefined ? 'Checking' : services === null ? 'Open Service setup to check' : services.total ? `${services.open} of ${services.total} open` : 'No services set up yet' },
+      detail: services === undefined ? 'Checking' : services === null ? 'Open Services to check' : services.total ? `${services.open} of ${services.total} open` : 'No services set up yet' },
     { key: 'phase', title: 'Event phase set', to: '/admin/process', icon: <CalendarRange />, action: 'Set the phase',
       done: phase === undefined ? null : !!phase, detail: phase === undefined ? 'Checking' : phase ? `Now: ${phase.title}` : 'No phase set' },
     { key: 'privacy', title: 'Privacy person in charge', to: '/admin/privacy', icon: <ShieldCheck />, action: 'Set up privacy',
@@ -102,26 +102,31 @@ export function AdminHome({ term, data, process, extraAreas }: {
       subtitle={next ? `Next: ${next.action.toLowerCase()}. Work down the list in order, since each step links to the page that fixes it.` : 'Some steps couldn\'t be checked from here, so open them to confirm.'}
       actions={next ? <Link className="button button--primary" to={next.to}>{next.action}</Link> : null}>
       <ProgressBar value={done} max={steps.length} label={`${done} of ${steps.length} steps done`} tone="ok" />
-      <ol className="admin-term__steps">
-        {steps.map(s => <li key={s.key}>
-          <Link className={`admin-step press press--row${s === next ? ' is-next' : ''}`} to={s.to} aria-label={`${s.title}: ${s.done ? 'done' : s.done === false ? 'missing' : 'not checked'}. ${s.detail}`}>
-            <span className="admin-step__mark" data-state={s.done ? 'done' : s.done === false ? 'missing' : 'unknown'} aria-hidden="true">{s.done ? <CircleCheck /> : <CircleDashed />}</span>
-            <span className="admin-step__txt"><span className="admin-step__title">{s.title}</span><span className="admin-step__meta">{s.detail}</span></span>
-            {s.done === false ? <StatusPill state="not_started" tone="warn" label="Missing" /> : s.done ? <StatusPill state="done" label="Done" /> : null}
-          </Link>
-        </li>)}
-      </ol>
+      <div className="admin-term__two">
+        <ol className="admin-term__steps" aria-label="Still to do">
+          {steps.filter(s => s.done !== true).map(s => <li key={s.key}>
+            <Link className={`admin-step press press--row${s === next ? ' is-next' : ''}`} to={s.to} aria-label={`${s.title}: ${s.done === false ? 'missing' : 'not checked'}. ${s.detail}`}>
+              <span className="admin-step__mark" data-state={s.done === false ? 'missing' : 'unknown'} aria-hidden="true"><CircleDashed /></span>
+              <span className="admin-step__txt"><span className="admin-step__title">{s.title}</span><span className="admin-step__meta">{s.detail}</span></span>
+              {s.done === false ? <StatusPill state="not_started" tone="warn" label="Missing" /> : null}
+            </Link>
+          </li>)}
+        </ol>
+        {done ? <section className="admin-term__done" aria-label="Already done"><h3>Already done</h3><ul>
+          {steps.filter(s => s.done === true).map(s => <li key={s.key}><Link to={s.to}><CircleCheck size={16} aria-hidden="true" />{s.title}</Link></li>)}
+        </ul></section> : null}
+      </div>
     </HeroCard>}
 
     <div className="admin-areas">
       <RowList title="People">
-        {manager ? <Row icon={<UsersRound />} title="Team setup" meta={totals ? `${totals.signedIn} of ${totals.people} signed in${totals.neverOpened ? `, ${totals.neverOpened} never opened` : ''}` : 'Add, nudge and remove people'} to="/team/setup" /> : null}
-        <Row icon={<KeyRound />} title="Roles & access" meta="Who can see and change what" to="/admin/access" />
+        {manager ? <Row icon={<UsersRound />} title="People and roles" meta={totals ? `${totals.signedIn} of ${totals.people} signed in${totals.neverOpened ? `, ${totals.neverOpened} never opened` : ''}` : 'Add, nudge and remove people'} to="/team/setup" /> : null}
+        <Row icon={<KeyRound />} title="Roles and access" meta="Who can see and change what" to="/admin/access" />
         <Row icon={<FileUp />} title="Imports" meta="Add people or tasks from a spreadsheet" to="/admin/imports" />
         <Row icon={<Database />} title="Data" meta="Look up any record this term" to="/admin/data" />
       </RowList>
       <RowList title="Workspace">
-        <Row icon={<Wrench />} title="Service setup" meta={services?.total ? `${services.open} of ${services.total} services open` : 'Request services and their forms'} to="/admin/config" />
+        <Row icon={<Wrench />} title="Services" meta={services?.total ? `${services.open} of ${services.total} services open` : 'Request services and their forms'} to="/admin/config" />
         <Row icon={<CalendarRange />} title="Phases and statuses" meta={phase ? `Event phase: ${phase.title}` : phase === null ? 'Event phase: not set' : 'Event phases, statuses and service details'} to="/admin/process" />
         <Row icon={<LayoutDashboard />} title="Today layouts" meta="What Today shows for each role or committee" to="/admin/layouts" />
         <Row icon={<BellRing />} title="Reminder settings" meta={reminders ? 'Published for the term' : reminders === false ? 'Not published yet' : 'When and how people get reminded'} to="/notifications#reminder-settings" />

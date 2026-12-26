@@ -14,6 +14,7 @@ export type TaskState='todo'|'in_progress'|'blocked'|'ready_for_review'|'done'|'
  * reviewers / reviewRoute: who checks review work and who to go to on this task, never the assignee: the committee's
  * other heads ('head'), or the project managers when the assignee is its only head ('pm'). Absent on older backends.
  */
+import{createMoreTimeApi,type MoreTimeApi}from'./moreTime'
 export type TaskItem={reviewers?:{id:string;name:string}[];reviewRoute?:'head'|'pm'|null;reference?:WorkReferenceValue|null;progressActions?:TaskState[];canCompleteDirectly?:boolean;needsReassignment?:boolean;reviewGates?:{finance:ReviewApplicability;publicity:ReviewApplicability};dependencyBlocked?:boolean;contributionId?:string|null;id:string;version:number;updatedAt:string;archivedAt:string|null;title:string;summary:string;body:string;ownerId:string;ownerName:string;createdByName?:string|null;leadUnitId:string|null;parentId:string|null;dueOn:string|null;dueAt:string|null;originalDueOn:string|null;originalDueAt:string|null;classification:'ordinary'|'restricted';assigneeId:string|null;assigneeName:string|null;assignedUnitId:string|null;collaborators:string[];checklist:{id:string;text:string;done:boolean}[];state:TaskState;taskType:'ordinary'|'review_required'|'governed';blockedReason:string|null;evidence:string|null;overdue:boolean;canManage:boolean;canEdit:boolean}
 type TaskParent = {id:string;name:string;reference?:WorkReferenceValue|null}
 export type TaskOptions={actorId:string;members:{id:string;name:string}[];units:{id:string;name:string;canManage:boolean}[];parents?:TaskParent[]}
@@ -24,7 +25,7 @@ export type TaskPage={items:TaskSummary[];total:number;page:number;unfilteredTot
 export type OwnedTask={reference?:WorkReferenceValue|null;id:string;title:string;summary:string;dueOn:string|null;dueAt:string|null;category:string;overdue:boolean}
 /** One saved version of a task (read_task_history, newest first). Absent on backends without it. */
 export type TaskHistoryEntry={version:number;state:TaskState;reason:string;actorName:string|null;assigneeName:string|null;dueOn:string|null;dueAt:string|null;recordedAt:string}
-export interface TasksApi{history?(id:string):Promise<TaskHistoryEntry[]|null>;read(termId:string,page:number):Promise<{items:OwnedTask[];total:number;page:number}>;list?(termId:string,page:number,view:string,filters?:ServerFilters):Promise<TaskPage>;myUnits?(termId:string):Promise<MyUnit[]>;detail?(id:string):Promise<TaskItem|null>;options?(termId:string):Promise<TaskOptions|null>;execute?(input:TaskInput,key:string):Promise<CommandResult<WorkReceipt>>;createForCoreTeam?(termId:string,data:Record<string,unknown>,key:string):Promise<CoreTeamResult>}
+export interface TasksApi{/** Asking for a later due date. */moreTime?:MoreTimeApi;history?(id:string):Promise<TaskHistoryEntry[]|null>;read(termId:string,page:number):Promise<{items:OwnedTask[];total:number;page:number}>;list?(termId:string,page:number,view:string,filters?:ServerFilters):Promise<TaskPage>;myUnits?(termId:string):Promise<MyUnit[]>;detail?(id:string):Promise<TaskItem|null>;options?(termId:string):Promise<TaskOptions|null>;execute?(input:TaskInput,key:string):Promise<CommandResult<WorkReceipt>>;createForCoreTeam?(termId:string,data:Record<string,unknown>,key:string):Promise<CoreTeamResult>}
 /** Result of sending one task to every core member. 'missing' means the backend function is not deployed yet. */
 export type CoreTeamResult={ok:true;created:number}|{ok:false;missing:boolean;retryable:boolean;message:string}
 type UntypedRpc=(name:string,args?:Record<string,unknown>)=>Promise<{data:unknown;error:{code?:string;message?:string}|null}>
@@ -43,6 +44,7 @@ export function directCompletionInput(termId:string,item:Pick<TaskItem,'id'|'ver
 }
 export function createTasksApi(ready:ReturnType<typeof createSupabaseClient>):TasksApi{
   return{
+    moreTime:createMoreTimeApi(ready),
     // Cached (stale-while-revalidate): a return visit shows the last page at once while a fresh read runs.
     list(termId,page,view,filters){const f=compactFilters(filters??{});return cachedRead('task.list',[termId,page,view,f],async()=>{const client=await ready;if(!client)throw new Error('Tasks unavailable');const{data,error}=await client.rpc('read_tasks',{p_term_id:termId,p_page:page,p_view:view,...(Object.keys(f).length?{p_filters:f as Json}:{})});const r=data as unknown as TaskPage;if(error||!r||!Array.isArray(r.items)||!r.items.every(t=>task(t)&&optionalWorkReference(t.reference,'task',termId))||!Number.isSafeInteger(r.total)||r.total<0||r.page!==page||!validOptionalCount(r.unfilteredTotal)||r.facets!==undefined&&(!r.facets||!validUnitFacets(r.facets.units)||!validStateFacets(r.facets.states)))throw new Error('Tasks unavailable');return r})},
     myUnits:termId=>readMyUnits(ready,termId),

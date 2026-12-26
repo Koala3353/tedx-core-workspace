@@ -8,7 +8,7 @@ import { buildSections } from '../features/today/model'
 import { TodaySection } from '../features/today/TodayList'
 import { CountdownChip } from '../components/Countdown'
 import { formatDayLabel } from '../lib/format'
-import { getVisibleNavigation, getVisibleTabs, type NavigationContext } from './navigation'
+import { getMenu, getVisibleNavigation, type NavigationContext } from './navigation'
 import '../features/today/today.css'
 
 // The member preview page itself lives in src/features/view-as (loaded on first visit).
@@ -90,11 +90,13 @@ export function SampleToday({ role = 'member' }: { role?: SampleRole }) {
 
 const examples: Record<string, { title: string; meta: string; icon?: ReactNode }[]> = {
   tasks: [{ title: 'Confirm the stage rehearsal checklist', meta: 'Stage Management · Due today' }, { title: 'Label the green room boxes', meta: 'Stage Management · Due in 3 days' }],
-  work: [{ title: 'Confirm the stage rehearsal checklist', meta: 'Stage Management · Due today' }, { title: 'Stage rehearsal plan', meta: 'Deliverable · In progress' }],
+  'committee-tasks': [{ title: 'Confirm the stage rehearsal checklist', meta: 'Stage Management · Due today' }, { title: 'Stage rehearsal plan', meta: 'Deliverable · In progress' }],
   calendar: [{ title: 'Stage rehearsal', meta: 'Thursday, 3:00 PM', icon: <CalendarDays /> }, { title: 'Venue walk-through', meta: 'Saturday, 9:00 AM', icon: <CalendarDays /> }],
   event: [{ title: 'Stage rehearsal', meta: 'Thursday, 3:00 PM', icon: <CalendarDays /> }, { title: 'Run of show', meta: 'The event-day running order', icon: <CalendarDays /> }],
   help: [{ title: 'Who do I ask?', meta: 'Find the right committee and person' }, { title: 'Ask Logistics for a room', meta: 'See what the service needs before you start' }],
-  team: [{ title: 'Stage Management', meta: 'Sample member · Core', icon: <Users /> }, { title: 'New member guide', meta: 'Start with your committee’s checklist', icon: <Users /> }],
+  files: [{ title: 'Drive folder', meta: 'Google Drive' }, { title: 'Equipment tracker', meta: 'Google Sheets' }],
+  committee: [{ title: 'Pia Tuazon', meta: '4 open tasks', icon: <Users /> }, { title: 'Rico Salvador', meta: '3 open tasks, 1 late', icon: <Users /> }],
+  approve: [{ title: 'Speaker call times', meta: 'Pia Tuazon · Due tomorrow' }],
   notifications: [{ title: 'Task assigned', meta: 'Confirm the stage rehearsal checklist' }],
   resources: [{ title: 'New member guide', meta: 'Start with your committee’s checklist and contact' }],
   people: [{ title: 'Stage Management', meta: 'Sample member · Core' }],
@@ -104,7 +106,7 @@ const examples: Record<string, { title: string; meta: string; icon?: ReactNode }
 export function SamplePreviewContent({ path, role = 'member', note }: { path: string; role?: SampleRole; note?: ReactNode }) {
   if (path === '/') return <SampleToday role={role} />
   const nav = role === 'head' ? headNavigation : memberNavigation
-  const tab = getVisibleTabs(nav).find(item => item.href === path)
+  const tab = getMenu(nav).flatMap(group => group.entries).find(item => item.href === path)
   const active = getVisibleNavigation(nav).find(item => item.href === path)
   const id = tab?.id ?? active?.id ?? ''
   const rows = examples[id] ?? []

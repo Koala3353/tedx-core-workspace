@@ -23,7 +23,7 @@ export function MyPartPage({ api }: { api?: SpeakerPortalApi }) {
   if (!context || !isGuest(context)) {
     return <div className="speaker-page">
       <EmptyState illustration={<NoAccess />} title="This page is for invited speakers" description="Speakers see their checklist, rehearsal times and their contact here. To follow every speaker, open the speaker tracker."
-        action={<Link className="button button--secondary" to="/event/speakers">Open speaker tracker</Link>} />
+        action={<Link className="button button--secondary" to="/speakers">Open speaker tracker</Link>} />
     </div>
   }
   if (!api) return <div className="speaker-page"><Unavailable /></div>

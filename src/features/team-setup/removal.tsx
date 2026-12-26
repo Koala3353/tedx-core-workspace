@@ -50,7 +50,7 @@ export function RemovalSummary({ preview: p }: { preview: RemovalPreview }) {
         ? `${[openTasks ? `${openTasks} open task${openTasks === 1 ? '' : 's'}` : null, openDeliverables ? `${openDeliverables} deliverable${openDeliverables === 1 ? '' : 's'}` : null].filter(Boolean).join(' and ')} stay where they are, flagged so ${heads} can hand ${openTasks + openDeliverables === 1 ? 'it' : 'them'} to someone else.`
         : `${first} has no open tasks or deliverables.`}</span></li>
       <li><History aria-hidden="true" /><span>Their updates, files and history stay.</span></li>
-      <li><RotateCcw aria-hidden="true" /><span>You can bring {first} back any time from Team setup, Removed.</span></li>
+      <li><RotateCcw aria-hidden="true" /><span>You can bring {first} back any time from People and roles, under Removed.</span></li>
     </ul>
     {shown.length ? <div className="ts-removal__work">
       <p className="ts-removal__work-title">Work to hand on</p>

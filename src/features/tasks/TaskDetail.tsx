@@ -29,6 +29,7 @@ import type { DependenciesApi } from './dependenciesApi'
 import { TaskEditor } from './TaskEditor'
 import { TaskDock, movesFor, type TaskPeople } from './TaskDock'
 import { ReachCard } from '../reach/ReachCard'
+import { MoreTime } from './AskMoreTime'
 import { DueSheet, DuplicateButton, NextStep, TaskHistory, TaskPeopleRow, type TaskSpot } from './TaskGuide'
 import { WorkingTogether } from './WorkingTogether'
 import { firstName, joinFirstNames } from '../who-to-ask/askPerson'
@@ -363,6 +364,8 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
         <NextStep item={item} me={me} people={people} done={done} total={checks.length} onGo={go} onAssign={() => onEdit(true)} />
         {!guest && !terminal && !item.archivedAt && due && me && item.assigneeId === me
           ? <ReachCard where="task" urgent={item.overdue || Date.parse(due) - Date.now() < 3 * 86_400_000} /> : null}
+
+        {!guest && api.moreTime ? <MoreTime item={item} api={api.moreTime} termId={context.termId} onChanged={onReload} /> : null}
 
         {checks.length ? <section className="td-block" ref={checklistRef} aria-labelledby={'cl-' + item.id} tabIndex={-1}>
           <div className="td-block__head"><h2 id={'cl-' + item.id}><ListChecks aria-hidden="true" />Checklist</h2></div>
