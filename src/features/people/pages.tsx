@@ -114,7 +114,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
         {person.skills ? <div><dt>What they're good at</dt><dd>{person.skills}</dd></div> : null}
         {person.pronunciation ? <div><dt>Say their name</dt><dd>{person.pronunciation}</dd></div> : null}
         {person.hidden?.length ? <div><dt>{hiddenLabel(person.hidden)}</dt><dd><HiddenField by={person.hiddenBy ?? 'org'} label={hiddenLabel(person.hidden)} /></dd></div>
-          : !person.contact && !person.messenger && !person.telegram ? <div><dt>Contact</dt><dd>Nothing is shared yet, so ask their committee head.</dd></div> : null}
+          : !person.contact && !person.messenger && !person.telegram ? <div><dt>Contact</dt><dd>Nothing is shared yet. Ask their committee head.</dd></div> : null}
       </dl>
       {pm && api.setName ? <NameEditor key={person.id} person={person} save={(name, requestId) => api.setName!(termId, person.id, name, requestId)} onSaved={name => renamed(person.id, name)} /> : null}
       {manager ? <RowList label="Admin" plain>

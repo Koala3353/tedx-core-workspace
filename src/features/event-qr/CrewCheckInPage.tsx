@@ -18,7 +18,7 @@ export function CrewCheckInPage({ api }: { api: EventQrApi }) {
 
   if (!validToken(token)) return <div className="eqr-checkin ev-page">
     <EventHead title="Crew check-in" />
-    <ErrorState title="This check-in code doesn't work" description="It may be old or cut off, so scan the code at the crew door again." />
+    <ErrorState title="This check-in code doesn't work" description="It may be old or cut off. Scan the code at the crew door again." />
   </div>
 
   async function checkIn(value: string) {

@@ -22,7 +22,7 @@ export function NextMoveButton({ task, api, termId, onChanged }: { task: TaskIte
   return <Button variant="secondary" pendingLabel="Saving…" aria-label={`${move.label}: ${task.title}`} onClick={async () => {
     const result = await execute({ command: 'transition', termId, id: task.id, version: task.version,
       data: { state: move.to, reason: move.to === 'done' ? 'Marked done' : 'Status updated', evidence: task.evidence ?? '' } }, crypto.randomUUID())
-    if (!result.ok) { toast(result.error.kind === 'stale_version' || result.error.kind === 'conflict' ? 'Someone just changed this task, so please try again.' : result.error.message, { tone: 'error' }); onChanged(); return false }
+    if (!result.ok) { toast(result.error.kind === 'stale_version' || result.error.kind === 'conflict' ? 'Someone just changed this task. Please try again.' : result.error.message, { tone: 'error' }); onChanged(); return false }
     toast(move.done); onChanged(); return true
   }}>{move.label}</Button>
 }

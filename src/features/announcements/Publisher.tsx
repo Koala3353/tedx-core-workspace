@@ -51,7 +51,7 @@ function PublisherHub({api,term,identity,access}:{api:AnnouncementsApi;term:stri
   {manageAccess?<div className="ann-panes"><SegmentedTabs size="sm" label="Publishing" idPrefix="ann" value={pane} onChange={setPane} options={[{value:'write',label:'Write'},{value:'access',label:'Who can post'}]}/></div>:null}
 
   <div id="ann-panel-write" role={manageAccess?'tabpanel':undefined} aria-labelledby={manageAccess?'ann-tab-write':undefined} hidden={pane!=='write'}>
-   {state==='error'?<InlineError title="Couldn't load publishing" description="Your inputs are kept, so check your connection and then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
+   {state==='error'?<InlineError title="Couldn't load publishing" description="Your inputs are kept. Check your connection and then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
    {state==='denied'?<p className="ann-notice" role="alert">Your publishing access changed, so your unsaved draft was cleared.</p>:null}
    {!options&&state==='loading'?<Skeleton rows={3} variant="lines" label="Loading publishing"/>:null}
    {options&&state!=='denied'?options.targets.length?<div className="ann-audience">

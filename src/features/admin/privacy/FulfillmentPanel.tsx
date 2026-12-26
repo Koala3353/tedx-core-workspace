@@ -20,7 +20,7 @@ const messages = {
   paused: 'This response isn\'t available right now. Ask the privacy contact why.',
   finished: 'Your review is recorded, so the requester can now open their response.',
   identity_needed: 'Waiting for the requester\'s identity to be confirmed through the official privacy channel.',
-  stale: 'The profile, identity check or person in charge changed, so add a new handling update before preparing another response.',
+  stale: 'The profile, identity check or person in charge changed. Add a new handling update before preparing another response.',
 }
 
 function ProfileValues({ values, sharing }: Pick<ProfileResponse, 'values' | 'sharing'>) {

@@ -44,11 +44,11 @@
 .my-links__unit { display: flex; flex-direction: column; gap: var(--sp-2); }
 .my-links__unit h3 { margin: 0; font-size: var(--fs-body); }
 .my-links__list { list-style: none; padding: 0; margin: 0; }
-.my-links__list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--sp-2); border-top: 1px solid var(--line); }
+.my-links__list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 var(--sp-3); border-top: 1px solid var(--line); }
 .my-links__list li:first-child { border-top: 0; }
 .my-links__list a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); color: var(--ink); font-weight: 600; text-decoration: none; }
 .my-links__list a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.my-links__list .quick-links__domain { font-size: var(--fs-xs); }
+.my-links__list .quick-links__domain { max-width: 9rem; overflow: hidden; font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .my-links .card { padding: 4px 16px 12px; }
 .my-links__none { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
 .my-links__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: auto; }

@@ -65,7 +65,7 @@ export function InstallWorkspace({ Steps }: { Steps?: (props: { platform: Instal
 
   async function start() {
     const outcome = await install()
-    setStatus(outcome === 'accepted' ? 'Installing now, so look for the TEDx icon on your home screen.'
+    setStatus(outcome === 'accepted' ? 'Installing now. Look for the TEDx icon on your home screen.'
       : outcome === 'dismissed' ? 'No problem. You can install later from here or your browser menu.'
         : 'Installation couldn\'t start. Look for Install or Add to Home Screen in your browser menu.')
   }
@@ -74,7 +74,7 @@ export function InstallWorkspace({ Steps }: { Steps?: (props: { platform: Instal
   const platform = installPlatform(available)
   return <div className="install-ws">
     <p className="install-ws__lead">{platform === 'ios' ? 'On iPhone, reminders only work from the installed app. Install it first, then turn reminders on from there.'
-      : platform === 'in-app' ? 'Apps like Messenger and Instagram open links in their own browser, which can\'t install apps, so open this page in Safari or Chrome first.'
+      : platform === 'in-app' ? 'Apps like Messenger and Instagram open links in their own browser, which can\'t install apps. Open this page in Safari or Chrome first.'
         : 'It opens like any other app, loads faster and can send you reminders. You still need a connection to load work, though.'}</p>
     {!import.meta.env.PROD ? <p className="install-ws__lead">Installing works on the published workspace, not in local development.</p> : null}
     {platform === 'prompt' ? <button type="button" className="button button--block" onClick={() => void start()}>Install the app</button>

@@ -57,7 +57,7 @@ export function NoDueDate({ tasks, api, termId, level = 2, onSaved }: { tasks: U
     if (date < today) return 'Pick today or a later date.'
     try {
       const item = await detail!(id)
-      if (!item) return 'This task can\'t be opened anymore, so refresh the page.'
+      if (!item) return 'This task can\'t be opened anymore. Refresh the page.'
       // Someone else set a date while this list was open: keep theirs.
       if (item.dueOn || item.dueAt) return null
       const result = await execute!({ command: 'update', termId, id, version: item.version, data: { ...updateData(item), dueOn: date, dueAt: null, reason: 'Due date set' } }, crypto.randomUUID())

@@ -52,7 +52,7 @@ function Thread({ api, workId, quickUpdate }: { api: CommentsApi; workId: string
       : loaded.error ? <ErrorState title="Couldn't load updates" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>} />
       : !data ? <p className="muted cm__empty">You need access to this work to see its updates.</p>
       : <>
-        {items.length === 0 ? <p className="muted cm__empty">{quickUpdate ? 'No updates yet. Post one when something changes, so everyone stays in the loop.' : 'No updates yet, but questions and news about this work will show up here.'}</p>
+        {items.length === 0 ? <p className="muted cm__empty">{quickUpdate ? 'No updates yet. When something changes, post it here and everyone on the task will see it.' : 'No updates yet, but questions and news about this work will show up here.'}</p>
           : <ol className="cm__list">{shown.map(item => <CommentRow key={item.id} api={api} item={item} fresh={fresh.has(item.id)} onEdit={() => setEditing(item)} />)}</ol>}
         {items.length > 3 || data.total > items.length ? <div className="cm__all">
           <button type="button" className="td-link" aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show the latest only' : `See all ${data.total} updates`}</button>

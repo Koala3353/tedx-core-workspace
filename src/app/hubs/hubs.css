@@ -38,7 +38,7 @@
 @media (max-width: 60rem) {
   .hub-head { align-items: flex-start; }
   .hub-head__actions { width: 100%; }
-  .hub-head__actions > * { flex: 1 1 auto; }
+  .hub-head__actions > * { flex: 1 1 0; min-width: 0; padding-inline: 12px; white-space: nowrap; }
 }
 /* Phones: the four scopes don't fit on one line, and a sideways scroll hid "Everything".
    Show them as two rows of two so every scope stays visible. Labels wrap rather than truncate

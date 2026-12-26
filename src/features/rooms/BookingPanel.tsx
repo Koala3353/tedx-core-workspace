@@ -168,7 +168,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
   const holdMinutes=Math.min(15,w.maxHoldMinutes??15)
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
-    if(checking&&!busy){setProblem('Checking the latest booking details, so send again in a moment.');return}
+    if(checking&&!busy){setProblem('Checking the latest booking details. Send again in a moment.');return}
     if(!edit||!w||readFailed||pending||stale||!allowed(w,edit.mode))return
     const invalid=form.current&&firstInvalid(form.current,prefix)
     if(invalid){setProblem(invalid.message,invalid.field);return}
@@ -231,7 +231,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
     </div>:null}
     {edit&&editable&&!readFailed?<form id={prefix+'form'} ref={form} noValidate className="room-form" onSubmit={submit} data-unsaved-changes={edit.dirty}>
       <h3 tabIndex={-1} ref={heading}>{edit.review?'Check your request':controls[edit.mode]}</h3>
-      {stale?<div role="alert" className="room-note"><p>The booking or room rules changed, so check the details above before sending.</p>
+      {stale?<div role="alert" className="room-note"><p>The booking or room rules changed. Check the details above before sending.</p>
         <Button variant="secondary" size="sm" disabled={checking||!!pending} onClick={()=>{
           setEdit({...edit,version:latest,policyVersion:w.policyVersion,offerVersion:w.offerVersion,usingOffer:false,review:false});setProblem('')
         }}>Keep my entries and continue</Button></div>:null}
@@ -279,7 +279,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
         {needsEvidence?<div className="room-fields">
           <p>Use the school reservation record for this room and time.</p>
           <SelectField id={prefix+'evidence'} label="School reservation record" value={edit.fields.manifest} required error={fe('evidence')} onChange={e=>update({manifest:e.target.value})}
-            hint={!w.evidence.length?'There is no record yet, so attach and finalize the school record below.':undefined}><option value="">Choose a record</option>
+            hint={!w.evidence.length?'There is no record yet. Attach and finalize the school record below.':undefined}><option value="">Choose a record</option>
             {w.evidence.map(e=><option key={e.id} value={e.id}>{e.names.join(', ')} · {showTime(e.createdAt)}</option>)}</SelectField>
           <TextField id={prefix+'reference'} label="School reference number" required minLength={3} maxLength={500} value={edit.fields.officialReference} error={fe('reference')} onChange={e=>update({officialReference:e.target.value})}/>
         </div>:null}

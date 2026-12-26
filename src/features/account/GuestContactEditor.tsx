@@ -61,6 +61,6 @@ export function GuestContactEditor({ api, termId, onDirtyChange }: { api: GuestC
         meta={person.organizationContact ?? 'No contact details shared'}
         href={person.organizationContact ? `mailto:${encodeURIComponent(person.organizationContact)}` : undefined}
         label={person.organizationContact ? `Email ${person.name}` : undefined} />)}
-    </RowList> : <p className="profile-editor__lead">No other contacts are shared with this invitation, so ask the person who gave you the link.</p>}
+    </RowList> : <p className="profile-editor__lead">No other contacts are shared with this invitation. Ask the person who gave you the link.</p>}
   </div>
 }

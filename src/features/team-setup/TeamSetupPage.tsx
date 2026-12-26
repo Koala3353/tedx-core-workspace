@@ -61,7 +61,7 @@ function useRemoved(api: TeamSetupApi | undefined, termId: string | undefined) {
 }
 
 function NotSwitchedOn() {
-  return <EmptyState illustration={<SwitchArt />} title="People and roles isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet, so message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
+  return <EmptyState illustration={<SwitchArt />} title="People and roles isn't switched on yet" description="This page needs a workspace update that hasn't been applied yet. Message the developer to apply it. After that, you'll see who has signed in, installed the app and finished the tour here." />
 }
 
 function Stat({ label, value, total }: { label: string; value: number; total: number }) {
@@ -138,7 +138,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   if (load.state === 'loading') return <>{heading}<LoadingState title="Loading the roster" rows={6} /></>
   if (load.state === 'failed') {
     if (load.reason === 'not_deployed') return <>{heading}<NotSwitchedOn /></>
-    if (load.reason === 'denied') return <>{heading}<EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Your current role can't manage the roster, so ask a project manager." /></>
+    if (load.reason === 'denied') return <>{heading}<EmptyState illustration={<NoAccess />} title="Only project managers can open this" description="Your current role can't manage the roster. Ask a project manager." /></>
     return <>{heading}<ErrorState title="Couldn't load the roster" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>} /></>
   }
   const { totals, openPositions } = load.data

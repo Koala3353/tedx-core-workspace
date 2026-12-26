@@ -45,7 +45,7 @@ export function CommitteeLinksPage({ api, tasks, termId }: { api?: CommitteeLink
   const current = useMemo(() => choices?.find(c => c.id === asked) ?? choices?.find(c => c.mine && c.canManage) ?? choices?.[0] ?? null, [choices, asked])
   const select = useRef<HTMLSelectElement>(null)
 
-  if (!api) return <StageEmptyState framed compact art="offline" title="Links aren't available" description="The connection isn't available right now, so please try again later." />
+  if (!api) return <StageEmptyState framed compact art="offline" title="Links aren't available" description="The connection isn't available right now. Please try again later." />
   if (!state) return <Skeleton rows={3} label="Loading committee links" />
   if (!choices) return <InlineError title="Couldn't load the committee links" description="Check your connection, then try again." onRetry={() => { setState(null); setAttempt(n => n + 1) }} />
   if (!current) return <StageEmptyState framed compact icon={<Link2 strokeWidth={1.75} />} title="You aren't in a committee yet"

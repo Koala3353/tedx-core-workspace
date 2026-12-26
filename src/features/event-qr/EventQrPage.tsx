@@ -138,11 +138,11 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     setBusy(false)
     if (!result.ok) { setError(result.error.message); if (!result.error.retryable) pending.current = null; return }
     pending.current = null
-    setLink(result.value); void load(); toast(fresh ? 'The new door code is ready, so print it for the crew door.' : 'The door code is ready, so print it for the crew door.')
+    setLink(result.value); void load(); toast(fresh ? 'The new door code is ready, so print it for the crew door.' : 'The door code is ready. Print it for the crew door.')
   }
 
   if (state === 'loading') return <LoadingState title="Loading crew check-in" />
-  if (state === 'unavailable') return <EmptyState illustration={<NotSwitchedOn />} title="Crew check-in isn't set up yet" description="It needs a workspace update first, so ask the WebDev head to finish setup." />
+  if (state === 'unavailable') return <EmptyState illustration={<NotSwitchedOn />} title="Crew check-in isn't set up yet" description="It needs a workspace update first. Ask the WebDev head to finish setup." />
   if (state === 'failed' || !link || !arrivals || !Array.isArray(arrivals.people)) return <ErrorState title="Couldn't load crew check-in" description="Check your connection and try again."
     action={<Button variant="secondary" onClick={() => load()}>Try again</Button>} />
 
@@ -163,7 +163,7 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
           <p className="eqr-door__title">Crew, check in here</p>
           <p className="eqr-door__hint">Scan with your phone camera and tap “I’m here”.</p>
         </div>
-        <p className="eqr-muted eqr-noprint">Made {formatDateTime(link.rotatedAt)}. Anyone with this code and a core account can check in, so keep it at the crew door.</p>
+        <p className="eqr-muted eqr-noprint">Made {formatDateTime(link.rotatedAt)}. Anyone with this code and a core account can check in. Keep it at the crew door.</p>
       </> : <p>No door code yet. {link.canRotate ? 'Make one before the dry run and print it for the crew door.' : 'Ask an admin to make one.'}</p>}
       {link.canRotate ? <div className="eqr-actions eqr-noprint">
         {!link.token ? <Button pending={busy} pendingLabel="Making the code…" onClick={() => void rotate()}>Make the door code</Button>

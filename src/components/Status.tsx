@@ -28,8 +28,8 @@ export function stateLabel(state: string): string {
 }
 
 /**
- * A status is always an icon plus its text label, never colour alone. Stage StatusPill look:
- * a soft tinted pill; "Stuck" and "Overdue" are red text with a hairline, never a red fill.
+ * A status is plain coloured text with its words, never colour alone. The icon is in the markup for
+ * places that show one; `.status .icon` hides it by default (global.css).
  */
 export function Status({ state, label, tone, icon: custom }: { state: string; label?: string; tone?: Tone; icon?: LucideIcon }) {
   const resolved = tone ?? statusTone(state)

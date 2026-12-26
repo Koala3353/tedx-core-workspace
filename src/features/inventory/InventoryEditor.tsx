@@ -86,7 +86,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
   }
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
-    if(checking&&!m.locked){setLocalError('Checking the latest stock, so send again in a moment.');return}
+    if(checking&&!m.locked){setLocalError('Checking the latest stock. Send again in a moment.');return}
     if(!allowed||stale||m.locked)return
     const invalid=form.current&&firstInvalid(form.current,id)
     if(invalid){setLocalError(invalid.message,invalid.field);return}
@@ -135,7 +135,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
     <h2 className="inventory-editor__title" id={id+'title'}>{title}</h2>
     {itemName?<p className="inventory-muted"><strong>{itemName}</strong>{loan?' · '+loan.reference:''}{item?' · '+item.location:''}</p>:null}
     {!allowed&&!m.pending?<p role="status" className="inventory-note">The stock or booking changed, or you can no longer do this. Check the latest details.</p>:null}
-    {allowed&&stale&&!m.pending?<div role="alert" className="inventory-note"><p>This record changed, so review the latest quantities before sending.</p>
+    {allowed&&stale&&!m.pending?<div role="alert" className="inventory-note"><p>This record changed. Review the latest quantities before sending.</p>
       <Button variant="secondary" size="sm" disabled={checking} onClick={()=>{setBase(recordVersion);setReview(false);setLocalError('');m.change(fields)}}>Keep my entries and continue</Button>
     </div>:null}
     <form id={formId} ref={form} noValidate onSubmit={submit} data-unsaved-changes={dirty} data-pending-command={m.locked}>

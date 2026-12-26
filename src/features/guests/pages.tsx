@@ -104,7 +104,7 @@ export function SponsorPage({api}:{api:GuestGateway}) {
     <PageHeading title="Guest invitations" description="Invite people outside the org to see specific tasks or deliverables. Only access admins can invite guests." />
     <Card raised className="guest-card" aria-labelledby="guest-invite-h">
       <h2 id="guest-invite-h">Invite a guest</h2>
-      <p className="guest-card__lede">A new guest starts with nothing shared, so share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
+      <p className="guest-card__lede">A new guest starts with nothing shared. Share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
       <form className="guest-form" onSubmit={event=>void create(event)}>
         <TextField id="guest-email" label="Guest Google email" type="email" required value={email} autoComplete="off" onChange={event=>setEmail(event.target.value)} hint="The email they'll sign in with. It doesn't have to be a school account." />
         <TextField id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="The default is 14 days. Renewing creates a new link, and the old one stops working." />

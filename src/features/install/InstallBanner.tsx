@@ -131,7 +131,7 @@ export function InstallSteps({ platform }: { platform: ReturnType<typeof install
       ? [
         { icon: Share, title: 'Tap Share', body: 'It is the square with an arrow, at the bottom of Safari (top on iPad).' },
         { icon: SquarePlus, title: 'Tap Add to Home Screen', body: 'Scroll the list if you do not see it right away.' },
-        { icon: Check, title: 'Tap Add', body: 'The TEDx icon appears on your home screen, so open the workspace from there.' },
+        { icon: Check, title: 'Tap Add', body: 'The TEDx icon appears on your home screen. Open the workspace from there.' },
       ]
       : [
         { icon: Compass, title: 'Open your browser menu', body: 'It is the ⋮ or ··· button beside the address bar.' },

@@ -77,7 +77,7 @@ function Body({ termId }: { termId: string }) {
           <p className="approve__kind">{kindWords[shown.kind]}</p>
           <h2>{shown.title}</h2>
           <p className="approve__lead">{shown.meta}</p>
-          <p className="approve__lead">{shown.kind === 'request' ? 'Requests have their own form and history, so open it to read the answers and decide.' : 'Open it to see the files and the checklist before you answer.'}</p>
+          <p className="approve__lead">{shown.kind === 'request' ? 'Requests have their own form and history. Open it to read the answers and decide.' : 'Open it to see the files and the checklist before you answer.'}</p>
           <div className="approve__acts"><Link className="button" to={shown.href}>{shown.kind === 'request' ? 'Open the request' : 'Open the deliverable'}</Link></div>
         </>}
     </section>
@@ -125,7 +125,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
   if (!state) return <Skeleton rows={4} label="Loading the task" />
   if (state.error) return <InlineError title="Couldn't load this task" description="Check your connection, then try again." onRetry={() => setTick(n => n + 1)} />
   const task = state.task
-  if (!task) return <p className="approve__lead">This task can't be opened anymore, so refresh the page.</p>
+  if (!task) return <p className="approve__lead">This task can't be opened anymore. Refresh the page.</p>
 
   const moves = task.progressActions ?? []
   const canAccept = task.state === 'ready_for_review' && moves.includes('done')
@@ -138,7 +138,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
     const result = await execute({ command: 'transition', termId, id, version: task!.version, data: { state: to, reason, evidence: task!.evidence ?? '' } }, crypto.randomUUID())
     if (!result.ok) {
       const stale = result.error.kind === 'stale_version' || result.error.kind === 'conflict'
-      toast(stale ? 'Someone just changed this task, so check it again before you answer.' : result.error.message, { tone: 'error' })
+      toast(stale ? 'Someone just changed this task. Check it again before you answer.' : result.error.message, { tone: 'error' })
       if (stale) setTick(n => n + 1)
       return false
     }

@@ -16,7 +16,7 @@ import './search.css'
 export function Search({ api }: { api: SearchApi }) {
   const c = useRouteLoaderData('workspace') as WorkspaceContext
   return isGuest(c)
-    ? <><PageHeading title="Find" /><p>Search isn't available for guests, so use the links that were shared with you.</p></>
+    ? <><PageHeading title="Find" /><p>Search isn't available for guests. Use the links that were shared with you.</p></>
     : <SearchBody key={c.termId + c.termMembershipId} api={api} term={c.termId} member={c.memberId} />
 }
 

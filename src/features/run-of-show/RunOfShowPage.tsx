@@ -93,7 +93,7 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
 
   if (status === 'unavailable') return <div className="ros ev-page">
     <EventHead title="Run of show" />
-    <EmptyState illustration={<NotSwitchedOn />} title="Run of show isn't set up yet" description="The run of show needs a workspace update first, so ask the WebDev head to finish setup." />
+    <EmptyState illustration={<NotSwitchedOn />} title="Run of show isn't set up yet" description="The run of show needs a workspace update first. Ask the WebDev head to finish setup." />
   </div>
   if (!show) return <div className="ros ev-page">
     <EventHead title="Run of show" />

@@ -95,7 +95,7 @@ function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canM
           </div>
         </li>)}
       </ul>
-      : <p className="talent-muted">{canManage ? 'There are no final speakers yet, so add them on Speakers with their topic and contact number.' : 'No final speakers yet.'}</p>}
+      : <p className="talent-muted">{canManage ? 'There are no final speakers yet. Add them on Speakers with their topic and contact number.' : 'No final speakers yet.'}</p>}
   </section>
 }
 

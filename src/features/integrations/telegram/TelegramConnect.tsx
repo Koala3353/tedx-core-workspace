@@ -89,7 +89,7 @@ export function TelegramConnect({api,term,hideWhenUnavailable=false,compact=fals
       check()
     }catch(cause){
       const code=codeOf(cause)
-      setError(code==='rate_limited'?'You just sent one, so wait a minute and then try again.'
+      setError(code==='rate_limited'?'You just sent one. Wait a minute and then try again.'
         :code==='not_linked'?'Telegram isn\'t connected anymore. Connect it again.'
           :'Couldn\'t send a test message. Try again.')
       if(code==='not_linked')check()

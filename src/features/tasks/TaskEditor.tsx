@@ -176,13 +176,13 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
     const id = result.value.workItemId
     if (link && files) {
       const saved = await saveFirstLink(api, files, id, link)
-      if (!saved) toast('The task is created, but its link wasn\'t saved, so add it again on the task page.', { tone: 'error' })
+      if (!saved) toast('The task is created, but its link wasn\'t saved. Add it again on the task page.', { tone: 'error' })
     }
     if (onSavedAnother && button?.dataset.another !== undefined) {
       // The committee, person and date stay, so a head can hand out several tasks in a row.
       for (const name of ['title', 'link', 'summary', 'body']) { const field = formRef.current?.elements.namedItem(name); if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = '' }
       setChecks([])
-      toast('Task created, so you can add the next one.')
+      toast('Task created. You can add the next one now.')
       formRef.current?.querySelector<HTMLInputElement>('#task-title')?.focus()
       onSavedAnother()
       return
@@ -201,7 +201,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
   </div>
 
   const manages = options.units.some(u => u.id === audience && u.canManage)
-  const assigneeHelp = manages ? 'Pick anyone in the committee, and they see it on their Today straight away.' : audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'This task is just for you. To give it to someone, pick their committee first.'
+  const assigneeHelp = manages ? 'Pick anyone in the committee, and it shows up on their Today.' : audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'This task is just for you. To give it to someone, pick their committee first.'
   return <form ref={formRef} data-edit-form data-pending-command={busy || coreBusy} className="te-form" onSubmit={submit} noValidate>
     <fieldset disabled={busy || coreBusy}>
       <TextField id="task-title" name="title" label="What needs doing?" required maxLength={240} autoFocus defaultValue={prefill?.title || undefined}
@@ -356,7 +356,7 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
         <span data-discard-edits><Button variant="secondary" size="sm" onClick={() => onReload?.()}>Load the latest</Button></span></div>
     </div> : null}
     {locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />It's being reviewed, so it can't be changed now. Ask the reviewer to send it back first.</p> : null}
-    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived, so it can\'t be changed.' : 'This task is finished, so reopen it to make changes.'}</p> : null}
+    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived, so it can\'t be changed.' : 'This task is finished. Reopen it to make changes.'}</p> : null}
     {item.contributionId ? <p className="td-note">This task is part of an agreement with another committee. To change what's delivered, who does it or the date, ask the committee heads.</p> : null}
 
     <form id={formId} ref={formRef} data-edit-form data-pending-command={busy} className="te-form" onSubmit={submit} noValidate
@@ -494,7 +494,7 @@ function CollaboratorPicker({ members, actorId, selected = [], disabled = false 
         {g.people.map(m => <Checkbox key={m.id} name="collaborators" value={m.id} defaultChecked={selected.includes(m.id)} label={m.name} hint={m.position || undefined}
           disabled={full && !picked.has(m.id)} />)}
       </div>) : <p className="muted">No one else to add yet.</p>}
-      {full ? <p className="field-hint" role="status">That's the most you can add, so untick someone to pick a different person.</p> : null}
+      {full ? <p className="field-hint" role="status">That's the most you can add. Untick someone to pick a different person.</p> : null}
     </Disclosure>
   </fieldset>
 }

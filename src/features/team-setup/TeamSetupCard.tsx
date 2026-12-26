@@ -16,7 +16,7 @@ export function TeamSetupCard({ api: apiProp, href = '/team/setup' }: { api?: Te
   const totals = load.state === 'ready' ? load.data.totals : null
   const detail = load.state === 'loading' ? 'Loading…'
     : load.state === 'failed' ? (load.reason === 'not_deployed' ? "This isn't switched on yet because the database update is pending." : "Couldn't load the roster right now.")
-      : totals && totals.people === 0 ? 'No one is on the roster yet, so add your team.'
+      : totals && totals.people === 0 ? 'No one is on the roster yet. Add your team.'
         : totals ? [totals.neverOpened ? `${totals.neverOpened} never opened` : null, `${totals.tutorialDone} finished the tour`].filter(Boolean).join(' · ') : ''
   return <Link className="ts-tile" to={href}>
     <UsersRound className="icon ts-tile__icon" size={20} strokeWidth={1.5} aria-hidden="true" />

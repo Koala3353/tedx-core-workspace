@@ -10,7 +10,7 @@ const messages: Record<string,string> = {
   denied:'Drive access was declined or blocked, but you can still paste a link or upload a file.',
   reconnect:'Connect Drive again to continue, or paste a link or upload a file instead.',
   file_unavailable:'Google couldn\'t confirm you can open that file. Choose another, or ask its owner for access.',
-  stale:'The work or your selection changed, so reload the page and then choose again.',
+  stale:'The work or your selection changed. Reload the page and then choose again.',
   unavailable:'Drive isn\'t responding right now, but you can still paste a link or upload a file.',
 }
 
@@ -75,7 +75,7 @@ const states: Record<DriveState,string> = {
   disconnected:'Drive isn\'t connected this term.',
   awaiting_consent:'Still waiting for Google consent, but you can start again.',
   consent_saved:'Drive is connected.',
-  revocation_pending:'Drive is paused here, so disconnect again to finish removing access at Google.',
+  revocation_pending:'Drive is paused here. Disconnect again to finish removing access at Google.',
 }
 
 export function DriveConnection({api,term}: {api: DriveApi; term: string}) {
@@ -138,7 +138,7 @@ export function DriveCallback({api}: {api: DriveApi}) {
     void attempt.current.then(
       ()=>{if(live)setResult('Drive is connected, so go back to the workspace tab to choose a file.')},
       error=>{if(live)setResult(error instanceof DriveUiError&&error.code==='stale'
-        ?'This connection attempt ended, so go back to the workspace tab to try again.':driveMessage(error))},
+        ?'This connection attempt ended. Go back to the workspace tab to try again.':driveMessage(error))},
     )
     return ()=>{live=false}
   },[api])

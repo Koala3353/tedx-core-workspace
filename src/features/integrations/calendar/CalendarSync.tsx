@@ -31,7 +31,7 @@ function useStatus(api:CalendarSyncApi,term:string,event?:string) {
 }
 
 const label=(status:SyncStatus)=>{
-  if(status.connection==='reconnect')return 'Google access needs reconnecting, so use the app calendar for the latest schedule.'
+  if(status.connection==='reconnect')return 'Google access needs reconnecting. Use the app calendar for the latest schedule.'
   if(status.connection==='revoking')return 'Google access is being disconnected.'
   if(status.connection==='disconnected')return 'Shared Google Calendar sync is disconnected.'
   switch(status.state){
@@ -39,8 +39,8 @@ const label=(status:SyncStatus)=>{
     case 'queued':return status.tombstone?'Removal from Google Calendar is pending.':'A change from the app calendar is waiting to publish.'
     case 'removed':return 'Removal from Google Calendar verified.'
     case 'retry':return 'Google Calendar could not be updated, so the change is waiting for another attempt.'
-    case 'conflict':return 'Google Calendar needs a check, so ask an admin to look at the matching event.'
-    case 'reconnect':return 'Google access needs reconnecting, so use the app calendar for the latest schedule.'
+    case 'conflict':return 'Google Calendar needs a check. Ask an admin to look at the matching event.'
+    case 'reconnect':return 'Google access needs reconnecting. Use the app calendar for the latest schedule.'
     default:return 'Ready to publish to Google Calendar.'
   }
 }
@@ -67,7 +67,7 @@ function CalendarSyncDetails({api,term,event,version,confirmed}:{
     setNotice('')
     try {
       if(queue)await api.queue(term,event,version)
-      if(!await api.process(term,event))setNotice('There is no change ready to send yet, so check again later.')
+      if(!await api.process(term,event))setNotice('There is no change ready to send yet. Check again later.')
     } catch(error){setNotice(failed(error))}
     finally{refresh();setBusy(false)}
   }
@@ -157,7 +157,7 @@ function CommitteeColors({api,term}:{api:CalendarSyncApi;term:string}) {
     return()=>{live=false}
   },[api,term])
   if(loaded===null)return <p className="int-line" role="status">Loading committee colours…</p>
-  if(loaded==='error')return <p className="int-note int-note--warn" role="status">Couldn't load committee colours, so refresh to try again.</p>
+  if(loaded==='error')return <p className="int-note int-note--warn" role="status">Couldn't load committee colours. Refresh to try again.</p>
   const rows=[{id:'core',label:'Core-wide'},...loaded.units.map(u=>({id:u.id,label:`${u.name} (${u.code})`}))]
   const changed=JSON.stringify(Object.entries(draft).sort())!==JSON.stringify(Object.entries(loaded.colors).sort())
   async function save(){
@@ -201,7 +201,7 @@ export function CalendarSyncCallback({api}:{api:CalendarSyncApi}) {
     })()
     let live=true
     void attempt.current.then(
-      ()=>{if(live)setMessage('Google Calendar is connected, so return to the workspace calendar to publish selected events.')},
+      ()=>{if(live)setMessage('Google Calendar is connected. Return to the workspace calendar to publish selected events.')},
       error=>{if(live)setMessage(failed(error))},
     )
     return()=>{live=false}

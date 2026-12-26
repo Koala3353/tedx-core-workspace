@@ -33,7 +33,7 @@ type Ask='reject'|'request_revision'|'note'
 const asks:Record<Ask,{title:string;label:string;hint:string;confirm:string;done:string}>={
  request_revision:{title:'Ask for changes',label:'What needs to change?',hint:'The requester sees this and can send a new version.',confirm:'Send back for changes',done:'Sent back'},
  reject:{title:'Decline this request',label:'Why are you declining it?',hint:'The requester sees this, and declining ends this request.',confirm:'Decline request',done:'Declined'},
- note:{title:'Add a note',label:'Note',hint:'The requester, reviewers and the service head can read this, so keep personal or money details out of it.',confirm:'Add note',done:'Added'},
+ note:{title:'Add a note',label:'Note',hint:'The requester, reviewers and the service head can read this. Keep personal or money details out of it.',confirm:'Add note',done:'Added'},
 }
 const identity=(c:WorkspaceContext)=>c.termId+('memberId'in c?c.memberId:c.guestAccessId)
 
@@ -82,7 +82,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
 
  if(loading&&!r)return <div className="request-detail"><PageHeading title="Review request"/><Skeleton rows={4} label="Loading request"/></div>
  if(error)return <div className="request-detail"><PageHeading title="Review request"/><InlineError title="Couldn't load this request" description="Check your connection, then try again. Anything you typed is kept." onRetry={()=>{setLoading(true);refresh()}}/></div>
- if(!r)return <div className="request-detail"><PageHeading title="Review request"/><EmptyState illustration={<NoAccess/>} title="You can't open this review" description="It may have been reassigned to someone else, so check your Inbox."/></div>
+ if(!r)return <div className="request-detail"><PageHeading title="Review request"/><EmptyState illustration={<NoAccess/>} title="You can't open this review" description="It may have been reassigned to someone else. Check your Inbox."/></div>
 
  const decide=r.canAct&&r.actions.length>0
  // The main action: the decision when there is one, else assigning reviewers, else finishing the request.

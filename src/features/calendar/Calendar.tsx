@@ -112,7 +112,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
   if(!compose||!draftBase)return
   // Deferred a frame, like the event links above.
   const frame=requestAnimationFrame(()=>{
-   if(canAdd){setOpen(null);setDraftDay(todayKey);setSelected('new')}else setNotice('Only committee heads and PMs can add events, so ask your head to put this one on the schedule.')
+   if(canAdd){setOpen(null);setDraftDay(todayKey);setSelected('new')}else setNotice('Only committee heads and PMs can add events. Ask your head to put this one on the schedule.')
    setSearch(p=>{const next=new URLSearchParams(p);next.delete('compose');return next},{replace:true})
   })
   return()=>cancelAnimationFrame(frame)
@@ -301,7 +301,7 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose,onDeleted}:{a
     {label:'For',value:visibilityLabel(shown.visibility)},
     {label:'Type',value:sourceLabel(shown)},
    ]}/>
-   {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">This is another committee's event, so only the title and time are shared with you.</p>:null}
+   {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">This is another committee's event. Only the title and time are shared with you.</p>:null}
    {shown.description?<p className="mcal-detail__desc">{shown.description}</p>:hides(shown,'description')&&shown.detail!=='busy'?<div className="mcal-detail__desc"><HiddenField by={shown.hiddenBy} label="Notes"/></div>:null}
    {shown.href||shown.canEdit?<div className="mcal-detail__links">
     {shown.href?<Link className="button button--secondary button--sm" to={shown.href}>Open the work item</Link>:null}

@@ -64,7 +64,7 @@ export function DeliverableActionSheet({ api, id, context, action, open, onClose
     return true
   }
   return <Sheet open={open} onClose={onClose} title={actionLabels[action]}
-    description={action === 'submit' ? 'A head of the lead committee checks it against what counts as done.' : action === 'accept' ? 'Accepting closes it, so check the work against every "what counts as done" item first.' : action === 'cancel' ? 'It leaves every list, but the record stays.' : undefined}
+    description={action === 'submit' ? 'A head of the lead committee checks it against what counts as done.' : action === 'accept' ? 'Accepting closes it. Check the work against every "what counts as done" item first.' : action === 'cancel' ? 'It leaves every list, but the record stays.' : undefined}
     footer={<SheetActions>
       <Button block variant={action === 'cancel' ? 'danger' : 'primary'} pendingLabel="Saving…" successLabel={actionSuccess[action]} onClick={() => go()}>{actionLabels[action]}</Button>
       <Button block variant="quiet" onClick={onClose}>Back</Button>

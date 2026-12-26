@@ -95,7 +95,7 @@ function AskOption({ item, termId, api, headName, canManage, onGo, onEdit }: {
 
   if (!parentId) return <div className="tw-opt">
     {canManage ? <>
-      <p className="tw-what">Ask another committee to do part of this work. Requests go out from a deliverable, so put this task in one first.</p>
+      <p className="tw-what">Ask another committee to do part of this work. Requests go out from a deliverable. Put this task in one first.</p>
       <p className="tw-hint">A deliverable is a bigger piece of work your committee owns, like an event booth or a video. Tasks are the steps inside it.</p>
       <div className="tw-acts">
         {onEdit ? <Button variant="secondary" onClick={onEdit}>Put it in a deliverable</Button> : null}

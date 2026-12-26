@@ -323,7 +323,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
               {index === current ? <CornerDownLeft className="palette__enter" size={16} strokeWidth={1.75} aria-hidden="true" /> : null}
             </div>)}
           </div>)}
-          {!trimmed && member && fresh && !rows.length && mode === 'find' ? <p className="palette__note">Nothing open is assigned to you, so type to search everything you can see.</p> : null}
+          {!trimmed && member && fresh && !rows.length && mode === 'find' ? <p className="palette__note">Nothing open is assigned to you. Type to search everything you can see.</p> : null}
           {failed ? <div className="palette__note palette__note--error">
             <span>{found.denied ? 'Search needs you to sign in again.' : 'Search is unavailable right now.'} Pages and actions still work.</span>
             {!found.denied ? <button type="button" className="button button--quiet button--sm" onClick={() => setAttempt(n => n + 1)}>Try again</button> : null}
@@ -384,7 +384,7 @@ function QuickAddConfirm({ draft, committees, actor, termId, people, managed, on
     : picked ? `Set to ${picked.name} from "${mention.text}". Change it below if that's wrong.`
     : `No one here is called "${mention.name}", so pick who it's for below.`
   const hint = !unit ? 'This task is only for you, and it starts as To do.'
-    : showPicker ? (assigneeName ? `It starts as To do and goes to ${assigneeName}.` : 'It starts as To do, so pick who does it or keep it yourself.')
+    : showPicker ? (assigneeName ? `It starts as To do and goes to ${assigneeName}.` : 'It starts as To do. Pick who does it or keep it yourself.')
     : 'It starts as To do and is assigned to you.'
 
   return <form className="palette__confirm" onSubmit={event => { event.preventDefault() }}>

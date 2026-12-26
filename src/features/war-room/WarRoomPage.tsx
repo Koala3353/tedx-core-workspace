@@ -78,7 +78,7 @@ function WarRoomBody({ api, termId, heading, scope }: { api?: WarRoomApi; termId
     return () => { live = false }
   }, [api, termId])
 
-  if (state.unavailable && !state.board) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed, so ask the web team about it." /></div>
+  if (state.unavailable && !state.board) return <div className="war-room ev-page">{heading}<EmptyState illustration={<NotSwitchedOn />} title="The war room isn't switched on yet" description="It appears once the latest workspace update is installed. Ask the web team about it." /></div>
   if (!state.board) return <div className="war-room ev-page">{heading}{state.error
     ? <ErrorState title="The war room didn't load" description={state.error} action={<Button variant="secondary" onClick={state.reload}>Try again</Button>} />
     : <LoadingState title="Loading the war room" rows={5} />}</div>

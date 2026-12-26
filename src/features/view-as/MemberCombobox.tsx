@@ -145,7 +145,7 @@ export function MemberCombobox({ label, options, selectedId, onSelect, disabled 
         <span className="view-as-combobox__name">{option.label}</span>
         <span className="view-as-combobox__option-meta">{option.meta}</span>
       </li>)}
-      {!filtered.length ? <li className="view-as-combobox__empty" role="presentation">No one matches, so try a shorter name or a committee.</li> : null}
+      {!filtered.length ? <li className="view-as-combobox__empty" role="presentation">No one matches. Try a shorter name or a committee.</li> : null}
     </ul>
   </div>
 }

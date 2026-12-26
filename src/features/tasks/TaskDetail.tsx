@@ -332,7 +332,7 @@ function TaskView({ item, shown, options, api, context, guest, conflict, onConfl
   return <div className="td">
     {item.needsReassignment && item.canManage ? <div className="td-banner" role="status">
       <UserRoundX aria-hidden="true" />
-      <div><p><b>No one is on this task now.</b> The person it was assigned to left the team, so reassign it to keep it moving.</p>
+      <div><p><b>No one is on this task now.</b> The person it was assigned to left the team. Reassign it to keep it moving.</p>
         <Button variant="secondary" size="sm" onClick={() => onEdit(true)}>Reassign</Button></div>
     </div> : null}
 

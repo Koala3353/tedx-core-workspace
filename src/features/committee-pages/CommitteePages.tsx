@@ -112,7 +112,7 @@ function CommitteeBody({ api, termId, viewerId, code }: { api?: CommitteePagesAp
   const state = useBoard(api?.board, termId)
   return <BoardGate state={state} title={<>{backLink}<PageHeading title="Committee" /></>}>{board => {
     const unit = findUnit(board.units, [code])
-    if (!unit) return <div className="cp-page">{backLink}<PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed, so pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
+    if (!unit) return <div className="cp-page">{backLink}<PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed. Pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
     return <CommitteeOnePager api={api} termId={termId} viewerId={viewerId} board={board} unit={unit} />
   }}</BoardGate>
 }

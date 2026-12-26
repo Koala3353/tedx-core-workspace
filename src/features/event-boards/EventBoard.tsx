@@ -126,7 +126,7 @@ function RunChecklist({ config }: { config: BoardConfig }) {
   }
   return <section className="board-section" aria-labelledby={config.id + '-run'}>
     <h2 className="board-h" id={config.id + '-run'}>Run checklist</h2>
-    <p className="board-muted">Ticks are saved on this device only, so use them as your own check before the day.</p>
+    <p className="board-muted">Ticks are saved on this device only. Use them as your own check before the day.</p>
     <div className="board-checklist">
       <Checklist label="Run checklist" onToggle={toggle} items={config.checklist.map(c => ({ id: c.id, label: c.text, sub: c.owner, done: checked.includes(c.id) }))} />
     </div>
@@ -191,7 +191,7 @@ function SessionForm({ api, termId, session, onDone }: { api: EventBoardsApi; te
     const result = await api.saveSession(termId, session ?? null, values, r.id)
     setBusy(false)
     if (result.ok) { r.clear(); onDone(true, message); return true }
-    setError(result.error.kind === 'stale_version' ? 'Someone else just changed this session, so close this and open it again to see the latest.'
+    setError(result.error.kind === 'stale_version' ? 'Someone else just changed this session. Close this and open it again to see the latest.'
       : result.error.kind === 'permission_denied' ? 'Only ProgAct and Talent Management heads can change sessions.'
       : result.error.kind === 'validation_failed' ? 'Check the times, because the end must be after the start.' : 'Couldn\'t save. Try again.')
     throw new Error('not saved')

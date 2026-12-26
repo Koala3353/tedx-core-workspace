@@ -78,7 +78,7 @@ function ServiceSwitch({api,label,setup,spotlight,onChange}:{api:ConfigurationAp
   setBusy(false)
   if(!result.ok){setError(result.error.retryable?result.error.message:'Couldn\'t change this service. '+result.error.message);if(!result.error.retryable)pending.current=null;return}
   pending.current=null;onChange(result.value)
-  if(open&&!result.value.open)setError('It isn\'t open yet, so finish the steps below first.')
+  if(open&&!result.value.open)setError('It isn\'t open yet. Finish the steps below first.')
  }
  const last=setup.lastChange
  return <div className="service-switch">

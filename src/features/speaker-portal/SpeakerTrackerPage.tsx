@@ -147,7 +147,7 @@ function useRequest() {
 
 function failure(result: CommandResult<unknown>): string {
   if (result.ok) return ''
-  if (result.error.kind === 'stale_version') return 'Someone else just changed this, so refresh to see the latest.'
+  if (result.error.kind === 'stale_version') return 'Someone else just changed this. Refresh to see the latest.'
   if (result.error.kind === 'conflict') return 'A speaker with this email is already on the list.'
   if (result.error.kind === 'permission_denied') return 'Only Talent Management heads and admins can change this.'
   if (result.error.kind === 'validation_failed') return 'Check the fields, because links must start with https://.'

@@ -39,7 +39,7 @@ export function HelpHub() {
   }, [])
   return <div className="hub help-hub">
     <header className="hub-head">
-      <div><h1>Requests</h1><p>Ask another committee for something, and see what you asked for. If you're not sure who, pick what you need.</p></div>
+      <div><h1>Requests</h1><p>Pick what you need and we'll show you who handles it. What you asked for is listed below.</p></div>
       <div className="hub-head__actions">
         <Link className="button button--secondary" to="/event?view=inventory">Borrow equipment</Link>
         <Link className="button" to="/requests"><Plus size={16} strokeWidth={1.75} aria-hidden="true" />New request</Link>
@@ -176,7 +176,7 @@ function NeedAnswer({ need, unit, memberId, pms }: { need: Need; unit: BoardUnit
   const service = bestService(unit, need.keywords)
   const initials = (lead?.name ?? unit.name).split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase()
   const line = answer.viewerLeads ? (lead ? (lead.role === 'co-head' ? `You lead this, with ${joinNames(leads)}` : `You lead this. For help, ask ${names}, ${groupRole(leads)}`) : 'You lead this committee')
-    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head is listed, so ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads)}`
+    : !lead ? 'No head is listed yet' : lead.role === 'pm' ? `No head is listed. Ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads)}`
   const page = <Link className="button button--secondary" to={'/team/committees/' + encodeURIComponent(unit.code)}>{unit.name} page</Link>
   return <div className="help-answer">
     <div className="help-answer__who">

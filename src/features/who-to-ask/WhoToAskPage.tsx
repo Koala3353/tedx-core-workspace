@@ -99,7 +99,7 @@ function whoLine(answer: AskAnswer, unit: BoardUnit): string {
   const names = joinNames(leads, { conj: 'or' })
   if (answer.viewerLeads) return lead ? `You lead this. ${lead.role === 'co-head' ? `${joinNames(leads)} ${leads.length > 1 ? 'also head' : 'also heads'} it` : `Ask ${names}, ${groupRole(leads)}`}` : 'You lead this committee'
   if (!lead) return 'No head is listed yet'
-  return lead.role === 'pm' ? `No head is listed, so ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads, unit.code || unit.name)}`
+  return lead.role === 'pm' ? `No head is listed. Ask ${names}, ${groupRole(leads)}` : `Ask ${names}, ${groupRole(leads, unit.code || unit.name)}`
 }
 
 function Who({ unit, answer }: { unit: BoardUnit; answer: AskAnswer }) {

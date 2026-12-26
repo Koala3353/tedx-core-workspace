@@ -195,7 +195,7 @@ function ExportRecord({api,term,caseId,grants,checking}:{api:EvaluationsApi;term
     }catch{if(live.current){setError('Couldn\'t download your copy. The approval may have changed. Reload the page and try again.');toast('Couldn\'t download your copy.',{tone:'error'})}return false}
   }
   return <Disclosure title="Download a copy" meta={grants.length||undefined}><p>You can download a copy of your record once the person who runs PRISM approves it. Keep the copy private.</p>
-    {!grants.length?<p className="prism-muted">No download is approved yet, so ask through Privacy rights and requests.</p>:grants.map(g=><div className="prism-line" key={g.id}>
+    {!grants.length?<p className="prism-muted">No download is approved yet. Ask through Privacy rights and requests.</p>:grants.map(g=><div className="prism-line" key={g.id}>
       <span>Approved · available until {date(g.expiresAt)}</span><Button variant="secondary" size="sm" disabled={checking} pendingLabel="Preparing…" successLabel="Downloaded" onClick={()=>download(g.id)}>Download my copy</Button></div>)}
     {error?<p role="alert" className="field-error">{error}</p>:null}</Disclosure>
 }

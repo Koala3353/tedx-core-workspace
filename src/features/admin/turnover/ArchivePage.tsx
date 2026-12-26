@@ -50,7 +50,7 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
       <ArchiveFacts record={record}/>
       <p className="record-text">{record.body}</p>
       <p className="turnover-note">Saved from {record.sourceTerm}. To correct it, contact the handover person in charge.</p>
-    </Card>:<StageEmptyState framed art="noAccess" title="Can't open this record" description="It may not have been handed over to you, so ask the handover person in charge."
+    </Card>:<StageEmptyState framed art="noAccess" title="Can't open this record" description="It may not have been handed over to you. Ask the handover person in charge."
       action={<Link className="button button--secondary" to={archivePath(term)}>Back to the archive</Link>}/>):null}
     {!checking&&!failed&&!id&&result?<>
       {!result.items.length?<StageEmptyState framed art="nothingAssigned" title="No archived work" description="Work handed over to you from past terms appears here. If something is missing, ask the handover person in charge."/>:

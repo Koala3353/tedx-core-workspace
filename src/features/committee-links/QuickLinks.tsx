@@ -26,7 +26,7 @@ function useRequest() {
 function saveMessage(error: CommandError, adding: boolean): string {
   if (error.kind === 'stale_version') return 'Someone else changed this link a moment ago, so close this and check the latest version.'
   if (error.kind === 'permission_denied') return 'Only this committee\'s heads and the PMs can change its links.'
-  if (error.kind === 'quota_limit') return 'This committee already has 50 links, so remove one before adding another.'
+  if (error.kind === 'quota_limit') return 'This committee already has 50 links. Remove one before adding another.'
   if (error.kind === 'validation_failed') return 'Check the name and link, because links must start with https://.'
   return adding ? 'The link wasn\'t added. Check your connection and try again.' : 'Your changes weren\'t saved. Check your connection and try again.'
 }
@@ -281,7 +281,7 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
             <ExternalLink className="icon" size={14} strokeWidth={1.75} aria-hidden="true" />
           </a>
           <span className="quick-links__domain">{domainOf(l.url)}</span>
-        </li>)}</ul> : <p className="my-links__none">Add your Drive folder, trackers and group chats, so {u.name} can open them from here.</p>}
+        </li>)}</ul> : <p className="my-links__none">Add your Drive folder, trackers and group chats, and {u.name} can open them from here.</p>}
       <div className="my-links__acts">
         {u.canManage ? <Link className="button button--secondary button--sm" to={page(u.unitId, true)}><Plus size={16} strokeWidth={1.75} aria-hidden="true" />Add link</Link> : null}
         {u.links.length ? <Link className="button button--quiet button--sm" to={page(u.unitId)}>{u.total > u.links.length ? `See all ${u.total}` : u.canManage ? 'Manage' : 'See all'}<ArrowRight size={16} strokeWidth={1.75} aria-hidden="true" /></Link> : null}

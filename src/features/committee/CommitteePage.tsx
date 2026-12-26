@@ -65,7 +65,7 @@ function Section({ title, count, action, children }: { title: string; count?: nu
 
 export function CommitteePage(apis: Apis) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext
-  if (isGuest(context)) return <div className="committee-shell"><PageHeading title="Your committee" /><StageEmptyState framed art="noAccess" title="No committee for guests" description="Guests aren't part of a committee, so use the links that were shared with you instead." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
+  if (isGuest(context)) return <div className="committee-shell"><PageHeading title="Your committee" /><StageEmptyState framed art="noAccess" title="No committee for guests" description="Guests aren't part of a committee. Use the links that were shared with you instead." action={<Link className="button button--secondary" to="/shared">Shared with me</Link>} /></div>
   return <CommitteeBody key={context.termId + context.termMembershipId} {...apis} termId={context.termId} />
 }
 

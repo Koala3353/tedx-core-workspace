@@ -16,7 +16,7 @@ import './ask-tedx.css'
  * openAskTedx()     opens it from anywhere (palette, menus).
  */
 
-export const NOTICE = "Answers come from TEDxAssist, an outside AI by Composium.ai, so double-check them with the official TEDx rules and don't share private details."
+export const NOTICE = "Answers come from TEDxAssist, an outside AI by Composium.ai. Double-check them with the official TEDx rules and don't share private details."
 export const EXAMPLES = [
   'How long can a TEDx talk be?',
   'Can we charge for TEDx tickets?',
@@ -44,11 +44,11 @@ export function failureText(code: AssistFailure, retryAfter?: number): string {
   switch (code) {
     case 'limited': return `You've asked 20 questions this hour. You can ask again in ${minutes(retryAfter)}.`
     case 'busy': return `TEDxAssist is busy right now. Please try again in ${minutes(retryAfter)}.`
-    case 'too_long': return `That question is too long, so keep it under ${MAX_QUESTION.toLocaleString('en-US')} characters.`
+    case 'too_long': return `That question is too long. Keep it under ${MAX_QUESTION.toLocaleString('en-US')} characters.`
     case 'denied': return "Ask TEDx is for workspace members. If you are one, sign out and back in, then try again."
     case 'timeout': return 'TEDxAssist took too long to answer. Try again, or ask a shorter question.'
     case 'cut_off': return 'The answer stopped partway through. Please try again.'
-    case 'offline': return "You're offline, so connect to the internet and try again."
+    case 'offline': return "You're offline. Connect to the internet and try again."
     default: return "TEDxAssist isn't answering right now. Please try again in a few minutes."
   }
 }
@@ -149,7 +149,7 @@ function Answer({ message, api, isLast, busy }: { message: AssistMessage; api?: 
       <CopyButton value={plainAnswer(split)} label="Copy answer" ariaLabel="Copy answer" spoken="Answer copied" />
     </div> : null}
     {message.state === 'done' && isLast && !busy && split.followUps.length ? <div className="ask-followups" role="group" aria-label="Ask a follow-up">
-      {split.followUps.map(q => <button key={q} type="button" className="ask-chip ask-chip--sm press" onClick={() => void ask(api, q)}>{q}</button>)}
+      {split.followUps.map(q => <button key={q} type="button" className="ask-chip press" onClick={() => void ask(api, q)}>{q}</button>)}
     </div> : null}
   </article>
 }
@@ -202,7 +202,7 @@ export function AskTedxCard() {
       </div>
     </div>
     <div className="ask-examples" role="group" aria-label="Example questions">
-      {EXAMPLES.slice(0, 3).map(example => <button key={example} type="button" className="ask-chip ask-chip--sm press" onClick={() => openAskTedx({ ask: example })}>{example}</button>)}
+      {EXAMPLES.slice(0, 3).map(example => <button key={example} type="button" className="ask-chip press" onClick={() => openAskTedx({ ask: example })}>{example}</button>)}
     </div>
     <Button variant="secondary" block icon={<Sparkles size={18} />} onClick={() => openAskTedx()}>Ask a question</Button>
     <p className="ask-card__note">Double-check answers with the official TEDx rules, and don't share private details.</p>
