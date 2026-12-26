@@ -155,3 +155,5 @@ button.spot-bar__tab { padding-inline: 0; padding-bottom: 0; border: 0; backgrou
 }
 @media (max-width: 39.99rem) { .page-heading__actions { margin-top: 12px; } }
 .heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+/* The smallest phones: 'Committees' and 'Approve' would touch at 13px. */
+@media (max-width: 22rem) { .spot-bar .spot-bar__lbl { font-size: 0.6875rem; letter-spacing: -0.02em; } }

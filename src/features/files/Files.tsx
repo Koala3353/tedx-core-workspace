@@ -16,14 +16,14 @@ const size = (n: number | null) => n === null ? '' : n < 1048576 ? Math.max(1, M
 /** Raw SHA-256 hashes are for MCD reviewers and admins only (owner decision D3). */
 const seesHashes = (c: WorkspaceContext | undefined) => !!c && ['mcd.review', 'admin.configure'].some(cap => c.capabilities.includes(cap))
 
-/** `bare`: no heading (when a Disclosure row already names it). */
-export function Files({ api, workId, uploadsOnly = false, downloadContext, allowDrive = false, roomEvidence = false, onFinalized, bare = false }: { api: FilesApi; workId: string; uploadsOnly?: boolean; downloadContext?: string; allowDrive?: boolean; roomEvidence?: boolean; onFinalized?: (manifestId: string) => void; bare?: boolean }) {
+/** `bare`: no heading (when a Disclosure row already names it). `tuckAdd`: the add form starts closed, under the files. */
+export function Files({ api, workId, uploadsOnly = false, downloadContext, allowDrive = false, roomEvidence = false, onFinalized, bare = false, tuckAdd = false }: { api: FilesApi; workId: string; uploadsOnly?: boolean; downloadContext?: string; allowDrive?: boolean; roomEvidence?: boolean; onFinalized?: (manifestId: string) => void; bare?: boolean; tuckAdd?: boolean }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined, subject = context ? ('memberId' in context ? context.memberId : context.guestAccessId) : ''
   const driveTerm = allowDrive && !uploadsOnly && context && 'memberId' in context ? context.termId : undefined
-  return <FilesBody key={workId + ':' + subject} api={api} workId={workId} uploadsOnly={uploadsOnly} downloadContext={downloadContext} driveTerm={driveTerm} roomEvidence={roomEvidence} onFinalized={onFinalized} hashes={seesHashes(context)} bare={bare} />
+  return <FilesBody key={workId + ':' + subject} api={api} workId={workId} uploadsOnly={uploadsOnly} downloadContext={downloadContext} driveTerm={driveTerm} roomEvidence={roomEvidence} onFinalized={onFinalized} hashes={seesHashes(context)} bare={bare} tuckAdd={tuckAdd} />
 }
 
-function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTerm, roomEvidence, onFinalized, hashes, bare }: { api: FilesApi; workId: string; uploadsOnly?: boolean; downloadContext?: string; driveTerm?: string; roomEvidence: boolean; onFinalized?: (manifestId: string) => void; hashes: boolean; bare: boolean }) {
+function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTerm, roomEvidence, onFinalized, hashes, bare, tuckAdd }: { api: FilesApi; workId: string; uploadsOnly?: boolean; downloadContext?: string; driveTerm?: string; roomEvidence: boolean; onFinalized?: (manifestId: string) => void; hashes: boolean; bare: boolean; tuckAdd: boolean }) {
   const [page, setPage] = useState<FilesPage | null>(), [error, setError] = useState(''), [reload, setReload] = useState(0), [accessBusy, setAccessBusy] = useState(false)
   useEffect(() => {
     let active = true
@@ -49,10 +49,14 @@ function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTer
   if (page === undefined) return <>{heading}<LoadingState title="Loading files" rows={2} /></>
   if (page === null) return <>{heading}<p className="muted">You need access to this work to see its files.</p></>
   const nameOf = (id: string) => page.assets.find(a => a.id === id)?.filename
-  return <section className={'fl' + (bare ? '' : ' fl--panel')} aria-label={title}>
-    {heading}
+  const adding = <>
     <p className="fl__lead">{page.canEdit ? roomEvidence ? 'Upload the school record, then finalize it for this booking.' : uploadsOnly ? 'Upload your receipts, then finalize them.' : 'Paste links to the working files here, so everyone on the task can open them. Uploads are for PDFs and images you want to keep a fixed copy of.' : 'You can view and download these files.'}</p>
     {page.canEdit && driveTerm && api.drive ? <DriveSource api={api.drive} term={driveTerm} work={workId} version={page.workVersion} onSaved={() => setReload(value => value + 1)} /> : null}
+  </>
+  const editor = page.canEdit ? <FileEditor api={api} workId={workId} page={page} uploadsOnly={uploadsOnly} guardPending={roomEvidence} onSaved={(kind, value) => { setReload(n => n + 1); if (kind === 'finalize' && typeof value.manifestId === 'string') onFinalized?.(value.manifestId) }} /> : null
+  return <section className={'fl' + (bare ? '' : ' fl--panel')} aria-label={title}>
+    {heading}
+    {tuckAdd ? null : adding}
     {page.assets.length === 0 ? <p className="muted fl__empty">No files yet. Uploads and links for this work show up here.</p>
       : <ul className="fl__list">{page.assets.map(a => <li key={a.id} className="fl__row">
         <span className="fl__ic" aria-hidden="true">{a.kind === 'working_link' ? <Link2 /> : a.state === 'finalized' ? <Lock /> : <FileText />}</span>
@@ -73,7 +77,7 @@ function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTer
             <ul>{m.entries.map(e => <li key={e.assetId}><p className="record-text">File {e.assetId} · {size(e.size)} · SHA-256 <code>{e.sha256}</code></p>{e.source ? <p className="record-text">Copy of link version {e.source.version} · {e.source.label}</p> : null}</li>)}</ul></details> : null}
         </div>
       </li>)}</ul></div> : null}
-    {page.canEdit ? <FileEditor api={api} workId={workId} page={page} uploadsOnly={uploadsOnly} guardPending={roomEvidence} onSaved={(kind, value) => { setReload(n => n + 1); if (kind === 'finalize' && typeof value.manifestId === 'string') onFinalized?.(value.manifestId) }} /> : null}
+    {tuckAdd && page.canEdit ? <Disclosure title="Add a link or file" icon={<Link2 aria-hidden="true" />}><div className="fl">{adding}{editor}</div></Disclosure> : tuckAdd ? null : editor}
   </section>
 }
 

@@ -1,21 +1,23 @@
 import { formatDateTime, formatDay } from '../shared/dates'
-import {Status, stateLabel} from '../../components/Status'
-import {readinessLabel} from './Readiness'
-import type { Deliverable } from './api'
+import type { DeliverableDetail } from './api'
+
 export function dateLabel(at: string | null, on: string | null): string {
   return at ? formatDateTime(at) : formatDay(on)
 }
-export function DeliverableFacts({ item }: { item: Deliverable }) {
-  return <dl className="deliverable-facts">
-    {item.workflowState?<div><dt>Workflow state</dt><dd><Status state={item.workflowState}/></dd></div>:null}
-    <div><dt>Owner</dt><dd>{item.owner.name}{!item.owner.active ? <span className="muted"> · Needs a new owner</span> : null}</dd></div>
-    <div><dt>Lead committee</dt><dd>{item.leadUnit?.name ?? 'Not set'}</dd></div>
-    <div><dt>Supporting committees</dt><dd>{item.supportingUnits.map(u=>u.name).join(' · ') || 'None recorded'}</dd></div>
-    <div><dt>Due</dt><dd>{dateLabel(item.dueAt,item.dueOn)}{item.overdue ? ' · Overdue' : ''}</dd></div>
-    <div><dt>Checklist</dt><dd>{readinessLabel(item.readiness)}{item.reviewRequired?' · Needs another review':''}</dd></div>
-    <div><dt>Next step</dt><dd>{item.nextAction}<span className="muted"> {item.readiness==='ready_for_acceptance'?'Acceptance reviewer':item.owner.active ? item.owner.name : 'Needs an owner'}</span></dd></div>
-    <div><dt>Blockers</dt><dd>{item.blocked ? <><Status state="blocked"/> {item.blocker ?? 'This is blocked. Ask the owner for details.'}</> : 'Not blocked'}</dd></div>
-    <div><dt>Sign-offs</dt><dd>Budget: {stateLabel(item.gates.finance)}<br/>Publicity: {stateLabel(item.gates.publicity)}<br/>Acceptance: {stateLabel(item.gates.acceptance)}{item.tasksComplete!==undefined?<><br/>Tasks done: {item.tasksComplete?'All':'Not yet'}</>:null}</dd></div>
-    <div><dt>Last updated</dt><dd><time dateTime={item.updatedAt}>{dateLabel(item.updatedAt,null)}</time></dd></div>
-  </dl>
+
+/** The facts that don't change what happens next. The owner, due date and committee are at the top of the page. */
+export function DeliverableFacts({ item }: { item: DeliverableDetail }) {
+  const moved = (item.originalDueAt ?? item.originalDueOn) !== (item.dueAt ?? item.dueOn)
+  return <>
+    {item.details ? <>
+      <h3 className="dv-h">What it is for</h3><p className="record-text">{item.details.outcome ?? 'This isn\'t written yet.'}</p>
+      <h3 className="dv-h">Working notes</h3><p className="record-text">{item.details.body || 'There are no notes yet.'}</p>
+    </> : null}
+    <dl className="deliverable-facts">
+      <div><dt>Phase</dt><dd>{item.phase ?? 'Not set'}</dd></div>
+      <div><dt>Committees helping</dt><dd>{item.supportingUnits.map(u => u.name).join(', ') || 'None'}</dd></div>
+      {moved ? <div><dt>First due date</dt><dd>{dateLabel(item.originalDueAt, item.originalDueOn)}</dd></div> : null}
+      <div><dt>Last updated</dt><dd><time dateTime={item.updatedAt}>{dateLabel(item.updatedAt, null)}</time></dd></div>
+    </dl>
+  </>
 }

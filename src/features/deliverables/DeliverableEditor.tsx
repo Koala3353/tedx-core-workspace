@@ -15,15 +15,16 @@ import { useShellServices } from '../../app/shellServices'
 import '../tasks/tasks.css'
 import './deliverables.css'
 
-export const actionLabels: Record<DeliverableAction, string> = { approve_proposal: 'Approve proposal', start: 'Start work', submit: 'Ask for acceptance', accept: 'Accept deliverable', revise: 'Send back to draft', cancel: 'Cancel deliverable' }
-const actionDone: Record<DeliverableAction, string> = { approve_proposal: 'Proposal approved.', start: 'Started.', submit: 'Sent for acceptance.', accept: 'Accepted.', revise: 'Sent back to draft.', cancel: 'Deliverable cancelled.' }
+export const actionLabels: Record<DeliverableAction, string> = { approve_proposal: 'Approve it', start: 'Start the work', submit: 'Send for checking', accept: 'Accept it', revise: 'Send back to draft', cancel: 'Cancel deliverable' }
+const actionDone: Record<DeliverableAction, string> = { approve_proposal: 'Proposal approved.', start: 'Started.', submit: 'Sent for checking.', accept: 'Accepted.', revise: 'Sent back to draft.', cancel: 'Deliverable cancelled.' }
 const actionSuccess: Record<DeliverableAction, string> = { approve_proposal: 'Approved', start: 'Started', submit: 'Sent', accept: 'Accepted', revise: 'Sent back', cancel: 'Cancelled' }
 
 /** One idempotent command at a time; a retryable failure keeps its key for "Try again". */
-function useRun(api: DeliverableCommands) {
+export function useRun(api: DeliverableCommands | undefined) {
   const pending = useRef<{ input: AuthoringCommand; key: string } | null>(null)
   const [busy, setBusy] = useState(false)
   async function run(input: AuthoringCommand) {
+    if (!api) return { ok: false as const, error: { kind: 'unavailable' as const, message: 'This isn\'t available right now. Please try again later.', retryable: false } }
     const same = pending.current && JSON.stringify(pending.current.input) === JSON.stringify(input)
     const request = same ? pending.current! : { input, key: crypto.randomUUID() }
     pending.current = request
@@ -155,7 +156,7 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
     if (!String(fields.get('title') ?? '').trim()) next.title = 'Add a title.'
     if (!String(fields.get('phase') ?? '').trim()) next.phase = 'Say which phase this is in.'
     if (!d?.dueAt && !String(fields.get('dueOn') ?? '')) next.dueOn = 'Pick a date.'
-    if (!String(fields.get('outcome') ?? '').trim()) next.outcome = 'Describe the outcome.'
+    if (!String(fields.get('outcome') ?? '').trim()) next.outcome = 'Say what this is for.'
     if (!String(fields.get('criteria') ?? '').trim()) next.criteria = 'Say what counts as done.'
     if (id && dirtyTask(fields) && !String(fields.get('reason') ?? '').trim()) next.reason = 'Say why you are changing it.'
     return next
@@ -199,36 +200,50 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
   }
 
   const others = context.actions.filter(a => a === 'revise' || a === 'cancel')
-  const fields = <fieldset disabled={busy || !editable || schedulePending}>
-    {context.queue.length ? <div className="td-note"><AlertTriangle aria-hidden="true" /><div><p><b>These need a new owner:</b></p>
-      <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
-    <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
-    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
-    <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => { leadTouched.current = true; setLead(e.target.value) }}>
-      {context.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-    </SelectField>
-    {!id && (!canManage || propose) ? <p className="field-hint">This goes to the {context.units.find(u => u.id === lead)?.name ?? 'committee'} head to approve.</p> : null}
-    {!id && canManage ? <Checkbox checked={propose} onChange={e => setPropose(e.target.checked)} label="Send it as my proposal" hint="Untick this to create it straight away as a head." /> : null}
-    <div className="form-field"><label htmlFor="deliverable-owner">Owner (required)</label>
-      <PersonPicker id="deliverable-owner" name="ownerId" required defaultValue={d?.ownerId ?? context.memberId} disabled={!!id && !context.manager || !id && (!canManage || propose)}
-        options={personOptions(context.owners, { selfId: context.memberId, leadingOptions: d && !context.owners.some(o => o.id === d.ownerId) ? [{ value: d.ownerId, label: 'Current owner (no longer active)' }] : [] })} /></div>
-    {id && !context.manager ? <input type="hidden" name="ownerId" value={d?.ownerId} /> : null}
-    {phases === null ? <TextField id="deliverable-phase" label="Phase" required disabled value="" placeholder="Loading phases" onChange={() => undefined} />
+  const phaseField = phases === null ? <TextField id="deliverable-phase" label="Phase" required disabled value="" placeholder="Loading phases" onChange={() => undefined} />
       : phases.list.length ? <SelectField id="deliverable-phase" name="phase" label="Phase" required defaultValue={d?.phase || phases.current || phases.list[0]} error={errors.phase}>
         {d?.phase && !phases.list.includes(d.phase) ? <option value={d.phase}>{d.phase}</option> : null}
         {phases.list.map(p => <option key={p} value={p}>{p}{p === phases.current ? ' (current)' : ''}</option>)}
       </SelectField>
-      : <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-production, Event week." />}
-    <TextField id="deliverable-due" name="dueOn" type="date" label="Aim to finish by" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
+      : <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-production, Event week." />
+  const fields = <fieldset disabled={busy || !editable || schedulePending}>
+    {context.queue.length ? <div className="td-note"><AlertTriangle aria-hidden="true" /><div><p><b>These need a new owner:</b></p>
+      <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
+    <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
+    <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="Write one item per line. The head checks the finished work against this list." />
+    <TextAreaField id="deliverable-outcome" name="outcome" label="What is it for?" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="Say what the event gets once this is finished." />
+    <TextField id="deliverable-due" name="dueOn" type="date" label="Due date" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
       hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day counts, up to 11:59 PM Manila time.'} />
-    <TextAreaField id="deliverable-outcome" name="outcome" label="Outcome" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="What it makes possible for the event." />
-    <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="One item per line works well, since the head checks the work against this." />
+    <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => { leadTouched.current = true; setLead(e.target.value) }}>
+      {context.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+    </SelectField>
+    {!id && (!canManage || propose) ? <p className="field-hint">This goes to the {context.units.find(u => u.id === lead)?.name ?? 'committee'} head to approve.</p> : null}
+    {!id && canManage ? <Checkbox checked={propose} onChange={e => setPropose(e.target.checked)} label="Send it as my proposal" hint="Tick this if you want a head or PM to approve it first." /> : null}
+    <div className="form-field"><label htmlFor="deliverable-owner">Owner (required)</label>
+      <PersonPicker id="deliverable-owner" name="ownerId" required defaultValue={d?.ownerId ?? context.memberId} disabled={!!id && !context.manager || !id && (!canManage || propose)}
+        options={personOptions(context.owners, { selfId: context.memberId, leadingOptions: d && !context.owners.some(o => o.id === d.ownerId) ? [{ value: d.ownerId, label: 'Current owner (no longer active)' }] : [] })} /></div>
+    {id && !context.manager ? <input type="hidden" name="ownerId" value={d?.ownerId} /> : null}
+    {id ? <>
+    {phaseField}
+    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
     <TextAreaField id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
     {!id ? <SelectField id="deliverable-visibility" name="classification" label="Who can see it" defaultValue="restricted" hint="Heads and PMs can always see it.">
       <option value="restricted">Only the people working on it</option><option value="ordinary">All core members</option>
     </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
     {id && boards && boards.available.length && boardValue ? <div className="form-field"><p className="te-label">Show on board</p><p className="field-hint">This puts it on an event board with its date and status.</p>
       <BoardSwitches idPrefix={formId + '-board'} value={boardValue} available={boards.available} disabled={!boards.canEdit || busy} onChange={next => { setBoardValue(next); recompute(next) }} /></div> : null}
+    </> : <>
+      {/* The phase starts on the current one, so it only needs a look when it is wrong. */}
+      {phases?.list.length ? null : phaseField}
+      <div className="te-more"><Disclosure title="More options" flush><div className="te-stack">
+        {phases?.list.length ? phaseField : null}
+    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
+    <TextAreaField id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
+    {!id ? <SelectField id="deliverable-visibility" name="classification" label="Who can see it" defaultValue="restricted" hint="Heads and PMs can always see it.">
+      <option value="restricted">Only the people working on it</option><option value="ordinary">All core members</option>
+    </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
+      </div></Disclosure></div>
+    </>}
     {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="You need this when you change the details, because it helps others follow changes to the date, owner or what counts as done." /> : null}
   </fieldset>
 

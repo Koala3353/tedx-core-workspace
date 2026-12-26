@@ -8,7 +8,7 @@ import { NoDueDate, readUndated } from '../tasks/NoDueDate'
 import type { Deliverable, DeliverablesApi, Filters } from '../deliverables/api'
 import type { HandoffsApi, HandoffView } from '../handoffs/api'
 import { dateLabel } from '../deliverables/DeliverableFacts'
-import { readinessLabel } from '../deliverables/Readiness'
+import { stateWords, stuckReason } from '../deliverables/flow'
 import { HandoffSummary } from '../handoffs/HandoffScreens'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 import { formatDay, formatDue } from '../shared/dates'
@@ -105,9 +105,9 @@ type Section = { epoch: number; onRetry: () => void }
 const unavailable = (what: string) => <StageEmptyState level={3} compact framed title={what + ' unavailable'} description="The connection isn't available right now. Please try again later." />
 
 function deliverableState(item: Deliverable) {
-  if (item.blocked) return <StatusPill state="blocked" />
+  if (stuckReason(item)) return <StatusPill state="blocked" />
   if (item.overdue) return <StatusPill state="overdue" label="Overdue" />
-  return <StatusPill state={item.readiness} label={readinessLabel(item.readiness)} />
+  return <StatusPill {...stateWords(item)} />
 }
 
 /** The committee's next deliverables: the first three that are still open. */

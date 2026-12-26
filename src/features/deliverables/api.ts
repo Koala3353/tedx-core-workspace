@@ -21,7 +21,27 @@ export const deliverableSorts: [DeliverableSort, string][] = [['due', 'Due date'
  */
 export type Filters = { phase: string; unit: string; owner: string; blocked: boolean; overdue: boolean; mine: boolean; review: boolean; page: number; q?: string; sort?: DeliverableSort; units?: string[] }
 export type DeliverableList = { items: Deliverable[]; total: number; page: number; pageSize: number; options: { phases: string[]; units: Named[]; owners: Named[] }; unfilteredTotal?: number; facets?: { units?: UnitFacet[] } }
-export interface DeliverablesApi { list(termId: string, filters: Filters): Promise<DeliverableList>; read(id: string): Promise<DeliverableDetail | null>; myUnits?(termId: string): Promise<MyUnit[]> }
+/** One task inside a deliverable, light enough for a list. */
+export type DeliverableTask = { id: string; title: string; state: 'todo'|'in_progress'|'blocked'|'ready_for_review'|'done'|'cancelled'; assigneeId: string | null; assigneeName: string | null; dueOn: string | null; dueAt: string | null; overdue: boolean }
+/** `hidden`: tasks the viewer can't open. They still count towards the total. */
+export type DeliverableTasks = { items: DeliverableTask[]; total: number; done: number; hidden: number }
+export type DeliverableProgress = { id: string; total: number; done: number }
+export interface DeliverablesApi {
+  list(termId: string, filters: Filters): Promise<DeliverableList>; read(id: string): Promise<DeliverableDetail | null>; myUnits?(termId: string): Promise<MyUnit[]>
+  /** null when the backend can't list them yet, or the viewer can't see the deliverable. */
+  tasks?(id: string): Promise<DeliverableTasks | null>
+  /** Task counts for the rows on screen. Empty when the backend can't count them yet. */
+  progress?(ids: string[]): Promise<DeliverableProgress[]>
+}
+type UntypedRpc = (name: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { code?: string } | null }>
+const missingFunction = (code?: string) => code === '42883' || code === 'PGRST202'
+const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0
+const taskStates = ['todo', 'in_progress', 'blocked', 'ready_for_review', 'done', 'cancelled']
+function validTask(v: unknown): v is DeliverableTask {
+  const t = object(v)
+  return !!t && typeof t.id === 'string' && uuid.test(t.id) && typeof t.title === 'string' && taskStates.includes(t.state as string) && typeof t.overdue === 'boolean'
+    && ['assigneeId', 'assigneeName', 'dueOn', 'dueAt'].every(k => t[k] === null || typeof t[k] === 'string')
+}
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function parseFilters(search: string): Filters {
   const p = new URLSearchParams(search); const page = Number(p.get('page') ?? 1)
@@ -71,6 +91,23 @@ export function createDeliverablesApi(ready: ReturnType<typeof createSupabaseCli
       } catch { throw new Error(message) }
     },
     myUnits: termId => readMyUnits(ready, termId),
+    async tasks(id) {
+      if (!uuid.test(id)) return null
+      const client = await ready; if (!client) throw new Error(message)
+      const { data, error } = await (client.rpc.bind(client) as unknown as UntypedRpc)('read_deliverable_tasks', { p_work_item_id: id })
+      if (error) { if (missingFunction(error.code)) return null; throw new Error(message) }
+      if (data === null) return null
+      const r = object(data)
+      if (!r || !count(r.total) || !count(r.done) || !count(r.hidden) || !Array.isArray(r.items) || !r.items.every(validTask)) throw new Error(message)
+      return r as unknown as DeliverableTasks
+    },
+    async progress(ids) {
+      if (!ids.length) return []
+      const client = await ready; if (!client) return []
+      const { data, error } = await (client.rpc.bind(client) as unknown as UntypedRpc)('read_deliverable_progress', { p_ids: ids.slice(0, 50) })
+      if (error || !Array.isArray(data)) return []
+      return data.filter((v): v is DeliverableProgress => { const p = object(v); return !!p && typeof p.id === 'string' && count(p.total) && count(p.done) })
+    },
     async read(id) {
       if (!uuid.test(id)) return null
       try {

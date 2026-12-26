@@ -24,7 +24,7 @@ import type { FilesApi } from '../files/api'
 import { WorkCsvDownload } from '../exports/WorkCsvDownload'
 import type { OperationalExport } from '../exports/operational'
 import { parseFilters, type Deliverable } from '../deliverables/api'
-import { readinessLabel } from '../deliverables/Readiness'
+import { stateWords } from '../deliverables/flow'
 import { EmptySearch, EmptyTasks, AllDone, NothingShared } from '../../components/illustrations'
 import './tasks.css'
 
@@ -172,7 +172,7 @@ function MyDeliverables({ termId, memberId }: { termId: string; memberId: string
   return <RowList title="My deliverables" count={items.total} action={items.total > 3 ? <Link to={all}>See all</Link> : undefined}>
     {items.list.length ? items.list.map(d => <Row key={d.id} to={'/deliverables/' + d.id} icon={<Package />} title={d.title}
       meta={[d.dueAt || d.dueOn ? formatDue(d.dueAt ?? d.dueOn) : 'No due date', d.leadUnit?.name].filter(Boolean).join(' · ')}
-      value={<StatusPill state={d.workflowState ?? d.readiness} label={d.workflowState ? undefined : readinessLabel(d.readiness)} />} />)
+      value={<StatusPill {...stateWords(d)} />} />)
       : <Row title="Nothing yet" meta="Deliverables you own show up here." icon={<Package />} />}
   </RowList>
 }
