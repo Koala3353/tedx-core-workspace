@@ -15,7 +15,7 @@ if(!url||!secret||!to) {
 const origin=process.env.APP_ORIGIN??'https://koala3353.github.io',basePath=process.env.APP_BASE_PATH??'/tedx-core-workspace/'
 const base=workspaceLink(origin,basePath)
 // The relay ignores the binding; these only satisfy appsScriptMail's shape checks.
-const mail=appsScriptMail({url,secret,sender:'workspace@student.ateneo.edu',domainId:'00000000-0000-0000-0000-000000000000'})
+const mail=appsScriptMail({url,secret,sender:'workspace@student.ateneo.edu',domainId:'00000000-0000-0000-0000-000000000000',pictures:process.env.EMAIL_PICTURES==='true'})
 const id='3f2b8c1e-9a47-4d2b-8f61-2c5e7a9d0b14',id2='7c1d2e3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f'
 const iso=(offset:number)=>new Date(Date.now()+offset*86400000).toLocaleDateString('en-CA',{timeZone:'Asia/Manila'})
 

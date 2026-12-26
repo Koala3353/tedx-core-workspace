@@ -1,4 +1,5 @@
 import { bounded } from '../files/validation.ts'
+import { plainArt } from './layout.ts'
 import { approvedRecipient,type MailOutcome,type MailProvider } from './provider.ts'
 
 // Google Apps Script web app transport (see apps-script/README.md). doPost cannot read request headers,
@@ -10,7 +11,7 @@ const endpoint=/^https:\/\/script\.google\.com\/(?:a\/macros\/[a-z0-9.-]+\/|macr
 
 type Reply={outcome?:unknown;id?:unknown;delay?:unknown;remaining?:unknown;error?:unknown}
 
-export function appsScriptMail(config:{url:string;secret:string;sender:string;domainId:string},fetcher:typeof fetch=fetch):MailProvider {
+export function appsScriptMail(config:{url:string;secret:string;sender:string;domainId:string;pictures?:boolean},fetcher:typeof fetch=fetch):MailProvider {
   if(!endpoint.test(config.url)||!/^[A-Za-z0-9_-]{32,128}$/.test(config.secret)||!mailbox.test(config.sender)
     ||config.sender.length>254||!uuid.test(config.domainId))throw Error('Invalid Apps Script email configuration')
   const keyed=crypto.subtle.importKey('raw',new TextEncoder().encode(config.secret),{name:'HMAC',hash:'SHA-256'},false,['sign'])
@@ -42,7 +43,9 @@ export function appsScriptMail(config:{url:string;secret:string;sender:string;do
       let result:Reply
       try {
         result=await call({action:'send',type:message.type??'reminder',jobId:job,to:recipient,subject:message.subject,text:message.text,
-          ...(message.html?{html:message.html}:{}),...(message.replyTo?{replyTo:message.replyTo}:{})},25000)
+          
+          // Only a relay that attaches the pictures (EMAIL_PICTURES=true) may get the version that points at them.
+          ...(message.html?{html:config.pictures?message.html:plainArt(message.html)}:{}),...(message.replyTo?{replyTo:message.replyTo}:{})},25000)
       } catch {return {outcome:'uncertain'}}
       if(result.outcome==='accepted')return result.id===job?{outcome:'accepted',providerId:job}:{outcome:'uncertain'}
       if(result.outcome==='quota')return {outcome:'quota'}

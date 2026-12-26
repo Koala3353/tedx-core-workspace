@@ -1,4 +1,5 @@
 import { bounded } from '../files/validation.ts'
+import { plainArt } from './layout.ts'
 
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i
 const mailbox=/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/
@@ -52,7 +53,7 @@ export function approvedMail(config:{sender:string;domainId:string;sendKey:strin
         const {response,result}=await request('/emails',config.sendKey,{
           method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':'tedx-digest-'+job},
           body:JSON.stringify({from:config.sender,to:[recipient],subject:message.subject,text:message.text,
-            ...(message.html?{html:message.html}:{})}),
+            ...(message.html?{html:plainArt(message.html)}:{})}),
         })
         if(response.ok)return uuid.test(result?.id??'')?{outcome:'accepted',providerId:result.id}:{outcome:'uncertain'}
         if(response.status===429) {

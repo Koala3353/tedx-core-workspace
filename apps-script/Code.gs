@@ -121,7 +121,7 @@ function send_(message, cache) {
 
     var options = { name: SENDER_NAME };
     if (noReply_()) options.noReply = true;
-    if (html !== null) options.htmlBody = html;
+    if (html !== null) withPictures_(options, html);
     if (replyTo !== null) options.replyTo = replyTo;
     MailApp.sendEmail(to, subject, text, options);
     cache.put(jobKey, '1', DEDUPE_SECONDS);
@@ -138,6 +138,48 @@ function send_(message, cache) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// Pictures. The email HTML carries two versions between comments: <!--art--> parts that point at an attached
+// picture (src="cid:due") and <!--plain--> parts that replace them. The pictures are attached to the message,
+// so mail apps load nothing from the web. If any picture cannot be fetched, the plain version is sent instead.
+var ART_URL = 'https://koala3353.github.io/tedx-core-workspace/email/';
+var ART_NAMES = ['logo', 'due', 'late', 'assigned', 'review', 'news', 'event', 'week', 'update', 'welcome', 'phone', 'bell',
+  'telegram', 'code', 'report'];
+
+function withPictures_(options, html) {
+  var images = pictures_(html);
+  if (!images) {
+    options.htmlBody = html.replace(/<!--art-->[\s\S]*?<!--\/art-->/g, '').replace(/<!--\/?plain-->/g, '');
+    return;
+  }
+  options.htmlBody = html.replace(/<!--plain-->[\s\S]*?<!--\/plain-->/g, '').replace(/<!--\/?art-->/g, '');
+  options.inlineImages = images;
+}
+
+function pictures_(html) {
+  var found = html.match(/src="cid:[a-z]{2,20}"/g);
+  if (!found) return null;
+  var cache = CacheService.getScriptCache(), images = {};
+  try {
+    for (var i = 0; i < found.length; i++) {
+      var name = found[i].slice(9, -1);
+      if (ART_NAMES.indexOf(name) === -1) return null;
+      if (images[name]) continue;
+      var type = name === 'logo' ? 'image/png' : 'image/jpeg', file = name + (name === 'logo' ? '.png' : '.jpg');
+      var saved = cache.get('art1:' + name);
+      if (!saved) {
+        var response = UrlFetchApp.fetch(ART_URL + file, { muteHttpExceptions: true });
+        if (response.getResponseCode() !== 200) return null;
+        saved = Utilities.base64Encode(response.getContent());
+        if (saved.length < 100000) cache.put('art1:' + name, saved, 21600);
+      }
+      images[name] = Utilities.newBlob(Utilities.base64Decode(saved), type, file);
+    }
+  } catch (err) {
+    return null;
+  }
+  return images;
 }
 
 function noReply_() {
@@ -295,7 +337,7 @@ function requestReport_(kind) {
   var secret = PropertiesService.getScriptProperties().getProperty('HMAC_SECRET');
   if (!secret || secret.length < 32) return { ok: false, error: 'HMAC_SECRET not set' };
   var ts = String(Math.floor(Date.now() / 1000));
-  var body = JSON.stringify({ v: 1, kind: kind, ts: ts, nonce: Utilities.getUuid(), mailQuota: MailApp.getRemainingDailyQuota() });
+  var body = JSON.stringify({ v: 1, kind: kind, ts: ts, nonce: Utilities.getUuid(), mailQuota: MailApp.getRemainingDailyQuota(), pictures: true });
   var sig = hex_(Utilities.computeHmacSha256Signature(ts + '.' + body, secret, Utilities.Charset.UTF_8));
   var response;
   try {
@@ -322,6 +364,6 @@ function requestReport_(kind) {
 function sendReportMail_(subject, text, html) {
   if (MailApp.getRemainingDailyQuota() < 1) { console.warn('MailApp quota exhausted; report not sent: ' + subject); return; }
   var options = { name: SENDER_NAME };
-  if (html) options.htmlBody = html;
+  if (html) withPictures_(options, html);
   MailApp.sendEmail(REPORT_TO, subject, text, options);
 }

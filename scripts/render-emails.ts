@@ -2,9 +2,9 @@
 // Writes <name>.html (the email as sent), <name>.forced-dark.html (an approximation of Gmail's full
 // colour inversion on iOS, with its body wrapper so the layout's fix for it runs), <name>.txt (the plain-text part) and index.html linking them all.
 // Uses sample data only and sends nothing. Exits non-zero if a render breaks a size or copy rule.
-import { mkdirSync,writeFileSync } from 'node:fs'
+import { mkdirSync,readFileSync,writeFileSync } from 'node:fs'
 import { join,resolve } from 'node:path'
-import { MAX_HTML } from '../supabase/functions/email-adapter/layout.ts'
+import { MAX_HTML,pictureArt,plainArt } from '../supabase/functions/email-adapter/layout.ts'
 import type { Mail } from '../supabase/functions/email-adapter/provider.ts'
 import { reminderMail,workspaceLink } from '../supabase/functions/email-adapter/templates.ts'
 import { signInCodeMail } from '../supabase/functions/send-auth-email/handler.ts'
@@ -30,6 +30,9 @@ const samples:Array<[string,unknown]>=[
   ['nudge_tutorial',{type:'nudge_tutorial',path:''}],
   ['nudge_reminders',{type:'nudge_reminders',path:''}],
   ['weekly_digest',{type:'weekly_digest',path:'',dueThisWeek:5,overdue:2,meetings:3,committee:'Programs',onTrackPct:82}],
+  ['nudge_telegram',{type:'nudge_telegram',path:''}],
+  ['work_assigned',{type:'work_assigned',kind:'task',path:'tasks/'+id,title:'Call three catering suppliers',dueOn:'2027-01-08'}],
+  ['portal_update',{type:'portal_update',path:'feature-requests/'+id,headline:'Your request got a reply',title:'Add menu goes off screen',event:'feature.reply',who:'the developer',excerpt:'This is fixed now. Please close the app and open it again, and tell me if you still see it.'}],
   // Hostile title: must come out escaped, never as markup.
   ['escaping_check',{type:'task_due_soon',path:'tasks/'+id,title:'<script>alert("x")</script> & <b>bold</b>',dueOn:'2026-12-01',daysLeft:0}],
 ]
@@ -63,6 +66,12 @@ const forced=(html:string)=>html
   .replace(/(color:|background:|background-color:|bgcolor=")(#[0-9a-fA-F]{3,6})\b/g,(_m,k:string,c:string)=>k+flip(c))
   .replace(/<body([^>]*)>/,'<body style="margin:0"><u></u><div$1>').replace('</body>','</div></body>')
 
+// The relay attaches the pictures to the message; here they are put into the page so the file opens on its own.
+const pictures=(html:string)=>pictureArt(html).replace(/src="cid:([a-z]+)"/g,(_m,k:string)=>{
+  const file=k==='logo'?'logo.png':k+'.jpg'
+  return `src="data:image/${k==='logo'?'png':'jpeg'};base64,${readFileSync('public/email/'+file).toString('base64')}"`
+})
+
 mkdirSync(out,{recursive:true})
 const problems:string[]=[]
 const rows:string[]=[]
@@ -73,8 +82,9 @@ for(const [name,mail] of mails) {
   if(html.length>MAX_HTML||bytes>60000)problems.push(`${name}: html too large (${bytes} bytes)`)
   if(/—/.test(html+mail.text+mail.subject))problems.push(name+': contains an em dash')
   if(name==='escaping_check'&&/<script|<b>/.test(html))problems.push(name+': dynamic value not escaped')
-  writeFileSync(join(out,name+'.html'),html)
-  writeFileSync(join(out,name+'.forced-dark.html'),forced(html))
+  writeFileSync(join(out,name+'.html'),pictures(html))
+  writeFileSync(join(out,name+'.plain.html'),plainArt(html))
+  writeFileSync(join(out,name+'.forced-dark.html'),forced(pictures(html)))
   writeFileSync(join(out,name+'.txt'),'Subject: '+mail.subject+'\n\n'+mail.text+'\n')
   rows.push(`<tr><td>${name}</td><td>${mail.subject.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</td><td>${(bytes/1024).toFixed(1)} KB</td>`
     +`<td><a href="${name}.html">as sent</a> · <a href="${name}.forced-dark.html">Gmail iOS dark</a> · <a href="${name}.txt">text</a></td></tr>`)

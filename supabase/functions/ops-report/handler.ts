@@ -5,6 +5,7 @@
 // nonce is accepted once (public.ops_report records it). The reply is the rendered email and the alert
 // list; Apps Script decides whether to send it and always sends to its own fixed address.
 import { evaluateAlerts,obj,type Alert,type Links } from './alerts.ts'
+import { plainArt } from '../email-adapter/layout.ts'
 import { MAX_REPORT_HTML,renderDaily,renderUrgent,type ReportMail } from './render.ts'
 
 export interface ReportBackend { rpc(name:string,args:Record<string,unknown>):Promise<unknown> }
@@ -50,6 +51,8 @@ export function opsReportHandler(backend:ReportBackend,config:ReportConfig) {
     let email=kind==='daily'?renderDaily(report,alerts,config.links,mailQuota,now):renderUrgent(report,alerts,config.links,mailQuota,now)
     // Over the size budget the email goes out as plain text only rather than clipped HTML.
     if(email&&email.html.length>MAX_REPORT_HTML)email={...email,html:''}
+    // Only a relay that attaches the pictures asks for the version that points at them.
+    if(email&&body.pictures!==true)email={...email,html:plainArt(email.html)}
     const result:ReportReply={ok:true,kind,generatedAt:now.toISOString(),alerts:alerts.map(a=>({key:a.key,severity:a.severity,title:a.title})),email}
     return reply(result)
   }

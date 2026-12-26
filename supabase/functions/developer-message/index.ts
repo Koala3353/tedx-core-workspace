@@ -19,7 +19,8 @@ function configuredHandler() {
   // Storing the ticket needs only the project; the email also needs the relay and the developer's address.
   if(!url||!anon||!origin)return null
   const mail=scriptUrl&&hmacSecret&&to&&approvedRecipient.test(to)
-    ?appsScriptMail({url:scriptUrl,secret:hmacSecret,sender:'workspace@student.ateneo.edu',domainId:'00000000-0000-0000-0000-000000000000'}):null
+    ?appsScriptMail({url:scriptUrl,secret:hmacSecret,sender:'workspace@student.ateneo.edu',domainId:'00000000-0000-0000-0000-000000000000',
+      pictures:Deno.env.get('EMAIL_PICTURES')==='true'}):null
   const link=workspaceLink(origin,basePath)
   const source=url.replace(/\/$/,'')
   async function call(path:string,jwt:string,body?:unknown) {

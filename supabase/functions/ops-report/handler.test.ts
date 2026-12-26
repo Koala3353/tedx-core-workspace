@@ -5,6 +5,7 @@ import { createHmac } from 'node:crypto'
 import { opsReportHandler } from './handler.ts'
 import { evaluateAlerts } from './alerts.ts'
 import { MAX_REPORT_HTML,renderDaily } from './render.ts'
+import { pictureArt,plainArt } from '../email-adapter/layout.ts'
 import { NOW,sampleReport } from './fixture.ts'
 
 const secret='s'.repeat(48)
@@ -122,7 +123,7 @@ test('render escapes content and keeps house style', () => {
     assert.ok(!/[–—]/.test(part),'no en or em dashes')
     assert.ok(!/\p{Extended_Pictographic}/u.test(part),'no emoji')
   }
-  assert.match(mail.html,/prefers-color-scheme:dark/)
+  assert.match(mail.html,/<meta name="color-scheme" content="dark">/)
   assert.match(mail.html,/href="https:\/\/koala3353\.github\.io\/tedx-core-workspace\/tasks\/3f2b8c1e-9a47-4d2b-8f61-000000000001"/)
 })
 
@@ -135,4 +136,11 @@ test('a report with every list full still fits the HTML budget', () => {
   const mail=renderDaily(r,evaluateAlerts(r,links,3,NOW),links,3,NOW)
   assert.ok(mail.html.length>0&&mail.html.length<=MAX_REPORT_HTML,'html size '+mail.html.length)
   assert.match(mail.text,/number 9/)
+})
+
+test('pictures are only pointed at when the relay says it attaches them', () => {
+  const html=renderDaily(sampleReport(),[],links,1200,NOW).html
+  assert.match(html,/src="cid:report"/)
+  assert.ok(!/cid:|<!--(?:art|plain)/.test(plainArt(html)))
+  assert.ok(!/<!--(?:art|plain)/.test(pictureArt(html)))
 })

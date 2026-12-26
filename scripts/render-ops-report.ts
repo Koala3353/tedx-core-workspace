@@ -2,10 +2,11 @@
 //   node scripts/render-ops-report.ts [outDir]   (default email-previews/round11/reports)
 // Writes <name>.html, <name>.forced-dark.html (approximation of Gmail iOS inversion) and <name>.txt.
 // Sample data only (supabase/functions/ops-report/fixture.ts); sends nothing.
-import { mkdirSync,writeFileSync } from 'node:fs'
+import { mkdirSync,readFileSync,writeFileSync } from 'node:fs'
 import { join,resolve } from 'node:path'
 import { evaluateAlerts } from '../supabase/functions/ops-report/alerts.ts'
 import { MAX_REPORT_HTML,renderDaily,renderUrgent,type ReportMail } from '../supabase/functions/ops-report/render.ts'
+import { pictureArt } from '../supabase/functions/email-adapter/layout.ts'
 import { NOW,sampleReport } from '../supabase/functions/ops-report/fixture.ts'
 
 const out=resolve(process.argv[2]??'email-previews/round11/reports')
@@ -31,7 +32,7 @@ for(const [name,mail] of mails) {
   const bytes=new TextEncoder().encode(mail.html).length
   if(!mail.html||bytes>MAX_REPORT_HTML)problems.push(`${name}: html missing or too large (${bytes} bytes)`)
   if(/[–—]/.test(mail.html+mail.text+mail.subject))problems.push(name+': contains an en or em dash')
-  writeFileSync(join(out,name+'.html'),mail.html)
+  writeFileSync(join(out,name+'.html'),pictureArt(mail.html).replace(/src="cid:([a-z]+)"/g,(_m,k:string)=>`src="data:image/${k==='logo'?'png':'jpeg'};base64,${readFileSync('public/email/'+(k==='logo'?'logo.png':k+'.jpg')).toString('base64')}"`))
   writeFileSync(join(out,name+'.forced-dark.html'),forced(mail.html))
   writeFileSync(join(out,name+'.txt'),'Subject: '+mail.subject+'\n\n'+mail.text+'\n')
   console.log(`${name}: ${(bytes/1024).toFixed(1)} KB html, subject "${mail.subject}"`)

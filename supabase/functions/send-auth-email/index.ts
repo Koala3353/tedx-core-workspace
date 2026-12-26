@@ -13,7 +13,7 @@ const domainId=Deno.env.get('EMAIL_PROVIDER_DOMAIN_ID')||'00000000-0000-0000-000
 function configuredHandler() {
   const secret=hookSecret?hookSecretBytes(hookSecret):null
   if(!secret||!scriptUrl||!hmacSecret)return null
-  return sendAuthEmail(appsScriptMail({url:scriptUrl,secret:hmacSecret,sender,domainId}),secret)
+  return sendAuthEmail(appsScriptMail({url:scriptUrl,secret:hmacSecret,sender,domainId,pictures:Deno.env.get('EMAIL_PICTURES')==='true'}),secret)
 }
 
 // Fail closed: Auth reports the error and no code is sent until the function is configured.

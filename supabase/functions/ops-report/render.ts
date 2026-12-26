@@ -1,16 +1,13 @@
 // Owner report emails (daily summary and urgent alerts): HTML plus plain text. Same visual system as the
-// member emails (email-adapter/layout.ts): table layout, inline styles, palette that survives Gmail's
-// forced dark inversion, TEDx dark palette under prefers-color-scheme, red used only as an accent.
+// member emails (email-adapter/layout.ts), including its fixed dark theme and its Gmail on iOS fix.
 // Every value from the snapshot goes through esc(); nothing from the database is treated as HTML.
-import { esc,LICENSE_LINE,SIGNATURE } from '../email-adapter/layout.ts'
+import { esc,fill,keep,RED,SANS,shell,SIGNATURE } from '../email-adapter/layout.ts'
 import { duration,list,num,obj,plural,str,type Alert,type Links } from './alerts.ts'
 
-export const MAX_REPORT_HTML=60000
+export const MAX_REPORT_HTML=80000
 export type ReportMail={subject:string;text:string;html:string}
 
-const RED='#EB0028',AMBER='#8a5a00'
-const PAGE='#f2f2f2',CARD='#fcfcfc',INK='#1a1a1a',MUTED='#5c5c5c',LINE='#c4c4c4',BOX='#f0f0f0',BOX_LINE='#b3b3b3'
-const SANS="Inter,-apple-system,'Segoe UI',Roboto,Arial,sans-serif"
+const CARD_LINE='#2a2a2f',INK='#f5f5f2',INK2='#cbcbc6',MUTED='#9a9a94',BOX='#1a1a1d'
 const TZ='Asia/Manila'
 
 const n=(value:unknown)=>num(value).toLocaleString('en-US')
@@ -41,114 +38,71 @@ const clip=(value:unknown,max:number)=>{const v=str(value).replace(/\s+/g,' ').t
 
 // HTML building blocks. Text is escaped at the last moment; callers pass plain strings.
 type Cell=string|{text:string;href?:string;strong?:boolean;tone?:'red'|'muted'}
+const pill=(text:string,bg=RED)=>`<span style="display:inline-block;${fill(bg)};border-radius:10px;padding:1px 9px;font-size:13px;line-height:18px;font-weight:700;color:#ffffff">${esc(text)}</span>`
 function cell(c:Cell,align:'left'|'right',first:boolean):string {
   const v=typeof c==='string'?{text:c}:c
-  const color=v.tone==='red'?RED:v.tone==='muted'?MUTED:INK
-  const cls=v.tone==='red'?'':v.tone==='muted'?'mt':'tx'
+  const color=v.tone==='muted'?MUTED:v.strong||first?INK:INK2
+  const cls=v.tone==='muted'?'mt':'tx'
+  // Late or new values are a small red pill: red type on a dark ground is hard to read.
+  if(v.tone==='red')return `<td class="ln"${align==='right'?' align="right"':''} valign="top" style="padding:9px 0 9px ${first?0:8}px;border-top:1px solid ${CARD_LINE};font-size:13px;line-height:20px${first?';overflow-wrap:anywhere':';white-space:nowrap'}">${pill(v.text)}</td>`
   const inner=v.href?`<a href="${esc(v.href)}" target="_blank" class="${cls}" style="color:${color};text-decoration:underline">${esc(v.text)}</a>`:esc(v.text)
-  return `<td class="${cls} ln"${align==='right'?' align="right"':''} valign="top" style="padding:8px ${align==='right'?0:8}px 8px ${first?0:8}px;border-top:1px solid ${LINE};font-size:14px;line-height:20px${v.strong?';font-weight:600':''}${v.tone?';color:'+color:''}${first?';overflow-wrap:anywhere':''}">${inner}</td>`
+  return `<td class="${cls} ln"${align==='right'?' align="right"':''} valign="top" style="padding:9px ${align==='right'?0:8}px 9px ${first?0:8}px;border-top:1px solid ${CARD_LINE};font-size:14px;line-height:20px${v.strong?';font-weight:600':''}${';color:'+color}${first?';overflow-wrap:anywhere':''}">${inner}</td>`
 }
 function table(headers:string[]|null,rows:Cell[][],aligns:Array<'left'|'right'>):string {
   if(!rows.length)return ''
   const head=(headers??[]).map((h,i)=>`<th class="mt" align="${aligns[i]}" style="padding:0 ${aligns[i]==='right'?0:8}px 6px ${i?8:0}px;font-size:12px;line-height:16px;font-weight:600;color:${MUTED}">${esc(h)}</th>`).join('')
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;border-collapse:collapse;font-family:${SANS};color:${INK}">${headers?`<tr>${head}</tr>`:''}${rows.map(r=>`<tr>${r.map((c,i)=>cell(c,aligns[i],i===0)).join('')}</tr>`).join('')}</table>`
+  // The Gmail fix cannot wrap red pills, so it covers the whole table only when there are none.
+  const red=rows.some(r=>r.some(c=>typeof c!=='string'&&c.tone==='red'))
+  return (red?(h:string)=>h:keep)(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;border-collapse:collapse;font-family:${SANS};color:${INK}">${headers?`<tr>${head}</tr>`:''}${rows.map(r=>`<tr>${r.map((c,i)=>cell(c,aligns[i],i===0)).join('')}</tr>`).join('')}</table>`)
 }
 function facts(rows:Array<[string,string]>):string {
   return table(null,rows.map(([l,v])=>[{text:l,tone:'muted'},{text:v,strong:true}]),['left','right'])
 }
 function heading(title:string,note?:string):string {
-  return `<tr><td class="px" style="padding:24px 32px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-<td style="border-left:3px solid ${RED};padding-left:10px;font-family:${SANS};font-size:17px;line-height:24px;font-weight:700;color:${INK}" class="tx">${esc(title)}</td>
-${note?`<td align="right" class="mt" style="font-family:${SANS};font-size:13px;line-height:24px;color:${MUTED}">${esc(note)}</td>`:''}</tr></table></td></tr>`
+  return `<tr><td class="px" style="padding:28px 32px 6px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td style="font-family:${SANS};font-size:20px;line-height:26px;font-weight:700;letter-spacing:-0.4px;color:${INK}" class="tx">${keep(esc(title))}</td>
+${note?`<td align="right" class="mt" style="font-family:${SANS};font-size:13px;line-height:24px;color:${MUTED}">${keep(esc(note))}</td>`:''}</tr></table></td></tr>`
 }
 function body(inner:string):string {
   return `<tr><td class="px" style="padding:4px 32px 0">${inner}</td></tr>`
 }
 function para(text:string,muted=false):string {
-  return `<p class="${muted?'mt':'tx'}" style="margin:0 0 12px;font-family:${SANS};font-size:${muted?13:15}px;line-height:${muted?20:22}px;color:${muted?MUTED:INK}">${esc(text)}</p>`
+  return keep(`<p class="${muted?'mt':'tx'}" style="margin:0 0 12px;font-family:${SANS};font-size:${muted?13:15}px;line-height:${muted?20:22}px;color:${muted?MUTED:INK2}">${esc(text)}</p>`)
 }
 type Tile={label:string;value:string;note:string;flag?:boolean}
 function tiles(items:Tile[]):string {
   const rows:Tile[][]=[];for(let i=0;i<items.length;i+=3)rows.push(items.slice(i,i+3))
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 8px">${rows.map(r=>`<tr>${r.map(t=>`<td width="33%" valign="top" style="padding:0 4px 8px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="${t.flag?'bx':'box'}" bgcolor="${BOX}" style="background:${BOX};border:1px solid ${t.flag?RED:BOX_LINE};border-radius:10px"><tr><td style="padding:12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="${BOX}" style="${fill(BOX)};border:1px solid ${t.flag?RED:CARD_LINE};border-radius:16px"><tr><td style="padding:12px 14px">${keep(`
 <div class="mt" style="font-family:${SANS};font-size:12px;line-height:16px;color:${MUTED}">${esc(t.label)}</div>
-<div class="${t.flag?'':'tx'}" style="font-family:${SANS};font-size:24px;line-height:32px;font-weight:700;color:${t.flag?RED:INK}">${esc(t.value)}</div>
-<div class="mt" style="font-family:${SANS};font-size:12px;line-height:16px;color:${MUTED}">${esc(t.note)}</div>
+<div class="tx" style="font-family:${SANS};font-size:26px;line-height:34px;font-weight:800;letter-spacing:-0.6px;color:${INK}">${esc(t.value)}</div>
+<div class="mt" style="font-family:${SANS};font-size:12px;line-height:16px;color:${MUTED}">${esc(t.note)}</div>`)}
 </td></tr></table></td>`).join('')}</tr>`).join('')}</table>`
 }
 function alertBlock(alerts:Alert[]):string {
   if(!alerts.length)return ''
-  return alerts.map(a=>`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="ab" bgcolor="${BOX}" style="margin:0 0 10px;background:${BOX};border:1px solid ${BOX_LINE};border-left:4px solid ${a.severity==='critical'?RED:AMBER};border-radius:8px"><tr><td style="padding:12px 14px">
-<div style="font-family:${SANS};font-size:11px;line-height:16px;font-weight:700;letter-spacing:0.4px;color:${a.severity==='critical'?RED:AMBER}">${a.severity==='critical'?'CRITICAL':'WARNING'}</div>
+  return alerts.map(a=>`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="${BOX}" style="margin:0 0 10px;${fill(BOX)};border:1px solid ${a.severity==='critical'?RED:CARD_LINE};border-radius:16px"><tr><td style="padding:14px 16px">
+<div style="margin:0 0 8px;font-family:${SANS}">${pill(a.severity==='critical'?'Critical':'Warning',a.severity==='critical'?RED:'#8a4b00')}</div>${keep(`
 <div class="tx" style="font-family:${SANS};font-size:15px;line-height:22px;font-weight:600;color:${INK}">${esc(a.title)}</div>
 <div class="mt" style="font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">${esc(a.detail)}</div>
-${a.link?`<div style="padding-top:6px;font-family:${SANS};font-size:13px;line-height:20px"><a href="${esc(a.link.href)}" target="_blank" style="color:${RED};font-weight:600;text-decoration:underline">${esc(a.link.label)}</a></div>`:''}
+${a.link?`<div style="padding-top:6px;font-family:${SANS};font-size:13px;line-height:20px"><a href="${esc(a.link.href)}" target="_blank" class="tx" style="color:${INK};font-weight:600;text-decoration:underline">${esc(a.link.label)}</a></div>`:''}`)}
 </td></tr></table>`).join('')
 }
 function button(label:string,href:string):string {
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px"><tr>
-<td align="center" bgcolor="${RED}" style="background:${RED};background-image:linear-gradient(${RED},${RED});border-radius:8px">
-<a href="${esc(href)}" target="_blank" style="display:inline-block;padding:11px 22px;border:1px solid ${RED};background-image:linear-gradient(${RED},${RED});border-radius:8px;font-family:${SANS};font-size:15px;line-height:18px;font-weight:600;color:#ffffff;text-decoration:none">${esc(label)}</a>
+<td align="center" bgcolor="${RED}" style="${fill(RED)};border-radius:999px">
+<a href="${esc(href)}" target="_blank" style="display:inline-block;padding:15px 34px;${fill(RED)};border-radius:999px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">${esc(label)}&nbsp;&nbsp;&rarr;</a>
 </td></tr></table>`
 }
 function linkLine(items:Array<[string,string]>):string {
-  return `<p class="mt" style="margin:0 0 16px;font-family:${SANS};font-size:13px;line-height:22px;color:${MUTED}">${items.map(([l,h])=>`<a class="mt" href="${esc(h)}" target="_blank" style="color:${MUTED};text-decoration:underline">${esc(l)}</a>`).join(' &nbsp;|&nbsp; ')}</p>`
+  return keep(`<p class="mt" style="margin:0 0 16px;font-family:${SANS};font-size:13px;line-height:22px;color:${MUTED}">${items.map(([l,h])=>`<a class="mt" href="${esc(h)}" target="_blank" style="color:${MUTED};text-decoration:underline">${esc(l)}</a>`).join(' &nbsp;&nbsp; ')}</p>`)
 }
 
 function page(title:string,preheader:string,heading1:string,sub:string,rows:string,reason:string):string {
-  const pad='&#847;&zwnj;&nbsp;'.repeat(30)
-  return `<!doctype html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="x-apple-disable-message-reformatting">
-<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
-<title>${esc(title)}</title>
-<style>
-:root{color-scheme:light dark;supported-color-schemes:light dark}
-body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-@media (max-width:600px){.px{padding-left:16px!important;padding-right:16px!important}.outer{padding:12px 6px!important}}
-@media (prefers-color-scheme:dark){
-.bg{background:#000000!important}
-.card{background:#111111!important;border-color:#333333!important}
-.tx{color:#ffffff!important}
-.mt{color:#a6a6a6!important}
-.ln{border-color:#333333!important}
-.box{background:#000000!important;border-color:#3d3d3d!important}
-.bx{background:#000000!important}
-.ab{background:#000000!important;border-top-color:#3d3d3d!important;border-right-color:#3d3d3d!important;border-bottom-color:#3d3d3d!important}
-}
-</style>
-</head>
-<body class="bg" style="margin:0;padding:0;background:${PAGE}">
-<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:${PAGE}">${esc(preheader)}${pad}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" bgcolor="${PAGE}" style="background:${PAGE}">
-<tr><td class="outer" align="center" style="padding:24px 10px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:640px">
-<tr><td style="padding:0 4px 14px;font-family:${SANS};font-size:20px;line-height:28px;font-weight:700;letter-spacing:-0.2px"><span style="color:${RED};font-weight:800">TEDx</span><span class="tx" style="color:${INK}">AteneodeManilaU</span><span class="mt" style="color:${MUTED};font-weight:600;font-size:14px"> &nbsp;Core Workspace</span></td></tr>
-<tr><td class="card" bgcolor="${CARD}" style="background:${CARD};border:1px solid ${LINE};border-radius:12px;padding:0 0 12px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-<tr><td class="px" style="padding:28px 32px 0">
-<h1 class="tx" style="margin:0 0 4px;font-family:${SANS};font-size:24px;line-height:31px;font-weight:700;letter-spacing:-0.3px;color:${INK}">${esc(heading1)}</h1>
-<p class="mt" style="margin:0;font-family:${SANS};font-size:14px;line-height:20px;color:${MUTED}">${esc(sub)}</p>
-</td></tr>
-${rows}
-</table>
-</td></tr>
-<tr><td style="padding:18px 4px 8px">
-<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:20px;font-weight:600;color:${MUTED}">${esc(SIGNATURE)}</p>
-<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">${esc(reason)}</p>
-<p class="mt" style="margin:0;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">${esc(LICENSE_LINE)}</p>
-</td></tr>
-</table>
-</td></tr>
-</table>
-</body>
-</html>`
+  return shell({subject:title,preheader,art:'report',reason,width:640,inner:`<tr><td class="px" style="padding:8px 32px 4px">${keep(`
+<h1 class="tx h1" style="margin:0 0 4px;font-family:${SANS};font-size:30px;line-height:36px;font-weight:800;letter-spacing:-0.8px;color:${INK}">${esc(heading1)}</h1>
+<p class="mt" style="margin:0;font-family:${SANS};font-size:15px;line-height:22px;color:${MUTED}">${esc(sub)}</p>`)}</td></tr>
+${rows}`})
 }
 
 const REASON='Sent to the workspace owner by the TEDx reminder relay (Apps Script). Counts only; no message contents or private profile data.'

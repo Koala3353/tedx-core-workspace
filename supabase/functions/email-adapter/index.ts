@@ -19,7 +19,7 @@ function configuredProvider():MailProvider|null {
   if(transport==='apps_script') {
     const scriptUrl=Deno.env.get('APPS_SCRIPT_URL')
     const hmacSecret=Deno.env.get('APPS_SCRIPT_HMAC_SECRET')
-    return scriptUrl&&hmacSecret?appsScriptMail({url:scriptUrl,secret:hmacSecret,sender,domainId}):null
+    return scriptUrl&&hmacSecret?appsScriptMail({url:scriptUrl,secret:hmacSecret,sender,domainId,pictures:Deno.env.get('EMAIL_PICTURES')==='true'}):null
   }
   if(transport!=='resend')return null
   const sendKey=Deno.env.get('EMAIL_PROVIDER_SEND_KEY')
