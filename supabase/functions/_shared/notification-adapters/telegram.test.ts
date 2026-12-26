@@ -1,0 +1,91 @@
+// Run: node supabase/functions/_shared/notification-adapters/telegram.test.ts
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { driveHash,importDriveKey,sealDriveToken } from '../../google-oauth/protocol.ts'
+import { parseTask } from './telegram-add.ts'
+import { keyboardWithout,parseTelegramItems,REPLY,telegramActionReply,telegramAlertItemsMessage,telegramCommandMessage,telegramFollowUp,telegramLink,
+  telegramWeekMessage } from './telegram-items.ts'
+import { telegramBot,type TelegramKeyboard } from './telegram.ts'
+import { telegramDispatch } from './telegram-dispatch.ts'
+
+const T=(n:number)=>String(n).padStart(32,'0'),link=telegramLink('https://example.github.io','/portal/')
+const path='tasks/11111111-1111-4111-8111-111111111111',now=new Date('2026-12-26T02:00:00Z')
+const labels=(keyboard:TelegramKeyboard)=>keyboard.map(row=>row.map(b=>b.text))
+
+test('typed dates, read on Saturday 26 December 2026',()=>{
+  const cases:[string,string|null,string|null][]=[
+    ['Call the caterer Friday','Call the caterer','2027-01-01'],['Call the caterer by Friday.','Call the caterer','2027-01-01'],
+    ['Print badges today','Print badges','2026-12-26'],['Print badges tmrw','Print badges','2026-12-27'],
+    ['Meet on Sat','Meet','2027-01-02'],['Meet next Friday','Meet','2027-01-01'],['Meet next week','Meet','2027-01-02'],['Meet in 2 weeks','Meet','2027-01-09'],
+    ['Pay venue 31 Dec','Pay venue','2026-12-31'],['Pay venue due Jan 5th','Pay venue','2027-01-05'],['Pay venue 2027-02-03','Pay venue','2027-02-03'],
+    ['Pay venue 5 Dec 2026','Pay venue 5 Dec 2026',null],['Pay venue 31 Feb','Pay venue 31 Feb',null],['Pay venue 3/4','Pay venue 3/4',null],
+    ['Send the Friday report','Send the Friday report',null],['Buy hats for the sun','Buy hats for the sun',null],['Friday','Friday',null],['Order 5 may poles','Order 5 may poles',null],
+    ['  Two\nlines  ','Two lines',null],['   ',null,null],
+  ]
+  for(const [input,title,due] of cases)assert.deepEqual(parseTask(input,'2026-12-26'),{title,due},input)
+  assert.equal(parseTask('Meet next Friday','2026-12-21').due,'2027-01-01')
+  assert.equal(parseTask('x'.repeat(400),'2026-12-26').title?.length,200)
+})
+
+test('task messages offer More time and stuck; long lists stay short',()=>{
+  const item=(n:number)=>({kind:'task',title:'Task '+n,path,due:'2026-12-27',done:T(n*10),snooze:T(n*10+1),more:T(n*10+2),stuck:T(n*10+3)})
+  assert.deepEqual(labels(telegramAlertItemsMessage(link,'immediate',parseTelegramItems([item(1)]),now).keyboard),[['Mark done','More time',"I'm stuck"],['Snooze 1 day','Open task']])
+  assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([item(1),item(2)]),now).keyboard).slice(0,2),
+    [['1 · Done','1 · More time',"1 · I'm stuck"],['1 · Snooze','1 · Open']])
+  assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([1,2,3,4].map(item)),now).keyboard)[0],['1 · Done','1 · Snooze','1 · Open'])
+  const old=parseTelegramItems([{kind:'task',title:'Old',path,done:T(1),snooze:T(2)}])
+  assert.deepEqual(labels(telegramAlertItemsMessage(link,'immediate',old,now).keyboard),[['Mark done','Snooze 1 day'],['Open task']])
+})
+
+test('a request for more time can be answered in the alert, and hides a restricted title',()=>{
+  const ask=parseTelegramItems([{kind:'update',event:'task.more_time',headline:'Ana needs more time',title:'Private task',excerpt:'From Mon, Dec 28 to Thu, Dec 31.',path,agree:T(1),refuse:T(2)}])
+  const message=telegramAlertItemsMessage(link,'immediate',ask,now)
+  assert.deepEqual(labels(message.keyboard),[['Agree','Keep the old date'],['Open task']])
+  assert.match(message.text,/Private task/)
+  assert.equal(parseTelegramItems([{kind:'update',event:'review.waiting',path,agree:T(1),refuse:T(2)}])[0].agree,undefined)
+})
+
+test('settling one item leaves the others alone',()=>{
+  const rows=[[{text:'1 · Agree',callback_data:'a:'+T(1)},{text:'1 · Keep the old date',callback_data:'a:'+T(2)}],[{text:'1 · Open',url:'https://a.b/1'}],[{text:'2 · Done',callback_data:'a:'+T(3)}]]
+  assert.deepEqual(labels(keyboardWithout({inline_keyboard:rows},'a:'+T(1),'item')),[['1 · Open'],['2 · Done']])
+  assert.deepEqual(labels(keyboardWithout({inline_keyboard:rows},'a:'+T(3))),[['1 · Agree','1 · Keep the old date'],['1 · Open']])
+})
+
+test('Monday summary counts, singulars and escaping',()=>{
+  const message=telegramWeekMessage(link,{scope:'committee',name:'Stage',due:4,late:1,lateTitle:'Label <crates>',unassigned:2,ok:3})!
+  assert.equal(message.text,'📋 <b>Stage this week</b>\n\n4 tasks are due.\n1 task is late: <b>Label &lt;crates&gt;</b>\n2 tasks have no person yet.\n3 things need your OK.')
+  assert.deepEqual(message.keyboard.map(row=>'url'in row[0]&&row[0].url),['https://example.github.io/portal/approve','https://example.github.io/portal/committee'])
+  assert.match(telegramWeekMessage(link,{scope:'all',due:1})!.text,/All committees this week<\/b>\n\n1 task is due\.$/)
+  assert.equal(telegramWeekMessage(link,{due:0}),null);assert.equal(telegramWeekMessage(link,null),null)
+})
+
+test('bot copy has no dashes used as punctuation',()=>{
+  const texts=[...Object.values(REPLY),...['asked','moved','stuck','agreed','refused','changed','added','cancelled','gone','choose_time','ask_reason','failed','expired']
+    .flatMap(r=>{const a=telegramActionReply(r,false,'X','2026-12-31');return [a.toast,a.line??'']}),
+  ...['ask_title','not_connected','failed','cancelled','stuck'].map(result=>telegramCommandMessage(link,{result},now)!.text),
+  telegramFollowUp(link,{result:'people',people:[],search:'zed'})!.text]
+  for(const text of texts)assert.doesNotMatch(text,/[\u2013\u2014]/)
+})
+
+test('the command menu lists the new commands',async()=>{
+  let body:{commands:{command:string;description:string}[]}={commands:[]}
+  const bot=telegramBot('123456:'+'a'.repeat(35),(async(_:string,init:RequestInit)=>{body=JSON.parse(init.body as string);return Response.json({ok:true,result:true})}) as typeof fetch)
+  assert.equal(await bot.commands!(),true)
+  assert.deepEqual(body.commands.map(c=>c.command),['today','week','links','add','help','stop','start'])
+})
+
+test('the dispatcher sends the Monday summary once and records it',async()=>{
+  const encryptionKey=Buffer.alloc(32,7).toString('base64url'),secret='d'.repeat(40),chatHash=await driveHash('x')
+  const sealedChat=await sealDriveToken(await importDriveKey(encryptionKey),'telegram-chat:'+chatHash,'42')
+  const jobs=[{id:randomUUID(),lease:randomUUID(),chatHash,sealedChat,summary:{scope:'all',due:2}},{skipped:true},null],finished:unknown[]=[],sent:string[]=[]
+  const handler=await telegramDispatch(async(name,fields)=>{
+    if(name==='telegram_bot_seen')return true
+    if(fields.p_action==='finish'){finished.push([name,fields.p_outcome]);return {recorded:true}}
+    return name==='telegram_weekly'?jobs.shift()??null:null
+  },{async send(_,text){sent.push(text);return {outcome:'sent'}},async answer(){return true},async edit(){return true},async me(){return 'TestingBot'}},
+  {origin:'https://example.github.io',basePath:'/portal/',secret,encryptionKey})
+  const response=await handler(new Request('https://x/',{method:'POST',headers:{'x-telegram-dispatch-secret':secret}}))
+  assert.deepEqual(await response.json(),{bot:'ok',checked:0,sent:0,deferred:0,daily:0,weekly:1,tests:0})
+  assert.deepEqual(finished,[['telegram_weekly','sent']]);assert.match(sent[0],/2 tasks are due\./)
+})

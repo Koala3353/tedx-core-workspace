@@ -26,6 +26,12 @@ export type TelegramItem={
   done?:string
   snooze?:string
   ack?:string
+  // Tasks: ask for a later date, or say what is in the way (migration 20261226100000).
+  more?:string
+  stuck?:string
+  // "Needs more time" alerts to the person who decides.
+  agree?:string
+  refuse?:string
   reason?:TelegramReason
   committee?:string
   due?:string
@@ -99,6 +105,15 @@ function parseItem(raw:unknown):TelegramItem {
   if(kind==='update'&&(item.done!=null||item.snooze!=null||item.ack!=null))throw Error('Invalid Telegram item')
   const parsed:TelegramItem={kind,title:text(item.title,120),when:text(item.when,60),path:item.path,
     done:optionalToken(item.done),snooze:optionalToken(item.snooze),ack:optionalToken(item.ack)}
+  if(kind==='task') {
+    const more=optionalToken(item.more),stuck=optionalToken(item.stuck)
+    if(more)parsed.more=more
+    if(stuck)parsed.stuck=stuck
+  }
+  if(kind==='update'&&item.event==='task.more_time') {
+    const agree=optionalToken(item.agree),refuse=optionalToken(item.refuse)
+    if(agree&&refuse){parsed.agree=agree;parsed.refuse=refuse}
+  }
   if((parsed.done&&kind!=='task')||(parsed.ack&&kind!=='announcement')||(parsed.snooze&&kind!=='task'&&kind!=='deliverable'))
     throw Error('Invalid Telegram item')
   if(kind==='update')parsed.headline=text(item.headline,80)??'Workspace update'
@@ -127,7 +142,7 @@ export function manilaToday(now:Date=new Date()):string {
 }
 
 // "Wed, Dec 9": the same shape the database's due labels use.
-function shortDate(iso:string):string {
+export function shortDate(iso:string):string {
   const date=new Date(iso+'T00:00:00Z')
   return WEEKDAYS[date.getUTCDay()]+', '+MONTHS[date.getUTCMonth()]+' '+date.getUTCDate()
 }
@@ -186,6 +201,9 @@ const UPDATE_SYMBOLS:[RegExp,string][]=[
   [/^(?:review\.|(?:task|deliverable)\.review$)/,'📝'],
   [/^(?:handoff\.|agreement$)/,'🤝'],
   [/^task\.shared$/,'👥'],
+  [/^task\.(?:more_time|time_refused)$/,'⏳'],
+  [/^task\.stuck$/,'🚧'],
+  [/^task\.time_agreed$/,'✅'],
   [/^request$/,'📨'],
   [/\.done$|\.accepted$/,'✅'],
   [/\.cancelled$/,'🚫'],
@@ -274,14 +292,21 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
     lines=[symbol+' <b>'+headline+'</b>',itemName(item),context(item,today),quote(item)].filter((line):line is string=>!!line)
     const actions:TelegramButton[]=[]
     if(item.done)actions.push({text:'Mark done',callback_data:'a:'+item.done})
-    if(item.snooze)actions.push({text:'Snooze 1 day',callback_data:'a:'+item.snooze})
+    if(item.more)actions.push({text:'More time',callback_data:'a:'+item.more})
+    if(item.stuck)actions.push({text:"I'm stuck",callback_data:'a:'+item.stuck})
+    if(item.agree&&item.refuse)actions.push({text:'Agree',callback_data:'a:'+item.agree},{text:'Keep the old date',callback_data:'a:'+item.refuse})
     if(item.ack)actions.push({text:"I've read it",callback_data:'a:'+item.ack})
+    const snooze:TelegramButton[]=item.snooze?[{text:'Snooze 1 day',callback_data:'a:'+item.snooze}]:[]
+    // With only Done and Snooze (or Snooze alone) everything still fits on one row.
+    if(actions.length<2)actions.push(...snooze.splice(0))
     if(actions.length)keyboard.push(actions)
-    keyboard.push([{text:openLabel(item),url:url(link,item.path)}])
+    keyboard.push([...snooze,{text:openLabel(item),url:url(link,item.path)}])
   } else {
     const head=typeof heading==='string'?{symbol:'🔔',title:heading}:heading
     lines=[head.symbol+' <b>'+html(head.title)+'</b>']
     const numbered=items.length>1
+    // More than three tasks would bury the message under buttons, so long lists keep the short row.
+    const full=items.length<=3
     items.forEach((item,index)=>{
       const n=numbered?(index+1)+' · ':''
       const review=item.kind==='approval'&&!item.title
@@ -293,6 +318,10 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
       if(excerptLine)lines.push(excerptLine)
       const row:TelegramButton[]=[]
       if(item.done)row.push({text:n+(numbered?'Done':'Mark done'),callback_data:'a:'+item.done})
+      if(full&&item.more)row.push({text:n+'More time',callback_data:'a:'+item.more})
+      if(full&&item.stuck)row.push({text:n+"I'm stuck",callback_data:'a:'+item.stuck})
+      if(item.agree&&item.refuse)row.push({text:n+'Agree',callback_data:'a:'+item.agree},{text:n+'Keep the old date',callback_data:'a:'+item.refuse})
+      if(row.length>1)keyboard.push(row.splice(0))
       if(item.snooze)row.push({text:n+(numbered?'Snooze':'Snooze 1 day'),callback_data:'a:'+item.snooze})
       if(item.ack)row.push({text:n+(numbered?'Read it':"I've read it"),callback_data:'a:'+item.ack})
       row.push({text:numbered?n+(openLabel(item)==='Review'?'Review':'Open'):openLabel(item),url:url(link,item.path)})
@@ -320,7 +349,7 @@ export const OPEN_LABEL='Open the workspace'
 
 // One button under a message. path is relative to the app base ('' is Today).
 export function workspaceButton(link:TelegramLink,path='',label=OPEN_LABEL):TelegramKeyboard {
-  if(path&&!/^[a-z0-9/-]{1,200}$/.test(path))throw Error('Invalid workspace path')
+  if(path&&!/^[a-z0-9/-]{1,200}(?:\?view=[a-z-]{1,30})?$/.test(path))throw Error('Invalid workspace path')
   return [[{text:label,url:url(link,path)}]]
 }
 
@@ -350,11 +379,18 @@ export const REPLY={
     'It is linked to another workspace member. Disconnect it there first, then try again.',
   help:'<b>TEDx Core Workspace alerts</b>\n'+
     'This bot tells you when work is assigned to you, when something is due, and when a review or announcement needs you. '+
-    'Each morning it sends a short plan for your day.\n\n'+
+    'Each morning it sends a short plan for your day, and heads also get a summary every Monday.\n\n'+
+    '<b>Once you are connected, you can also ask it things:</b>\n'+
+    '/today shows what you need to do today and tomorrow.\n'+
+    '/week shows what is due in the next seven days.\n'+
+    '/links opens your committee\'s links and folders.\n'+
+    '/add saves a new task, for example: /add Call the caterer Friday\n\n'+
     '<b>To connect</b>, open the workspace, go to '+SETTINGS+', and choose Connect Telegram.\n'+
-    '<i>Already connected? You are all set. Send /stop to turn alerts off.</i>',
+    '<i>If you are already connected, you are all set. You can send /stop at any time to turn alerts off.</i>',
   unknown:'<b>Sorry, I don\'t know that one</b>\n'+
-    'This chat only sends alerts, so there is nothing you need to type. Send /help to see what the bot does.',
+    'You can send /today, /week, /links or /add here, and /help explains what each one does.',
+  connectFirst:'<b>This chat is not connected yet</b>\n'+
+    'The bot can only answer once it knows who you are. In the workspace, open '+SETTINGS+', and choose Connect Telegram.',
   stopped:'<b>Alerts are off</b>\n'+
     'You will not get workspace alerts here anymore. To turn them back on, connect again from '+SETTINGS+'.',
   notConnected:'<b>This chat is not connected yet</b>\n'+
@@ -363,16 +399,30 @@ export const REPLY={
 
 // ---------- Button presses ----------
 
-export type TelegramActionResult='done'|'snoozed'|'acknowledged'|'failed'|'expired'|'denied'|'invalid'
+const STUCK_LINE='✓ Marked as stuck, and the people who lead this work have been told.'
 
 // toast: the short popup Telegram shows. line: appended (in italics) to the message the button was on.
-export function telegramActionReply(result:unknown,repeat:boolean,title:unknown):{toast:string;line:string|null} {
+export function telegramActionReply(result:unknown,repeat:boolean,title:unknown,due?:unknown):{toast:string;line:string|null} {
   const name=text(title,120)
+  const day=typeof due==='string'&&isoDate.test(due)?shortDate(due):null
   if(repeat)return {toast:'Already handled.',line:null}
   switch(result) {
     case 'done':return {toast:'Marked done. Nice work.',line:'✓ Marked done'+(name?': '+name:'')}
     case 'snoozed':return {toast:'Snoozed. We will remind you tomorrow.',line:'✓ Snoozed until tomorrow'+(name?': '+name:'')}
     case 'acknowledged':return {toast:'Thanks for confirming.',line:'✓ Confirmed as read'+(name?': '+name:'')}
+    case 'choose_time':return {toast:'Choose a new date below.',line:null}
+    case 'asked':return {toast:'Your head has been asked.',line:'✓ Your head has been asked to move it'+(day?' to '+day:'')+'. The old date stays until they agree.'}
+    case 'moved':return {toast:'The date has been moved.',line:'✓ Moved'+(day?', so it is now due '+day:'')+'.'}
+    case 'ask_reason':return {toast:'Tell us what is in the way.',line:null}
+    case 'stuck':return {toast:'Marked as stuck.',line:STUCK_LINE}
+    case 'agreed':return {toast:'You agreed to the new date.',line:'✓ Agreed'+(name?': '+name:'')+(day?'. It is now due '+day:'')+', and they have been told.'}
+    case 'refused':return {toast:'The old date stays.',line:'✓ The old date stays'+(name?': '+name:'')+(day?'. It is still due '+day:'')+', and they have been told.'}
+    case 'changed':return {toast:'This task has changed since, so there is nothing to decide.',line:'This task has changed since, so there is nothing to decide here.'}
+    case 'draft':
+    case 'people':return {toast:'',line:null}
+    case 'added':return {toast:'The task was added.',line:'✓ Added'}
+    case 'cancelled':return {toast:'Cancelled.',line:'✓ Cancelled, so nothing was added.'}
+    case 'gone':return {toast:'This draft is no longer open. Send /add to start again.',line:null}
     case 'expired':return {toast:'This button has expired. Open the workspace to finish it.',line:null}
     case 'failed':return {toast:"That didn't work from Telegram. Open the workspace to finish it.",line:null}
     default:return {toast:'This button no longer works in this chat. Connect again from the workspace.',line:null}
@@ -402,12 +452,17 @@ export function confirmedMessage(source:{text:string;entities?:unknown},line:str
     {type:'italic',offset:source.text.length+2,length:line.length}]}
 }
 
-// Drops the row that holds the pressed button and keeps every other item's buttons as they were.
-export function keyboardWithout(markup:unknown,pressed:string):TelegramKeyboard {
+// The message's buttons after a press. Buttons of the same item share its "2 · " prefix.
+//   'row'      drops the row that holds the pressed button and keeps the rest
+//   'button'   drops only the pressed button (it opened a question in a new message)
+//   'item'     also drops that item's other actions, because the item is settled
+//   'question' drops every action, because the whole message was one question
+// Links to the workspace stay, except in the pressed row.
+export function keyboardWithout(markup:unknown,pressed:string,scope:'row'|'button'|'item'|'question'='row'):TelegramKeyboard {
   const rows=(markup as {inline_keyboard?:unknown}|null)?.inline_keyboard
   if(!Array.isArray(rows))return []
-  const kept:TelegramKeyboard=[]
-  for(const row of rows.slice(0,10)) {
+  const parsed:TelegramKeyboard=[]
+  for(const row of rows.slice(0,20)) {
     if(!Array.isArray(row))continue
     const buttons:TelegramButton[]=[]
     for(const button of row.slice(0,8)) {
@@ -417,7 +472,160 @@ export function keyboardWithout(markup:unknown,pressed:string):TelegramKeyboard 
       if(typeof b?.callback_data==='string'&&callbackData.test(b.callback_data))buttons.push({text:label,callback_data:b.callback_data})
       else if(typeof b?.url==='string'&&/^https:\/\//.test(b.url)&&b.url.length<=512)buttons.push({text:label,url:b.url})
     }
-    if(buttons.length&&!buttons.some(b=>'callback_data'in b&&b.callback_data===pressed))kept.push(buttons)
+    if(buttons.length)parsed.push(buttons)
   }
-  return kept
+  const isPressed=(b:TelegramButton)=>'callback_data'in b&&b.callback_data===pressed
+  const prefix=(b?:TelegramButton)=>b?.text.match(/^\d+ · /)?.[0]??''
+  const item=prefix(parsed.flat().find(isPressed))
+  return parsed.flatMap(row=>{
+    if(scope==='row'&&row.some(isPressed))return []
+    const kept=row.filter(b=>!('callback_data'in b)||(!isPressed(b)&&scope!=='question'&&!(scope==='item'&&prefix(b)===item)))
+    return kept.length?[kept]:[]
+  })
+}
+
+export function pressScope(result:unknown):'row'|'button'|'item'|'question' {
+  switch(result) {
+    case 'done':case 'acknowledged':case 'agreed':case 'refused':case 'changed':return 'item'
+    case 'choose_time':case 'ask_reason':case 'people':return 'button'
+    case 'asked':case 'moved':case 'stuck':case 'draft':case 'added':case 'cancelled':case 'gone':return 'question'
+    default:return 'row'
+  }
+}
+
+// ---------- Questions, typed commands and the Monday summary (migration 20261226100000) ----------
+
+type Fields=Record<string,unknown>
+const list=(value:unknown,limit:number):Fields[]=>Array.isArray(value)
+  ?value.slice(0,limit).filter((x):x is Fields=>!!x&&typeof x==='object'&&!Array.isArray(x)):[]
+const count=(value:unknown)=>Number.isSafeInteger(value)&&(value as number)>0?value as number:0
+const callback=(value:unknown):string|null=>typeof value==='string'&&token.test(value)?'a:'+value:null
+const day=(value:unknown):string|null=>typeof value==='string'&&isoDate.test(value)?shortDate(value):null
+const things=(n:number)=>n===1?'1 thing':n+' things'
+const FAILED='<b>That did not work from Telegram</b>\nNothing was changed. Please open the workspace to finish it there.'
+
+function draftMessage(reply:Fields):TelegramMessage {
+  const who=text(reply.who,60),committee=text(reply.committee,60),due=day(reply.due)
+  const add=callback(reply.add),cancel=callback(reply.cancel),other=callback(reply.other)
+  const keyboard:TelegramKeyboard=[]
+  if(add&&cancel)keyboard.push([{text:'Add',callback_data:add},{text:'Cancel',callback_data:cancel}])
+  if(other)keyboard.push([{text:'Give it to someone else',callback_data:other}])
+  return {text:'📝 <b>Add this task?</b>\n'+html(text(reply.title,200)??'')+'\n<i>'+
+    html('For '+(who?who+(committee?' in '+committee:''):'you')+(due?', due '+due:', with no due date'))+'</i>',keyboard}
+}
+
+function peopleMessage(reply:Fields):TelegramMessage {
+  const search=text(reply.search,60),people=list(reply.people,8)
+  const names=people.map(person=>text(person.name,60)??'')
+  const keyboard:TelegramKeyboard=people.flatMap((person,index)=>{
+    const data=callback(person.token),committee=text(person.committee,60)
+    if(!data||!names[index])return []
+    // The committee tells apart two people with the same name.
+    const twin=names.filter(name=>name===names[index]).length>1
+    return [[{text:(names[index]+(twin&&committee?', '+committee:'')).slice(0,64),callback_data:data}]]
+  })
+  if(!keyboard.length)return {text:'<b>'+(search?'Nobody matches '+html(search):'There is nobody to choose from')+'</b>\n'+
+    'Please type another name, or send /cancel to drop this task.',keyboard}
+  return {text:'👥 <b>Who should do it?</b>\n'+(people.length===8
+    ?'These are the first names, so if you do not see the person, type their name.'
+    :'Choose a person, or type a name to search.'),keyboard}
+}
+
+// The follow-up message after a button press, for the presses that ask something. Null: nothing more to say.
+export function telegramFollowUp(link:TelegramLink|null,reply:Fields):TelegramMessage|null {
+  const title=text(reply.title,120)
+  switch(reply.result) {
+    case 'choose_time': {
+      const labels:Record<number,string>={1:'+1 day',3:'+3 days',7:'+1 week'}
+      const buttons=list(reply.choices,3).flatMap(choice=>{
+        const data=callback(choice.token),date=day(choice.due),label=labels[choice.days as number]
+        return data&&date&&label?[{text:label+', '+date,callback_data:data}]:[]
+      })
+      if(!buttons.length)return {text:FAILED,keyboard:[]}
+      return {text:'⏳ <b>When can you finish it?</b>\n'+html(title??'Private task')+(day(reply.due)?'\n<i>'+html('Due '+day(reply.due))+'</i>':''),
+        keyboard:buttons.map(button=>[button])}
+    }
+    case 'ask_reason':
+      return {text:'🚧 <b>What is in the way?</b>\n'+html(title??'Private task')+'\n'+
+        'Choose a reason or type your own, and the people who lead this work will see it. If you changed your mind, send /cancel.',
+      keyboard:list(reply.reasons,5).flatMap(reason=>{
+        const data=callback(reason.token),label=text(reason.text,64)
+        return data&&label?[[{text:label,callback_data:data}]]:[]
+      })}
+    case 'draft':return draftMessage(reply)
+    case 'people':return peopleMessage(reply)
+    case 'added': {
+      const who=text(reply.who,60)
+      return {text:'✅ <b>Added</b>\n'+html(title??'')+'\n<i>'+html(who?who+' can see it in their tasks now.':'It is in your tasks now.')+'</i>',
+        keyboard:link&&typeof reply.path==='string'&&route.test(reply.path)?[[{text:'Open task',url:url(link,reply.path)}]]:[]}
+    }
+    default:return null
+  }
+}
+
+function safeUrl(value:unknown):string|null {
+  if(typeof value!=='string'||value.length>1000)return null
+  try {
+    const parsed=new URL(value)
+    return parsed.protocol==='https:'&&parsed.hostname.includes('.')&&!parsed.username&&!parsed.password?parsed.href:null
+  } catch {return null}
+}
+
+function linksMessage(link:TelegramLink|null,reply:Fields):TelegramMessage {
+  const units=list(reply.units,8).map(unit=>({name:text(unit.name,60)??'Your committee',links:list(unit.links,8)}))
+  const files:TelegramKeyboard=link?[[{text:'Open Files and links',url:url(link,'files')}]]:[]
+  const many=units.length>1
+  const keyboard:TelegramKeyboard=units.flatMap(unit=>unit.links.flatMap(entry=>{
+    const label=text(entry.title,60),href=safeUrl(entry.url)
+    return label&&href?[[{text:(many?unit.name+': ':'').slice(0,30)+label,url:href}]]:[]
+  })).slice(0,20)
+  if(!keyboard.length)return {text:'🔗 <b>There are no links yet</b>\n'+
+    'Once your committee\'s head adds folders or trackers in Files and links, they will show here.',keyboard:files}
+  return {text:'🔗 <b>'+html(many?'Your committees\' links':units[0].name+' links')+'</b>\nTap one to open it.',keyboard:[...keyboard,...files]}
+}
+
+// The reply to /today, /week, /links, /add, /cancel and plain text. Null: the caller sends the help.
+export function telegramCommandMessage(link:TelegramLink|null,reply:Fields|null,now?:Date):TelegramMessage|null {
+  switch(reply?.result) {
+    case 'today':
+    case 'week': {
+      const today=reply.result==='today',ok=count(reply.ok),total=count(reply.total)
+      const items=Array.isArray(reply.items)?parseTelegramItems(reply.items.slice(0,MAX_ITEMS)):[]
+      const review:TelegramKeyboard=ok&&link?[[{text:'See what needs my OK',url:url(link,'approve')}]]:[]
+      const waiting=ok?'\n\n'+(ok===1?'1 more thing is waiting for your OK.':ok+' more things are waiting for your OK.'):''
+      if(!link||!items.length)return {text:today
+        ?'☀️ <b>Nothing is due today or tomorrow</b>\nYou can send /week to see what is coming up.'+waiting
+        :'📅 <b>Nothing is due in the next seven days</b>\nIf you have something in mind, you can add it with /add.'+waiting,keyboard:review}
+      const message=telegramItemsMessage(link,{symbol:today?'☀️':'📅',title:'You have '+things(total)+(today?' for today and tomorrow':' due in the next seven days')},items,{now})
+      const more=total>items.length?'\n\nThese are the first '+items.length+', and the rest are in My tasks.':''
+      return {text:message.text+more+waiting,keyboard:[...message.keyboard,...review,
+        ...(more?[[{text:'Open My tasks',url:url(link,'tasks')}]]:[])]}
+    }
+    case 'links':return linksMessage(link,reply)
+    case 'ask_title':return {text:'📝 <b>What needs to be done?</b>\nType the task here, and add a day at the end if it has one. For example: Call the caterer Friday',keyboard:[]}
+    case 'draft':return draftMessage(reply)
+    case 'people':return peopleMessage(reply)
+    case 'stuck':return {text:'🚧 <b>Marked as stuck</b>\n'+html(text(reply.title,120)??'Private task')+'\n<i>The people who lead this work have been told.</i>',keyboard:[]}
+    case 'cancelled':return {text:'<b>Cancelled</b>\nNothing was changed.',keyboard:[]}
+    case 'not_connected':return {text:REPLY.connectFirst,keyboard:[]}
+    case 'failed':return {text:FAILED,keyboard:[]}
+    default:return null
+  }
+}
+
+// Monday summary for heads (their committees) and PMs (every committee). Null when there is nothing to act on.
+export function telegramWeekMessage(link:TelegramLink,value:unknown):TelegramMessage|null {
+  const summary=value&&typeof value==='object'&&!Array.isArray(value)?value as Fields:{}
+  const due=count(summary.due),late=count(summary.late),unassigned=count(summary.unassigned),ok=count(summary.ok)
+  if(!(due+late+unassigned+ok))return null
+  const all=summary.scope==='all',lateTitle=late===1?text(summary.lateTitle,120):null
+  const lines=[
+    due?(due===1?'1 task is due.':due+' tasks are due.'):null,
+    late?(late===1?'1 task is late'+(lateTitle?': <b>'+html(lateTitle)+'</b>':'.'):late+' tasks are late.'):null,
+    unassigned?(unassigned===1?'1 task has no person yet.':unassigned+' tasks have no person yet.'):null,
+    ok?(ok===1?'1 thing needs your OK.':ok+' things need your OK.'):null,
+  ].filter((line):line is string=>!!line)
+  return {text:'📋 <b>'+html(all?'All committees this week':(text(summary.name,100)??'Your committee')+' this week')+'</b>\n\n'+lines.join('\n'),
+    keyboard:[...(ok?[[{text:'See what needs my OK',url:url(link,'approve')}]]:[]),
+      [{text:all?'Open all committees':'Open the committee',url:url(link,all?'committees':'committee')}]]}
 }

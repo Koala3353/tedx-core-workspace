@@ -31,5 +31,9 @@ if(Deno.env.get('TELEGRAM_LINK_ENABLED')!=='true'||!url||!service||!token||!secr
       const result=await rpc('telegram_action',{p_token_hash:tokenHash,p_chat_hash:chatHash})
       return result&&typeof result==='object'&&!Array.isArray(result)?result as Record<string,unknown>:null
     },
+    async command(chatHash,input) {
+      const result=await rpc('telegram_command',{p_chat_hash:chatHash,p_command:input.command,p_text:input.text,p_title:input.title,p_due:input.due})
+      return result&&typeof result==='object'&&!Array.isArray(result)?result as Record<string,unknown>:null
+    },
   },telegramBot(token),{secret,encryptionKey,origin,basePath}))
 }

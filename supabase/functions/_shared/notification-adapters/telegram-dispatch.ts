@@ -2,10 +2,11 @@ import { importDriveKey,isDriveUuid,openDriveToken } from '../../google-oauth/pr
 import { matchesTelegramSecret,type TelegramRpc } from './backend.ts'
 import { validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
 import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramLink,
-  workspaceButton,type TelegramLink } from './telegram-items.ts'
+  telegramWeekMessage,workspaceButton,type TelegramLink } from './telegram-items.ts'
 
 type Delivery={id:string;lease:string;chatHash:string;sealedChat:string;mode:'immediate'|'digest'}
 type Daily={id:string;lease:string;chatHash:string;sealedChat:string;items:unknown}
+type Weekly={id:string;lease:string;chatHash:string;sealedChat:string;summary:unknown}
 type Lease={id:string;lease:string;chatHash:string;sealedChat:string}
 
 const validLease=(job:Lease)=>isDriveUuid(job.id)&&isDriveUuid(job.lease)&&/^[a-f0-9]{64}$/.test(job.chatHash)
@@ -134,6 +135,33 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(result.outcome==='sent')daily++
         else deferred++
       }
+      // Monday summary for heads and PMs (Mondays 08:00-12:00 Manila; the database decides who is due).
+      let weekly=0
+      for(let attempt=0;attempt<60&&Date.now()-started<dailyBudget;attempt++) {
+        const job=await rpc('telegram_weekly',{p_action:'prepare'}) as Weekly|{skipped:true}|null
+        if(job===null)break
+        if('skipped'in job)continue
+        if(!validLease(job))throw Error()
+        let result:TelegramOutcome
+        const message=telegramWeekMessage(link,job.summary)
+        if(!message) {
+          result={outcome:'failed'}
+        } else {
+          try {
+            const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
+            result=await bot.send(chat,message.text,message.keyboard)
+          } catch {
+            result={outcome:'uncertain'}
+          }
+        }
+        const recording=await rpc('telegram_weekly',{
+          p_action:'finish',p_id:job.id,p_lease:job.lease,p_outcome:result.outcome,
+          p_delay:result.outcome==='retry'?result.delay:null,
+        }) as {recorded?:boolean}|null
+        if(recording?.recorded!==true)throw Error()
+        if(result.outcome==='sent')weekly++
+        else deferred++
+      }
       // Test messages the app could not release right away (or that are waiting to retry).
       for(let attempt=0;attempt<3;attempt++) {
         const result=await sendTest(rpc,bot,key,link)
@@ -141,7 +169,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(result)tests++
         else deferred++
       }
-      return reply({bot:botState,checked,sent,deferred,daily,tests})
+      return reply({bot:botState,checked,sent,deferred,daily,weekly,tests})
     } catch {
       return reply({error:'dispatch_unavailable'},503)
     }

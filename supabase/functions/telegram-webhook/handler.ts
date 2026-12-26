@@ -2,19 +2,23 @@ import { bounded } from '../files/validation.ts'
 import { driveHash,importDriveKey,sealDriveToken } from '../google-oauth/protocol.ts'
 import { matchesTelegramSecret } from '../_shared/notification-adapters/backend.ts'
 import { telegramChat,type TelegramBot,type TelegramKeyboard } from '../_shared/notification-adapters/telegram.ts'
-import { callbackData,confirmedMessage,keyboardWithout,REPLY,telegramActionReply,telegramLink,workspaceButton }
-  from '../_shared/notification-adapters/telegram-items.ts'
+import { callbackData,confirmedMessage,keptEntities,keyboardWithout,manilaToday,pressScope,REPLY,telegramActionReply,telegramCommandMessage,telegramFollowUp,
+  telegramLink,workspaceButton,type TelegramLink } from '../_shared/notification-adapters/telegram-items.ts'
+import { parseTask } from '../_shared/notification-adapters/telegram-add.ts'
 
 export { REPLY }
 
 export type Connection={startHash:string;chatHash:string;sealedChat:string;label:string|null}
 export type ConnectResult='linked'|'expired'|'taken'|'invalid'
-export type ActionOutcome={result?:unknown;repeat?:unknown;title?:unknown}
+export type ActionOutcome=Record<string,unknown>
+export type TypedCommand={command:'today'|'week'|'links'|'add'|'cancel'|'text';text:string|null;title:string|null;due:string|null}
 interface WebhookBackend {
   connect(connection:Connection):Promise<ConnectResult>
   // Marks the chat's link as needing a reconnect when the member sent /stop or blocked the bot.
   block(chatHash:string,providerSeconds:number):Promise<boolean>
   action(tokenHash:string,chatHash:string):Promise<ActionOutcome|null>
+  // A typed command or plain text, answered as the member this chat belongs to.
+  command(chatHash:string,input:TypedCommand):Promise<ActionOutcome|null>
 }
 
 const formatSecret=/^[A-Za-z0-9_-]{32,128}$/
@@ -24,6 +28,8 @@ const CONTROL=new RegExp('[\\x00-\\x1f\\x7f'+String.fromCharCode(0x2028,0x2029)+
 
 // Reply copy lives in telegram-items.ts with every other bot message (parse_mode HTML).
 const helpCommand=/^\/help(?:@[A-Za-z0-9_]{1,64})?$/
+const askCommand=/^\/(today|week|links|cancel)(?:@[A-Za-z0-9_]{1,64})?$/i
+const addCommand=/^\/add(?:@[A-Za-z0-9_]{1,64})?(?:\s+([\s\S]+))?$/i
 
 // "@username" when the account has one, otherwise the first name. Shown back to the member in Settings.
 export function accountLabel(from:unknown):string|null {
@@ -37,13 +43,13 @@ export function accountLabel(from:unknown):string|null {
 }
 
 export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
-  config:{secret:string;encryptionKey:string;origin?:string;basePath?:string}) {
+  config:{secret:string;encryptionKey:string;origin?:string;basePath?:string;now?:()=>Date}) {
   if(!formatSecret.test(config.secret)) throw Error('Telegram webhook configuration is invalid')
   const key=await importDriveKey(config.encryptionKey)
   // The "Open Settings" button is optional: without a valid APP_ORIGIN the replies are text only.
-  let open:TelegramKeyboard|undefined
-  try {open=config.origin?workspaceButton(telegramLink(config.origin,config.basePath??'/'),'account','Open Settings'):undefined}
-  catch {open=undefined}
+  let link:TelegramLink|null=null
+  try {link=config.origin?telegramLink(config.origin,config.basePath??'/'):null} catch {link=null}
+  const open:TelegramKeyboard|undefined=link?workspaceButton(link,'account','Open Settings'):undefined
   const bytes=new TextEncoder()
   const hashKey=await crypto.subtle.importKey('raw',bytes.encode(config.encryptionKey),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   async function chatHash(chat:string) {
@@ -85,12 +91,16 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
       if(!telegramChat.test(chat))return reply(true)
       try {
         const outcome=await backend.action(await driveHash(match[1]),await chatHash(chat))
-        const answer=telegramActionReply(outcome?.result,outcome?.repeat===true,outcome?.title)
+        const answer=telegramActionReply(outcome?.result,outcome?.repeat===true,outcome?.title,outcome?.due)
         await bot.answer(query.id,answer.toast)
-        if(answer.line&&typeof source.text==='string'&&source.text.length<=3800) {
-          const edited=confirmedMessage({text:source.text,entities:source.entities},answer.line)
-          await bot.edit(chat,source.message_id,edited.text,keyboardWithout(source.reply_markup,query.data),edited.entities)
+        const followUp=outcome&&outcome.repeat!==true?telegramFollowUp(link,outcome):null
+        if((answer.line||followUp||outcome?.result==='gone')&&typeof source.text==='string'&&source.text.length<=3800) {
+          const edited=answer.line?confirmedMessage({text:source.text,entities:source.entities},answer.line)
+            :{text:source.text,entities:keptEntities(source.entities,source.text.length)}
+          await bot.edit(chat,source.message_id,edited.text,
+            keyboardWithout(source.reply_markup,query.data,pressScope(outcome?.result)),edited.entities)
         }
+        if(followUp)await bot.send(chat,followUp.text,followUp.keyboard)
         return reply(true)
       } catch {
         return reply(false,503)
@@ -113,9 +123,23 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
       }
       const start=text.match(startCommand)
       const code=start?.[1]
+      if(!start&&!helpCommand.test(text)) {
+        const asked=text.match(askCommand)?.[1].toLowerCase() as TypedCommand['command']|undefined,add=text.match(addCommand)
+        if(asked||add||!text.startsWith('/')) {
+          const typed=(add?add[1]??'':asked?'':text).trim().slice(0,1000)
+          const task=typed?parseTask(typed,manilaToday(config.now?.())):{title:null,due:null}
+          const result=await backend.command(await chatHash(chat),{command:asked??(add?'add':'text'),text:typed.slice(0,500)||null,...task})
+          const answer=telegramCommandMessage(link,result,config.now?.())
+          if(answer) {
+            const connect=result?.result==='not_connected'
+            await bot.send(chat,answer.text,connect?open:answer.keyboard)
+          } else await bot.send(chat,asked==='cancel'?'<b>There is nothing to cancel</b>\nNo task or question is open in this chat.':REPLY.help,asked==='cancel'?undefined:open)
+          return reply(true)
+        }
+      }
       if(!code||!linkCode.test(code)) {
         // /start with a bad code: expired. /start or /help: what the bot is and how to connect.
-        // An unknown command: a short "I don't know that one" that points to /help. Plain text: the help.
+        // An unknown command: a short "I don't know that one" that points to /help.
         if(!(start&&code)&&(start||helpCommand.test(text)))await bot.commands?.()
         const copy=start&&code?REPLY.expired:!start&&!helpCommand.test(text)&&text.startsWith('/')?REPLY.unknown:REPLY.help
         await bot.send(chat,copy,copy===REPLY.unknown?undefined:open)

@@ -13,7 +13,7 @@ export interface TelegramBot {
   edit(chat:string,messageId:number,text:string,keyboard:TelegramKeyboard,entities?:TelegramEntity[]):Promise<boolean>
   // The bot's public username from getMe, or null when Telegram does not answer or rejects the token.
   me():Promise<string|null>
-  // Best effort: registers the bot's command menu (/start, /help, /stop). Idempotent.
+  // Best effort: registers the bot's command menu (/today, /week, /links, /add, /help, /stop, /start). Idempotent.
   commands?():Promise<boolean>
 }
 export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
@@ -32,15 +32,19 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
       method:'POST',headers:{'content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(5000),
       body:JSON.stringify(body),
     })
-    return {response,result:JSON.parse(new TextDecoder().decode(await bounded(response.body,8192)))}
+    return {response,result:JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))}
   }
   return {
     async commands() {
       try {
         const {response,result}=await call('setMyCommands',{commands:[
-          {command:'start',description:'Connect this chat or get help'},
+          {command:'today',description:'What you need to do today and tomorrow'},
+          {command:'week',description:'What is due in the next seven days'},
+          {command:'links',description:'Your committee\'s links and folders'},
+          {command:'add',description:'Add a task, for example /add Call the caterer Friday'},
           {command:'help',description:'What this bot does and how to use it'},
           {command:'stop',description:'Stop workspace alerts in this chat'},
+          {command:'start',description:'Connect this chat or get help'},
         ]})
         return response.ok&&result?.ok===true
       } catch {return false}
@@ -76,7 +80,8 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
           body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',protect_content:true,link_preview_options:{is_disabled:true},
             ...(keyboard&&keyboard.length?{reply_markup:{inline_keyboard:keyboard}}:{})}),
         })
-        const result=JSON.parse(new TextDecoder().decode(await bounded(response.body,8192)))
+        // Telegram repeats the whole message back, buttons included.
+        const result=JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))
         if(response.ok&&result?.ok===true&&Number.isSafeInteger(result.result?.message_id)
           &&String(result.result?.chat?.id)===chat) return {outcome:'sent'}
         if(result?.ok===false&&result.error_code===response.status) {
