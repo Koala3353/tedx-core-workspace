@@ -92,7 +92,7 @@ export function EditSafety({ children }: { children: ReactNode }) {
     setSaving(false)
     if (ok) { dirty.current = new WeakSet(); blocker.proceed?.(); return }
     blocker.reset?.()
-    if (!focusFirstInvalid(form)) toast('This isn\'t saved yet, so check the form and try again.', { tone: 'error' })
+    if (!focusFirstInvalid(form)) toast('This isn\'t saved yet. Check the form, then try again.', { tone: 'error' })
   }
 
   return <div ref={root} className="edit-safety" onChangeCapture={e => changed(e.target)} onInputCapture={e => changed(e.target)} onClickCapture={e => {
@@ -109,7 +109,7 @@ export function EditSafety({ children }: { children: ReactNode }) {
     <Sheet open={blocked} onClose={() => { if (!saving) blocker.reset?.() }} dismissible={!saving}
       title={commandPending ? 'Still checking your last save' : 'You have unsaved changes'}
       description={commandPending
-        ? 'Stay on this page and try the same action again, so nothing is done twice.'
+        ? 'Stay on this page and try the same action again. That way, nothing is done twice.'
         : target ? 'Save before you go?' : 'If you leave now, what you typed here will be lost.'}
       footer={<SheetActions>
         {commandPending ? <Button block variant="primary" onClick={() => blocker.reset?.()}>Stay on this page</Button> : <>

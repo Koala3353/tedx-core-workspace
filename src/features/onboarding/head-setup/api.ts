@@ -98,7 +98,7 @@ type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unk
 export function createCommitteeSetupApi(ready: ReturnType<typeof createSupabaseClient>): CommitteeSetupApi {
   async function call<T>(name: string, args: Record<string, unknown>, parse: (v: unknown) => T | null): Promise<T> {
     const client = await ready
-    if (!client) throw new SetupUnavailable('The workspace connection is unavailable.')
+    if (!client) throw new SetupUnavailable('We can\'t reach the workspace right now.')
     const rpc = client.rpc.bind(client) as unknown as Rpc
     const { data, error } = await rpc(name, args)
     if (error) {

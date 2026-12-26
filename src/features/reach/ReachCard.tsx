@@ -88,7 +88,7 @@ export function ReachCard({ where, urgent = false }: { where: 'today' | 'task'; 
     <div className="reach-card__body">
       <h2 className="reach-card__title">{telegramLinked ? 'Telegram is connected' : emailOnly ? 'Get your deadlines by email' : heading}</h2>
       <p className="reach-card__why">{telegramLinked ? 'You\'ll get a message the day before something is due, and when someone needs your OK.' : emailOnly
-        ? 'Right now, deadlines only reach you while the app is open, so turn on email for a reminder before anything is due.'
+        ? 'Right now, deadlines only reach you while the app is open. Turn on email to get a reminder before anything is due.'
         : 'Right now, deadlines only reach you while the app is open. Connect Telegram to get a message the day before something is due, and when someone needs your OK.'}</p>
       <div className="reach-card__actions">
         {!emailOnly && telegramApi ? <TelegramConnect api={telegramApi} term={term} compact /> : null}

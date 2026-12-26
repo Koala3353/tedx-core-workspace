@@ -39,7 +39,7 @@ export function HelpHub() {
   }, [])
   return <div className="hub help-hub">
     <header className="hub-head">
-      <div><h1>Requests</h1><p>Pick what you need and we'll show you who handles it. What you asked for is listed below.</p></div>
+      <div><h1>Requests</h1><p>Pick what you need to see who handles it. Your past requests are listed below.</p></div>
       <div className="hub-head__actions">
         <Link className="button button--secondary" to="/event?view=inventory">Borrow equipment</Link>
         <Link className="button" to="/requests"><Plus size={16} strokeWidth={1.75} aria-hidden="true" />New request</Link>
@@ -229,7 +229,7 @@ function MyRequests({ termId, onAsk }: { termId: string; onAsk: () => void }) {
     {error ? <InlineError title="Couldn't load your requests" description={error} onRetry={() => setTick(n => n + 1)} />
       : !list ? <Skeleton rows={2} label="Loading your requests" />
       : !list.items.length ? <StageEmptyState level={3} compact art="noRequests" title="No requests yet"
-        description="If you need a poster, a room or a budget, ask the right committee once and track it here."
+        description="If you need a poster, a room or a budget, ask the right committee one time and track it here."
         action={<button type="button" className="button button--secondary" onClick={onAsk}>Who do I ask?</button>} />
       : <ul className="help-list">{shown.map(item => {
         const state = stateLabel[item.state]

@@ -170,7 +170,7 @@ function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: Tasks
     {!list ? unavailable('Tasks')
       : !result ? <Skeleton rows={4} label="Loading tasks" />
       : result.error || !result.value ? <InlineError title="Couldn't load tasks" description="Check your connection, then try again." onRetry={onRetry} />
-      : !people.length ? <StageEmptyState level={3} compact framed art="nothingAssigned" title="No open tasks yet" description="Assign the first task to get your committee going, and it shows up here with who is doing it." action={<Link className="button button--secondary button--sm" to="/committee/tasks?new=1">New task</Link>} />
+      : !people.length ? <StageEmptyState level={3} compact framed art="nothingAssigned" title="No open tasks yet" description="Nothing is open in your committee right now. Assign a task, and you'll see who is doing it." action={<Link className="button button--secondary button--sm" to="/committee/tasks?new=1">New task</Link>} />
       : <>
         <table className="committee-people">
           <thead><tr><th scope="col">Person</th><th scope="col">Open</th><th scope="col">Being checked</th><th scope="col">Status</th></tr></thead>

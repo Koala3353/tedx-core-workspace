@@ -170,7 +170,7 @@ function failure(error: NonNullable<RpcError>): Error {
 export function createDeveloperPortalApi(ready: ReturnType<typeof createSupabaseClient> | Promise<null>): DeveloperPortalApi {
   async function call<T>(name: string, args: Record<string, unknown>, parse: (v: unknown) => T | null): Promise<T> {
     const c = await ready
-    if (!c) throw new FeatureRequestsUnavailable('The workspace connection is unavailable.')
+    if (!c) throw new FeatureRequestsUnavailable('We can\'t reach the workspace right now.')
     const { data, error } = await (c.rpc.bind(c) as unknown as Rpc)(name, args)
     if (error) throw failure(error)
     const parsed = parse(data)

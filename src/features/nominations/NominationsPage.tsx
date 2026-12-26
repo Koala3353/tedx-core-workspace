@@ -75,7 +75,7 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
   }
   async function remove(n: Nomination) {
     const ok = await confirmSheet({ title: `Delete ${n.nominee}'s nomination?`, tone: 'danger', confirmLabel: 'Delete for good',
-      body: 'It is removed from the workspace for good and cannot be brought back.' })
+      body: 'This removes it from the workspace for good, and nobody can bring it back.' })
     if (!ok) return
     const result = await api.remove(termId, n.id)
     if (!result.ok) { toast(result.error.message, { tone: 'error' }); return }

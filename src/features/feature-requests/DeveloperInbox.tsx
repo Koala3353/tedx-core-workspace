@@ -175,7 +175,7 @@ function InboxBody({ api, termId }: { api?: FeatureRequestsApi; termId: string }
       </div>
       {load.state === 'loading' ? <Skeleton rows={6} label="Loading the inbox" /> : flat.length === 0
         ? <StageEmptyState framed art={filtered ? 'noMatches' : 'allDone'} title={filtered ? 'Nothing matches' : group === 'waiting' ? 'Nobody is waiting for you' : 'No tickets here'}
-            description={filtered ? 'Try another word or kind.' : 'New reports show up here as soon as they are sent.'}
+            description={filtered ? 'Try another word or kind.' : 'There is nothing in this group right now.'}
             action={filtered ? <button type="button" className="button button--secondary" onClick={clear}>Clear filters</button> : undefined} />
         : sections.filter(s => s.items.length).map(s => <section key={s.title} className="fr-inbox__group" aria-label={s.title}>
           <h2 className="fr-inbox__title">{s.title}<span className="fr-n tnum">{s.items.length}</span></h2>

@@ -51,14 +51,14 @@ function PublisherHub({api,term,identity,access}:{api:AnnouncementsApi;term:stri
   {manageAccess?<div className="ann-panes"><SegmentedTabs size="sm" label="Publishing" idPrefix="ann" value={pane} onChange={setPane} options={[{value:'write',label:'Write'},{value:'access',label:'Who can post'}]}/></div>:null}
 
   <div id="ann-panel-write" role={manageAccess?'tabpanel':undefined} aria-labelledby={manageAccess?'ann-tab-write':undefined} hidden={pane!=='write'}>
-   {state==='error'?<InlineError title="Couldn't load publishing" description="Your inputs are kept. Check your connection and then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
-   {state==='denied'?<p className="ann-notice" role="alert">Your publishing access changed, so your unsaved draft was cleared.</p>:null}
+   {state==='error'?<InlineError title="Couldn't load publishing" description="What you typed is still here. Check your connection and then try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
+   {state==='denied'?<p className="ann-notice" role="alert">Your unsaved draft was cleared because your publishing access changed.</p>:null}
    {!options&&state==='loading'?<Skeleton rows={3} variant="lines" label="Loading publishing"/>:null}
    {options&&state!=='denied'?options.targets.length?<div className="ann-audience">
     <SelectField id="bulletin-audience" label="Who is this for?" value={selected} disabled={locked||state!=='ready'&&!data} onChange={e=>chooseAudience(e.target.value)}>
      <option value="">Choose an audience</option>{options.targets.map(t=><option key={t.kind+t.id} value={t.kind+':'+t.id}>{t.name}</option>)}
     </SelectField>
-   {!selected?<StageEmptyState compact title="Choose an audience to start" description="The draft, check and publish steps open once you pick who it's for."/>:null}</div>:<StageEmptyState art="noAccess" title="You can't post announcements yet" description="Ask a PM to give you publishing access."/>:null}
+   {!selected?<StageEmptyState compact title="Choose an audience to start" description="Pick who it's for to open the draft, check and publish steps."/>:null}</div>:<StageEmptyState art="noAccess" title="You can't post announcements yet" description="Ask a PM to give you publishing access."/>:null}
    {target&&data&&options&&state!=='denied'?<PublisherDraft key={selected+':'+revision} api={api} term={term} identity={identity} record={record} target={target} data={data} options={options} disabled={state==='error'} onLock={setLocked} onDirty={value=>{dirtyRef.current=value}} refresh={()=>setEpoch(n=>n+1)} denied={()=>{forgetRecordDrafts(record);setData(null);setState('denied');setLocked(false)}} saved={published=>{toast(published?'Announcement published':'Draft saved. Readers still see the published version.');remount.current=true;setEpoch(n=>n+1)}}/>:null}
   </div>
 
@@ -116,7 +116,7 @@ function PublisherDraft({api,term,identity,record,target,data,options,disabled,o
    <Button disabled={locked||stale||dirty||current.stale||!confirm||!m.fields.reason.trim()} pendingLabel="Publishing…" successLabel="Published" onClick={()=>privateDraft?run({action:'publish',draftId:privateDraft.draftId,version:privateDraft.version,reviewHash:current.reviewHash,reason:m.fields.reason}):undefined}>Publish announcement</Button>
   </section>:null}
   {m.pending?<Button variant="secondary" disabled={m.busy||disabled} onClick={()=>run()} pendingLabel="Trying…" successLabel="Done">Try again</Button>:null}
-  {m.error||error?<p className="ann-notice" role="alert">{m.error||error} Your inputs are kept.</p>:null}
+  {m.error||error?<p className="ann-notice" role="alert">{m.error||error} What you typed is still here.</p>:null}
   <Disclosure title="Past versions" meta={String(history.length)}>
    <p className="ann-meta">Restoring copies an old version into your draft. To make it live, save it, check it and publish it.</p>
    {history.map(h=><section className="ann-version" key={h.id}><h4>Version {h.version}</h4><p className="ann-meta">{h.reason}</p>{h.supported?<Summary title="This version" value={h.definition} options={options}/>:<p className="ann-meta">This version is too old to restore.</p>}<Button variant="secondary" disabled={locked||!h.supported} onClick={()=>{replace(h.definition,h.id);toast('Version '+h.version+' copied into your draft')}}>Restore version {h.version}</Button></section>)}

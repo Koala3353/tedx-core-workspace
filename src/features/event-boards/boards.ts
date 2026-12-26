@@ -25,7 +25,7 @@ export const boards: Record<BoardId, BoardConfig> = {
   contest: {
     id: 'contest',
     title: 'Online contest',
-    description: 'This board keeps the online contest in one place, so you can see who runs it, what\'s due and what to check before it opens.',
+    description: 'Everything for the online contest is on this board: who runs it, what\'s due and what to check before it opens.',
     start: '2027-02-28',
     end: '2027-03-12',
     keyword: 'contest',

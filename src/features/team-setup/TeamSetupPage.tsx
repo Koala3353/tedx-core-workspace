@@ -161,7 +161,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   function clearFilters() { setQuery(''); setCommittee(''); setWave(''); setStatus('all') }
 
   async function sendNudge(kind: NudgeKind, targets: TeamPerson[]): Promise<string | null> {
-    if (!api || !termId) return 'People and roles is unavailable.'
+    if (!api || !termId) return 'People and roles couldn\'t load.'
     let queued = 0
     for (let i = 0; i < targets.length; i += 200) {
       const outcome = await api.nudge(termId, targets.slice(i, i + 200).map(p => p.membershipId), kind)
@@ -179,7 +179,7 @@ export function TeamSetupPage({ api: apiProp }: { api?: TeamSetupApi }) {
   }
 
   async function restore(membershipId: string, version: number, name: string, reason: string): Promise<string | null> {
-    if (!api || !termId) return 'People and roles is unavailable.'
+    if (!api || !termId) return 'People and roles couldn\'t load.'
     let outcome = await api.restoreMember(termId, membershipId, version, reason, crypto.randomUUID())
     if (!outcome.ok && outcome.reason === 'stale') {
       // The removal moved on since we read it: read the current version once and try again.

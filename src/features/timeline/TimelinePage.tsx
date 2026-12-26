@@ -197,7 +197,7 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  <Sheet open={sheet==='info'} onClose={()=>setSheet(null)} title="How the timeline works" footer={<SheetActions><Button block variant="secondary" onClick={()=>setSheet(null)}>Got it</Button></SheetActions>}>
   <div className="tl-info-body">
    <p>The timeline lists tasks and deliverables by the week they are due, starting today. Event day is {formatDay(eventDay)}.</p>
-   <p>You only see work you have access to, so some links between tasks may be missing.</p>
+   <p>Some links between tasks may be missing, because you only see work you have access to.</p>
    <p>Calendar and Gantt draw work from its planned start to its due date. Work that overlaps isn't a sign anyone is overloaded or that anything is approved.</p>
    <p>Deadlines end at 11:59 PM Manila time. Today is {formatRange(today,today)}.</p>
    <p className="tl-info-links"><Link to="/working-together">Requests between committees</Link><Link to="/deliverables">Deliverables</Link></p>

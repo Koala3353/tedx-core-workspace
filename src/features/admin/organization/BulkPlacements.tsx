@@ -105,7 +105,7 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
     pending.current = null; setRetrying(false)
     if (!result.value.ok) {
       setPreview(null); setConfirmed(false); setPublished({ errors: result.value.errors, items: signature })
-      setError(result.value.stale ? 'Something changed since your preview, so nothing was published. Preview it again.' : 'Nothing was published. Fix or deselect the rows below, then preview again.')
+      setError(result.value.stale ? 'Nothing was published because something changed after your preview. Preview it again.' : 'Nothing was published. Fix or deselect the rows below, then preview again.')
       return
     }
     await celebrate(button, 'save')
@@ -141,7 +141,7 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
       {openWork.length ? <><h4>Open work to check with the people involved</h4><ul>{openWork.map(w => <li key={w.id}>{w.href ? <Link to={w.href}>{w.title}</Link> : w.title}</li>)}</ul></> : null}
       <label className="organization-confirm"><input type="checkbox" disabled={locked} checked={confirmed} onChange={e => setConfirmed(e.target.checked)} />I checked who gains or loses access and want to make these changes.</label>
     </section> : null}
-    {!preview ? <p className="muted">Preview the impact first. Publishing unlocks once you've checked it.</p> : null}
+    {!preview ? <p className="muted">Preview the impact first. You can't publish until you've checked it.</p> : null}
     <div className="auth-actions">
       <Button variant="primary" pending={publishing} pendingLabel="Publishing…"
         disabled={!preview || preview.value.blocked || !confirmed || previewing || !reason.trim() || preview.reason !== reason}

@@ -61,7 +61,7 @@ type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unk
 export function createBoardReader(ready: ReturnType<typeof createSupabaseClient>): (termId: string) => Promise<Board> {
   return async termId => {
     const client = await ready
-    if (!client) throw new BoardUnavailable('The workspace connection is unavailable.')
+    if (!client) throw new BoardUnavailable('We can\'t reach the workspace right now.')
     const rpc = client.rpc.bind(client) as unknown as Rpc
     const { data, error } = await rpc('read_coordination_board', { p_term_id: termId })
     if (error) {

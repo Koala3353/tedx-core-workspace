@@ -41,7 +41,7 @@ export function FindTime({ api, termId, epoch }: { api: FreeTimeApi; termId: str
         <span aria-live="polite">{formatDay(monday)} to {formatDay(plusDays(monday, 5))}</span>
         <button type="button" className="ft-x" aria-label="Week after" onClick={() => move(1)}><ChevronRight size={20} strokeWidth={1.75} aria-hidden="true" /></button></div>
     </div>
-    {!people.length ? <p className="ft-note">Nobody is in this committee yet, so there is no one to plan around.</p>
+    {!people.length ? <p className="ft-note">Nobody is in this committee yet, which leaves no one to plan around.</p>
       : !shared.length ? <div className="ft-ask"><h3>Nobody has added their schedule yet</h3><p>Send this to your group chat. It takes them about a minute.</p><Ask /></div>
       : <>
         {best.length ? <ol className="ft-best">{best.map(slot => {
@@ -49,7 +49,7 @@ export function FindTime({ api, termId, epoch }: { api: FreeTimeApi; termId: str
           return <li key={slot.date + slot.start}><div><h3>{formatLongDay(slot.date)}</h3><p className="ft-best__time">{clock(slot.start)} to {clock(slot.start + length)}</p>
             <p>{words(slot.free)}{out.length ? `. Not ${names(out.map(o => o.name))}` : ''}</p></div>
             <Link className="button button--secondary button--sm" to={meetingLink(slot, length, chosen)} aria-label={`Add a meeting on ${formatLongDay(slot.date)} at ${clock(slot.start)}`}><CalendarPlus className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Add meeting</Link></li>
-        })}</ol> : <p className="ft-note">There are no free times left this week, so try the next one.</p>}
+        })}</ol> : <p className="ft-note">There are no free times left this week. Try the next one.</p>}
         <div className="ft-heat"><h3>The whole week</h3><p className="ft-note">Each box shows how many people can make a meeting that starts then. Tap one to see who.</p>
           <div className="ft-heat__scroll"><table><thead><tr><th scope="col"><span className="visually-hidden">Starts</span></th>{dayShort.slice(0, 6).map((d, i) => <th key={d} scope="col">{d}<span>{Number(plusDays(monday, i).slice(8))}</span></th>)}</tr></thead>
             <tbody>{Array.from({ length: (lastHour - firstHour) / 60 }, (_, i) => firstHour + i * 60).filter(start => start + length <= lastHour).map(start => <tr key={start}><th scope="row">{clock(start)}</th>

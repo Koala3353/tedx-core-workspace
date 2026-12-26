@@ -47,7 +47,7 @@ function stepFor(item: TaskItem, me: string | null, people: TaskPeople, done: nu
   const canAccept = item.state === 'ready_for_review' && movesFor(item).includes('done')
   // A review task back in progress with a note on it went to the reviewer and came back.
   const sentBack = item.state === 'in_progress' && item.taskType !== 'ordinary' && !!item.evidence
-  if (item.archivedAt) return { tone: 'neutral', icon: <CircleDot />, title: 'Archived', body: <p>This task is archived, so there's nothing more to do here.</p> }
+  if (item.archivedAt) return { tone: 'neutral', icon: <CircleDot />, title: 'Archived', body: <p>This task is archived. There's nothing more to do here.</p> }
   if (item.state === 'cancelled') return { tone: 'neutral', icon: <CircleDot />, title: 'Cancelled', body: <p>No one needs to work on this any more.</p> }
   if (item.state === 'done') return item.ownerId === me
     ? { tone: 'ok', icon: <CheckCircle2 />, title: 'Done', body: <p>If another committee needs this next, you can hand it off to them below.</p>, go: { label: 'Hand it off', to: 'together' } }

@@ -54,14 +54,14 @@ export function EvaluationEditor({api,term,edit,checking,refresh,saved,close}:{a
   }
   function discard(){forgetRecordDrafts(caseId);close()}
   async function closeEditor(){
-    if(dirty&&!await confirmSheet({title:'Discard what you wrote?',body:'Your entries in this form are not saved yet, so closing removes them.',
+    if(dirty&&!await confirmSheet({title:'Discard what you wrote?',body:'Closing removes what you entered in this form, because it isn\'t saved yet.',
       confirmLabel:'Discard entries',cancelLabel:'Keep editing',tone:'danger'}))return
     discard()
   }
   return <Card raised className="prism-editor" aria-labelledby={id+'title'}>
     <h2 className="prism-editor__title" id={id+'title'}>{title[edit.kind]}</h2>
     {r?<p className="prism-muted"><strong>{r.subject}</strong> · {r.round}</p>:null}
-    {stale&&!m.pending?<div role="alert" className="prism-note prism-note--warn"><p>This record changed since you opened it. What you typed is kept. Check the latest version before sending.</p>
+    {stale&&!m.pending?<div role="alert" className="prism-note prism-note--warn"><p>This record changed since you opened it. What you typed is still here. Check the latest version before sending.</p>
       <Button variant="secondary" size="sm" onClick={()=>m.change({...fields,__base:String(version)})}>Keep my text and continue</Button></div>:null}
     <form id={formId} ref={form} noValidate onSubmit={submit} data-unsaved-changes={dirty} data-pending-command={m.locked}>
       <fieldset disabled={m.locked||stale||checking}>

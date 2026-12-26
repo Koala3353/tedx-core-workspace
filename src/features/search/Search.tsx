@@ -167,6 +167,6 @@ function SearchBody({ api, term, member }: { api: SearchApi; term: string; membe
       </section>)}
     </div> : null}
 
-    <HowThisWorks><p>Results follow the same rules as the rest of the app, so you only see what you could already open. Your own tasks and your committee come first, then things due soon and things you open often. Private request details, profiles, email addresses and file contents are never searched. Press Ctrl K or Cmd K anywhere to search without leaving the page.</p></HowThisWorks>
+    <HowThisWorks><p>You only see results you could already open. Your own tasks and your committee come first, then things due soon and things you open often. Private request details, profiles, email addresses and file contents are never searched. Press Ctrl K or Cmd K anywhere to search without leaving the page.</p></HowThisWorks>
   </div>
 }

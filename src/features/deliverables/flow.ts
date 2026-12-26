@@ -102,6 +102,6 @@ export function flowOf({ item, authoring, readiness, tasks, me }: {
       text: only ? only.key === 'tasks' ? `After that, ${then}.` : `${only.hint} After that, ${then}.` : `Once these are sorted, ${then}.`,
       action: yours && (!only || only.key === 'tasks') ? { kind: 'open_task', label: 'Open your task', main: true, to: '/tasks/' + yours.id } : only?.place && only.place !== 'tasks' && (only.place !== 'edit' || canEdit) ? { kind: only.place, label: { edit: 'Edit the plan', help: 'See who is helping', approvals: 'See the approval', checks: 'Open the checks' }[only.place as Exclude<Place, 'tasks'>], main: false } : null }
   }
-  if (readiness?.canSubmit) return { ...base, step: 1, title: 'Is it finished?', text: tasks && !tasks.total ? 'Send it for checking once the work is done. You can also split it into tasks below.' : 'Everything is in place, so you can send it for checking.', action: { kind: 'submit', label: 'Send for checking', main: true } }
-  return { ...base, step: 1, title: 'Work is under way', text: mine ? 'You can send it for checking once it is finished.' : `${owner} sends it for checking once it is finished.` }
+  if (readiness?.canSubmit) return { ...base, step: 1, title: 'Is it finished?', text: tasks && !tasks.total ? 'When the work is done, send it for checking. You can also split it into tasks below.' : 'Everything is in place. You can send it for checking.', action: { kind: 'submit', label: 'Send for checking', main: true } }
+  return { ...base, step: 1, title: 'Work is under way', text: mine ? 'When it\'s finished, you can send it for checking.' : `${owner} sends it for checking once it is finished.` }
 }

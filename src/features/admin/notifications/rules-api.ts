@@ -11,7 +11,7 @@ export type RuleCommand={action:'save';term:string;definition:NotificationPropos
 /** total (matching the search) and unfilteredTotal are absent from older backends. */
 export type RecipientPage={items:{workId:string;name:string;title:string;href:string;dueOn:string;action:string}[];nextAfter:string|null;sends:false;externalAvailable:false;template:string;total?:number;unfilteredTotal?:number}
 // The preview's wording; older backends still send the earlier phrasing of the same template.
-const recipientTemplates=['You have an update. Open your workspace to see what you can do next.','You have an update. Open your workspace to check the current permitted action.']
+const recipientTemplates=['You have an update. Open your workspace to see what you can do next.','You have an update. Open your workspace to see what you can do next.']
 export interface NotificationRulesApi{recipients?(id:string,version:number,after:string|null,filters?:ServerFilters):Promise<RecipientPage>;read(term:string,before?:number|null):Promise<RuleConfiguration>;preview(id:string):Promise<RuleReview>;run(command:RuleCommand,key:string):Promise<CommandResult<{draftId:string;version:number}>>}
 export class RuleReadError extends Error{constructor(public denied:boolean){super('Notification proposal settings unavailable')}}
 const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x)

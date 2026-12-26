@@ -35,8 +35,8 @@ export function createMoreTimeApi(ready: ReturnType<typeof createSupabaseClient>
     try {
       const { data, error } = await rpc(name, args)
       if (!error) return { ok: true, result: String((data as { result?: unknown } | null)?.result ?? '') }
-      return { ok: false, message: missing(error.code) ? "This isn't switched on yet." : error.code === '42501' ? "You can't change this date, so ask the committee head."
-        : error.code === '22023' ? 'Pick a date after the current due date.' : error.code === '55000' ? 'This task changed, so refresh the page and check it again.' : "Couldn't save that. Please try again." }
+      return { ok: false, message: missing(error.code) ? "This isn't switched on yet." : error.code === '42501' ? "You can't change this date. Ask the committee head."
+        : error.code === '22023' ? 'Pick a date after the current due date.' : error.code === '55000' ? 'This task changed. Refresh the page and check it again.' : "Couldn't save that. Please try again." }
     } catch { return { ok: false, message: "Couldn't reach the workspace. Check your connection, then try again." } }
   }
   return {

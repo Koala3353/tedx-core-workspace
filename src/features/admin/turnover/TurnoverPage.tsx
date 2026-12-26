@@ -72,8 +72,8 @@ function TurnoverBody({api,term,membership,caseId}:{api:TurnoverApi;term:string;
     </header>
     {completed.current?<Card raised className="turnover-done"><h2><CircleCheck size={22} aria-hidden="true"/>Handover recorded</h2><p role="status">{notice}</p></Card>:null}
     {checking&&!w&&!failed?<Skeleton rows={4} label="Loading handover"/>:null}
-    {failed?<InlineError title="Couldn't load the handover" description="Check your connection and try again. Your entries are kept." onRetry={load}/>:null}
-    {!checking&&!failed&&w&&!c&&!w.approvals.length?<StageEmptyState framed art="nothingAssigned" title="No handover for you yet" description="You'll see the handover here once you're named in it. Ask an admin if you expected one."/>:null}
+    {failed?<InlineError title="Couldn't load the handover" description="Check your connection and try again. What you typed is still here." onRetry={load}/>:null}
+    {!checking&&!failed&&w&&!c&&!w.approvals.length?<StageEmptyState framed art="nothingAssigned" title="No handover for you yet" description="You'll see the handover here when someone names you in it. Ask an admin if you expected one."/>:null}
     {w?<div className="turnover" hidden={failed}>
       {c?<HeroCard label={<>{c.term}{c.scope==='synthetic'?' · Practice run':''}</>} title={stateName[c.state]} subtitle={'Handover person in charge: '+c.custodian}>
         {c.scope==='synthetic'?<p className="turnover-note" role="note">Practice run with sample data. Nothing real is handed over.</p>:null}
@@ -113,7 +113,7 @@ function TurnoverBody({api,term,membership,caseId}:{api:TurnoverApi;term:string;
       </>:null}
       {c?<Card className="turnover-section" aria-labelledby="turnover-accept">
         <h2 id="turnover-accept" className="turnover-h2">4. The next people in charge accept their work</h2>
-        {!w.transfers.length&&!w.custody.length?<StageEmptyState compact level={3} title="No one named yet" description="People you plan a handover for appear here."/>:null}
+        {!w.transfers.length&&!w.custody.length?<StageEmptyState compact level={3} title="No one named yet" description="You haven't planned a handover for anyone yet."/>:null}
         {w.transfers.map(t=><section className="turnover-party" key={t.id} aria-label={t.name}>
           <div className="turnover-party__head"><h3>{t.name} · {t.term}</h3><StatusPill state={acceptedCurrent(t)?'accepted':'pending'} label={acceptedCurrent(t)?'Accepted':'Waiting for acceptance'}/></div>
           <p className="turnover-note">{t.reference}</p>

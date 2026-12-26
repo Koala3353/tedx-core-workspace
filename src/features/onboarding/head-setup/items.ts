@@ -14,20 +14,20 @@ export const itemCopy: Record<SetupItemKey, ItemCopy> = {
   },
   links: {
     icon: Link2, title: "Add your committee's links", action: 'Add links', href: page,
-    todo: () => 'Put your Drive folder, sheets and forms one tap away for members.',
+    todo: () => 'Your members can then open your Drive folder, sheets and forms from here.',
   },
   meeting: {
     icon: CalendarPlus, title: 'Put your first meeting on the calendar', action: 'Open the calendar', href: () => '/calendar',
-    todo: () => 'Once it is on the calendar, members see it on Today and get a reminder.',
+    todo: () => 'After it\'s on the calendar, members see it on Today and get a reminder.',
   },
   deliverable: {
     icon: Package, title: 'Plan your first deliverable', action: 'Open deliverables', href: () => '/deliverables',
-    todo: () => 'Pick something your committee owns and give it a due date, so it shows on the timeline.',
+    todo: () => 'Pick something your committee owns and give it a due date. It then shows on the timeline.',
   },
   member_tasks: {
     icon: ListTodo, title: 'Give each member a first task', action: 'Create a task', href: () => '/tasks?new=1',
     todo: (_unit, item) => item.total ? `${item.count ?? 0} of ${plural(item.total, 'member has', 'members have')} one so far.`
-      : 'Once your members sign in, give each of them something to start on.',
+      : 'As your members sign in, give each of them something to start on.',
   },
 }
 

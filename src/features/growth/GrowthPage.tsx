@@ -76,7 +76,7 @@ function GrowthBody({term,api}:{term:string;api:GrowthApi}){
       if(activeChoice.current&&(!next||!resolveEdit(next,activeChoice.current))){
         forgetRecordDrafts(activeChoice.current.id??'new-goal')
         activeChoice.current=null;setChoice(null)
-        if(next)toast('Your mentoring assignment or sharing changed, so that form was closed.',{tone:'info'})
+        if(next)toast('That form was closed because your mentoring assignment or sharing changed.',{tone:'info'})
       }
       lastWorkspace.current=next
       setWorkspace(next)
@@ -109,7 +109,7 @@ function GrowthBody({term,api}:{term:string;api:GrowthApi}){
     <div ref={top} tabIndex={-1} className="growth-anchor">
       <PageHeading title="Goals and mentoring" description="Set a private goal for yourself or share one with a current mentor. Check-ins are optional."/>
     </div>
-    {failed?<ErrorState title="Couldn't load goals and mentoring" description="Check your connection and try again. What you typed is kept."
+    {failed?<ErrorState title="Couldn't load goals and mentoring" description="Check your connection and try again. What you typed is still here."
       action={<Button variant="secondary" pending={checking} pendingLabel="Trying again…" onClick={()=>load()}>Try again</Button>}/>:null}
     {!workspace&&checking?<LoadingState title="Loading goals and mentoring"/>:null}
     {!workspace&&!checking&&!failed?<EmptyState illustration={<NotSwitchedOn />} title="Mentoring isn't switched on yet" description="Goals and mentoring aren't open for this term yet. Ask your committee head about mentoring."
@@ -163,7 +163,7 @@ function GrowthBody({term,api}:{term:string;api:GrowthApi}){
         </section>
         <section className="growth-section" id="check-ins" aria-labelledby="growth-checkins">
           <div className="st-group__head"><h2 id="growth-checkins">Check-ins</h2>{workspace.checkins.length?<span className="st-group__n">{workspace.checkins.length}</span>:null}</div>
-          {!workspace.checkins.length?<p className="growth-muted">No check-ins yet. Schedule one with your mentor and it shows up here.</p>:null}
+          {!workspace.checkins.length?<p className="growth-muted">No check-ins yet. You can schedule the first one with your mentor.</p>:null}
           {workspace.checkins.map(c=><Card key={c.id} className="growth-card">
             <CheckinDetails checkin={c} relationship={workspace.relationships.find(r=>r.id===c.relationship)}
               {...actions} open={edit?undefined:open}/>

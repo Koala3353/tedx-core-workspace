@@ -19,12 +19,12 @@ const reasons:Record<string,(count:number)=>string>={
   device_retrying:n=>`${n===1?'A device notification is':n+' device notifications are'} waiting to retry.`,
 }
 const setupText:Record<string,string>={
-  email_not_set_up:'Email is not set up for this term because there is no approved sender, so reminder emails are not being sent.',
+  email_not_set_up:'No reminder emails are going out, because this term has no approved sender yet.',
   email_paused_quota:'Email is paused because the daily sending limit was reached. It starts again within 24 hours.',
   email_relay_failed:'The email relay (Apps Script) did not answer its last check. Emails are on hold until it does.',
-  email_not_running:'Email hasn\'t run in the last hour, so the 15-minute reminder trigger may not be installed or running.',
+  email_not_running:'Email hasn\'t run in the last hour. The 15-minute reminder trigger may not be installed or running.',
   telegram_not_set_up:'Telegram is not set up yet because no bot has been connected to the workspace.',
-  telegram_not_running:'The Telegram sender has not run in the last hour, so Telegram alerts are on hold.',
+  telegram_not_running:'Telegram alerts are on hold because the sender hasn\'t run in the last hour.',
 }
 
 /** Admin view under "Delivery problems": email, Telegram and device problems with plain reasons. */

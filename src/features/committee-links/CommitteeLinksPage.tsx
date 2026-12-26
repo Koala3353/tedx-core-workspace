@@ -49,7 +49,7 @@ export function CommitteeLinksPage({ api, tasks, termId }: { api?: CommitteeLink
   if (!state) return <Skeleton rows={3} label="Loading committee links" />
   if (!choices) return <InlineError title="Couldn't load the committee links" description="Check your connection, then try again." onRetry={() => { setState(null); setAttempt(n => n + 1) }} />
   if (!current) return <StageEmptyState framed compact icon={<Link2 strokeWidth={1.75} />} title="You aren't in a committee yet"
-    description="Once a PM adds you to a committee, its Drive folders, trackers and group chats show up here." />
+    description="A PM has to add you to a committee first. After that, you'll find its Drive folders, trackers and group chats here." />
   const mine = choices.filter(c => c.mine), others = choices.filter(c => !c.mine)
   return <div className="links-page">
     {choices.length > 1 ? <div className="form-field links-page__pick">

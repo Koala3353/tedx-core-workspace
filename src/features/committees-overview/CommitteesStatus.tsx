@@ -31,10 +31,10 @@ export function committeeLines(board: Board): Line[] {
 export function CommitteesStatus({ api }: { api?: WarRoomApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const { board, error, unavailable, reload } = useBoard(api?.board, context && !isGuest(context) ? context.termId : null)
-  if (!board) return unavailable ? <StageEmptyState framed art="offline" title="Committee status isn't available" description="The connection isn't available right now, so please try again later." />
+  if (!board) return unavailable ? <StageEmptyState framed art="offline" title="Committee status isn't available" description="The connection isn't available right now. Please try again later." />
     : error ? <InlineError title="Couldn't load the committees" description={error} onRetry={reload} /> : <Skeleton rows={8} label="Loading every committee" />
   const lines = committeeLines(board)
-  if (!lines.length) return <StageEmptyState framed art="nothingAssigned" title="No committees yet" description="Add the committees first, and then their progress shows up here." action={<Link className="button button--secondary" to="/admin?view=committees">Set up committees</Link>} />
+  if (!lines.length) return <StageEmptyState framed art="nothingAssigned" title="No committees yet" description="Add the committees first. Their progress follows after that." action={<Link className="button button--secondary" to="/admin?view=committees">Set up committees</Link>} />
   const charts = context && !isGuest(context) && ['admin.configure', 'roles.manage'].some(c => context.capabilities.includes(c))
   return <>{charts ? <p className="co-charts"><Link to="/reports">See the charts in Reports</Link></p> : null}<table className="co-table">
     <caption className="visually-hidden">How each committee is doing, most urgent first</caption>

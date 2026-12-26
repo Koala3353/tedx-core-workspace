@@ -25,12 +25,12 @@ function Administration({api,context}:{api:PrivacyApi;context:WorkspaceContext})
   {notice?<PvOk>{notice}</PvOk>:null}
   {state==='loading'&&!queue?<Skeleton rows={3} label="Loading privacy tools"/>
   :state==='denied'?<NoAccessState title="No privacy person in charge yet" description="Only the assigned person can open requests here. Assign one in Roles and access." contact={{name:'Roles and access',href:'/admin/access'}}/>
-  :state==='error'&&!queue?<InlineError title="Couldn't load privacy tools" description="Your inputs are kept. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
+  :state==='error'&&!queue?<InlineError title="Couldn't load privacy tools" description="What you typed is still here. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
   :allowed&&queue?<>
-   {state==='error'?<InlineError title="Couldn't refresh" description="Your inputs are kept." onRetry={()=>setEpoch(n=>n+1)}/>:null}
+   {state==='error'?<InlineError title="Couldn't refresh" description="What you typed is still here." onRetry={()=>setEpoch(n=>n+1)}/>:null}
    <RowList title="Requests to handle" count={queue.items.length}>
     {queue.items.length?queue.items.map(r=><Row key={r.id} icon={<FileText/>} title={`${r.reference}: ${kindNames[r.kind]}`} meta={<span className="pv-rowmeta">{r.accountName??'Member'}, requested {formatDateTime(r.createdAt)}<RequestStatus state={r.state}/></span>} to={'/privacy/requests/'+r.id} label={`Open ${r.reference}, ${kindNames[r.kind]}`}/>)
-     :<li className="pv-empty-row"><StageEmptyState compact title="No privacy requests this term" description="New requests show up here."/></li>}
+     :<li className="pv-empty-row"><StageEmptyState compact title="No privacy requests this term" description="There are no new requests right now."/></li>}
    </RowList>
    <p className="pv-muted pv-small">Opening a request and replying to it are logged.</p>
    <Pager label="Request pages" page={page} hasMore={queue.hasMore} disabled={locked} onPage={setPage}/>
@@ -62,7 +62,7 @@ function NoticeEditor({api,data,term,record,disabled,onLock,refresh,denied,saved
  useEffect(()=>onLock(m.locked||busy),[m.locked,busy,onLock])
  function replace(v:Notice,rollback=''){m.change({...m.fields,definition:JSON.stringify(v),rollback});setReview(null);setConfirmed(false)}
  async function execute(c?:PrivacyCommand){const action=m.pending?.command.action??c?.action,r=await m.run(c);if(r&&alive.current)saved(action==='publishNotice');return !!r}
- async function inspect(){if(!privateDraft||dirty||stale)return false;setBusy(true);setError('');setReview(null);setConfirmed(false);try{const r=await api.preview(privateDraft.draftId);if(alive.current)setReview({value:r,signature})}catch(e){if(alive.current){setError('Couldn\'t load the review. Your inputs are kept.');if((e as{denied?:boolean}).denied)denied()}}finally{if(alive.current)setBusy(false)}}
+ async function inspect(){if(!privateDraft||dirty||stale)return false;setBusy(true);setError('');setReview(null);setConfirmed(false);try{const r=await api.preview(privateDraft.draftId);if(alive.current)setReview({value:r,signature})}catch(e){if(alive.current){setError('Couldn\'t load the review. What you typed is still here.');if((e as{denied?:boolean}).denied)denied()}}finally{if(alive.current)setBusy(false)}}
  return <Card raised className="pv-card" data-unsaved-changes={dirty||!!m.fields.reason} data-pending-command={m.locked||busy}>
   <h2 className="pv-h2">Privacy notice draft</h2>
   <p className="pv-muted">Use the wording your school or org has approved. Leave a field blank if it hasn't been decided. The notice also needs approval recorded outside this app before it can be published.</p>
@@ -75,13 +75,13 @@ function NoticeEditor({api,data,term,record,disabled,onLock,refresh,denied,saved
   </div>
   {current?<Card className="pv-card"><h3 className="pv-h3">Review and publish</h3>
    <div className="pv-compare"><div><p className="pv-compare__label">Before</p>{current.previous?<NoticeText notice={current.previous} level={3}/>:<p className="pv-muted">No published notice.</p>}</div><div><p className="pv-compare__label">After</p><NoticeText notice={current.proposed} level={3}/></div></div>
-   <p className="pv-muted">Publishing only works once the outside approval for this exact wording is recorded.</p>
+   <p className="pv-muted">You can't publish until the outside approval for this exact wording is recorded.</p>
    <TextField id="privacy-publication-reason" label="Reason for publishing" disabled={locked} maxLength={2000} value={m.fields.reason} onChange={e=>m.change({...m.fields,reason:e.target.value})}/>
    <Checkbox disabled={locked} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} label="I've checked this notice"/>
    <div className="pv-actions"><Button pendingLabel="Publishing…" successLabel="Published" disabled={locked||dirty||stale||current.stale||!confirmed||!m.fields.reason.trim()} onClick={()=>privateDraft?execute({action:'publishNotice',draftId:privateDraft.draftId,version:privateDraft.version,reviewHash:current.reviewHash,reason:m.fields.reason}):false}>Publish notice</Button></div>
   </Card>:null}
   {m.pending?<div className="pv-actions"><Button variant="secondary" disabled={disabled||m.busy} pendingLabel="Trying again…" onClick={()=>execute()}>Try again</Button></div>:null}
-  {m.error||error?<PvAlert>{m.error||error} Your inputs are kept.</PvAlert>:null}
+  {m.error||error?<PvAlert>{m.error||error} What you typed is still here.</PvAlert>:null}
   <Disclosure title="Past versions" meta={history.length}><div className="pv-form">{history.length?history.map(h=><div key={h.id} className="pv-version"><h3 className="pv-h3">Version {h.version}</h3>{h.reason?<p className="pv-muted">{h.reason}</p>:null}{h.supported?<NoticeText notice={h.definition} level={3}/>:<p className="pv-muted">This version is too old to restore.</p>}<div className="pv-actions"><Button variant="quiet" size="sm" disabled={locked||!h.supported} onClick={()=>replace(h.definition,h.id)}>Restore version {h.version}</Button></div></div>):<p className="pv-muted">No past versions.</p>}
    {before?<Button variant="secondary" size="sm" disabled={locked} pendingLabel="Loading…" onClick={()=>{setBusy(true);return api.notice(term,before).then(v=>{if(alive.current){setHistory([...history,...v.history]);setBefore(v.nextBefore)}return false}).catch(()=>{setError('Couldn\'t load older versions. Try again.');return false}).finally(()=>{if(alive.current)setBusy(false)})}}>Show older versions</Button>:null}</div></Disclosure>
  </Card>

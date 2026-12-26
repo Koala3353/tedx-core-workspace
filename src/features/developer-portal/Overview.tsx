@@ -43,7 +43,7 @@ export function OverviewPanel({ data: o, tickets, insights, health, onRetry }: {
         {waiting.length > SHOWN ? <Link className="fr-textbtn" to="?view=inbox&status=waiting">See all {waiting.length}</Link> : null}</div>
       {tickets.state === 'loading' ? <Skeleton rows={3} label="Loading tickets" />
         : tickets.state === 'error' ? <InlineError title="The tickets did not load" onRetry={onRetry} />
-        : waiting.length === 0 && !weak.length ? <StageEmptyState compact title="Nobody is waiting for you" description="New reports and answers show up here first." />
+        : waiting.length === 0 && !weak.length ? <StageEmptyState compact title="Nobody is waiting for you" description="There are no new reports or answers right now." />
         : <ul className="fr-rows">
           {waiting.slice(0, SHOWN).map(t => { const Icon = kindIcon[t.kind]
             return <li key={t.id}><Link className="fr-row fr-row--ticket" to={ticketPath(t.id)}>

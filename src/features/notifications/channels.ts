@@ -34,7 +34,7 @@ const emailNotes: Record<EmailDigestStatus['activation'], string> = {
 function emailState(status: EmailDigestStatus | null | undefined): { email: EmailState; emailNote: string } {
   if (status === undefined) return { email: 'loading', emailNote: '' }
   if (!status) return { email: 'unavailable', emailNote: 'Couldn\'t load email settings right now.' }
-  if (status.enabled) return { email: 'on', emailNote: status.bounced ? 'Emails to your address keep bouncing, so they\'re paused. Tell an admin if the address is right.' : '' }
+  if (status.enabled) return { email: 'on', emailNote: status.bounced ? 'Emails to your address keep bouncing, and we\'ve paused them. Tell an admin if the address is right.' : '' }
   if (status.bounced) return { email: 'unavailable', emailNote: 'Emails to your address keep bouncing. Tell an admin if the address is right.' }
   return status.activation === 'ready' ? { email: 'off', emailNote: '' } : { email: 'unavailable', emailNote: emailNotes[status.activation] }
 }

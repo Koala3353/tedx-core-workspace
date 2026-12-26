@@ -54,7 +54,7 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
     <h2 id={input+'title'}>{labels[edit.kind]}</h2>
     {m.error?<p className="turnover-alert" role="alert">{m.error}</p>:null}
     {m.pending?<div className="turnover-alert" role="status"><p>We couldn't confirm this was saved. Try again before changing anything. It won't save twice.</p><Button variant="secondary" disabled={checking} pending={m.busy} pendingLabel="Trying again…" onClick={()=>send()}>Try again</Button></div>:null}
-    {stale&&!m.pending?<div className="turnover-alert" role="alert"><p>Someone changed the handover. Your entries are kept. Check the latest checklist before sending.</p><Button variant="secondary" onClick={()=>m.change({...f,__base:String(base)})}>Keep my entries</Button></div>:null}
+    {stale&&!m.pending?<div className="turnover-alert" role="alert"><p>Someone changed the handover. What you typed is still here. Check the latest checklist before sending.</p><Button variant="secondary" onClick={()=>m.change({...f,__base:String(base)})}>Keep my entries</Button></div>:null}
     <form onSubmit={submit} data-unsaved-changes={f.__dirty==='1'} data-pending-command={m.locked}><fieldset disabled={checking||m.locked||stale}>
       {edit.kind==='prepare'?choice('approval','Approval',w.approvals.map(a=>({id:a.id,name:a.reference+' · '+(a.scope==='synthetic'?'Practice run':'Real handover')}))):null}
       {edit.kind==='unit'||edit.kind==='obligation'?<><p className="turnover-subject">{unit?.name??work?.reference??work?.title}</p><div className="form-field"><label htmlFor={input+'owner'}>Responsible person</label><PersonPicker id={input+'owner'} required value={f.owner} onChange={value=>change('owner',value)} options={personOptions(labelPeople(w.people,people,'membershipId'))}/></div></>:null}
@@ -63,7 +63,7 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
         {f.outcome==='carry'?choice('successor','Next person in charge',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term}))):null}
       </>:null}
       {edit.kind==='transfer'?<>
-        <p>The next person in charge will be able to read the records you pick. The access you pick below is removed once they accept. Private records need their own person in charge.</p>
+        <p>The next person in charge can read the records you pick. When they accept, the access you pick below is removed. Private records need their own person in charge.</p>
         {choice('successor','Next person in charge',w.successors.map(p=>({id:p.id,name:p.name+' · '+p.term})))}
         <fieldset><legend>Records</legend>{checks('work_',w.work.filter(x=>x.transferable).map(x=>({id:x.id,name:(x.reference?x.reference+' · ':'')+x.title})))}</fieldset>
         <Disclosure title="Access to remove from outgoing members"><fieldset><legend>Roles</legend>{checks('role_',w.roles)}</fieldset><fieldset><legend>Record access</legend>{checks('grant_',w.grants)}</fieldset></Disclosure>
@@ -71,13 +71,13 @@ export function TurnoverEditor({api,term,workspace:w,setup,custody,edit,checking
       {edit.kind==='nominate'?<>
         <p>The person in charge can place holds and add corrections, but can't open Budget, evaluation or file contents. Before that, they need the right role in next term.</p>
         {choice('authority','Incoming person in charge',setup?.authorities.map(a=>({id:a.id,name:a.name+' · '+categoryName(a.category)}))??[])}
-        {!setup?.authorities.length?<p>No one is eligible yet. Start next term and give someone the person in charge role in Administration, then come back.</p>:null}
+        {!setup?.authorities.length?<p>Nobody can take this on yet. Start next term and give someone the person in charge role in Administration, then come back.</p>:null}
         {authority?<fieldset><legend>Records for {categoryName(authority.category)}</legend>{checks('work_',authority.category==='prism'?(setup?.privateRoots??[]).map(r=>({id:r.id,name:r.reference})):w.work.filter(x=>x.classification===authority.category).map(x=>({id:x.id,name:(x.reference?x.reference+' · ':'')+x.title})))}</fieldset>:null}
       </>:null}
-      {edit.kind==='freeze'?<p>Freezing stops normal edits to this term, so every committee and item needs an outcome first.</p>:null}
+      {edit.kind==='freeze'?<p>Freezing stops normal edits to this term. Give every committee and item an outcome first.</p>:null}
       {edit.kind==='archive'?<p>This starts or resumes the archive export. The archive operator then exports records and files and test-restores them before the archive can be checked.</p>:null}
       {edit.kind==='verify'?<p>This checks the exported files and the test restore, and it fails if any record is missing or changed.</p>:null}
-      {edit.kind==='complete'?<p>Do this once everyone you named has accepted. It archives the term and removes the outgoing access you picked.</p>:null}
+      {edit.kind==='complete'?<p>Wait until everyone you named has accepted, then do this. It archives the term and removes the outgoing access you picked.</p>:null}
       {edit.kind==='acceptRecords'?<p>By accepting, you take responsibility for these records and any carried-over work.</p>:null}
       {edit.kind==='acceptCustody'?<p>By accepting, you agree to manage holds and corrections for these private records until the end date. You won't see their contents.</p>:null}
       {edit.kind==='custodyAction'&&custody?<>

@@ -99,7 +99,7 @@ function TicketBody({ api, data, inbox, inboxPath, onChange, onReload }: {
         void api.setStatus({ requestId: data.id, status: before, version: saved.version, note: null }).then(onChange, () => toast('That could not be undone, because the ticket changed again.', { tone: 'error' }))
       } } })
     } catch (e) {
-      if (e instanceof FeatureRequestsConflict) { toast('This changed after you opened it, so here is the latest.', { tone: 'info' }); await onReload(); return false }
+      if (e instanceof FeatureRequestsConflict) { toast('This changed after you opened it. Here is the latest.', { tone: 'info' }); await onReload(); return false }
       toast('The status did not change. Check your connection and try again.', { tone: 'error' })
       return false
     }
@@ -236,7 +236,7 @@ function ReplyBox({ api, data, inbox, developerName, next, setNext, onChange, on
       return true
     } catch (e) {
       if (e instanceof FeatureRequestsConflict) {
-        toast(replied ? 'Your reply was sent. The ticket changed meanwhile, so check the status and set it again.' : 'This changed after you opened it, so here is the latest. Your text is still here.', { tone: 'info' })
+        toast(replied ? 'Your reply was sent, but the ticket changed in the meantime. Check the status and set it again.' : 'This changed after you opened it. Here is the latest, and your text is still here.', { tone: 'info' })
         await onReload()
         return false
       }

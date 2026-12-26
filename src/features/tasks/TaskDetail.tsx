@@ -89,7 +89,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
   const refresh = useCallback(() => setReload(n => n + 1), [])
   useEffect(() => {
     if (!failedRefresh) return
-    toast('Couldn\'t refresh, so this is what you last saw.', { tone: 'error', action: { label: 'Try again', run: refresh } })
+    toast('We couldn\'t refresh this. You\'re looking at what you last saw.', { tone: 'error', action: { label: 'Try again', run: refresh } })
   }, [failedRefresh, refresh])
 
   // Undo: once the fresh copy lands, offer to go back when the server allows that move.
@@ -134,7 +134,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
 
   if (!current) return <LoadingState title="Loading task" />
   if (current.error) return <ErrorState title="Couldn't load this task" description="Check your connection and try again." action={<Button variant="secondary" onClick={refresh}>Try again</Button>} />
-  if (!item) return <EmptyState illustration={<NoAccess />} title="Task cannot be shown" description="This address isn't available, or your access changed, so no private details are shown."
+  if (!item) return <EmptyState illustration={<NoAccess />} title="Task cannot be shown" description="This address isn't available, or your access changed. No private details are shown."
     action={<Link className="button button--secondary" to={guest ? '/shared' : '/tasks'}>{guest ? 'Shared with me' : 'My tasks'}</Link>} />
 
   if (mode.edit && !guest && item.canEdit) return <div className="td td--edit">

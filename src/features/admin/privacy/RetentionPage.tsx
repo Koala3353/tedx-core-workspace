@@ -27,13 +27,13 @@ function Retention({api,term}:{api:RetentionApi;term:string}){
   {notice?<PvOk>{notice}</PvOk>:null}
   {state==='loading'&&!impact?<Skeleton rows={4} label="Loading retention rules"/>
   :state==='denied'?<NoAccessState title="Only the privacy person in charge can use this page" description="Your inputs were cleared. Ask an admin to assign the role in Roles and access." contact={{name:'Roles and access',href:'/admin/access'}}/>
-  :state==='error'&&!impact?<InlineError title="Couldn't load how long we keep things" description="Your inputs are kept. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
+  :state==='error'&&!impact?<InlineError title="Couldn't load how long we keep things" description="What you typed is still here. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
   :impact?<>
-   {state==='error'?<InlineError title="Couldn't refresh" description="Your inputs are kept." onRetry={()=>setEpoch(n=>n+1)}/>:null}
+   {state==='error'?<InlineError title="Couldn't refresh" description="What you typed is still here." onRetry={()=>setEpoch(n=>n+1)}/>:null}
    <Card className="pv-card">
     <h2 className="pv-h2">1. What would be affected</h2>
     <div className="pv-actions">{impact.policyApproved?<StatusPill state="approved" label="Rules approved"/>:<StatusPill state="paused" label="No approved rules"/>}</div>
-    {!impact.policyApproved?<p className="pv-muted">No approved rules yet (or they've expired), so nothing can be reviewed for deletion.</p>:null}
+    {!impact.policyApproved?<p className="pv-muted">Nothing can be reviewed for deletion yet, because there are no approved rules or the last ones expired.</p>:null}
     {impact.counts.length?<ul className="pv-kv pv-kv--two">{impact.counts.map(c=><li key={c.category}><span className="pv-kv__k">{categoryNames[c.category]}</span><span className="pv-kv__v tnum">{c.records-c.files} records, {c.files} files</span></li>)}</ul>:null}
     <Disclosure title="Affected records and files" meta={impact.items.length}>
      {impact.items.length?<ul className="pv-kv">{impact.items.map((i,n)=><li key={i.kind+i.id}><span className="pv-kv__v">{categoryNames[i.category]}, {i.kind==='file'?'file':'record'} {n+1+(page-1)*50}</span><span className="pv-muted pv-small">{actionNames[i.action]} · Review {i.reviewOn?formatDay(i.reviewOn):'once rules are set'}</span><span className="pv-mono">{i.id}</span></li>)}</ul>:<p className="pv-muted">Nothing on this page.</p>}
@@ -57,7 +57,7 @@ function RetentionEditor({api,term,record,config,impact,disabled,onLock,refresh,
  function replace(v:RetentionDefinition,rollback=''){change({definition:JSON.stringify(v),rollback});setReview(null);setConfirmed(false)}
  function updateRule(patch:Partial<EditableRule>){change({definition:JSON.stringify({...value,rules:[...value.rules.filter(r=>r.category!==category),{...rule,...patch}]})});setReview(null);setConfirmed(false)}
  async function execute(command?:RetentionCommand){const action=m.pending?.command.action??command?.action,r=await m.run(command);if(r&&alive.current&&action)saved(action);return !!r}
- async function inspect(){if(!privateDraft||dirty||stale)return false;setBusy(true);setError('');try{const r=await api.preview(privateDraft.draftId);if(alive.current){setReview({value:r,signature});setConfirmed(false)}return true}catch(e){if(alive.current){setError('Couldn\'t load the review. Your inputs are kept.');if((e as{denied?:boolean}).denied)denied()}return false}finally{if(alive.current)setBusy(false)}}
+ async function inspect(){if(!privateDraft||dirty||stale)return false;setBusy(true);setError('');try{const r=await api.preview(privateDraft.draftId);if(alive.current){setReview({value:r,signature});setConfirmed(false)}return true}catch(e){if(alive.current){setError('Couldn\'t load the review. What you typed is still here.');if((e as{denied?:boolean}).denied)denied()}return false}finally{if(alive.current)setBusy(false)}}
  const selectedHold=impact.holds.find(h=>h.id===m.fields.release),reviewAt=new Date(m.fields.holdReview).getTime()
  return <div className="pv-section" data-unsaved-changes={dirty||!!m.fields.holdReason||!!m.fields.releaseReason||!!m.fields.reason} data-pending-command={m.locked||busy}>
  <Card className="pv-card">
@@ -92,14 +92,14 @@ function RetentionEditor({api,term,record,config,impact,disabled,onLock,refresh,
      <SelectField id="retention-action" label="Then" value={rule.action} onChange={e=>updateRule({action:e.target.value as RetentionRule['action']})}><option value="review_disposal">Review for deletion</option><option value="archive_review">Review for archiving</option></SelectField>
     </fieldset>
     {!valid?<p className="pv-muted">Each category you fill in needs a person, a reason and a whole number of days.</p>:null}
-    {stale?<div className="pv-warnbox" role="alert"><p>Someone changed the rules while you were editing. Your edits are kept. Compare the versions first.</p><div className="pv-compare"><div><p className="pv-compare__label">Published</p><RuleText definition={config.definition}/></div>{draft?<div><p className="pv-compare__label">Latest draft</p><RuleText definition={draft.definition}/></div>:null}</div><Button variant="secondary" size="sm" disabled={locked} onClick={()=>{change({base:String(config.version),version:String(draft?.version??0),rollback:''});setReview(null);setConfirmed(false)}}>Keep my version</Button></div>:null}
+    {stale?<div className="pv-warnbox" role="alert"><p>Someone changed the rules while you were editing. What you typed is still here. Compare the versions first.</p><div className="pv-compare"><div><p className="pv-compare__label">Published</p><RuleText definition={config.definition}/></div>{draft?<div><p className="pv-compare__label">Latest draft</p><RuleText definition={draft.definition}/></div>:null}</div><Button variant="secondary" size="sm" disabled={locked} onClick={()=>{change({base:String(config.version),version:String(draft?.version??0),rollback:''});setReview(null);setConfirmed(false)}}>Keep my version</Button></div>:null}
     <div className="pv-actions">
      <Button variant="secondary" pendingLabel="Saving…" successLabel="Draft saved" disabled={locked||stale||!valid||holdEdits} onClick={()=>valid?execute({action:'save',term,definition,baseVersion:Number(m.fields.base),version:Number(m.fields.version),rollbackVersionId:m.fields.rollback||null}):false}>Save draft</Button>
      <Button variant="secondary" pendingLabel="Loading…" disabled={locked||dirty||stale||!privateDraft} onClick={()=>inspect().then(()=>false)}>Review before publishing</Button>
     </div>
     {current?<Card raised className="pv-card"><h3 className="pv-h3">Review and publish</h3>
      <div className="pv-compare"><div><p className="pv-compare__label">Before</p><RuleText definition={current.previous}/></div><div><p className="pv-compare__label">After</p><RuleText definition={current.proposed}/></div></div>
-     <p className="pv-muted">Publishing only works once the outside approval for these exact rules is recorded.</p>
+     <p className="pv-muted">You can't publish until the outside approval for these exact rules is recorded.</p>
      <TextField id="retention-publication-reason" label="Reason for publishing" maxLength={2000} disabled={locked} value={m.fields.reason} onChange={e=>change({reason:e.target.value})}/>
      <Checkbox disabled={locked} checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} label="I've checked these rules, including categories without one"/>
      <div className="pv-actions"><Button pendingLabel="Publishing…" successLabel="Published" disabled={locked||holdEdits||dirty||stale||current.stale||!confirmed||!m.fields.reason.trim()} onClick={()=>privateDraft?execute({action:'publish',draftId:privateDraft.draftId,version:privateDraft.version,reviewHash:current.reviewHash,reason:m.fields.reason}):false}>Publish rules</Button></div>
@@ -111,7 +111,7 @@ function RetentionEditor({api,term,record,config,impact,disabled,onLock,refresh,
    </div>
   </Disclosure>
  </Card>
- {m.error||error?<PvAlert>{m.error||error} Nothing was deleted. Your inputs are kept.</PvAlert>:null}
+ {m.error||error?<PvAlert>{m.error||error} Nothing was deleted. What you typed is still here.</PvAlert>:null}
  <div className="pv-actions">
   {m.pending?<Button variant="secondary" disabled={disabled||m.busy} pendingLabel="Trying again…" onClick={()=>execute()}>Try again</Button>:null}
   <Button variant="quiet" disabled={m.busy||busy} data-discard-edits onClick={()=>{forgetRecordDrafts(record);saved('discard')}}>Discard unsaved changes</Button>

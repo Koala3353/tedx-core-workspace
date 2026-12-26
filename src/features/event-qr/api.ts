@@ -58,7 +58,7 @@ export function createEventQrApi(ready: ReturnType<typeof createSupabaseClient>)
       const { data, error } = await (await rpc())(name, args)
       if (error) {
         if (error.message === 'command_checkin_link_invalid') {
-          return { ok: false, error: { kind: 'validation_failed', message: 'This check-in code is old or incomplete, so scan the code at the crew door again.', retryable: false } }
+          return { ok: false, error: { kind: 'validation_failed', message: 'This check-in code is old or incomplete. Scan the code at the crew door again.', retryable: false } }
         }
         const mapped = mapCommandError(error)
         if (mapped.kind === 'permission_denied') return { ok: false, error: { ...mapped, message: 'Only organizers on this term’s roster can check in here.' } }

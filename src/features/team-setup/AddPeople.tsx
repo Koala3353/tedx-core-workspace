@@ -208,7 +208,7 @@ export function PasteListDialog({ api, termId, committees, openPositions, roster
       </label>
       {preview.rows.length ? <section aria-labelledby="ts-preview-title">
         <h3 id="ts-preview-title" className="ts-subhead">Preview</h3>
-        <p className="ts-muted" role="status">{ready.length} ready{blocked ? `, ${blocked} with problems (left out)` : ''}.{preview.header ? ' First row read as headers.' : ' No header row found, so columns are read in order: name, email, committee, position, wave.'}</p>
+        <p className="ts-muted" role="status">{ready.length} ready{blocked ? `, ${blocked} with problems (left out)` : ''}.{preview.header ? ' First row read as headers.' : ' We found no header row. Columns are read in this order: name, email, committee, position, wave.'}</p>
         <ol className="ts-preview-cards" aria-label="Preview rows">{preview.rows.map(r => <li key={r.line} className={`ts-pcard${r.errors.length ? ' is-error' : ''}`}>
           <div className="ts-pcard__top"><span className="ts-pcard__n tnum">Row {r.line}</span><RowCheck row={r} pillOnly /></div>
           <p className="ts-pcard__name">{r.name || 'No name'}</p>

@@ -35,7 +35,7 @@ function PrivacyHubPage({api,context}:{api:PrivacyApi;context:WorkspaceContext})
    {data&&!data.intakeAvailable?<Card className="pv-card"><h2 className="pv-h2">Requests aren't open yet</h2><p className="pv-muted">Privacy requests aren't set up yet. For questions about your information, contact an admin through People.</p></Card>:null}
    {showRequests&&data?<RowList title="My privacy requests" count={data.requests.length||undefined}>
      {data.requests.length?data.requests.map(r=><Row key={r.id} icon={<FileText/>} title={kindNames[r.kind]} meta={<span className="pv-rowmeta">{r.reference}<RequestStatus state={r.state}/></span>} to={'/privacy/requests/'+r.id} label={`Open ${r.reference}, ${kindNames[r.kind]}`}/>)
-      :<li className="pv-empty-row"><StageEmptyState compact title="No requests yet" description="Anything you ask for shows up here with its reply."/></li>}
+      :<li className="pv-empty-row"><StageEmptyState compact title="No requests yet" description="When you ask for something, you'll find it here with its reply."/></li>}
     </RowList>:null}
    {showRequests&&data?<Pager label="Privacy request pages" page={page} hasMore={data.hasMore} onPage={setPage}/>:null}
    {data?.notice?<Card className="pv-card">
@@ -96,7 +96,7 @@ function PrivacyRequestBody({api,context,id}:{api:PrivacyApi;context:WorkspaceCo
    </Card>
    <section className="pv-section" aria-labelledby="pv-replies"><h2 className="pv-h2" id="pv-replies">Replies</h2>
     {request.replies.length?<ol className="pv-replies">{request.replies.map(r=><li key={r.version} className="card pv-reply"><div className="pv-reply__meta"><RequestStatus state={r.state}/><span className="pv-muted pv-small">{formatDateTime(r.at)}</span></div><p className="privacy-text">{r.reply}</p></li>)}</ol>
-     :<StageEmptyState compact title="No reply yet" description="You'll see the reply here once it's reviewed."/>}
+     :<StageEmptyState compact title="No reply yet" description="You'll see the reply here after someone reviews it."/>}
    </section>
   </>:null}
   {api.fulfillment&&state==='ready'&&request&&['access','export','correction'].includes(request.kind)&&['in_review','fulfilled'].includes(request.state)?<FulfillmentPanel api={api.fulfillment} term={context.termId} request={request} refresh={refresh}/>:null}

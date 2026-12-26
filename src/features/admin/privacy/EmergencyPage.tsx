@@ -28,7 +28,7 @@ function Emergency({api,term}:{api:EmergencyApi;term:string}){
   {notice?<PvOk>{notice}</PvOk>:null}
   {mode==='loading'&&!data?<Skeleton rows={3} label="Loading temporary access"/>
   :mode==='denied'?<NoAccessState title="You don't have access to this page anymore" description="Your inputs were cleared."/>
-  :mode==='error'&&!data?<InlineError title="Couldn't load temporary access" description="Your inputs are kept. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
+  :mode==='error'&&!data?<InlineError title="Couldn't load temporary access" description="What you typed is still here. Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
   :data?<>
    <Card className="pv-card">
     <h2 className="pv-h2">Before you start</h2>
@@ -88,7 +88,7 @@ function DecisionForm({api,term,record,request:r,data,denied,refresh,saved}:{api
 function PlanReader({api,term,request:r}:{api:EmergencyApi;term:string;request:EmergencyRequest}){
  const[plan,setPlan]=useState<EmergencyPlan|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false)
  useEffect(()=>{setPlan(null);setError('');return()=>setPlan(null)},[r.id,r.expiresAt,r.status])
- useEffect(()=>{if(!plan)return;const timer=window.setTimeout(()=>{setPlan(null);setError('Your temporary access ended, so the plan was hidden.')},Math.max(0,Date.parse(plan.expiresAt)-Date.now()));return()=>window.clearTimeout(timer)},[plan])
+ useEffect(()=>{if(!plan)return;const timer=window.setTimeout(()=>{setPlan(null);setError('The plan is hidden now that your temporary access has ended.')},Math.max(0,Date.parse(plan.expiresAt)-Date.now()));return()=>window.clearTimeout(timer)},[plan])
  const php=(v:string)=>'₱'+(BigInt(v)/100n).toLocaleString('en-PH')+'.'+(BigInt(v)%100n).toString().padStart(2,'0')
  return <div className="pv-form">
   <div className="pv-actions"><Button variant="secondary" disabled={busy} pendingLabel="Opening…" onClick={()=>{setBusy(true);setPlan(null);setError('');return api.plan(term,r.id).then(p=>{setPlan(p);return false}).catch(()=>{setError('Couldn\'t open the plan. Your access may have ended or changed. Check the request status and try again.');return false}).finally(()=>setBusy(false))}}>Open Budget plan</Button></div>

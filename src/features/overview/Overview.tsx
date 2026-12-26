@@ -86,7 +86,7 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
             actions={<Link className="button button--primary press" to={overviewHref(first)}>Open<span className="visually-hidden">: {first.title}</span><ArrowRight size={18} aria-hidden="true" /></Link>}>
             <StatusPill state={first.overdue ? 'overdue' : first.state} label={first.overdue ? 'Overdue' : undefined} />
           </HeroCard>
-            : <StageEmptyState art="allDone" title="Nothing is waiting on you" description="New tasks, reviews and requests show up here." level={2} />}
+            : <StageEmptyState art="allDone" title="Nothing is waiting on you" description="You have no new tasks, reviews or requests." level={2} />}
           {rest.length ? <RowList title="Also on you" count={rest.length}><WorkRows items={rest} /></RowList> : null}
         </>}
 
@@ -95,10 +95,10 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
         <h2 id="ov-sections-title">Your sections</h2>
         <Button variant="secondary" size="sm" icon={<SlidersHorizontal size={16} aria-hidden="true" />} onClick={() => setCustomizing(true)}>Customize</Button>
       </div>
-      <p className="lw-muted">{mine.repaired ? 'Your saved layout no longer works, so the default is shown.' : mine.message} Today uses the same sections.</p>
+      <p className="lw-muted">{mine.repaired ? 'You\'re seeing the default because your saved layout no longer works.' : mine.message} Today uses the same sections.</p>
       <LayoutSections layout={mine.layout} items={result?.items ?? []} guest={guest}
         waiting={<RowList title="Waiting on others" count={waiting.length} headingLevel={3}>
-          {waiting.length ? <WorkRows items={waiting} /> : <Row title="Nothing waiting on others" meta="Work you hand off or submit shows here until someone acts on it." />}
+          {waiting.length ? <WorkRows items={waiting} /> : <Row title="Nothing waiting on others" meta="You aren't waiting on anyone. Work you hand off or submit stays here until someone acts on it." />}
         </RowList>} />
     </section>
 

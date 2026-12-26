@@ -255,7 +255,7 @@ function FoundationPage({ environment }: { environment: ClientEnvironment }) {
         </ul>
       </Panel>
       </div>
-      <EmptyState illustration={<EmptyTasks />} title="Your work will appear here" description="Once you're signed in and have work assigned, your next steps show up here." />
+      <EmptyState illustration={<EmptyTasks />} title="Your work will appear here" description="Your next steps show up here after you sign in and someone gives you work." />
     </>
   )
 }

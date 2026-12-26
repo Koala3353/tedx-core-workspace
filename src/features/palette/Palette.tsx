@@ -276,7 +276,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
   useEffect(() => { document.getElementById(`${listId}-${current}`)?.scrollIntoView({ block: 'nearest' }) }, [current, listId])
 
   const statusText = mode === 'add' ? '' : searching ? 'Searching…' : failed
-    ? (found.denied ? 'Search needs you to sign in again, but pages and actions still work.' : 'Search is unavailable right now, but pages and actions still work.')
+    ? (found.denied ? 'Search needs you to sign in again, but pages and actions still work.' : 'Search isn\'t working right now, but pages and actions still are.')
     : noMatches ? `No matches for "${trimmed}".` : trimmed && fresh ? `${realMatches} ${realMatches === 1 ? 'result' : 'results'}.` : ''
 
   const grouped: { group: string; items: { option: Option; index: number }[] }[] = []
@@ -327,7 +327,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
           </div>)}
           {!trimmed && member && fresh && !rows.length && mode === 'find' ? <p className="palette__note">Nothing open is assigned to you. Type to search everything you can see.</p> : null}
           {failed ? <div className="palette__note palette__note--error">
-            <span>{found.denied ? 'Search needs you to sign in again.' : 'Search is unavailable right now.'} Pages and actions still work.</span>
+            <span>{found.denied ? 'Search needs you to sign in again.' : 'Search isn\'t working right now.'} Pages and actions still work.</span>
             {!found.denied ? <button type="button" className="button button--quiet button--sm" onClick={() => setAttempt(n => n + 1)}>Try again</button> : null}
           </div> : null}
         </div>

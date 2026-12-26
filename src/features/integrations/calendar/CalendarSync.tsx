@@ -10,7 +10,7 @@ import { CalendarSyncError,takeCalendarTerm,type CalendarColors,type CalendarSyn
 
 const failed=(error:unknown)=>error instanceof CalendarSyncError?
   ({
-    stale:'This event or connection changed, so refresh the calendar and try again.',
+    stale:'This event or connection changed. Refresh the calendar and try again.',
     denied:'You don\'t have permission to use this calendar.',
     reconnect:'Ask an admin to reconnect the school Google account.',
   } as Record<string,string>)[error.code]??'Couldn\'t reach Google Calendar. The app calendar has the latest schedule.'
@@ -38,7 +38,7 @@ const label=(status:SyncStatus)=>{
     case 'current':return 'Published to Google Calendar, but the app calendar holds the official schedule.'
     case 'queued':return status.tombstone?'Removal from Google Calendar is pending.':'A change from the app calendar is waiting to publish.'
     case 'removed':return 'Removal from Google Calendar verified.'
-    case 'retry':return 'Google Calendar could not be updated, so the change is waiting for another attempt.'
+    case 'retry':return 'Google Calendar couldn\'t be updated. The change is waiting for another attempt.'
     case 'conflict':return 'Google Calendar needs a check. Ask an admin to look at the matching event.'
     case 'reconnect':return 'Google access needs reconnecting. Use the app calendar for the latest schedule.'
     default:return 'Ready to publish to Google Calendar.'
@@ -108,8 +108,8 @@ export function CalendarSyncSettings({api,term}:{api:CalendarSyncApi;term:string
       else {
         const outcome=await (action==='repair'?api.repairRemoval(term):api.process(term))
         setNotice(outcome==='verified'?'One calendar change verified with Google.':
-          outcome==='retry'?'Google Calendar could not be updated, so a retry is pending.':
-          outcome==='conflict'?'A calendar change needs review, so check the matching Google event.':
+          outcome==='retry'?'Google Calendar couldn\'t be updated. We\'ll try again.':
+          outcome==='conflict'?'One calendar change needs a person to look at it. Check the matching Google event.':
           outcome==='reconnect'?'Reconnect the school Google account.':'No calendar change is ready to send.')
       }
     } catch(error){popup?.close();setNotice(failed(error))}

@@ -77,7 +77,7 @@ function ItemLabels({ term, inventory }: { term: string; inventory: InventoryApi
   if (state === 'failed') return <ErrorState title="Couldn't load inventory" description="Check your connection and try again."
     action={<Button variant="secondary" onClick={() => load()}>Try again</Button>} />
   if (state === 'none' || !items?.length) return <EmptyState illustration={<EmptyInbox />} title="No items to label yet"
-    description="Once Logistics adds items on the Inventory page, their labels show up here." />
+    description="Logistics hasn't added any items yet. After they do that on the Inventory page, you can print the labels here." />
 
   const toggle = (id: string) => setSkipped(prev => { const next = new Set(prev); if (next.has(id)) next.delete(id); else next.add(id); return next })
   return <>
@@ -138,7 +138,7 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     setBusy(false)
     if (!result.ok) { setError(result.error.message); if (!result.error.retryable) pending.current = null; return }
     pending.current = null
-    setLink(result.value); void load(); toast(fresh ? 'The new door code is ready, so print it for the crew door.' : 'The door code is ready. Print it for the crew door.')
+    setLink(result.value); void load(); toast(fresh ? 'The new door code is ready. Print it for the crew door.' : 'The door code is ready. Print it for the crew door.')
   }
 
   if (state === 'loading') return <LoadingState title="Loading crew check-in" />
@@ -176,7 +176,7 @@ function CrewDoor({ term, api }: { term: string; api: EventQrApi }) {
     </Panel>
 
     <Panel title="Who's here" className="eqr-noprint">
-      {!link.token ? <p>Arrivals show here once the door code is made.</p> : <>
+      {!link.token ? <p>Make the door code first. You'll see arrivals after that.</p> : <>
         <p className="eqr-count"><strong>{here}</strong> of {people.length} checked in{arrivals.rotatedAt ? ` since ${formatTime(arrivals.rotatedAt)}` : ''}.</p>
         <Checkbox checked={showArrived} onChange={e => setShowArrived(e.target.checked)} label="Show people who already checked in" />
         {groups.size === 0 ? <p>Everyone is here.</p> : [...groups].map(([committee, list]) => <div key={committee} className="eqr-group">

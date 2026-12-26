@@ -62,7 +62,7 @@ export function MoreTime({ item, api, termId, onChanged }: { item: TaskItem; api
   if (item.canManage || !item.canEdit) return null
   return <>
     <Button variant="quiet" size="sm" className="button td-time__ask" icon={<CalendarClock aria-hidden="true" />} onClick={() => setOpen(true)}>Ask for more time</Button>
-    <Sheet open={open} onClose={() => setOpen(false)} title="Ask for more time" description="Your head gets a note, and the date changes once they agree."
+    <Sheet open={open} onClose={() => setOpen(false)} title="Ask for more time" description="Your head gets a note. If they agree, the date changes."
       footer={<SheetActions>
         <Button block pendingLabel="Sending…" successLabel="Sent" onClick={() => ask()}>Ask</Button>
         <Button block variant="quiet" onClick={() => setOpen(false)}>Cancel</Button>

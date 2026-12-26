@@ -30,7 +30,7 @@ export function RemovedMembers({ data, restore }: { data: Removed; restore: (mem
         value={m.canRestore && data.canRestore
           ? <Button size="sm" variant="secondary" pending={busy === m.membershipId} pendingLabel="Restoring…" onClick={() => ask(m)} aria-label={`Restore ${m.name}`}>Restore</Button>
           : <span className="ts-muted">Can't restore</span>} />)}
-    </RowList> : <StageEmptyState compact title="No one has been removed this term" description="When you remove someone, they show up here so you can bring them back." />}
+    </RowList> : <StageEmptyState compact title="No one has been removed this term" description="When you remove someone, you can bring them back from here." />}
     {data.history.length ? <Disclosure title="Removal history" meta={data.history.length}>
       <ul className="ts-history">{data.history.map((h, i) => <li key={h.membershipId + h.at + i}>
         <span>{h.kind === 'removed' ? `${h.byName} removed ${h.name}` : `${h.byName} restored ${h.name}`}{h.reason ? ` · ${h.reason}` : ''}</span>

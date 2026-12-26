@@ -125,13 +125,13 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
       if(!alive.current)return
       if(!result.ok){
         if(!result.error.retryable)setPending(null)
-        setProblem(result.error.message);toast('Couldn\'t send the room booking. Your entries are kept.',{tone:'error'})
+        setProblem(result.error.message);toast('Couldn\'t send the room booking. What you typed is still here.',{tone:'error'})
         if(!result.error.retryable)await load(attempt.command.kind==='offer'?attempt.command.slot:undefined)
         return
       }
       setPending(null)
       if(result.value.outcome==='offered'){
-        setEdit(null);setNotice('The alternative is offered, so the requester can now choose it.');await load();return
+        setEdit(null);setNotice('The alternative is offered. The requester can choose it now.');await load();return
       }
       if(result.value.outcome==='saved'){
         setEdit(null)
@@ -141,7 +141,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
         await load()
         return
       }
-      setProblem(bookingProblem[result.value.reason]+' Your entries are kept.')
+      setProblem(bookingProblem[result.value.reason]+' What you typed is still here.')
       setSlotConflict(result.value.outcome==='conflict')
       shouldFocus.current=true
       setEdit(current=>current&&{...current,review:false})
@@ -211,7 +211,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
         <div><h2 id={prefix+'title'}>Room booking</h2><p className="room-muted">{w.requestTitle} · {w.reference.value} · {w.reference.termLabel}</p></div></div>
     </div>
     {availability.pending?<p role="status" className="refreshing-hint"><span className="pending-spinner" aria-hidden="true"/>Checking rooms at this time…</p>:null}
-    {readFailed?<div role="alert" className="room-note"><p>Couldn't load the room booking. Your entries are kept.</p>
+    {readFailed?<div role="alert" className="room-note"><p>Couldn't load the room booking. What you typed is still here.</p>
       <Button variant="secondary" size="sm" pending={checking} pendingLabel="Trying again…" onClick={()=>load()}>Try again</Button></div>:null}
     {problem&&!edit?<p role="alert" className="field-error">{problem}</p>:null}
     {!readFailed?<BookingDetails workspace={w}/>:null}
@@ -318,12 +318,12 @@ function BookingDetails({workspace:w}:{workspace:BookingWorkspace}){
     <p>{b.state==='confirmed'?'Reserved':b.state==='cancelled'?'Cancelled':'Requested'} · {slotName(b.room.name,b.startsAt,b.endsAt)}</p>
     <p className="record-text">{b.purpose} · {b.attendees} attending{b.accessible?' · accessible room':''}{b.equipment.length?' · '+b.equipment.map(equipmentName).join(', '):''}</p>
     {b.state==='requested'||b.state==='held'?<>
-      <p>{room?.available===false?'This time is taken, so change the room or time, or ask Logistics.':
-        b.state==='held'?'The slot is held, and it shows on the calendar once Logistics confirms.':'Waiting for Logistics to check and confirm.'}</p>
+      <p>{room?.available===false?'This time is taken. Change the room or time, or ask Logistics.':
+        b.state==='held'?'The slot is held. It goes on the calendar when Logistics confirms.':'Waiting for Logistics to check and confirm.'}</p>
       {room?.available&&w.canDecide?<p>It was free when last checked, and confirming checks again.</p>:null}
       {b.holdUntil?<p>Hold ends {showTime(b.holdUntil)}.</p>:null}
       {b.holdExpired?<p>The hold ended, but Logistics can check again.</p>:null}
-      {b.requestChanged?<p>The request changed, so the requester needs to check and save the room details again.</p>:null}
+      {b.requestChanged?<p>The request changed. The requester needs to check and save the room details again.</p>:null}
     </>:null}
     {b.evidence?<p>{b.evidence.kind==='school_record'?'School reservation record attached':'No school record needed'}{w.officialReference?' · '+w.officialReference:''}</p>:null}
     {w.schoolFiles.length?<p className="record-text">School record · {w.schoolFiles.join(', ')}</p>:null}

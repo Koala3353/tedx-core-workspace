@@ -18,8 +18,8 @@ export function RosterImportPanel({api,term,input,enabled,onLoad,onDenied,onLock
  const callbacks=useRef({onLoad,onDenied,onLockChange});callbacks.current={onLoad,onDenied,onLockChange}
  const stamp=stampOf(list,joined,ends,input),currentReview=review?.stamp===stamp?review.value:null,locked=busy||!!pending
  function problem(e:unknown){const kind=(e as{kind?:string}).kind
-  if(kind==='denied'){setDraft(null);setDrafts([]);setReview(null);setReceipt(null);setList('');setJoined('');setEnds('');setReason('');setSelected('');callbacks.current.onDenied();return 'You no longer have permission to manage the roster, so your saved review was cleared.'}
-  return kind==='conflict'?'The draft or roster changed. Check the saved version, then save and preview again. Your edits are kept.':kind==='validation'?'Fix the rows or membership dates, then save and preview again. Your edits are kept.':'Couldn\'t connect. Your input is kept. Try again.'
+  if(kind==='denied'){setDraft(null);setDrafts([]);setReview(null);setReceipt(null);setList('');setJoined('');setEnds('');setReason('');setSelected('');callbacks.current.onDenied();return 'Your saved review was cleared because you no longer have permission to manage the roster.'}
+  return kind==='conflict'?'The draft or roster changed. Check the saved version, then save and preview again. What you typed is still here.':kind==='validation'?'Fix the rows or membership dates, then save and preview again. What you typed is still here.':'Couldn\'t connect. Your input is kept. Try again.'
  }
  async function read(id?:string,replace=false){const seq=++epoch.current;setBusy(true);setError('');callbacks.current.onLockChange(true)
   try{const v=await api.read(term,id);if(seq!==epoch.current)return;setDrafts(v.drafts)

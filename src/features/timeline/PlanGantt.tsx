@@ -204,7 +204,7 @@ export function PlanGantt({rows,term,today,canEdit,deps,units,scope,committee,pl
   if(!save||!row||draft===valueOf(row,col))return
   const v=draft.trim()
   let patch:PlanPatch|null=null
-  if(col==='title'){if(!v){toast('A row needs a name, so nothing was changed.',{tone:'error'});return}patch={title:v}}
+  if(col==='title'){if(!v){toast('Nothing was changed, because a row needs a name.',{tone:'error'});return}patch={title:v}}
   else if(col==='notes')patch={notes:v?v.slice(0,500):null}
   else if(col==='owner'&&v)patch={ownerId:v}
   else if(col==='status')patch={status:v}

@@ -32,7 +32,7 @@ export function CommitteeWork({api,termId,view,parentId,headingLevel=2}:{api:Syn
  return <>
   {empty?(view==='parent'?<p className="muted synergy-empty">No requests to other committees for this deliverable yet.</p>
    :<StageEmptyState level={headingLevel===2?2:3} compact art="noRequests" title={view==='contributions'?'Nothing agreed yet':view==='incoming'?'No one has asked you yet':'No requests yet'}
-    description={view==='contributions'?'Work you agree to do for another committee shows up here, with its deadline.':view==='incoming'?'When another committee asks yours for help, it shows up here for your head to answer.':'To ask another committee for help, open the deliverable it\'s for and choose "Request from another committee".'}
+    description={view==='contributions'?'Your committee hasn\'t agreed to do any work for others yet.':view==='incoming'?'No other committee is waiting for help from yours. When one asks, your head answers it here.':'To ask another committee for help, open the deliverable it\'s for and choose "Request from another committee".'}
     action={view==='outgoing'?<Link className="button button--secondary" to="/deliverables">Choose a deliverable</Link>:undefined}/>):null}
   {agreements.length?<RowList title={view==='parent'?'Requests for this deliverable':'Requests'} count={agreements.length} headingLevel={headingLevel}>{agreements.map(a=>{
    const agreed=a.activeRevision?a.revisions.find(r=>r.revision===a.activeRevision):null

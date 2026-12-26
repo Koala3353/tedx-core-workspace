@@ -81,7 +81,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
     <PageHeading title="People" description={data ? `${people.length} people in ${committees.length} committees` : 'Everyone on the core team this term.'} />
     {error && !data ? <InlineError title="Couldn't load People" description="Check your connection and try again." onRetry={() => setAttempt(n => n + 1)} />
       : !data ? <Skeleton rows={6} label="Loading people" />
-        : !people.length ? <StageEmptyState title="No one in the directory yet" description="Everyone on the core team shows up here once the project managers add this term's roster." art="nothingAssigned" />
+        : !people.length ? <StageEmptyState title="No one in the directory yet" description="The project managers haven't added this term's roster yet." art="nothingAssigned" />
           : <>
             <div className="people-search">
               <Search aria-hidden="true" />

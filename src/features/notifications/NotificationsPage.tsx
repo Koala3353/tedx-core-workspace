@@ -77,7 +77,7 @@ function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const 
   {m.error?<p className="notif-alert" role="alert">{m.error}</p>:null}
   {m.pending?<div className="notif-alert" role="alert"><p>We couldn't confirm that change.</p><Button size="sm" variant="secondary" pending={m.busy} onClick={()=>run()}>Try again</Button></div>:null}
   {v.items.length?<GroupedUpdates items={v.items} locked={m.locked} read={n=>void run({kind:'read',id:n.id,read:!n.read,version:n.version,snapshot:n.snapshot})}/>
-   :<StageEmptyState art="allDone" title="You're all caught up" description="Updates about your tasks, requests, reviews, handovers and announcements show up here."/>}
+   :<StageEmptyState art="allDone" title="You're all caught up" description="We'll tell you here about your tasks, requests, reviews, handovers and announcements."/>}
   {c.page>1||v.hasMore?<div className="notif-pager"><Button size="sm" variant="secondary" disabled={m.locked||c.page===1} onClick={()=>c.setPage(c.page-1)}>Newer</Button><span className="notif-pager__n">Page {c.page}</span><Button size="sm" variant="secondary" disabled={m.locked||!v.hasMore} onClick={()=>c.setPage(c.page+1)}>Older</Button></div>:null}
   {v.canManage?<ProposalEditor/>:null}
   {v.canManage?<Disclosure title="Delivery problems" icon={<TriangleAlert/>} meta="Admins">

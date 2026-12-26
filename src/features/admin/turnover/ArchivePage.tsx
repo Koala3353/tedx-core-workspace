@@ -53,7 +53,7 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
     </Card>:<StageEmptyState framed art="noAccess" title="Can't open this record" description="It may not have been handed over to you. Ask the handover person in charge."
       action={<Link className="button button--secondary" to={archivePath(term)}>Back to the archive</Link>}/>):null}
     {!checking&&!failed&&!id&&result?<>
-      {!result.items.length?<StageEmptyState framed art="nothingAssigned" title="No archived work" description="Work handed over to you from past terms appears here. If something is missing, ask the handover person in charge."/>:
+      {!result.items.length?<StageEmptyState framed art="nothingAssigned" title="No archived work" description="This is where you find work handed over to you from past terms. If something is missing, ask the handover person in charge."/>:
         <RowList label="Archived work">{result.items.map(w=><Row key={w.id} icon={<FileText/>} to={archivePath(term,w.id)} title={w.title}
           meta={<>{facts(w)}<span className="turnover-row-sub">{w.summary}</span></>} label={'Open '+w.title}/>)}</RowList>}
       {page>1||result.hasMore?<nav className="turnover-pages" aria-label="Archive pages">

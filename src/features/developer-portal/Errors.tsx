@@ -107,7 +107,7 @@ export function ErrorsPanel({ api, termId, insights }: { api: DeveloperPortalApi
         toast('Marked fixed.', { action: { label: 'Undo', run: () => { void setResolved(next, false, null, true).then(back => { if (back) { toast('Back in Open.'); announce('Error back in Open') } }) } } })
         announce('Error marked fixed')
       } else {
-        toast('Reopened, so it is back in Open.')
+        toast('Reopened. You\'ll find it under Open again.')
         announce('Error reopened')
       }
       return next
@@ -120,7 +120,7 @@ export function ErrorsPanel({ api, termId, insights }: { api: DeveloperPortalApi
   const counts = load.state === 'ready' ? load.data.counts : null
   const filterOptions = statusFilters.map(f => ({ value: f, label: <>{statusFilterLabel[f]}{counts ? <span className="dp-seg-count tnum">{counts[f]}</span> : null}</> }))
   const empty = filter === 'fixed'
-    ? { title: search ? 'Nothing matches' : 'Nothing marked fixed', description: search ? 'Try another word.' : 'Errors you mark fixed in this period show up here.' }
+    ? { title: search ? 'Nothing matches' : 'Nothing marked fixed', description: search ? 'Try another word.' : 'You haven\'t marked any errors fixed in this period.' }
     : filter === 'open'
       ? { title: search ? 'Nothing matches' : 'No open errors', description: search ? 'Try another word.' : 'Nothing needs fixing in this period. Errors people hit in the app are grouped here.' }
       : { title: search ? 'Nothing matches' : 'No errors in this period', description: search ? 'Try another word.' : 'Errors people hit in the app are grouped here, with how often and where.' }

@@ -54,7 +54,7 @@ export function AlertPresetPicker({ api, termId, onSaved }: { api: Notifications
   return <div className="alert-preset" aria-busy={value === undefined || undefined}>
     <ChoiceCards label="What should reach you?" value={saving ?? value ?? null} onChange={next => void pick(next)}
       options={presetOptions.map(o => ({ ...o, disabled: value === undefined || (!!saving && saving !== o.value) }))} />
-    {value === null && !saving ? <p className="alert-note">You have your own mix right now, so none of these is picked. Picking one replaces it.</p> : null}
+    {value === null && !saving ? <p className="alert-note">You have your own mix right now, which is why none of these is picked. Picking one replaces it.</p> : null}
     {failed === 'save' ? <p className="settings-error" role="alert">That choice couldn't be saved. Check your connection and try again.</p> : null}
   </div>
 }

@@ -95,14 +95,14 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
 
   let hint: ReactNode
   if (!context) hint = null
-  else if (asHead) hint = 'This is sample data showing what a committee head’s tabs look like, so nothing here is real.'
+  else if (asHead) hint = 'This is sample data showing what a committee head’s tabs look like. Nothing here is real.'
   else if (!canViewRealMember(context)) hint = <>This is sample data. Committee heads can preview their own members, and admins who can also manage roles can preview anyone.{requestedId ? ' The member in this link is not shown.' : null}</>
   else if (!api) hint = 'This is sample data, because real members are not available in this build.'
   else if (!roster) hint = 'Loading the member list.'
   else if (!roster.ok) hint = roster.reason === 'not_deployed' ? 'This is sample data, because previewing a real member is not set up yet.'
     : roster.reason === 'denied' ? 'This is sample data. Committee heads can preview their own members, and admins who can also manage roles can preview anyone.'
-      : 'The member list did not load, so this shows sample data.'
-  else if (notFound) hint = admin ? 'That link does not match anyone on this term’s roster, so this shows sample data.' : 'That person is not a member of your committee, so they are not shown and this is sample data.'
+      : 'The member list did not load. This shows sample data instead.'
+  else if (notFound) hint = admin ? 'That link does not match anyone on this term’s roster. This shows sample data instead.' : 'That person is not in your committee. This is sample data, and their work is not shown.'
   else if (member) hint = admin
     ? `This is read-only, so nothing you do here changes ${member.name}’s work. Today and My tasks show their real data, while other tabs show samples.`
     : `This is read-only, so nothing you do here changes ${member.name}’s work. Today and My tasks show their real data, but anything from outside your committee is hidden.`
@@ -173,7 +173,7 @@ function Gate<V extends PreviewView>({ outcome, member, onRetry, onSample, child
 }) {
   if (!outcome) return <Skeleton rows={3} label={`Loading ${member.name}’s view`} />
   if (!outcome.ok) {
-    if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet, so use the sample member for now."
+    if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet. Use the sample member for now."
       action={<Button variant="secondary" onClick={onSample}>Use the sample member</Button>} />
     if (outcome.reason === 'denied') return <StageEmptyState art="noAccess" title="You can't preview this person" description="Heads can preview the regular members of their own committee, and admins who can also manage roles can preview anyone." />
     return <InlineError title="This view did not load" description="Check your connection, then try again." onRetry={onRetry} />

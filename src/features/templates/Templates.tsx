@@ -33,7 +33,7 @@ export function TemplatesPage({ api, tasks, freeTime, termId }: { api: Templates
   const unitName = (id: string) => units.find(u => u.id === id)?.name
 
   return <div className="tp">
-    <header className="tp-head"><p>A template is a set of tasks you give out more than once. Pick a date and the due dates fill themselves in.</p>
+    <header className="tp-head"><p>A template is a set of tasks you give out more than once. When you pick a date, the due dates fill in on their own.</p>
       <Button variant="secondary" icon={<Plus />} onClick={() => setOpen({ kind: 'edit', mine: null })}>New template</Button></header>
     {items.length ? <RowList title="Your templates">{items.map(t => <li key={t.id} className="tp-row">
       <div className="tp-row__text"><h3>{t.name}</h3><p>{shape(t.steps)}{units.length > 1 && unitName(t.unitId) ? `, ${unitName(t.unitId)}` : ''}</p>{t.about ? <p>{t.about}</p> : null}</div>
@@ -65,7 +65,7 @@ function UseTemplate({ api, termId, from, mine, options, units, freeTime, onBack
 
   async function create() {
     if (!going.length) { setError('Choose at least one task to create.'); return false }
-    if (going.some(r => !r.title.trim())) { setError('Every task needs a name, so fill in the empty one or untick it.'); return false }
+    if (going.some(r => !r.title.trim())) { setError('Every task needs a name. Fill in the empty one or untick it.'); return false }
     const tasks = rows.flatMap((r, i) => r.on ? [{ title: r.title.trim(), notes: r.notes.trim(), dueOn: due(r, i), assigneeId: r.person || everyone }] : [])
     const body = JSON.stringify([unit, tasks])
     // Trying again after a dropped connection sends the same request, so nothing is created twice.
@@ -86,7 +86,7 @@ function UseTemplate({ api, termId, from, mine, options, units, freeTime, onBack
       <TextField id="tp-date" label={anchor === 'start' ? 'Starts on' : 'Done by'} type="date" value={date} onChange={e => setDate(e.target.value)} />
       <div className="form-field"><label htmlFor="tp-all">Who's doing them?</label><PersonPicker showMeta={false} id="tp-all" value={everyone} options={picks} onChange={v => setEveryone(v || options.actorId)} /></div>
     </div>
-    {past ? <p className="tp-warn">{anchor === 'end' ? 'Some of these dates have already passed, so move the last day later or change them below.' : 'Some of these dates have already passed, so check them below.'}</p> : null}
+    {past ? <p className="tp-warn">{anchor === 'end' ? 'Some of these dates have already passed. Move the last day later, or change them below.' : 'Some of these dates have already passed. Check them below.'}</p> : null}
     <ol className="tp-steps" aria-label="Tasks to create">{rows.map((r, i) => {
       const who = r.person || everyone, day = due(r, i), off = day ? team?.people.find(p => p.memberId === who) : undefined, away = off && day ? awayOn(off, day) : undefined
       return <li key={r.key} data-off={!r.on || undefined}>

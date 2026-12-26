@@ -176,7 +176,7 @@ function RunOfShowBody({ api, term }: { api: RunOfShowApi; term: string }) {
       <p>Set every segment back to planned and clear the live clock and delay. The plan itself stays, though.</p>
       <Button variant="secondary" disabled={busy} onClick={() => void (async () => {
         if (!await confirmSheet({ title: 'Clear the live run?', body: 'Every segment goes back to planned and the live clock and delay reset, but the plan itself stays.', confirmLabel: 'Clear the live run', cancelLabel: 'Keep it', tone: 'danger' })) return
-        await run({ action: 'reset' }, () => notify('The live run is cleared, so you\'re ready for the show.'))
+        await run({ action: 'reset' }, () => notify('The live run is cleared. You\'re ready for the show.'))
       })()}>Clear the live run</Button>
     </SectionCard> : null}
 

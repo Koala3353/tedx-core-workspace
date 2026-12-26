@@ -16,21 +16,21 @@ type Stop = { id: string; anchor: string; path?: string; title: string; body: st
 // Regular members and heads have different phone bars (src/app/navigation.ts), so some stops
 // belong to one set only. "nav-…" anchors are the menu entry in the sidebar or the phone bar.
 const allStops: Stop[] = [
-  { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Everything you owe, approvals waiting on you and announcements to read land here, so start your day on this screen.',
-    memberBody: 'Your tasks, what is coming up and announcements to read land here, so start your day on this screen.' },
-  { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. Once you finish the work, it leaves your list and your head sees the progress.',
-    memberBody: 'Each row has one button, like Open or Acknowledge. Once you finish the work, it leaves your list and your head sees the progress.' },
+  { id: 'today', path: '/', anchor: 'today-list', title: 'This is Today', body: 'Start your day on this screen. It has everything you owe, the approvals waiting on you and the announcements to read.',
+    memberBody: 'Start your day on this screen. It has your tasks, what is coming up and the announcements to read.' },
+  { id: 'verb', path: '/', anchor: 'today-verb', optional: true, title: 'One button per row', body: 'Each row has one button: Open, Review or Acknowledge. When you finish the work, it leaves your list and your head sees the progress.',
+    memberBody: 'Each row has one button, like Open or Acknowledge. When you finish the work, it leaves your list and your head sees the progress.' },
   // Core team: Today, My tasks, Calendar, Files, then More.
-  { id: 'tasks', set: 'member', path: '/tasks', anchor: 'nav-tasks', title: 'Your tasks', body: 'My tasks lists everything assigned to you, with its due date. Once you mark one done, your head sees it.' },
-  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'nav-calendar', title: 'Calendar', body: 'Meetings, deadlines and event dates show here. If you add the team calendar, you also see them in your own Google Calendar.' },
-  { id: 'files', set: 'member', path: '/files', anchor: 'nav-files', title: 'Files and links', body: 'Your committee keeps its Drive folders, trackers and group chats here, so you never have to scroll back through a chat to find them.' },
-  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or a hand. If you are not sure who to ask, pick what you need and it shows you the right person.' },
+  { id: 'tasks', set: 'member', path: '/tasks', anchor: 'nav-tasks', title: 'Your tasks', body: 'My tasks lists everything assigned to you, with its due date. Your head sees it when you mark one done.' },
+  { id: 'calendar', set: 'member', path: '/calendar', anchor: 'nav-calendar', title: 'Calendar', body: 'This has your meetings, deadlines and event dates. If you add the team calendar, you also see them in your own Google Calendar.' },
+  { id: 'files', set: 'member', path: '/files', anchor: 'nav-files', title: 'Files and links', body: 'Your committee keeps its Drive folders, trackers and group chats here. You won\'t have to scroll back through a chat to find them.' },
+  { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or some help. If you are not sure who to ask, pick what you need to see the right person.' },
   // Heads and admins. 
   { id: 'approve', set: 'head', path: '/approve', anchor: 'nav-approve', title: 'To approve', body: 'Work sent for your OK, requests from other committees and handovers all land here. You can approve each one, or send it back with a note.' },
   { id: 'committee', set: 'head', path: '/committee', anchor: 'nav-committee', capability: 'committee.manage', title: 'Your committee', body: 'This shows who is doing what, along with the tasks that still need a person or a date. You can assign a task from here too.' },
-  { id: 'all', set: 'head', path: '/committees', anchor: 'nav-committees', capability: 'admin.configure', title: 'All committees', body: 'Every committee is listed with its late work and its next deliverable, so the ones that need you are at the top.' },
+  { id: 'all', set: 'head', path: '/committees', anchor: 'nav-committees', capability: 'admin.configure', title: 'All committees', body: 'Every committee is listed with its late work and its next deliverable. The ones that need you are at the top.' },
   { id: 'event', set: 'head', path: '/calendar', anchor: 'nav-calendar', title: 'Calendar', body: 'Meetings and deadlines are here, and the Gantt chart shows the same work over the weeks.' },
-  { id: 'more', anchor: 'nav-more', optional: true, title: 'Everything else', body: 'More lists every page you can open, so nothing is more than two taps away.' },
+  { id: 'more', anchor: 'nav-more', optional: true, title: 'Everything else', body: 'More lists every page you can open. Nothing is more than two taps away.' },
   { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. If you turn on reminders, deadlines reach your phone too.',
     memberBody: 'The bell shows new tasks, replies and mentions. If you turn on reminders, deadlines reach your phone too.' },
 ]

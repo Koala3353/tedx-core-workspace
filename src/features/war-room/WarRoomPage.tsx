@@ -103,7 +103,7 @@ function WarRoomBody({ api, termId, heading, scope }: { api?: WarRoomApi; termId
       <Button variant="secondary" size="sm" icon={<MonitorPlay />} onClick={() => setPresenting(true)}>Present</Button>
     </div>
     {state.error ? <p className="war-room__stale" role="status">{state.error} Showing the last loaded copy.</p> : null}
-    {!room.summary.total ? <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="Once committees add deliverables with due dates, they show up here week by week." action={<Link className="button button--secondary" to="/deliverables">Open deliverables</Link>} />
+    {!room.summary.total ? <EmptyState illustration={<EmptyBoard />} title="No deliverables yet" description="No committee has added a deliverable with a due date yet. After they do, you can follow them week by week." action={<Link className="button button--secondary" to="/deliverables">Open deliverables</Link>} />
       : view === 'grid' ? <><Heatmap room={room} onOpen={(row, cell) => setOpen({ row, cell })} /><Legend /></>
       : <ListView room={room} units={board.units} />}
     {picked ? <section className="war-room__asks" aria-label="Requests between committees">

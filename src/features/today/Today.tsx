@@ -240,7 +240,7 @@ function TodayBody({ context }: { context: MemberContext }) {
               <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
               {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
               {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
-                description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'When new work, approvals or announcements come in, they show up here.'}
+                description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'You\'re up to date. We\'ll add new work, approvals and announcements here as they come in.'}
                 action={<Link className="button button--secondary button--sm" to="/calendar">Look at this week</Link>} /> : null}
               <TodaySection title="Overdue" items={without(sections.overdue)} quick={quick} tourFirstVerb />
               <TodaySection title="Due this week" items={without(sections.week)} quick={quick} tourFirstVerb={!sections.overdue.length} />

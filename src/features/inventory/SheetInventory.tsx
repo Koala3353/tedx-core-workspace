@@ -124,7 +124,7 @@ export function SheetInventory({api,term,requests,catalog:services}:{api:Invento
               {i.qty===null?<span className="inventory-item__count"><span>{/^[\p{L}\p{N}]/u.test(i.qtyText)?i.qtyText:'Ask Logistics'}</span></span>
                 :<span className="inventory-item__count"><b className="tnum">{i.qty}</b><span>{i.qtyText.replace(/^\d+\s*/,'')||'in stock'}</span></span>}
             </div>
-            {i.qty===0?<p className="inventory-muted">None are left in the sheet, so ask Logistics.</p>:<div className="inventory-actions">
+            {i.qty===0?<p className="inventory-muted">The sheet says none are left. Ask Logistics.</p>:<div className="inventory-actions">
               <Button variant="secondary" size="sm" onClick={()=>setBorrowing(i)} aria-label={'Borrow '+i.title}>Borrow</Button>
             </div>}
           </li>})}</ul>

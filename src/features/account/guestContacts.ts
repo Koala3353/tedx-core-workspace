@@ -7,7 +7,7 @@ export interface GuestContactGateway {
   save(termId: string, values: { displayName: string | null; contactRoute: string | null }, version: number, requestId: string): Promise<GuestContactView>
 }
 function parse(data: unknown): GuestContactView {
-  if (!data || typeof data !== 'object') throw new Error('Your contacts are unavailable. Check your invitation access and reload.')
+  if (!data || typeof data !== 'object') throw new Error('Your contacts couldn\'t load. Check that your invitation still works, then reload.')
   const value = data as Record<string, unknown>
   const own = value.own as Record<string, unknown> | undefined
   if (!own || typeof own.displayName !== 'string' || typeof own.verifiedEmail !== 'string' || !Number.isInteger(own.version) || (own.version as number) < 0
@@ -16,7 +16,7 @@ function parse(data: unknown): GuestContactView {
     || (value.scopeMode === 'awaiting_record_attachment' && value.sharedContacts.length !== 0)
     || !value.sharedContacts.every(contact => contact && typeof contact === 'object' && typeof contact.id === 'string' && typeof contact.name === 'string'
       && (contact.organizationContact === null || typeof contact.organizationContact === 'string'))) {
-    throw new Error('Your contacts are unavailable. Check your invitation access and reload.')
+    throw new Error('Your contacts couldn\'t load. Check that your invitation still works, then reload.')
   }
   return value as GuestContactView
 }
@@ -30,7 +30,7 @@ export function createGuestContactGateway(ready: ReturnType<typeof createSupabas
         const { data, error } = await client.rpc('read_guest_contacts', { p_term_id: termId })
         if (error) throw new Error()
         return parse(data)
-      } catch { throw new Error('Your contacts are unavailable. Check your invitation access and reload.') }
+      } catch { throw new Error('Your contacts couldn\'t load. Check that your invitation still works, then reload.') }
     },
     async save(termId, values, version, requestId) {
       let result

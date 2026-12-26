@@ -138,7 +138,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
 
     {/* Profile */}
     {context && hasProfile && termId ? <Sheet open={open === 'profile'} onClose={closeProfile} title={guest ? 'Your contacts' : 'Profile'}
-      description={guest ? 'Your own details and the contacts the organizer shared with you.' : 'This is optional. Core members see what you add here, so they can reach you.'}>
+      description={guest ? 'Your own details and the contacts the organizer shared with you.' : 'This is optional. Core members use what you add here to reach you.'}>
       {guest && gateway.guestContacts && isGuest(context) ? <GuestContactEditor key={context.guestAccessId} api={gateway.guestContacts} termId={termId} onDirtyChange={setDirty} />
         : gateway.profile && !isGuest(context) ? <ProfileEditor key={context.memberId + termId} api={gateway.profile} termId={termId} onDirtyChange={setDirty}
           onSaved={() => toast('Profile saved.')} /> : null}

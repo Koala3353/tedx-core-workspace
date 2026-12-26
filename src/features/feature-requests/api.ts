@@ -215,7 +215,7 @@ export function imagePath(termId: string, requestId: string, extension: string):
 export function createFeatureRequestsApi(ready: ReturnType<typeof createSupabaseClient> | Promise<null>): FeatureRequestsApi {
   async function client() {
     const c = await ready
-    if (!c) throw new FeatureRequestsUnavailable('The workspace connection is unavailable.')
+    if (!c) throw new FeatureRequestsUnavailable('We can\'t reach the workspace right now.')
     return c
   }
   async function call<T>(name: string, args: Record<string, unknown>, parse: (v: unknown) => T | null): Promise<T> {

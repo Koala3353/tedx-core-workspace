@@ -211,7 +211,7 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
       <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
     <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
     <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="Write one item per line. The head checks the finished work against this list." />
-    <TextAreaField id="deliverable-outcome" name="outcome" label="What is it for?" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="Say what the event gets once this is finished." />
+    <TextAreaField id="deliverable-outcome" name="outcome" label="What is it for?" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="Say what the event gets when this is finished." />
     <TextField id="deliverable-due" name="dueOn" type="date" label="Due date" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
       hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day counts, up to 11:59 PM Manila time.'} />
     <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => { leadTouched.current = true; setLead(e.target.value) }}>
@@ -244,7 +244,7 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
     </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
       </div></Disclosure></div>
     </>}
-    {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="You need this when you change the details, because it helps others follow changes to the date, owner or what counts as done." /> : null}
+    {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="Add a reason when you change the date, the owner or what counts as done. The others see it in the history." /> : null}
   </fieldset>
 
   if (!id) return <section className="tl-create dv-create" aria-label="New deliverable"><h2>New deliverable</h2>

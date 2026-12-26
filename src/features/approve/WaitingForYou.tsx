@@ -48,7 +48,7 @@ function Body({ termId }: { termId: string }) {
   ].filter(item => !answered.has(item.key))
 
   if (!items.length) return <StageEmptyState framed art="allDone" title="Nothing is waiting for you"
-    description={extra.error ? 'Your tasks and requests are clear, but the deliverables couldn\'t be checked. Try again in a moment.' : 'When someone sends work for your OK, or another committee asks for something, it shows up here.'} />
+    description={extra.error ? 'Your tasks and requests are clear, but the deliverables couldn\'t be checked. Try again in a moment.' : 'You\'ll be asked here when someone sends work for your OK or another committee needs something.'} />
 
   const picked = items.find(item => item.key === params.get('item'))
   const shown = picked ?? items[0]
@@ -89,7 +89,7 @@ function DateAnswer({ ask, api, onAnswered }: { ask: MoreTimeRequest; api: NonNu
   async function answer(agree: boolean) {
     const result = await api.decide(ask.id, agree, crypto.randomUUID())
     if (!result.ok) { toast(result.message, { tone: 'error' }); return false }
-    toast(result.result === 'changed' ? 'This task changed after they asked, so nothing was moved.' : agree ? `The new due date is ${formatDue(ask.proposedDue).replace(/^Due /, '')}.` : 'The old date stays, and they have been told.')
+    toast(result.result === 'changed' ? 'Nothing was moved, because this task changed after they asked.' : agree ? `The new due date is ${formatDue(ask.proposedDue).replace(/^Due /, '')}.` : 'The old date stays, and they have been told.')
     window.setTimeout(onAnswered, 500)
     return true
   }
@@ -142,7 +142,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
       if (stale) setTick(n => n + 1)
       return false
     }
-    toast(to === 'done' ? 'Approved. It counts as done.' : 'Sent back, so it is in progress again.')
+    toast(to === 'done' ? 'Approved. It counts as done.' : 'Sent back. It\'s in progress again.')
     window.setTimeout(onAnswered, 500)
     return true
   }
@@ -168,6 +168,6 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
         <Link className="button button--quiet" to={'/tasks/' + id}>Open the task</Link>
       </>}
     </div>
-    {!canAccept ? <p className="approve__lead">{task.state === 'ready_for_review' ? 'This one needs its checks finished first, so open the task to see what is left.' : 'This task has already been answered.'}</p> : null}
+    {!canAccept ? <p className="approve__lead">{task.state === 'ready_for_review' ? 'Some checks on this one aren\'t finished. Open the task to see what is left.' : 'This task has already been answered.'}</p> : null}
   </>
 }

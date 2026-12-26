@@ -18,7 +18,7 @@ const messages = {
   waiting: 'The person who handles privacy requests is reviewing yours.',
   step_up: 'You need a stronger sign-in to open or review this response. Sign in again with your school account\'s extra verification, or ask the privacy contact for help.',
   paused: 'This response isn\'t available right now. Ask the privacy contact why.',
-  finished: 'Your review is recorded, so the requester can now open their response.',
+  finished: 'Your review is recorded. The requester can open their response now.',
   identity_needed: 'Waiting for the requester\'s identity to be confirmed through the official privacy channel.',
   stale: 'The profile, identity check or person in charge changed. Add a new handling update before preparing another response.',
 }
@@ -133,7 +133,7 @@ export function FulfillmentPanel({ api, term, request, refresh }: {
     }
   }
 
-  if (denied) return <PvAlert>You no longer have access to this response, so it was hidden.</PvAlert>
+  if (denied) return <PvAlert>This response is hidden because you no longer have access to it.</PvAlert>
 
   return <Card className="pv-card" data-unsaved-changes={!!decision.fields.value} data-pending-command={decision.locked}>
     <h2 className="pv-h2">Profile response</h2>

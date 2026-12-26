@@ -32,7 +32,7 @@ function EventBoard({ id, api }: { id: BoardId; api?: EventBoardsApi }) {
       {config.committees.map(c => <Row key={c.name} icon={<Users />} title={c.name} meta={c.role} />)}
     </RowList>
     {member && api ? <BoardWork key={member.termId + ':' + id} api={api} termId={member.termId} config={config} />
-      : <section className="board-section"><EmptyState illustration={<NotSwitchedOn />} title="Live work isn't connected yet" description="Tasks and deliverables for this board will show here once the workspace connection is set up." /></section>}
+      : <section className="board-section"><EmptyState illustration={<NotSwitchedOn />} title="Live work isn't connected yet" description="The workspace connection isn't set up yet, and this board needs it to show tasks and deliverables." /></section>}
     <KeyDates config={config} />
     <RunChecklist config={config} />
   </div>

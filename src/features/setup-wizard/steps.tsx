@@ -124,7 +124,7 @@ export function YouStep({ headingId, registerCommit, api, termId, name, role, pl
     <StepHeading id={headingId} lead={role === 'pm' ? 'You see every committee, and you can add people and change how the portal is set up.'
       : leads ? them ? `You share it with ${them}, and your members see the work you give them on their Today.` : 'Your members see the work you give them on their Today.'
         : them ? `Ask ${them} first when something is unclear.`
-          : committee ? 'Your committee has no head listed yet, so ask a project manager when something is unclear.'
+          : committee ? 'Your committee has no head listed yet. Ask a project manager when something is unclear.'
             : 'You are not in a committee yet, and a project manager can add you to one.'}>
       {first}, {role === 'pm' ? 'you are a project manager.' : !committee ? 'you are on the core team.'
         : leads ? `you lead ${committee}.` : them ? `you are in ${committee} and ${them} ${heads.length > 1 ? 'are your heads' : 'is your head'}.` : `you are in ${committee}.`}
@@ -185,7 +185,7 @@ export function RemindersStep({ headingId, onReady, api, termId }: StepProps & {
       const result = await toggleDevice(enable)
       if (result === 'on') setNotice('This device will show reminders.')
       else if (result === 'skipped') setNotice('Reminders are off on this device.')
-      else setError(result === 'blocked' ? 'Your browser blocked notices for this site, so allow them in its site settings and try again.'
+      else setError(result === 'blocked' ? 'Your browser blocked notices for this site. Allow them in its site settings, then try again.'
         : result === 'dismissed' ? 'Choose Allow when your browser asks, and then reminders can reach this device.' : 'Couldn\'t change this device. Try again.')
     }
     setBusy('')
@@ -193,7 +193,7 @@ export function RemindersStep({ headingId, onReady, api, termId }: StepProps & {
 
   const switchable = (state: string) => state === 'on' || state === 'off'
   return <>
-    <StepHeading id={headingId} lead="Pick at least one, so a deadline finds you even when the portal is closed.">How should reminders reach you?</StepHeading>
+    <StepHeading id={headingId} lead="Pick at least one. A deadline can then find you even when the portal is closed.">How should reminders reach you?</StepHeading>
     <ul className="setup-channels">
       {telegram && api?.telegram && termId ? <li className="setup-channel">
         <Send className="icon setup-channel__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
@@ -234,7 +234,7 @@ export function InstallStep({ headingId, onReady, guest }: StepProps & { guest: 
   async function start() {
     const outcome = await install()
     if (outcome === 'accepted') { rememberInstallAccepted(); onReady(true) }
-    setStatus(outcome === 'accepted' ? 'It is installing now, so look for the TEDx icon on your home screen.'
+    setStatus(outcome === 'accepted' ? 'It\'s installing now. Look for the TEDx icon on your home screen.'
       : outcome === 'dismissed' ? 'That is fine, and you can install it later from Settings.'
         : 'Installation couldn\'t start. Look for Install or Add to Home Screen in your browser menu.')
   }
@@ -289,7 +289,7 @@ export function DemoStep({ headingId, onReady, part, role, navigation, placement
   const title = part === 'lead' ? role === 'pm' ? 'Now the project manager pages' : role === 'head' ? 'Now what heads do' : 'Now your approvals'
     : role === 'guest' ? 'Try your page' : 'Try it once'
   return <>
-    <StepHeading id={headingId} lead="This is a sample, so press anything you like.">{title}</StepHeading>
+    <StepHeading id={headingId} lead="This is only a sample. Press anything you like.">{title}</StepHeading>
     <Demo key={part + String(wide)} script={script} nav={nav} committee={placement.committee ?? 'Logistics'} onDone={() => {
       onReady(true)
       if (part === 'places') onLearned()

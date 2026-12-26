@@ -40,7 +40,7 @@ function profile(data: unknown): OwnProfile {
 }
 export function createProfileGateway(ready: ReturnType<typeof createSupabaseClient>): ProfileGateway {
   const failure = (code?: string, message?: string) => new Error(code === '40001' ? 'Your profile changed elsewhere. Reload the profile before saving again.'
-    : code === '42501' ? 'Profile access is unavailable or the term is frozen. Check with your workspace maintainer.'
+    : code === '42501' ? 'Your profile can\'t be opened right now, or this term is frozen. Ask an admin to check.'
       : message === 'profile_invalid_contact' ? 'Check your Messenger or Telegram username and try again.'
         : message === 'profile_invalid_name' ? 'Use 1 to 120 characters, with no line breaks.'
         : message === 'profile_invalid_field' ? "Messenger and Telegram aren't switched on yet. Try again after the next update."

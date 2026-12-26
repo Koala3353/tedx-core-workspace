@@ -186,7 +186,7 @@ function WhereAndWhen({ part }: { part: MyPart }) {
       {events.map(event => <Row key={event.id} icon={<CalendarDays />} title={event.title}
         meta={<>{whenLabel(event)}{event.location ? <span className="speaker-where"><MapPin size={13} strokeWidth={1.75} aria-hidden="true" /> {event.location}</span> : null}</>} />)}
     </RowList>
-    {!part.events.length ? <p className="speaker-muted speaker-footnote">Exact times and the venue will appear here once they're set.</p> : null}
+    {!part.events.length ? <p className="speaker-muted speaker-footnote">The exact times and the venue aren't set yet.</p> : null}
   </div>
 }
 

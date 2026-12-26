@@ -155,7 +155,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
         })}{rows.length > 200 ? <li className="data-card__more">Showing the first 200. Search to narrow the list.</li> : null}</ul> : null}
         {data && !rows.length ? <div className="data-grid__empty"><EmptyState level={3} illustration={query ? <EmptySearch size={96} /> : <EmptyBoard size={96} />}
           title={query ? 'No rows match your search' : `No ${(datasets.find(d => d.id === sheet)?.label ?? 'rows').toLowerCase()} yet`}
-          description={query ? 'Try another word, or clear the search.' : 'Rows appear here once the workspace has some. Until then, pick another sheet above.'} /></div> : null}
+          description={query ? 'Try another word, or clear the search.' : 'There are no rows in this sheet yet. You can pick another one above.'} /></div> : null}
       </div>}
 
     <div className="data-foot">

@@ -19,7 +19,7 @@ export function CustomizeSheet({ open, onClose, mine, audience, accountApi, term
     description="Choose what shows under your tasks, and in what order. Your tasks and anything waiting for your OK always stay at the top. This is saved on this device."
     footer={<SheetActions><Button block variant="secondary" onClick={onClose}>Done</Button></SheetActions>}>
     <div className="lw-sheet">
-      <p className="lw-status" role="status">{mine.repaired ? 'Your saved layout no longer works, so the default is shown.' : mine.personal ? 'Your own layout. Changes apply right away.' : `Using ${source} default. Change anything to make it your own.`}</p>
+      <p className="lw-status" role="status">{mine.repaired ? 'You\'re seeing the default because your saved layout no longer works.' : mine.personal ? 'Your own layout. Changes apply right away.' : `Using ${source} default. Change anything to make it your own.`}</p>
       <SectionEditor layout={mine.layout} audience={audience} onChange={mine.change} />
       <div className="lw-actions">
         <Button variant="secondary" size="sm" disabled={!mine.personal && !mine.repaired} onClick={() => { mine.resetToDefault(); toast('Back to the team default') }}>Use the team default</Button>

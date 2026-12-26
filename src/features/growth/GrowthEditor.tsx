@@ -57,7 +57,7 @@ export function GrowthEditor({api,term,edit,checking,refresh,saved,close}:{
   async function send(command?:GrowthCommand){
     if(running.current)return
     running.current=true
-    try{const result=await m.run(command);if(result){setDirty(false);saved(success)}else{toast('Couldn\'t save. Your entries are kept.',{tone:'error'});refresh()}}
+    try{const result=await m.run(command);if(result){setDirty(false);saved(success)}else{toast('Couldn\'t save. What you typed is still here.',{tone:'error'});refresh()}}
     finally{running.current=false}
   }
   function submit(event:FormEvent){

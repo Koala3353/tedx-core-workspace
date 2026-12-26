@@ -59,7 +59,7 @@ export function createTasksApi(ready:ReturnType<typeof createSupabaseClient>):Ta
       :await client.rpc(({update:'update_task',assign:'assign_task',transition:'transition_task'}as const)[input.command],{p_work_item_id:input.id!,p_data:input.data as never,p_expected_version:input.version!,p_request_id:key});if(result.error)return{ok:false,error:mapCommandError(result.error)};const r=result.data as WorkReceipt|null;if(!r||!uuid.test(r.workItemId)||!Number.isInteger(r.version)||r.version<1)throw{code:'COMMAND_UNAVAILABLE'};return{ok:true,value:r}}catch(e){return{ok:false,error:mapCommandError(e)}}},
     async createForCoreTeam(termId,data,key){
       try{
-        const client=await ready;if(!client)return{ok:false,missing:false,retryable:true,message:'Tasks are unavailable right now. Try again in a moment.'}
+        const client=await ready;if(!client)return{ok:false,missing:false,retryable:true,message:'Tasks couldn\'t load. Try again in a moment.'}
         const rpc=client.rpc.bind(client) as unknown as UntypedRpc
         const{data:result,error}=await rpc('create_task_for_core_team',{p_term_id:termId,p_data:data,p_request_id:key})
         // 42883 / PGRST202: the function is not deployed yet.

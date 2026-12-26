@@ -70,7 +70,7 @@ export function InstallWorkspace({ Steps }: { Steps?: (props: { platform: Instal
         : 'Installation couldn\'t start. Look for Install or Add to Home Screen in your browser menu.')
   }
 
-  if (isStandalone()) return <p className="install-ws__lead">You're using the installed app, so there's nothing to do here.</p>
+  if (isStandalone()) return <p className="install-ws__lead">You're already using the installed app. There's nothing to do here.</p>
   const platform = installPlatform(available)
   return <div className="install-ws">
     <p className="install-ws__lead">{platform === 'ios' ? 'On iPhone, reminders only work from the installed app. Install it first, then turn reminders on from there.'

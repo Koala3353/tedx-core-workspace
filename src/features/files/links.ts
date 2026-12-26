@@ -11,6 +11,6 @@ export function linkKind(url: string) {
 export function checkLink(raw: string) {
   const value = raw.trim()
   if (!value) throw new Error('Paste a link first.')
-  if (/drive\.google\.com\/drive\/(u\/\d+\/)?(my-drive|home|recent|starred|shared-with-me|shared-drives)?\/?($|[?#])/.test(value)) throw new Error('That link opens your own Drive, so nobody else would see the same thing. Open the folder or file first, then copy its link.')
+  if (/drive\.google\.com\/drive\/(u\/\d+\/)?(my-drive|home|recent|starred|shared-with-me|shared-drives)?\/?($|[?#])/.test(value)) throw new Error('That link opens your own Drive, and other people would see theirs instead. Open the folder or file first, then copy its link.')
   try { return workingUrl(/^(drive|docs)\.google\.com\/|^www\.canva\.com\//.test(value) ? 'https://' + value : value) } catch { throw new Error('That link can\'t go on a task. Use a link to a Google Drive folder or file, a Google Doc, Sheet, Slides or Form, or a Canva design. Other links can go in your committee\'s links instead.') }
 }

@@ -35,9 +35,9 @@ export function useMyLayout({ org, term, subject, audience, api }: { org: string
       const raw = localStorage.getItem(storageKey)
       if (raw && raw.length > 10000) throw Error('Saved layout too large')
       const resolved = resolveLayout(raw === null ? null : JSON.parse(raw), audience)
-      return { ...resolved, personal: raw !== null && !resolved.repaired, message: resolved.repaired ? 'Your saved layout no longer works, so the default is shown.' : raw ? 'Your own layout, saved on this device.' : 'Using the default layout.' }
+      return { ...resolved, personal: raw !== null && !resolved.repaired, message: resolved.repaired ? 'You\'re seeing the default because your saved layout no longer works.' : raw ? 'Your own layout, saved on this device.' : 'Using the default layout.' }
     } catch {
-      return { ...resolveLayout(null, audience), personal: false, repaired: true, message: 'Your saved layout could not be read, so the default is shown.' }
+      return { ...resolveLayout(null, audience), personal: false, repaired: true, message: 'You\'re seeing the default because your saved layout could not be read.' }
     }
   })
 
@@ -58,14 +58,14 @@ export function useMyLayout({ org, term, subject, audience, api }: { org: string
   const change = useCallback((layout: Layout) => {
     if (!validateLayout(layout, audience)) return
     let message = 'Your own layout, saved on this device.'
-    try { localStorage.setItem(storageKey, JSON.stringify(layout)) } catch { message = 'Could not save this layout on this device, so it only lasts until you leave this page.' }
+    try { localStorage.setItem(storageKey, JSON.stringify(layout)) } catch { message = 'This layout could not be saved on your device. It only lasts until you leave this page.' }
     setView({ layout, personal: true, repaired: false, message })
   }, [audience, storageKey])
 
   /** Go back to the team default (forgets the layout on this device). */
   const resetToDefault = useCallback(() => {
     let message = account.data?.layout ? `Using ${defaultSourceLabel(account.data.source)} default.` : 'Using the default layout.'
-    try { localStorage.removeItem(storageKey) } catch { message += ' The layout on this device could not be cleared, so it may come back after you reload.' }
+    try { localStorage.removeItem(storageKey) } catch { message += ' The layout on this device could not be cleared. It may come back after you reload.' }
     setView({ layout: account.data?.layout ?? defaultLayout(audience), personal: false, repaired: false, message })
   }, [account.data, audience, storageKey])
 

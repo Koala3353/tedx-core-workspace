@@ -42,7 +42,7 @@ function Preparation({api,rosterApi,term}:{api?:TaskImportsApi;rosterApi?:Roster
       {parsed.error?<Problems items={[parsed.error+' Fix the CSV and try again.']}/>:null}
     </Step>
     <Step n={2} title="Match your columns" lead={<>Pick which CSV column fills each field. Tasks need a row ID and title. Roster rows need a row ID, name and school email.</>}>
-      <p className="imp-muted">The row ID (source key) is any short code you give each row, like T-01, so importing the same file again updates rows instead of adding duplicates.</p>
+      <p className="imp-muted">The row ID (source key) is any short code you give each row, like T-01. If you import the same file again, it updates those rows instead of adding them twice.</p>
       <div className="csv-mapping">{fields[kind].map(field=><label className="imp-field" key={field}>Column for {labels[field]}<select aria-label={'Column for '+labels[field]} value={mapping[field]??''} onChange={e=>{setMapping({...mapping,[field]:e.target.value});setReview(null)}}><option value="">Not used</option>{mapping[field]&&!header.includes(mapping[field])?<option value={mapping[field]}>Missing: {mapping[field]}</option>:null}{header.map((h,i)=><option key={i} value={h}>{h||'(unnamed column)'}</option>)}</select></label>)}</div>
       <p className="imp-muted">Columns not used: {ignored.join(', ')||'none'}. Remove any role, permission or money columns, even if they're not used.</p>
       <div className="imp-actions"><Button variant={api||rosterApi?'secondary':'primary'} disabled={!!parsed.error||!input} onClick={()=>setReview(dryRun(kind,parsed.rows,mapping))}>Check rows</Button></div>

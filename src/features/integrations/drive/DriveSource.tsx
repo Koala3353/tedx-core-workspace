@@ -136,7 +136,7 @@ export function DriveCallback({api}: {api: DriveApi}) {
     }
     let live=true
     void attempt.current.then(
-      ()=>{if(live)setResult('Drive is connected, so go back to the workspace tab to choose a file.')},
+      ()=>{if(live)setResult('Drive is connected. Go back to the workspace tab to choose a file.')},
       error=>{if(live)setResult(error instanceof DriveUiError&&error.code==='stale'
         ?'This connection attempt ended. Go back to the workspace tab to try again.':driveMessage(error))},
     )

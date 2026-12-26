@@ -51,7 +51,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
     if (!data) return Promise.resolve(false)
     const selected = data.options.find(o => o.id === predecessor)
     if (!selected) { setError('Choose the task this one needs first.'); return Promise.resolve(false) }
-    if (!reason.trim()) { setReasonError('Say why, so others can follow the change.'); return Promise.resolve(false) }
+    if (!reason.trim()) { setReasonError('Say why. Others will need to follow the change.'); return Promise.resolve(false) }
     return send({ command: 'add', predecessorId: predecessor, successorId: id, type: kind === 'reference' ? 'informational' : 'finish_to_start', required: kind === 'must',
       predecessorVersion: selected.version, successorVersion: data.version, reason })
   }
@@ -96,7 +96,7 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
       </form>
     </Disclosure> : null}
     {data.items.some(d => d.canRemove && d.required) ? <Checkbox checked={exception} onChange={e => setException(e.target.checked)} label="Skip this requirement"
-      hint="This works only if you manage both tasks, and sign-offs are never skipped. Say why in the box above." /> : null}
+      hint="You need to manage both tasks to do this, and it never skips a sign-off. Say why in the box above." /> : null}
 
     <h3 className="dep__h">What waits on this task</h3>
     {data.restrictedNextSteps ? <p className="muted">Some tasks that follow are private to their committee.</p> : null}

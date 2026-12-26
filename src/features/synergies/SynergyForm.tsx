@@ -32,7 +32,7 @@ export function SynergyForm({api,parentId,options,agreement,amend=false,onSaved,
  <TextField id={prefix+"synergy-reason"} label={proposing?'Why you need it':'Note to the other head'} required maxLength={2000} value={draft.reason} onChange={e=>change('reason',e.target.value)}/>
  {!proposing&&action==='accept'?<label className="editor-check"><input type="checkbox" required checked={confirmedRevision===agreement?.revision} onChange={e=>setConfirmedRevision(e.target.checked?agreement!.revision:null)}/>I agree to version {agreement?.revision}: what's needed, what counts as done, the owner and the deadline.</label>:null}
   </fieldset>
- {error?<p role="alert" className="synergy-alert">{error} What you typed is kept.</p>:null}
+ {error?<p role="alert" className="synergy-alert">{error} What you typed is still here.</p>:null}
  {uncertain?<p role="status">We couldn't confirm this was sent. Try again before you change anything.</p>:null}
  <div className="synergy-form__acts">{uncertain?<Button variant="primary" pending={busy} pendingLabel="Sending…" onClick={()=>{if(pending.current)void send(pending.current)}}>Try again</Button>
   :<Button variant="primary" type="submit" pending={busy} pendingLabel="Sending…" disabled={blocked||(!proposing&&!ui?.actions.includes(action))}>{proposing?amend?'Send the new terms':'Send request':'Send answer'}</Button>}

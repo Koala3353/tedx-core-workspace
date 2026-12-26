@@ -38,7 +38,7 @@ export async function applyPlanPatch(deps:PlanDeps,row:PlanRow,patch:PlanPatch):
  const ownerChange=patch.ownerId!==undefined&&patch.ownerId!==row.owner.id
  const statusChange=patch.status!==undefined&&patch.status!==row.status
  const planChange=(patch.notes!==undefined&&patch.notes!==row.notes)||(patch.progress!==undefined&&patch.progress!==row.progress)
- if(dueChange&&row.dueAt)return fail('validation_failed','This one is due at a set time, so change it on its own page.')
+ if(dueChange&&row.dueAt)return fail('validation_failed','This one is due at a set time. Change it on its own page.')
  if(dueChange&&patch.due===null&&(patch.start??row.plannedStartOn))return fail('validation_failed','Clear the start date first, or keep an end date.')
  const newStart=patch.start!==undefined?patch.start:row.plannedStartOn,newDue=patch.due!==undefined?patch.due:row.dueOn
  if(newStart&&newDue&&newStart>newDue)return fail('validation_failed','The start date has to be on or before the end date.')
@@ -48,18 +48,18 @@ export async function applyPlanPatch(deps:PlanDeps,row:PlanRow,patch:PlanPatch):
  let authoring:Awaited<ReturnType<DeliverableCommands['read']>>=null
  const needsRecord=dueChange||titleChange||ownerChange||statusChange
  if(needsRecord&&row.type==='task'){
-  if(!deps.tasks?.detail||!deps.tasks.execute)return fail('unavailable','Tasks are unavailable right now. Try again in a moment.')
+  if(!deps.tasks?.detail||!deps.tasks.execute)return fail('unavailable','Tasks couldn\'t load. Try again in a moment.')
   try{task=await deps.tasks.detail(row.id)}catch{return fail('unavailable','Couldn\'t reach the workspace. Check your connection and try again.')}
   if(!task)return fail('permission_denied','You can\'t change this task.')
   if(task.version!==version)return stale()
  }
  if(needsRecord&&row.type==='deliverable'){
-  if(!deps.deliverables)return fail('unavailable','Deliverables are unavailable right now. Try again in a moment.')
+  if(!deps.deliverables)return fail('unavailable','Deliverables couldn\'t load. Try again in a moment.')
   try{authoring=await deps.deliverables.read(deps.termId,row.id)}catch{return fail('unavailable','Couldn\'t reach the workspace. Check your connection and try again.')}
   if(!authoring?.data||!authoring.editable)return fail('permission_denied','You can\'t change this deliverable here. Open it to see why.')
   if(authoring.version!==version)return stale()
  }
- if(needsRecord&&row.type==='contribution')return fail('permission_denied','Work for another committee is agreed between committees, so change it from the request.')
+ if(needsRecord&&row.type==='contribution')return fail('permission_denied','Work for another committee is agreed between the two committees. Change it from the request.')
 
  async function step(run:()=>Promise<CommandResult<{version:number}>>){const r=await run();if(r.ok)version=r.value.version;return r}
  const start=()=>step(async()=>{const r=await deps.timeline.save(row.id,newStart??null,version,key());return r.ok?{ok:true,value:{version:r.value.version}}:r})

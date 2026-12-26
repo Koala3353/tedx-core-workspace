@@ -44,7 +44,7 @@ export function NextStep({ flow, item, authoring, commands, readiness, readiness
       if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') onConflict(); else toast(result.error.message, { tone: 'error' })
       return false
     }
-    const words = action === 'start' ? 'The work has started.' : 'Approved, so the work can be planned.'
+    const words = action === 'start' ? 'The work has started.' : 'Approved. The work can be planned now.'
     announce(words); toast(words)
     window.setTimeout(onDone, 500)
     return true
@@ -63,7 +63,7 @@ export function NextStep({ flow, item, authoring, commands, readiness, readiness
 
   return <section ref={card} className="dv-next" aria-labelledby={headingId} data-step={flow.step ?? 'none'}>
     {flow.step !== null ? <Track step={flow.step} /> : null}
-    {conflict ? <div className="dv-next__body" role="alert"><div className="dv-next__say"><h2 id={headingId}>This just changed</h2><p>Someone updated it while you had it open, so load the latest and try again.</p></div>
+    {conflict ? <div className="dv-next__body" role="alert"><div className="dv-next__say"><h2 id={headingId}>This just changed</h2><p>Someone updated it while you had it open. Load the latest version and try again.</p></div>
       <div className="dv-next__acts"><Button variant="inverse" onClick={onReload}>Load the latest</Button></div></div>
       : <div className="dv-next__body">
         <div className="dv-next__say" aria-live="polite"><h2 id={headingId}>{flow.title}</h2><p>{flow.text}</p>
@@ -84,7 +84,7 @@ export function NextStep({ flow, item, authoring, commands, readiness, readiness
     {readinessApi && readiness ? <>
       <SubmitSheet open={sheet === 'submit'} item={item} readiness={readiness} api={readinessApi} onClose={() => setSheet(null)} onConflict={() => { setSheet(null); onConflict() }} onDone={() => finish('Sent for checking.')} />
       <ReviewSheet open={sheet === 'review'} item={item} readiness={readiness} api={readinessApi} comments={comments} files={files} onClose={() => setSheet(null)} onConflict={() => { setSheet(null); onConflict() }}
-        onDone={accepted => finish(accepted ? 'Accepted, so this one is done.' : 'Sent back to the owner.', accepted)} />
+        onDone={accepted => finish(accepted ? 'Accepted. This one is done.' : 'Sent back to the owner.', accepted)} />
       <ReopenSheet open={sheet === 'take_back' || sheet === 'reopen'} takeBack={sheet === 'take_back'} item={item} readiness={readiness} api={readinessApi} comments={comments}
         onClose={() => setSheet(null)} onConflict={() => { setSheet(null); onConflict() }} onDone={() => finish('It is open again.')} />
     </> : null}
@@ -149,14 +149,14 @@ function ReviewSheet({ open, item, readiness, api, comments, files, onClose, onC
   const [checked, setChecked] = useState(false), [back, setBack] = useState(false), [note, setNote] = useState('')
   useEffect(() => { if (open) { setChecked(false); setBack(false); setError('') } }, [open, setError])
   async function accept() {
-    if (!checked) { setError('Tick the box once you have checked the work.'); return false }
+    if (!checked) { setError('Tick the box after you have checked the work.'); return false }
     if (!await send('accept', 'Checked against what counts as done', 'Accepted')) return false
     window.setTimeout(() => onDone(true), 500)
     return true
   }
   async function sendBack() {
     const words = note.trim()
-    if (!words) { setError('Say what needs to change, so the owner knows what to do.'); return false }
+    if (!words) { setError('Tell the owner what needs to change.'); return false }
     if (!await send('reopen', words, words)) return false
     await postUpdate(comments, item.id, 'Sent back: ' + words)
     window.setTimeout(() => { setNote(''); onDone(false) }, 500)
@@ -168,7 +168,7 @@ function ReviewSheet({ open, item, readiness, api, comments, files, onClose, onC
     <div className="dv-sheet">
       {back ? <TextAreaField id={id} label="What needs to change?" maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
         : <><Criteria item={item} />
-          <div className="dv-crit"><h3>What {item.owner.name} sent</h3><p className="record-text">{readiness.submittedEvidence ?? 'There is no note, so look at the files and updates.'}</p></div>
+          <div className="dv-crit"><h3>What {item.owner.name} sent</h3><p className="record-text">{readiness.submittedEvidence ?? 'They didn\'t leave a note, but you can look at the files and updates.'}</p></div>
           {files}
           <Checkbox checked={checked} onChange={e => { setChecked(e.target.checked); setError('') }} label="I checked the work against everything that counts as done." /></>}
       <ErrorLine text={error} />
@@ -182,14 +182,14 @@ function ReopenSheet({ open, takeBack, item, readiness, api, comments, onClose, 
   const [note, setNote] = useState('')
   async function go() {
     const words = note.trim()
-    if (!words) { setError('Say why in a few words, so the others can follow.'); return false }
+    if (!words) { setError('Say why in a few words. The others will want to know.'); return false }
     if (!await send('reopen', words, words)) return false
     await postUpdate(comments, item.id, (takeBack ? 'Taken back: ' : 'Reopened: ') + words)
     window.setTimeout(() => { setNote(''); onDone() }, 500)
     return true
   }
   const label = takeBack ? 'Take it back' : 'Reopen it'
-  return <Sheet open={open} onClose={onClose} title={label} description="It goes back to work, so it needs to be sent for checking again after."
+  return <Sheet open={open} onClose={onClose} title={label} description="It goes back to being worked on, and then someone checks it again."
     footer={<SheetActions><Button block pendingLabel="Saving…" successLabel="Open again" onClick={go}>{label}</Button><Button block variant="quiet" onClick={onClose}>Leave it as it is</Button></SheetActions>}>
     <div className="dv-sheet"><TextAreaField id={id} label="Why?" hint="This also shows under Updates." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} /><ErrorLine text={error} /></div>
   </Sheet>

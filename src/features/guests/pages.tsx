@@ -51,7 +51,7 @@ function SharedWorkList({api,term}:{api:GuestGateway;term:string}) {
       <RowList title="Tasks and deliverables" count={current.work.items.length}>{current.work.items.map(item=><Row key={item.id}
         icon={item.kind==='task'?<ListChecks/>:<FileText/>} title={item.title} meta={item.kind==='task'?'Task':'Deliverable'}
         to={(item.kind==='task'?'/tasks/':'/deliverables/')+item.id}/>)}</RowList>
-      :<StageEmptyState art="nothingAssigned" level={3} title="Nothing shared with you yet" description="Tasks and deliverables the organizer who invited you shares will show up here. Ask them if you expected something."/>}
+      :<StageEmptyState art="nothingAssigned" level={3} title="Nothing shared with you yet" description="The organizer who invited you hasn't shared any tasks or deliverables yet. Ask them if you expected something."/>}
       {page>1||current.work.hasMore?<div className="guest-pager">
         {page>1?<Button size="sm" variant="secondary" pending={paging==='prev'} disabled={!!paging} onClick={()=>{setPaging('prev');setPage(page-1)}}>Newer</Button>:<span/>}
         {current.work.hasMore?<Button size="sm" variant="secondary" pending={paging==='next'} disabled={!!paging} onClick={()=>{setPaging('next');setPage(page+1)}}>Older</Button>:null}
@@ -110,7 +110,7 @@ export function SponsorPage({api}:{api:GuestGateway}) {
         <TextField id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="The default is 14 days. Renewing creates a new link, and the old one stops working." />
         <div className="guest-acts"><Button type="submit" variant={link?'secondary':'primary'} disabled={busy&&acting!=='create'||loading} pending={acting==='create'} pendingLabel="Creating…">Create invitation link</Button></div>
       </form>
-      <p className="guest-card__note">No email is sent, so share the copied link yourself. The guest must sign in with this exact Google account.</p>
+      <p className="guest-card__note">We don't email this for you. Copy the link and share it yourself, and remember that the guest must sign in with this exact Google account.</p>
     </Card>
     {error?<p className="guest-alert" role="alert">{error}</p>:null}
     {notice?<p className="guest-notice" role="status">{notice}</p>:null}
@@ -125,7 +125,7 @@ export function SponsorPage({api}:{api:GuestGateway}) {
       <p className="guest-list-lede">See who has accepted and when their access ends.</p>
       {loading&&!items.length?<Skeleton rows={2} label="Loading invitations"/>
       :loadFailed?<InlineError title="Couldn't load your invitations" description="Check your connection and try again." onRetry={()=>{setLoading(true);setAttempt(n=>n+1)}}/>
-      :items.length===0?<StageEmptyState level={3} compact framed art="noOneMatches" title="No invitations yet" description="Create one above, then share the link with the speaker or partner yourself. Each invitation shows up here with when its access ends."/>
+      :items.length===0?<StageEmptyState level={3} compact framed art="noOneMatches" title="No invitations yet" description="Create one above, then share the link with the speaker or partner yourself. You can check here when each person's access ends."/>
       :<>{items.length>6?<ListToolbar filter={invitations} label="Search invitations" placeholder="Search by email" noun={['invitation','invitations']}/>:null}
         {!invitations.results.length?<EmptyResults query={invitations.query} noun="invitations" onClear={invitations.clear}/>
         :<ul className="guest-list">{invitations.results.map(item=>{const state=invitationState(item);return <li key={item.id}><Card className="guest-inv">

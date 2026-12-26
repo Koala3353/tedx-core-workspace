@@ -343,7 +343,7 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
     <p className="te-sub">{item.title}</p>
     <div className="card te-assign">
       <AssignForm api={api} termId={termId} item={item} options={options} members={members} disabled={false} dirty={false} primary
-        onSaved={() => onSaved(item.id)} onConflict={() => { toast('Someone just changed this task, so here is the latest version.', { tone: 'info' }); onReload?.() }} />
+        onSaved={() => onSaved(item.id)} onConflict={() => { toast('Someone just changed this task. Here is the latest version.', { tone: 'info' }); onReload?.() }} />
     </div>
     <div className="te-actions"><Button variant="quiet" onClick={() => setAssignOnly(false)}>Edit the rest of the task instead</Button></div>
   </div>
@@ -359,8 +359,8 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
       <div><p><b>Someone else changed this task while you were editing.</b> What you typed is still here. Copy anything you want to keep, then load the latest version and add it again.</p>
         <span data-discard-edits><Button variant="secondary" size="sm" onClick={() => onReload?.()}>Load the latest</Button></span></div>
     </div> : null}
-    {locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />It's being reviewed, so it can't be changed now. Ask the reviewer to send it back first.</p> : null}
-    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived, so it can\'t be changed.' : 'This task is finished. Reopen it to make changes.'}</p> : null}
+    {locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />It can't be changed while it's being reviewed. Ask the reviewer to send it back first.</p> : null}
+    {frozen && !locked ? <p className="td-note"><AlertTriangle aria-hidden="true" />{item.archivedAt ? 'This task is archived and can\'t be changed.' : 'This task is finished. Reopen it to make changes.'}</p> : null}
     {item.contributionId ? <p className="td-note">This task is part of an agreement with another committee. To change what's delivered, who does it or the date, ask the committee heads.</p> : null}
 
     <form id={formId} ref={formRef} data-edit-form data-pending-command={busy} className="te-form" onSubmit={submit} noValidate

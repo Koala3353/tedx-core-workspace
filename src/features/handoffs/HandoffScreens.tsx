@@ -24,7 +24,7 @@ const label=(state:string)=>state==='proposed'?'Waiting to be accepted':state===
 const short=(state:string)=>state==='proposed'?'Waiting':state==='changes_requested'?'Changes asked':label(state)
 const tone=(state:string)=>state==='accepted'?'ok' as const:state==='proposed'?'info' as const:state==='changes_requested'?'warn' as const:'neutral' as const
 const kb=(size:number)=>size<1024?size+' bytes':size<1048576?Math.round(size/1024)+' KB':(size/1048576).toFixed(1)+' MB'
-const nextText=(h:HandoffView)=>h.state==='accepted'?'Accepted, so the work continues in the next task.':h.state==='proposed'?`${h.receiverName??'The receiver'} accepts it, asks for changes or declines.`:h.state==='changes_requested'?`${h.senderName??'The sender'} reads the feedback and can send a new version.`:h.state==='cancelled'?'Withdrawn, so there is nothing more to do.':'Declined, so there is nothing more to do.'
+const nextText=(h:HandoffView)=>h.state==='accepted'?'Accepted. The work continues in the next task.':h.state==='proposed'?`${h.receiverName??'The receiver'} accepts it, asks for changes or declines.`:h.state==='changes_requested'?`${h.senderName??'The sender'} reads the feedback and can send a new version.`:h.state==='cancelled'?'Withdrawn. There is nothing more to do.':'Declined. There is nothing more to do.'
 function NextAction({h}:{h:HandoffView}){return <p className="handoff-next" role="status"><b>What happens next</b>{nextText(h)}</p>}
 /** One handover as a row (a list item). */
 export function HandoffSummary({h}:{h:HandoffView}){return <Row to={path(h.id)} icon={<PackageCheck size={18} strokeWidth={1.75}/>} title={h.package.output} meta={`${h.senderName??'Sender'} to ${h.receiverName??'receiver'}${h.receiverUnitName?' ('+h.receiverUnitName+')':''} · due ${formatDay(h.package.dueOn)}`} value={<StatusPill state={h.state} label={short(h.state)} tone={tone(h.state)}/>}/>}
@@ -47,7 +47,7 @@ export function HandoffSubmission({api,sourceId,handoff,onSaved,onPendingChange,
  const navigate=useNavigate(),drafts=useHandoffDrafts(),key='send:'+sourceId+':'+(handoff?.id??'new'),cached=drafts?.get(key),pending=useRef<Request|null>(cached?.pending??null)
  const[fields,setFields]=useState<Record<string,string>>(cached?.fields??{output:handoff?.package.output??prefill?.output??'',criteria:handoff?.package.criteria??'',dueOn:handoff?.package.dueOn??prefill?.dueOn??'',reason:'',manifest:'',target:'',createTask:'1'}),[options,setOptions]=useState<SubmissionOptions|null>(),[error,setError]=useState(''),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(!!pending.current),[reload,setReload]=useState(0),[tried,setTried]=useState(false),[materialError,setMaterialError]=useState(false),formRef=useRef<HTMLFormElement>(null)
  useEffect(()=>{onPendingChange?.(busy||uncertain);return()=>onPendingChange?.(false)},[busy,uncertain,onPendingChange])
- useEffect(()=>{let live=true;void api.options(sourceId,handoff?.id).then(o=>{if(live){setOptions(o);if(!o){drafts?.delete(key);pending.current=null;setUncertain(false)}}}).catch(()=>{if(live){setOptions(undefined);setError('Couldn\'t load the files and people to pick from. Try again. What you typed is kept.')}});return()=>{live=false}},[api,sourceId,handoff?.id,key,drafts,reload])
+ useEffect(()=>{let live=true;void api.options(sourceId,handoff?.id).then(o=>{if(live){setOptions(o);if(!o){drafts?.delete(key);pending.current=null;setUncertain(false)}}}).catch(()=>{if(live){setOptions(undefined);setError('Couldn\'t load the files and people to pick from. Try again. What you typed is still here.')}});return()=>{live=false}},[api,sourceId,handoff?.id,key,drafts,reload])
  function change(name:string,value:string){if(name==='manifest'||name==='links')setMaterialError(false);const next={...fields,[name]:value};setFields(next);drafts?.set(key,{fields:next,pending:pending.current})}
  const allLinks=options?.links??[],manifestId=fields.manifest==='none'?'':fields.manifest||(handoff&&handoff.package.manifestHash===null?'':options?.manifests.find(m=>m.hash===handoff?.package.manifestHash)?.id||options?.manifests[0]?.id||'')
  const linkIds=fields.links!==undefined?fields.links.split(',').filter(id=>allLinks.some(l=>l.assetId===id)):handoff?allLinks.filter(l=>handoff.package.links?.some(x=>x.assetId===l.assetId)).map(l=>l.assetId):allLinks.map(l=>l.assetId)
@@ -85,7 +85,7 @@ export function HandoffSubmission({api,sourceId,handoff,onSaved,onPendingChange,
  </fieldset>
  {error?<p role="alert" className="handoff-alert">{error}</p>:null}
  <div className="handoff-acts">{uncertain?<Button variant="primary" pending={busy} pendingLabel="Sending…" onClick={()=>submit()}>Try again</Button>:<Button variant="primary" type="submit" pending={busy} pendingLabel="Sending…" disabled={!options.canSubmit||noFiles||noTargets}>{handoff?'Send the new version':'Send handover request'}</Button>}<RefreshButton disabled={busy||uncertain} onRefresh={retryLoad}/></div>
- {!options.canSubmit&&!noFiles&&!noTargets?<p className="muted handoff-why">You can send this once the task is marked done.</p>:null}
+ {!options.canSubmit&&!noFiles&&!noTargets?<p className="muted handoff-why">Mark the task done first, and then you can send this.</p>:null}
  </form>
  </>}</section>
 }
@@ -109,7 +109,7 @@ export function HandoffPage({api,files}:{api:HandoffsApi;files?:FilesApi}){
  useAutoRefresh(()=>setEpoch(n=>n+1),{paused:pending})
  const current=state?.key===handoffId+':'+epoch?state:undefined,h=current?.h
  if(!current)return <div className="handoff-page"><h1 className="visually-hidden">Handover request</h1><Skeleton rows={4} variant="lines" label="Loading this handover"/></div>
- if(current.error)return <div className="handoff-page"><PageHeading title="Handover request"/><InlineError title="Couldn't load this handover" description="Check your connection and try again. What you typed is kept." onRetry={refresh}/></div>
+ if(current.error)return <div className="handoff-page"><PageHeading title="Handover request"/><InlineError title="Couldn't load this handover" description="Check your connection and try again. What you typed is still here." onRetry={refresh}/></div>
  if(!h)return <div className="handoff-page"><PageHeading title="Handover request"/><StageEmptyState framed art="noAccess" title="You can't open this handover" description="It may have been withdrawn, or it isn't shared with you." action={<Link className="button button--secondary" to="/approve?view=handovers">All handover requests</Link>}/></div>
  return <div className="handoff-page">
   <Card raised className="handoff-title"><div className="handoff-title__top"><StatusPill state={h.state} label={label(h.state)} tone={tone(h.state)}/><span className="muted">Version {h.revision}</span></div>
@@ -126,7 +126,7 @@ export function HandoffPage({api,files}:{api:HandoffsApi;files?:FilesApi}){
   </Card>
   <Actions key={h.id} api={api} h={h} onRefresh={refresh} onPending={setPending}/>
   {!isGuest(context)&&context.memberId===h.senderId&&h.sourceTaskId&&(h.canRevise||drafts?.get('send:'+h.sourceTaskId+':'+h.id)?.pending)?<Card className="handoff-card"><HandoffSubmission onSaved={refresh} api={api} sourceId={h.sourceTaskId} handoff={h} onPendingChange={setPending}/></Card>:null}
-  <HowThisWorks><p>Marking a task Done doesn't pass it on. The sender stays responsible until the other person accepts.</p><p>Each version is locked once sent, so changes go in a new version. Files are a fixed copy, but links open the live file, so what they show can change.</p></HowThisWorks>
+  <HowThisWorks><p>Marking a task Done doesn't pass it on. The sender stays responsible until the other person accepts.</p><p>A version is locked when you send it, and any changes go in a new one. Files are a fixed copy, but links open the live file, which can still change.</p></HowThisWorks>
   <Disclosure title="History" icon={<History size={18} strokeWidth={1.75}/>} meta={h.history.length}>
    <ol className="handoff-history">{h.history.map((x,n)=><li key={n}><p>Version {x.revision} · {x.action==='changes_requested'?'Changes asked for':stateLabel(x.action)}</p><p className="muted">{formatDateTime(x.recordedAt)}</p>{x.reason?<p className="record-text">{x.reason}</p>:null}</li>)}</ol>
    {h.revisions?.length?<ol className="handoff-history">{h.revisions.map(r=><li key={r.revision}><p>Version {r.revision} · due {formatDay(r.dueOn)}</p><p className="record-text">{r.output}</p><p className="record-text muted">{r.criteria}</p></li>)}</ol>:null}
@@ -144,10 +144,10 @@ function HandoffRows({api,termId,view,workId}:{api:HandoffsApi;termId:string;vie
  return <>{view==='work'&&current.r.awaitingAcceptance?<p className="handoff-next"><b>Waiting</b>This task is waiting for a handover to be accepted. If you don't see one below, ask your committee head.</p>:null}
   {current.r.items.length?<RowList title={view==='work'?'Handovers for this task':view==='incoming'?'Passed to you':'You sent'} count={current.r.total} headingLevel={3}>{current.r.items.map(h=><HandoffSummary key={h.id} h={h}/>)}</RowList>
   :view==='work'?<p className="muted">Nothing passed on from this task yet.</p>
-  :<StageEmptyState level={3} compact art="allDone" title={view==='incoming'?'Nothing passed to you yet':'You haven\'t passed anything on yet'} description="When a finished task moves from one committee to another, it shows up here. To start one, open a finished task and choose Pass this work on." action={<Link className="button button--secondary" to="/tasks">My tasks</Link>}/>}
+  :<StageEmptyState level={3} compact art="allDone" title={view==='incoming'?'Nothing passed to you yet':'You haven\'t passed anything on yet'} description="You'll see it here when a finished task moves from one committee to another. To start one, open a finished task and choose Pass this work on." action={<Link className="button button--secondary" to="/tasks">My tasks</Link>}/>}
   <Pager label="Handover pages" page={page} total={current.r.total} onMove={next=>setParams(p=>{p.set('page',String(next));return p})}/></>
 }
-export function HandoffsPage({api}:{api:HandoffsApi}){const context=useRouteLoaderData('workspace')as WorkspaceContext,[params,setParams]=useSearchParams(),view=params.get('view')==='outgoing'?'outgoing':'incoming';return <div className="handoff-page"><PageHeading title="Handover requests" description="This is finished work one committee passes to another, and it becomes theirs once they accept it."/>
+export function HandoffsPage({api}:{api:HandoffsApi}){const context=useRouteLoaderData('workspace')as WorkspaceContext,[params,setParams]=useSearchParams(),view=params.get('view')==='outgoing'?'outgoing':'incoming';return <div className="handoff-page"><PageHeading title="Handover requests" description="This is finished work one committee passes to another. It becomes theirs when they accept it."/>
  <SegmentedTabs label="Show" idPrefix="handoff" value={view} onChange={v=>setParams({view:v})} options={[{value:'incoming',label:'Passed to you'},{value:'outgoing',label:'You sent'}]}/>
  <div className="handoff-list" role="tabpanel" id={'handoff-panel-'+view} aria-labelledby={'handoff-tab-'+view}><HandoffRows key={context.termId+('memberId'in context?context.memberId:context.guestAccessId)+view} api={api} termId={context.termId} view={view} workId={null}/></div>
  <RowList title="Also here"><Row to="/working-together" icon={<ArrowRightLeft size={18} strokeWidth={1.75}/>} title="Requests between committees" meta="Ask another committee to do part of a deliverable"/></RowList></div>}

@@ -131,7 +131,7 @@ function Answer({ message, api, isLast, busy }: { message: AssistMessage; api?: 
   return <article className="ask-answer" aria-busy={streaming || undefined} aria-label="TEDxAssist answer">
     {split.body.trim() ? <div className="ask-md"><Markdown text={split.body} /></div> : null}
     {streaming ? <p className="ask-status"><span className="ask-dots" aria-hidden="true"><i /><i /><i /></span>{message.status ?? 'Writing…'}</p> : null}
-    {message.state === 'stopped' ? <p className="ask-note">{raw.trim() ? 'Stopped, so this answer may be incomplete.' : 'Stopped.'}</p> : null}
+    {message.state === 'stopped' ? <p className="ask-note">{raw.trim() ? 'You stopped this answer. It may be incomplete.' : 'Stopped.'}</p> : null}
     {message.state === 'error' && message.error ? <div className="ask-error" role="alert">
       <p>{failureText(message.error.code, message.error.retryAfter)}</p>
       {retryable(message.error.code) && isLast ? <Button variant="secondary" size="sm" icon={<RotateCcw size={16} />} onClick={() => retryLast(api)}>Try again</Button> : null}
@@ -184,7 +184,7 @@ function Composer({ api, field }: { api?: TedxAssistApi; field: RefObject<HTMLTe
       {messages.length ? <button type="button" className="ask-link" onClick={() => { newChat(); field.current?.focus() }}>New chat</button> : <span />}
       {draft.length > MAX_QUESTION - 150
         ? <span id="ask-tedx-count" className={`ask-count tnum${over ? ' ask-count--over' : ''}`} aria-live="polite">{draft.length.toLocaleString('en-US')} of {MAX_QUESTION.toLocaleString('en-US')}</span>
-        : <span className="ask-composer__hint">Chats aren't stored, so they're gone when you reload.</span>}
+        : <span className="ask-composer__hint">Chats aren't stored. They're gone when you reload.</span>}
     </div>
   </div>
 }

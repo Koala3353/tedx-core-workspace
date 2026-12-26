@@ -62,7 +62,7 @@ function CommitteeIndexBody({ api, termId }: { api?: CommitteePagesApi; termId: 
   const heading = <PageHeading title="Committees" description="What each committee does, who leads it and what it's working on now." />
   return <BoardGate state={state} title={heading}>{board => {
     const units = [...board.units].sort((a, b) => Number(b.delivery) - Number(a.delivery) || a.name.localeCompare(b.name))
-    if (!units.length) return <div className="cp-page">{heading}<StageEmptyState framed art="noOneMatches" title="No committees yet" description="Committees appear here once the roster is set up." /></div>
+    if (!units.length) return <div className="cp-page">{heading}<StageEmptyState framed art="noOneMatches" title="No committees yet" description="The roster isn't set up yet, which is why no committees are listed." /></div>
     return <div className="cp-page">
       {heading}
       <ul className={'cp-index ' + enter} aria-label="All committees">{units.map(unit => {

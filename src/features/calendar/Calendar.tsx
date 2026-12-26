@@ -243,7 +243,7 @@ function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:
  useEffect(()=>setAll(false),[day])
  const shownLater=all?later:later.slice(0,LATER_DAYS),hiddenDays=later.length-shownLater.length
  if(!items.length)return <section className="mcal-agenda" id={id} aria-label="Agenda"><StageEmptyState art="nothingOnDay" framed title={unit?'Nothing for this committee this month':'Nothing this month yet'}
-  description={canCreate?'Meetings, deadlines and event dates show up here. Use Add event to put one on the calendar.':'Meetings, deadlines and event dates show up here. Try another month, or ask your committee head what is planned.'}/></section>
+  description={canCreate?'Nothing is on the calendar for these dates. Use Add event to put a meeting, deadline or event date on it.':'Nothing is on the calendar for these dates. Try another month, or ask your committee head what is planned.'}/></section>
  return <section className="mcal-agenda" id={id} aria-labelledby={headingId}>
   <div className="mcal-group">
    <h2 className="mcal-group__h" id={headingId}>{dayHeading(day,todayKey)}{list.length?<span className="mcal-group__n">{list.length}</span>:null}</h2>
@@ -323,13 +323,13 @@ function ExportControls({api,term,event:e}:{api:CalendarApi;term:string;event:Ca
  // Open the tab inside the click so popup blockers allow it, then point it at Google once the fresh copy is confirmed.
  function google(){setError('');setBlocked(null);const tab=window.open('','_blank');if(tab)tab.opener=null;return(async()=>{try{const fresh=await api.one(term,e.key);if(!fresh?.exportAllowed||fresh.source==='booking')throw Error();const url=googleCopyUrl(fresh);if(!url)throw Error();if(tab){tab.location.href=url;return true}setBlocked({event:fresh,url});return false}catch{tab?.close();setError(failed);return false}})()}
  if(e.source==='booking')return <p className="mcal-note">Room bookings stay in the workspace, where Logistics keeps them up to date.</p>
- if(!e.exportAllowed)return <p className="mcal-note">This event is private to its committee, so it can't be added to a personal calendar.</p>
+ if(!e.exportAllowed)return <p className="mcal-note">This event is private to its committee. It can't go on a personal calendar.</p>
  return <div className="mcal-export">
   <SheetActions>
    {e.state!=='cancelled'?<Button block onClick={google} pendingLabel="Opening…" successLabel="Opened in Google Calendar">Add to Google Calendar</Button>:null}
    <Button block variant="secondary" onClick={ics} pendingLabel="Preparing…" successLabel="Downloaded">{e.state==='cancelled'?'Download cancellation .ics':'Download .ics'}</Button>
   </SheetActions>
-  <p className="mcal-note">This adds a copy, so if it changes here, update it there too.</p>
+  <p className="mcal-note">This adds a copy. If the event changes here, you'll need to update your copy too.</p>
   {error?<p role="alert" className="field-error">{error}</p>:null}
   {blocked?<p role="status" className="mcal-note">Your browser blocked the new tab for {blocked.event.title}. <a href={blocked.url} target="_blank" rel="noreferrer noopener">Open Google Calendar</a></p>:null}
  </div>
@@ -365,7 +365,7 @@ function CalendarEditor({api,term,result:r,event:e,month,day,time,onClose,onSave
   footer={<SheetActions>{m.pending?<Button block disabled={m.busy} onClick={ev=>save(true,ev.currentTarget)} pendingLabel="Saving…">Try saving again</Button>:<Button block type="submit" form={formId} pending={busy} pendingLabel="Saving…">Save event</Button>}<button type="button" className="button button--quiet button--block" disabled={m.busy} onClick={close}>Cancel</button></SheetActions>}>
   <form id={formId} className="mcal-editor" data-edit-form noValidate onSubmit={ev=>{ev.preventDefault();const by=(ev.nativeEvent as SubmitEvent).submitter as HTMLElement|null;void save(false,by)}}>
    {error||m.error?<p role="alert" className="field-error">{error||m.error}</p>:null}
-   {m.pending?<p className="mcal-retry" role="status">We couldn't confirm this was saved. Your answers are locked, so trying again sends exactly the same change.</p>:null}
+   {m.pending?<p className="mcal-retry" role="status">We couldn't confirm this was saved. Your answers are locked until you try again, because that sends exactly the same change.</p>:null}
    {field('title','Title','text',240)}
    <label className="mcal-check"><input type="checkbox" disabled={m.locked} checked={m.fields.allDay==='yes'} onChange={ev=>m.change({...m.fields,allDay:ev.target.checked?'yes':'no'})}/><span>All day</span></label>
    <div className="mcal-editor__pair">{m.fields.allDay==='yes'?<>{field('startOn','First day','date')}{field('lastOn','Last day','date')}</>:<>{field('startsAt','Starts','datetime-local')}{field('endsAt','Ends','datetime-local')}</>}</div>

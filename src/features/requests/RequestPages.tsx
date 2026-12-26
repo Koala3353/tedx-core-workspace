@@ -99,7 +99,7 @@ export function MyRequestsPage({api}:{api:RequestsApi}){
   {!current?<Skeleton rows={3} label="Loading your requests"/>
   :current.error?<InlineError title="Couldn't load your requests" description="Check your connection and try again." onRetry={()=>setReload(n=>n+1)}/>
   :!current.result?<StageEmptyState framed art="noAccess" title="Requests aren't open to you" description="Only organizers on this term's roster can send requests. Ask your committee head."/>
-  :<>{!items.length?<StageEmptyState framed art="noRequests" title="No requests yet" description="When you need a room, a poster or a budget, ask the right committee once and track it here." action={<Link className="button button--primary" to="/requests">Request from another committee</Link>}/>
+  :<>{!items.length?<StageEmptyState framed art="noRequests" title="No requests yet" description="When you need a room, a poster or a budget, ask the right committee one time and track it here." action={<Link className="button button--primary" to="/requests">Request from another committee</Link>}/>
    :<RowList title="Your requests" count={current.result.total}>{items.map(r=>{const s=requestStatus[r.state];return <Row key={r.id} to={'/requests/'+r.termId+'/'+r.id} icon={<FileText size={18} strokeWidth={1.75}/>} title={r.title} meta={[r.typeLabel,r.trackingId,r.acceptedOn?'Agreed for '+requestDate(r.acceptedOn):r.requestedOn?'Needed by '+requestDate(r.requestedOn):null].filter(Boolean).join(' · ')} value={<RequestStatus state={r.state}/>} label={`Open ${r.title}, ${s?.label??stateLabel(r.state)}`}/>})}</RowList>}
    <Pager label="My requests pages" page={page} total={current.result.total} onMove={p=>setParams({page:String(p)})}/></>}
  </div>
@@ -116,7 +116,7 @@ export function RequestDetailPage({api,forms,files,roomBookings}:{api:RequestsAp
  const nav=<RequestNav><Link className="button button--quiet button--sm" to={"/reviews/"+requestTermId+"/"+requestId}><History size={16} strokeWidth={1.75} aria-hidden="true"/>Review history</Link></RequestNav>
  return <div className="request-page">{nav}
   {!current?<><h1 className="visually-hidden">Request</h1><Skeleton rows={4} variant="lines" label="Loading this request"/>{room}</>
-  :current.error?<><PageHeading title="Request"/><InlineError title="Couldn't load this request" description="Check your connection and try again. Anything you typed is kept." onRetry={()=>setReload(n=>n+1)}/>{room}</>
+  :current.error?<><PageHeading title="Request"/><InlineError title="Couldn't load this request" description="Check your connection and try again. What you typed is still here." onRetry={()=>setReload(n=>n+1)}/>{room}</>
   :!current.record?<><PageHeading title="Request"/><StageEmptyState framed art="noMatches" title="Request not found" description="It may have been deleted, or it isn't shared with you." action={<Link className="button button--secondary" to="/requests/mine">My requests</Link>}/></>
   :<RequestBody key={subject(c)+c.termId+current.record.id+current.record.version+page+revision+scopeEpoch} r={current.record} api={api} options={current.options} files={files} room={room} prefill={prefill} refresh={()=>setReload(n=>n+1)} selectRevision={n=>setParams(p=>{p.set('revision',String(n));return p})} historyPage={n=>setParams(p=>{p.set('history',String(n));return p})}/>}
  </div>
@@ -126,7 +126,7 @@ function RequestBody({r,api,options,files,room,prefill,refresh,selectRevision,hi
  const[cancelOpen,setCancelOpen]=useState(false),[reasonError,setReasonError]=useState(false),[actionFailed,setActionFailed]=useState(false);
  function confirmed(receipt:RequestReceipt){if(receipt.formChanged)forgetRecordDrafts(r.id);else if(receipt.state!=='draft'&&receipt.state!=='revision_draft')formDrafts?.delete(draftKey);refresh()}
  async function retry(){const receipt=await m.run();if(receipt){toast('Your last change went through.');confirmed(receipt);return true}return false}
- async function action(kind:'begin'|'cancel'){setActionFailed(false);const receipt=await m.run({kind,id:r.id,version:r.version,reason:m.fields.reason});if(receipt){setCancelOpen(false);toast(kind==='cancel'?'Request cancelled, but its history stays here.':'Draft opened, so make your changes and then submit again.');confirmed(receipt);return true}setActionFailed(true);return false}
+ async function action(kind:'begin'|'cancel'){setActionFailed(false);const receipt=await m.run({kind,id:r.id,version:r.version,reason:m.fields.reason});if(receipt){setCancelOpen(false);toast(kind==='cancel'?'Request cancelled, but its history stays here.':'Your draft is open. Make your changes, then submit it again.');confirmed(receipt);return true}setActionFailed(true);return false}
  async function download(id:string){if(!files||downloadBusy)return;setDownloadBusy(true);setDownloadError('');try{const blob=await files.download(r.id,id),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.selected?.files.find(f=>f.id===id)?.name??'submitted-file';a.click();setTimeout(()=>URL.revokeObjectURL(url),0)}catch{setDownloadError('Couldn\'t download this file. Check your connection and try again.')}finally{setDownloadBusy(false)}}
  const metaDirty=!!r.draft&&(m.fields.title!==r.title||(m.fields.requestedOn??'')!==(r.draft.requestedOn??''))
  const editing=r.canEdit&&!!r.draft

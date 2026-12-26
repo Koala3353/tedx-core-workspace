@@ -51,14 +51,14 @@ export function Insights({ read, onMissing }: { read: (unit: string | null, week
   const v = data.value
   if (!v) return data.problem === 'denied' ? <StageEmptyState framed art="noAccess" title="These numbers aren't open to you" description="Project managers see every committee, and heads see the committee they lead." action={unit ? <Button variant="secondary" onClick={() => change('unit', '')}>Show my committees</Button> : undefined} />
     : data.problem ? <InlineError title="Couldn't load the dashboard" description="Check your connection and try again." onRetry={() => void reload()} /> : <Skeleton rows={8} label="Loading the dashboard" />
-  if (!v.units.length) return <StageEmptyState framed art="nothingAssigned" title="No committees yet" description="Add the committees first, and then their progress shows up here." action={<Link className="button button--secondary" to="/admin?view=committees">Set up committees</Link>} />
+  if (!v.units.length) return <StageEmptyState framed art="nothingAssigned" title="No committees yet" description="Add the committees first. Their progress follows after that." action={<Link className="button button--secondary" to="/admin?view=committees">Set up committees</Link>} />
   return <div className="ins" aria-busy={data.key !== key} data-stale={data.key !== key || undefined}>
     <div className="ins-filters" role="group" aria-label="Filters">
       {v.units.length > 1 ? <label><span>Committee</span><select value={unit} onChange={e => change('unit', e.target.value)}><option value="">{v.scope === 'all' ? 'Every committee' : 'All my committees'}</option>{v.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</select></label> : <p className="ins-filters__only"><span>Committee</span><b>{v.units[0].name}</b></p>}
       <label><span>Period</span><select value={weeks} onChange={e => change('weeks', e.target.value === '8' ? '' : e.target.value)}>{periods.map(n => <option key={n} value={n}>Last {n} weeks</option>)}</select></label>
       <RefreshButton onRefresh={() => void reload()} updatedAt={v.asOf} />
     </div>
-    {data.problem ? <p className="ins-note" role="status">Couldn't refresh just now, so these are the numbers from {formatDateTime(v.asOf)}.</p> : null}
+    {data.problem ? <p className="ins-note" role="status">We couldn't refresh just now. These are the numbers from {formatDateTime(v.asOf)}.</p> : null}
     <Dashboard v={v} unit={unit || (v.units.length === 1 ? v.units[0].id : '')} />
   </div>
 }
@@ -78,10 +78,10 @@ function Dashboard({ v, unit }: { v: Data; unit: string }) {
   const usage = v.usage?.state === 'available' ? v.usage.cells : []
   const byDay = (d: string, b: string) => usage.find(c => String(c.day) === d && String(c.block) === b)?.n ?? 0
 
-  const status = single ? <ChartCard title="Where the tasks stand" say={busy.length ? sayOne(v) : undefined} empty={!busy.length && 'This committee has no tasks yet. They show up here once someone adds one.'} more={{ to: tasksHref, label: 'Open committee tasks' }}
+  const status = single ? <ChartCard title="Where the tasks stand" say={busy.length ? sayOne(v) : undefined} empty={!busy.length && 'This committee has no tasks to show yet.'} more={{ to: tasksHref, label: 'Open committee tasks' }}
         table={{ head: ['Status', 'Tasks'], rows: [['Late', s.late], ['Due in 7 days', s.soon], ['Due later', s.open - s.late - s.soon - s.undated], ['No due date', s.undated], ['Done', s.done]] }}>
         <RankedBars series={one} rows={[['Late', s.late], ['Due in 7 days', s.soon], ['Due later', s.open - s.late - s.soon - s.undated], ['No due date', s.undated], ['Done', s.done]].map(([label, n]) => ({ key: String(label), label: String(label), values: { n: Number(n) } }))} />
-      </ChartCard> : <ChartCard title="Which committees are falling behind" say={busy.length ? sayCommittees(v) : undefined} legend={state} empty={!busy.length && 'No committee has tasks yet. They show up here once someone adds one.'} more={{ to: '/committees', label: 'Open all committees' }}
+      </ChartCard> : <ChartCard title="Which committees are falling behind" say={busy.length ? sayCommittees(v) : undefined} legend={state} empty={!busy.length && 'There are no committee tasks to show yet.'} more={{ to: '/committees', label: 'Open all committees' }}
         table={{ head: ['Committee', 'Late', 'Open, not late', 'Done', 'Stuck', 'No one assigned'], rows: ranked.map(c => [nameOf(v, c.unitId), c.late, c.open - c.late, c.done, c.stuck, c.unassigned]) }}>
         <RankedBars series={state} rows={ranked.map(c => ({ key: c.unitId, label: nameOf(v, c.unitId), to: '/committee/tasks?unit=' + c.unitId, values: { late: c.late, open: c.open - c.late, done: c.done }, note: c.late ? `${c.late} late` : `${c.open} open` }))} />
         {idle.length ? <p className="ins-note">No tasks yet: {idle.join(', ')}.</p> : null}
@@ -108,7 +108,7 @@ function Dashboard({ v, unit }: { v: Data; unit: string }) {
         <RankedBars series={answer} rows={answers.map(a => ({ key: a.unitId, label: nameOf(v, a.unitId), values: { waiting: a.waiting, slow: a.slow, quick: a.quick }, note: a.medianDays === null ? 'No answer yet' : `Usually ${a.medianDays} ${Number(a.medianDays) === 1 ? 'day' : 'days'}` }))} />
       </ChartCard>
 
-  const ganttCard = <ChartCard wide title={single ? 'What the committee is making, and by when' : 'What each committee is making, and by when'} say={v.deliverables.length || v.committees.some(c => c.end) ? sayGantt(v) : undefined} empty={!v.deliverables.length && !v.committees.some(c => c.end) && 'No deliverables or dated tasks yet, so there is nothing to place on the weeks.'} more={{ to: v.scope === 'all' ? '/committees?view=timeline' : '/calendar?view=gantt' + (unit ? '&unit=' + unit : ''), label: v.scope === 'all' ? 'Open the timeline' : 'Open the Gantt chart' }}
+  const ganttCard = <ChartCard wide title={single ? 'What the committee is making, and by when' : 'What each committee is making, and by when'} say={v.deliverables.length || v.committees.some(c => c.end) ? sayGantt(v) : undefined} empty={!v.deliverables.length && !v.committees.some(c => c.end) && 'There are no deliverables or dated tasks to place on the weeks yet.'} more={{ to: v.scope === 'all' ? '/committees?view=timeline' : '/calendar?view=gantt' + (unit ? '&unit=' + unit : ''), label: v.scope === 'all' ? 'Open the timeline' : 'Open the Gantt chart' }}
         table={v.deliverables.length ? { head: ['Deliverable', 'Committee', 'Start', 'Due', 'Status', 'Tasks done'], rows: v.deliverables.map(d => [d.title, nameOf(v, d.unitId), d.start ? labelDay(d.start) : 'Not set', d.due ? labelDay(d.due) : 'Not set', deliverableWords(d), d.total ? `${d.done} of ${d.total}` : 'No tasks']) }
           : { head: ['Committee', 'Open tasks', 'First date', 'Last date'], rows: v.committees.filter(c => c.end).map(c => [nameOf(v, c.unitId), c.open, c.start ? labelDay(c.start) : 'Not set', labelDay(c.end!)]) }}>
         <DeliverableGantt v={v} />
@@ -117,10 +117,10 @@ function Dashboard({ v, unit }: { v: Data; unit: string }) {
   const reachCard = <ChartCard title="Can everyone be reached" say={v.reach.people ? sayReach(v) : undefined} empty={!v.reach.people && 'No one has been added to this committee yet.'} more={v.scope === 'all' ? { to: '/team/setup', label: 'Open People and roles' } : { to: '/people', label: 'Open People' }}
           table={{ head: ['', 'People', 'Out of'], rows: reachRows(v).map(r => [r.label, r.n, v.reach.people]) }}>
           <RankedBars series={[{ key: 'n', label: 'People', slot: 1 }]} max={v.reach.people} rows={reachRows(v).map(r => ({ key: r.label, label: r.label, values: { n: r.n }, note: `${r.n} of ${v.reach.people}` }))} />
-          {v.reach.reminders === null ? <p className="ins-note">Telegram and reminders show for groups of five or more, so that a count never points at one person.</p> : null}
+          {v.reach.reminders === null ? <p className="ins-note">Telegram and reminders only show for groups of five or more. In a smaller group, a count could point at one person.</p> : null}
         </ChartCard>
 
-  const usageCard = <ChartCard title="When the portal is used" say={usage.length ? sayUsage(usage) : undefined} empty={!usage.length && 'Fewer than five people saved a change in this period, so this stays hidden.'}
+  const usageCard = <ChartCard title="When the portal is used" say={usage.length ? sayUsage(usage) : undefined} empty={!usage.length && 'This stays hidden because fewer than five people saved a change in this period.'}
           table={{ head: ['Day', ...blocks.map(b => b.label)], rows: days.map((d, i) => [d, ...blocks.map(b => byDay(String(i + 1), b.key))]) }}>
           <HeatMap label="Changes saved for each day and time, Manila time" rowHead="Day" firstWidth="5.25rem" rows={days.map((d, i) => ({ key: String(i + 1), label: d }))} columns={blocks.map((b, i) => ({ ...b, short: i % 2 ? '' : b.short }))} value={byDay} />
         </ChartCard>
@@ -159,7 +159,7 @@ function reachRows(v: Data) {
 
 function sayGantt(v: Data): string {
   const open = v.deliverables.filter(d => d.state !== 'accepted'), late = open.filter(d => d.late).length, next = open.filter(d => d.due && !d.late)[0]
-  if (!v.deliverables.length) return 'There are no deliverables yet, so this shows how long the open tasks of each committee run.'
+  if (!v.deliverables.length) return 'There are no deliverables yet. Until there are, this shows how long each committee\'s open tasks run.'
   if (!open.length) return `All ${many(v.deliverables.length, 'deliverable is', 'deliverables are')} accepted.`
   return `${late && open.length === 1 ? 'The one open deliverable is late' : late ? `${late} of ${many(open.length, 'open deliverable')} ${late === 1 ? 'is' : 'are'} late` : `${many(open.length, 'open deliverable')}, none of them late`}${next ? `, and the next one due is ${next.title} on ${labelDay(next.due!)}` : ''}.`
 }

@@ -173,9 +173,9 @@ function MyDeliverables({ termId, memberId }: { termId: string; memberId: string
     {items.list.length ? items.list.map(d => <Row key={d.id} to={'/deliverables/' + d.id} icon={<Package />} title={d.title}
       meta={[d.dueAt || d.dueOn ? formatDue(d.dueAt ?? d.dueOn) : 'No due date', d.leadUnit?.name].filter(Boolean).join(' · ')}
       value={<StatusPill {...stateWords(d)} />} />)
-      : <Row title="Nothing yet" meta="Deliverables you own show up here." icon={<Package />} />}
+      : <Row title="Nothing yet" meta="You don't own any open deliverables." icon={<Package />} />}
   </RowList>
 }
 
 function emptyTitle(view: TaskView) { return view === 'assigned' ? 'Nothing assigned to you yet' : view === 'overdue' ? 'Nothing overdue' : view === 'created' ? 'You haven\'t created any tasks' : view === 'watching' ? 'Nothing shared with you yet' : 'No committee tasks yet' }
-function emptyText(view: TaskView, guest = false) { return view === 'assigned' ? (guest ? 'The organizer who invited you assigns tasks here.' : 'Your committee head assigns tasks, but you can also create one yourself.') : view === 'overdue' ? 'You\'re all caught up.' : view === 'created' ? 'Tasks you create show up here.' : view === 'watching' ? 'Tasks where you\'re helping show up here.' : 'Tasks for the committees you manage show up here.' }
+function emptyText(view: TaskView, guest = false) { return view === 'assigned' ? (guest ? 'The organizer who invited you assigns tasks here.' : 'Your committee head assigns tasks, but you can also create one yourself.') : view === 'overdue' ? 'You\'re all caught up.' : view === 'created' ? 'None of the tasks you created are open.' : view === 'watching' ? 'You aren\'t helping on any open tasks.' : 'The committees you manage have no open tasks.' }

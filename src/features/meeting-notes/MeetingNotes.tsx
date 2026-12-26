@@ -45,8 +45,8 @@ export function MeetingNotesPage({ api, calendar, tasks, termId }: { api: NotesA
     while (saving.current) await saving.current
     const now = latest.current
     if (text(now.lines) === now.saved) { setStatus(s => s === 'typing' ? 'saved' : s); return null }
-    if (now.lines.some(l => l.text.length > 1000)) { setStatus('error'); setProblem({ text: 'One line is too long to save, so split it into shorter lines.' }); return null }
-    if (now.lines.length > 300) { setStatus('error'); setProblem({ text: 'These notes have more than 300 lines, so shorten them before saving.' }); return null }
+    if (now.lines.some(l => l.text.length > 1000)) { setStatus('error'); setProblem({ text: 'One line is too long to save. Split it into shorter lines.' }); return null }
+    if (now.lines.length > 300) { setStatus('error'); setProblem({ text: 'These notes have more than 300 lines. Shorten them before you save.' }); return null }
     const sent = now.lines, run = (async () => {
       setStatus('saving')
       const r = await api.save(termId, eventId, sent.filter((l, i) => l.text.trim() || i < sent.length - 1).map(l => ({ id: l.id, text: l.text })), now.version, crypto.randomUUID())
@@ -95,7 +95,7 @@ export function MeetingNotesPage({ api, calendar, tasks, termId }: { api: NotesA
 
   if (failed) return <div className="mn"><h1>Meeting notes</h1><InlineError title="These notes didn't load" description={failed} onRetry={() => setRound(n => n + 1)} /></div>
   if (notes === undefined) return <div className="mn"><h1>Meeting notes</h1><Skeleton rows={4} label="Loading notes" /></div>
-  if (notes === null) return <div className="mn"><h1>Meeting notes</h1><StageEmptyState title="You can't open these notes" description="This meeting belongs to another committee, so ask its head if you need them." /></div>
+  if (notes === null) return <div className="mn"><h1>Meeting notes</h1><StageEmptyState title="You can't open these notes" description="This meeting belongs to another committee. Ask its head if you need the notes." /></div>
   const empty = !lines.some(l => l.text.trim())
   const created = notes.tasks, note = status === 'saving' ? 'Saving' : status === 'typing' ? 'Not saved yet' : status === 'saved' ? 'Saved' : notes.updatedBy && notes.updatedAt ? `Last changed by ${notes.updatedBy} on ${formatDay(notes.updatedAt)}` : ''
 
@@ -107,7 +107,7 @@ export function MeetingNotesPage({ api, calendar, tasks, termId }: { api: NotesA
           placeholder={'Write one thing on each line, for example:\n\nWe agreed on Faber Hall for the run-through\nBea to book the sound check by Friday\nKen to print the badges by 5 Jan'}
           onChange={e => { setLines(relabel(latest.current.lines, e.target.value, id)); setStatus('typing') }} onBlur={() => { if (status === 'typing') void save() }} />
           : empty ? <p className="mn-muted">Nobody has written notes for this meeting yet.</p> : <div className="mn-read">{lines.map(l => <p key={l.id}>{l.text || '\u00a0'}</p>)}</div>}
-        {problem ? <p className="field-error" role="alert">{problem.text}{problem.stale ? <> <button type="button" className="mn-link" onClick={() => { void navigator.clipboard?.writeText(text(lines)).catch(() => undefined); setRound(n => n + 1); toast('Your version was copied, so you can paste back what is missing.', { tone: 'info' }) }}>Copy mine and reload</button></>
+        {problem ? <p className="field-error" role="alert">{problem.text}{problem.stale ? <> <button type="button" className="mn-link" onClick={() => { void navigator.clipboard?.writeText(text(lines)).catch(() => undefined); setRound(n => n + 1); toast('We copied your version. You can paste back whatever is missing.', { tone: 'info' }) }}>Copy mine and reload</button></>
           : status === 'error' ? <> <button type="button" className="mn-link" onClick={() => void save()}>Save again</button></> : null}</p> : null}</section>
       <section className="mn-tasks" aria-labelledby="mn-tasks"><div className="mn-bar"><h2 id="mn-tasks">Tasks from this meeting</h2></div>
         {notes.canWrite && found.length ? <>
@@ -124,7 +124,7 @@ export function MeetingNotesPage({ api, calendar, tasks, termId }: { api: NotesA
           })}</ul>
           {ready.length > 1 ? <Button onClick={makeAll} pendingLabel="Creating…" successLabel="Created">{`Create all ${ready.length}`}</Button> : null}</> : null}
         {created.length ? <ul className="mn-made">{created.map(t => <li key={t.id}><Link to={`/tasks/${t.id}`}><Check size={18} strokeWidth={2} aria-hidden="true" /><span><strong>{t.title}</strong><span>{[t.assignee ?? 'No one yet', t.dueOn ? `due ${formatDay(t.dueOn)}` : null, stateLabel(t.state)].filter(Boolean).join(', ')}</span></span></Link></li>)}</ul> : null}
-        {!created.length && !found.length ? <p className="mn-muted">{notes.canWrite ? 'Start a line with who and what, such as "Bea to book the sound check by Friday", and it shows up here ready to become a task.' : 'No tasks came out of this meeting yet.'}</p> : null}</section>
+        {!created.length && !found.length ? <p className="mn-muted">{notes.canWrite ? 'Start a line with who and what, such as "Bea to book the sound check by Friday". You can then turn it into a task.' : 'No tasks came out of this meeting yet.'}</p> : null}</section>
     </div>
   </div>
 }

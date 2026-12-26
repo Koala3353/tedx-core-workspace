@@ -22,7 +22,7 @@ export function FirstStepsList({ state }: { state: FirstSteps }) {
   if (status === 'loading') return <section className="resources-start" aria-label="Your first steps"><h2>Your first steps</h2><Skeleton rows={4} label="Checking what you have done" /></section>
   if (status === 'finished') return <section className="resources-start" aria-label="Your first steps">
     <p className="resources-done" role="status"><span ref={mark} className="resources-step__mark is-done" aria-hidden="true"><Check size={16} strokeWidth={2.5} /></span>
-      You have done all of your first steps, so this list won't show again.</p>
+      You've finished your first steps. This list won't show again.</p>
   </section>
   return <section className="resources-start" aria-labelledby="first-steps-title">
     <div className="resources-start__head"><h2 id="first-steps-title">Your first steps</h2>

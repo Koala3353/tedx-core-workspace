@@ -72,7 +72,7 @@ function ReportBody({ api, termId, memberId, heading, basePath, prefill, role }:
   if (load.state === 'loading') return <div className="fr-page">{heading}<Skeleton rows={4} label="Loading your reports" /></div>
   if (load.state === 'error') {
     if (load.error instanceof FeatureRequestsUnavailable) return <div className="fr-page">{heading}<StageEmptyState framed art="noRequests" title="Not switched on yet"
-      description="Reports aren't ready in this workspace yet, so for now, email the developer." action={emailDeveloper} /></div>
+      description="Reports aren't ready in this workspace yet. For now, email the developer." action={emailDeveloper} /></div>
     return <div className="fr-page">{heading}<InlineError title="Your reports did not load" onRetry={refresh} /></div>
   }
   const data = load.data
@@ -332,7 +332,7 @@ function MyReports({ items, updates, basePath }: { items: FeatureRequestSummary[
   }
   return <section className="fr-section" aria-labelledby="fr-mine">
     <div className="fr-section__head"><h2 id="fr-mine" className="fr-h2">My reports</h2>{news ? <span className="fr-news">{plural(news, 'has news', 'have news')}</span> : null}</div>
-    {items.length === 0 ? <StageEmptyState compact title="Nothing sent yet" description="What you send shows up here with its status and the replies." />
+    {items.length === 0 ? <StageEmptyState compact title="Nothing sent yet" description="You can follow what you send here, with its status and the replies." />
       : <>{open.length ? <ul className="fr-rows">{open.map(row)}</ul> : <p className="fr-muted">Everything you sent is finished.</p>}
         {old.length ? <Disclosure title="Finished" meta={String(old.length)} flush><ul className="fr-rows fr-rows--plain">{old.map(row)}</ul></Disclosure> : null}</>}
   </section>

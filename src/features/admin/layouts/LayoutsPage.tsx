@@ -93,7 +93,7 @@ function LayoutsHub({ api, term }: { api: LayoutAdminApi; term: string }) {
     <HowThisWorks><p>People get their committee’s layout first, then their role’s, then the whole workspace’s. If two layouts at the same level apply to someone, they get the next broader one. Tasks and anything waiting for someone’s OK always stay at the top. Members can still rearrange their own Today, and layouts never change what anyone can access.</p></HowThisWorks>
     {error && !targets ? <InlineError title="Layout settings did not load" description="Check your connection and try again." onRetry={() => setEpoch(n => n + 1)} />
       : targets === null ? <Skeleton rows={4} label="Loading layouts" />
-        : !targets.length ? <StageEmptyState compact title="No groups to set up yet" description="Layouts are set per committee or role. Once committees and roles exist for this term, they show up here." action={<Link className="button button--secondary" to="/admin?view=committees">Open committees</Link>} />
+        : !targets.length ? <StageEmptyState compact title="No groups to set up yet" description="Layouts are set per committee or role, and this term doesn't have any of those yet." action={<Link className="button button--secondary" to="/admin?view=committees">Open committees</Link>} />
           : <>
             {error ? <InlineError title="This layout did not refresh" description="What you see may be out of date. Your changes are kept." onRetry={() => setEpoch(n => n + 1)} /> : null}
             {target && value ? <LayoutEditor key={selected + ':' + (value.drafts[0]?.version ?? 0) + ':' + value.version} api={api} term={term} target={target} data={value} picker={picker}

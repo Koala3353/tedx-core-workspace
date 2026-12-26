@@ -140,7 +140,7 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
     {offline?(() => {
       if (shellSlot && browsingSaved) return createPortal(<div className="st-offline-bar offline-notice" role="status">
         <span className="st-offline-bar__dot" aria-hidden="true" />
-        <span className="st-offline-bar__text">You're offline, so this is the last saved copy and changes can't be sent yet.</span>
+        <span className="st-offline-bar__text">You're offline. This is the last saved copy, and changes can't be sent until you're back online.</span>
         <Button variant="inverse" size="sm" pendingLabel="Reconnecting…" successLabel="Back online"
           onClick={async () => { const ok = await tryAgain(); if (ok) toast('Back online.'); return ok }}>Try again</Button>
       </div>, shellSlot, 'offline')
@@ -254,7 +254,7 @@ export function CallbackPage({ gateway }: { gateway: AuthGateway }) {
     void gateway.exchange(code).then(() => { if (active) void navigate(consumeReturnPath(), { replace: true }) }).catch(fail)
     return () => { active = false }
   }, [gateway, location.search, navigate])
-  return <main className="standalone-page">{failed ? <><h1>Sign-in didn't finish</h1><p>Google sign-in was cancelled or timed out, so please try again. Guests can also ask the organizer who invited them.</p>
+  return <main className="standalone-page">{failed ? <><h1>Sign-in didn't finish</h1><p>Google sign-in was cancelled or took too long. Please try again, or ask the organizer who invited you if you're a guest.</p>
     <Link className="button" to={retryPath==='/'?'/login':'/login?returnTo='+encodeURIComponent(retryPath)}>Start sign-in again</Link></> : <LoadingState />}</main>
 }
 

@@ -151,7 +151,7 @@ export function AlertSettings({ alerts, api, term, canManage, guest = false, onI
 
 const deviceName = window.matchMedia('(pointer: coarse)').matches ? 'This phone' : 'This device'
 const testProblem: Record<Exclude<TestEmailResult, 'queued'>, string> = {
-  limited: 'You asked for a test email a moment ago. Please wait ten minutes before the next one, and you can send three a day.',
+  limited: 'You asked for a test email a moment ago. Please wait ten minutes before the next one. You can send three a day.',
   off: 'Emails can\'t go out right now, because sending is paused or your address isn\'t confirmed. An admin can check this.',
   unavailable: 'Test emails aren\'t available yet.',
   failed: 'The test email couldn\'t be sent. Please check your connection and try again.',
@@ -227,8 +227,8 @@ function TopicChoices({ plan, connected, save }: {
       delete outcome.current[row.title]
     })
   }
-  const note = plan.timing === 'off' ? 'Everything is paused, so these choices only matter once you choose another timing above.'
-    : !columns.length ? connected.length ? 'Summaries come by email or Telegram, and neither is connected yet. Turn one on above to choose what it includes.' : 'Turn on email, Telegram or notifications above, and you can choose here what each one sends you.'
+  const note = plan.timing === 'off' ? 'Everything is paused. These choices only matter after you pick another timing above.'
+    : !columns.length ? connected.length ? 'Summaries come by email or Telegram, and neither is connected yet. Turn one on above to choose what it includes.' : 'Turn on email, Telegram or notifications above first. You can then choose here what each one sends you.'
     : plan.timing === 'week' && !plan.leads && !connected.includes('email') ? 'Your weekly summary comes by email, and email is off. Turn it on above to get it.'
     : plan.timing === 'now' ? 'Everything still shows under the bell.' : 'These decide what your summary includes. Everything still shows under the bell.'
   return <section className="alert-settings__section" aria-labelledby={id}>

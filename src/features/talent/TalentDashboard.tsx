@@ -102,7 +102,7 @@ function Lineup({ speakers, canManage }: { speakers: SpeakerTracker | null; canM
 function CommitteeTasks({ data, tasks, api, termId, onChanged }: { data: TalentDashboard; tasks: TasksApi; api: SpeakerPortalApi; termId: string; onChanged: () => void }) {
   const flag = async (t: TalentTask) => {
     const result = await api.setTaskFlag(termId, t.id, !t.flagged)
-    if (result.ok) { onChanged(); toast(result.value.flagged ? 'Starred, so everyone in Talent Management sees it here.' : 'No longer starred') }
+    if (result.ok) { onChanged(); toast(result.value.flagged ? 'Starred. Everyone in Talent Management sees it here.' : 'No longer starred') }
     else toast(result.error.message || 'Couldn\'t change that. Try again.', { tone: 'error' })
   }
   if (data.canManage) {

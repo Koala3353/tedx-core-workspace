@@ -165,7 +165,7 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
     <div ref={top} tabIndex={-1} className="inventory-anchor">
       <PageHeading title={loanId?'Inventory booking':'Borrow inventory'} description={loanId?workspace?.termLabel:'Reserve equipment and supplies from Logistics, then collect them at pickup.'}/>
     </div>
-    {failed?<ErrorState title="Couldn't load inventory" description="Check your connection and try again. What you typed is kept."
+    {failed?<ErrorState title="Couldn't load inventory" description="Check your connection and try again. What you typed is still here."
       action={<Button variant="secondary" pending={loud} pendingLabel="Trying again…" onClick={()=>load()}>Try again</Button>}/>:null}
     {!workspace&&checking?<LoadingState title="Loading inventory"/>:null}
     {!workspace&&!checking&&!failed?<EmptyState illustration={<NotSwitchedOn />} title="Inventory isn't switched on yet" description="Borrowing isn't open for this term yet. Ask Logistics if you need equipment."
@@ -222,7 +222,7 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
               title={l.item} meta={l.reference+' · '+l.quantity+' '+(l.quantity===1?'unit':'units')+(l.custodian?' · '+l.borrower:'')+' · '+(l.kind==='returnable'?'Return by '+formatDay(l.dueOn):'Pickup '+formatDay(l.startsOn))}
               value={<StatusPill state={loanTone[l.state]} label={loanStates[l.state]}/>} label={'Open booking '+l.reference+', '+l.item+', '+loanStates[l.state]}/>)}
           </RowList>:<><div className="st-group__head"><h2>{workspace.steward?'Bookings you look after':'My bookings'}</h2></div>
-            <EmptyState level={3} illustration={<EmptyCalendar size={96} />} title="No bookings yet" description="Once you reserve an item, your bookings and return dates show up here."/></>}
+            <EmptyState level={3} illustration={<EmptyCalendar size={96} />} title="No bookings yet" description="There are no bookings yet. After you reserve something, check here for its return date."/></>}
           {loanPage>1||workspace.moreLoans?<div className="inventory-actions inventory-pager">
             <Button variant="secondary" size="sm" disabled={!!choice||loanPage===1} pending={loud&&pressed==='loans-prev'} pendingLabel="Loading…" onClick={()=>{setPressed('loans-prev');changeLoanPage(v=>v-1)}}>Previous</Button>
             <Button variant="secondary" size="sm" disabled={!!choice||!workspace.moreLoans} pending={loud&&pressed==='loans-next'} pendingLabel="Loading…" onClick={()=>{setPressed('loans-next');changeLoanPage(v=>v+1)}}>Next</Button>

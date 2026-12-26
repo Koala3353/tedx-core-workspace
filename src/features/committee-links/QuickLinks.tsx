@@ -24,7 +24,7 @@ function useRequest() {
 }
 
 function saveMessage(error: CommandError, adding: boolean): string {
-  if (error.kind === 'stale_version') return 'Someone else changed this link a moment ago, so close this and check the latest version.'
+  if (error.kind === 'stale_version') return 'Someone else changed this link a moment ago. Close this and check the latest version.'
   if (error.kind === 'permission_denied') return 'Only this committee\'s heads and the PMs can change its links.'
   if (error.kind === 'quota_limit') return 'This committee already has 50 links. Remove one before adding another.'
   if (error.kind === 'validation_failed') return 'Check the name and link, because links must start with https://.'
@@ -111,7 +111,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false, ope
     setBusy(false)
     if (result.ok) { r.clear(); replace(result.value); return }
     replace(previous)
-    toast(result.error.kind === 'stale_version' ? 'The list changed, so this is the latest order.' : 'The new order wasn\'t saved. Try again.', { tone: 'error' })
+    toast(result.error.kind === 'stale_version' ? 'The list changed while you were moving things. This is the latest order.' : 'The new order wasn\'t saved. Try again.', { tone: 'error' })
     if (result.error.kind === 'stale_version') setEpoch(n => n + 1)
   }
 
@@ -213,7 +213,7 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
     // Left empty, the name comes from the link itself ("Drive folder", "Google Sheet").
     const cleanTitle = title.trim() || suggestTitle(url)
     setUrlError(check.ok ? '' : check.message)
-    setTitleError(cleanTitle || !check.ok ? '' : 'Give the link a short name, so people know what it opens.')
+    setTitleError(cleanTitle || !check.ok ? '' : 'Give the link a short name that tells people what it opens.')
     if (!check.ok || !cleanTitle) return
     setUrl(check.url)
     void run({ title: cleanTitle, url: check.url, note: note.trim() || null, pinned }, submitterOf(event), false)

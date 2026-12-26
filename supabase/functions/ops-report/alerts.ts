@@ -37,7 +37,7 @@ export function evaluateAlerts(report:unknown,links:Links,mailQuota:number|null,
   if(r&&typeof r==='object') {
     const rem=obj(r)
     if(rem.senderLive!==true)add({key:'email_sender_off',severity:'critical',title:'Email reminders are switched off',
-      detail:'The approved email sender for this term has expired or was revoked, so no reminder email goes out. Renew it with supabase/snippets/approve-email-sender.sql.',
+      detail:'No reminder email goes out, because the approved email sender for this term has expired or was revoked. Renew it with supabase/snippets/approve-email-sender.sql.',
       link:{label:'Open SQL editor',href:links.supabase+'/sql/new'}})
     else if(str(rem.quotaBlockedAt))add({key:'email_quota_blocked',severity:'critical',title:'Email sending is paused: the daily quota ran out',
       detail:'The relay reported that MailApp is out of quota. Sending pauses for 24 hours and then resumes on its own.',link:{label:'Open Apps Script',href:links.appsScript}})

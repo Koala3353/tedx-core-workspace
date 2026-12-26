@@ -50,14 +50,14 @@ function FilesBody({ api, workId, uploadsOnly = false, downloadContext, driveTer
   if (page === null) return <>{heading}<p className="muted">You need access to this work to see its files.</p></>
   const nameOf = (id: string) => page.assets.find(a => a.id === id)?.filename
   const adding = <>
-    <p className="fl__lead">{page.canEdit ? roomEvidence ? 'Upload the school record, then finalize it for this booking.' : uploadsOnly ? 'Upload your receipts, then finalize them.' : 'Paste links to the working files here, so everyone on the task can open them. Uploads are for PDFs and images you want to keep a fixed copy of.' : 'You can view and download these files.'}</p>
+    <p className="fl__lead">{page.canEdit ? roomEvidence ? 'Upload the school record, then finalize it for this booking.' : uploadsOnly ? 'Upload your receipts, then finalize them.' : 'Paste links to the working files here for everyone on the task. Uploads are for PDFs and images you want to keep a fixed copy of.' : 'You can view and download these files.'}</p>
     {page.canEdit && driveTerm && api.drive ? <DriveSource api={api.drive} term={driveTerm} work={workId} version={page.workVersion} onSaved={() => setReload(value => value + 1)} /> : null}
   </>
   const editor = page.canEdit ? <FileEditor api={api} workId={workId} page={page} uploadsOnly={uploadsOnly} guardPending={roomEvidence} onSaved={(kind, value) => { setReload(n => n + 1); if (kind === 'finalize' && typeof value.manifestId === 'string') onFinalized?.(value.manifestId) }} /> : null
   return <section className={'fl' + (bare ? '' : ' fl--panel')} aria-label={title}>
     {heading}
     {tuckAdd ? null : adding}
-    {page.assets.length === 0 ? <p className="muted fl__empty">No files yet. Uploads and links for this work show up here.</p>
+    {page.assets.length === 0 ? <p className="muted fl__empty">No files yet. Add a link or upload one, and everyone on this work can open it.</p>
       : <ul className="fl__list">{page.assets.map(a => <li key={a.id} className="fl__row">
         <span className="fl__ic" aria-hidden="true">{a.kind === 'working_link' ? <Link2 /> : a.state === 'finalized' ? <Lock /> : <FileText />}</span>
         <div className="fl__txt">
@@ -133,7 +133,7 @@ function FileEditor({ api, workId, page, onSaved, uploadsOnly, guardPending }: {
   const finalizable = page.assets.filter(a => a.kind === 'upload' && a.origin_work_item_id === workId)
   const locked = !!busy || uncertain || conflict
   return <form className="fl__form" ref={form} onSubmit={(e: FormEvent) => { e.preventDefault(); if (!uploadsOnly && (form.current?.elements.namedItem('url') as HTMLInputElement | null)?.value.trim()) void act('link') }} data-pending-command={guardPending && (!!busy || uncertain)}>
-    {error ? <p className="field-error" role="alert">{error}{conflict ? ' Your inputs are kept. Copy any notes, then reload the page to see the latest version.' : ''}</p> : null}
+    {error ? <p className="field-error" role="alert">{error}{conflict ? ' What you typed is still here. Copy any notes, then reload the page to see the latest version.' : ''}</p> : null}
     {uncertain ? <Button variant="secondary" size="sm" onClick={() => pending.current ? send(pending.current.input) : false}>Try again</Button> : null}
     <fieldset disabled={locked} className="fl__fs">
       {!uploadsOnly ? <div className="fl__quick">

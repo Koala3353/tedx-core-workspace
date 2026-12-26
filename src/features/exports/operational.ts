@@ -25,11 +25,11 @@ export type OperationalExport = (termId: string, kind: OperationalKind) => Promi
 export function createOperationalExport(ready: ReturnType<typeof createSupabaseClient>): OperationalExport {
   return async (termId, kind) => {
     const client = await ready
-    if (!client) throw new Error('The connection is unavailable. Try again.')
+    if (!client) throw new Error('We can\'t connect right now. Try again.')
     const { data, error } = await client.rpc('export_operational_work', { p_term_id: termId, p_kind: kind })
-    if (error?.code === '42501') throw new Error('Your current access doesn\'t allow this download.')
-    if (error?.message === 'operational_export_limit') throw new Error('This term has more than 2,000 eligible records, so no partial file was downloaded.')
-    if (error?.message === 'work_reference_backfill_pending') throw new Error('Some eligible records are still waiting for their reference numbers, so ask a workspace administrator to check on them.')
+    if (error?.code === '42501') throw new Error('You don\'t have access to this download.')
+    if (error?.message === 'operational_export_limit') throw new Error('This term has more than 2,000 eligible records. We didn\'t download part of a file, because it would look complete.')
+    if (error?.message === 'work_reference_backfill_pending') throw new Error('Some eligible records are still waiting for their reference numbers. Ask a workspace administrator to check on them.')
     if (error || !data || typeof data !== 'object' || Array.isArray(data)) throw new Error('The CSV could not be prepared. Check your connection and try again.')
     const { termId: responseTerm, termLabel, kind: responseKind, rows } = data
     if (Object.keys(data).length !== 4 || responseTerm !== termId || responseKind !== kind ||

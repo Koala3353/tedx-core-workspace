@@ -145,7 +145,7 @@ export function DeliverablePage({ process, api, commands, comments, files, syner
       <section className="td-block dv-grid__side" aria-labelledby={'done-' + item.id}>
         <div className="td-block__head"><h2 id={'done-' + item.id}><ClipboardCheck aria-hidden="true" />What counts as done</h2></div>
         <div className="dv-block">
-          <p className="record-text">{item.details ? item.details.acceptanceCriteria ?? 'This isn\'t written yet, so add it before the work is sent for checking.' : 'You can see the summary only.'}</p>
+          <p className="record-text">{item.details ? item.details.acceptanceCriteria ?? 'Nobody has written this yet. Add it before the work is sent for checking.' : 'You can see the summary only.'}</p>
         </div>
       </section>
       <div className="dv-grid__rest">

@@ -16,8 +16,8 @@ export function TaskImportPanel({api,term,input,enabled,onLoad,onDenied,onLockCh
  const callbacks=useRef({onDenied,onLoad,onLockChange});callbacks.current={onDenied,onLoad,onLockChange}
  const stamp=signature(unit,list,input),currentReview=review?.stamp===stamp?review.value:null,locked=busy||!!pending
  function problem(e:unknown){const kind=(e as{kind?:string}).kind
-  if(kind==='denied'){setReview(null);setReceipt(null);setDraft(null);setDrafts([]);setUnits([]);setUnit('');setList('');setSelected('');callbacks.current.onDenied();return 'You no longer have permission to import here, so your saved review was cleared.'}
-  return kind==='conflict'?'The saved draft changed. Check the saved version, then save and preview again. Your edits are kept.':kind==='validation'?'Some rows or columns aren\'t valid. Fix them and save again. Your edits are kept.':'Couldn\'t connect. Your input is kept. Try again.'
+  if(kind==='denied'){setReview(null);setReceipt(null);setDraft(null);setDrafts([]);setUnits([]);setUnit('');setList('');setSelected('');callbacks.current.onDenied();return 'Your saved review was cleared because you no longer have permission to import here.'}
+  return kind==='conflict'?'The saved draft changed. Check the saved version, then save and preview again. What you typed is still here.':kind==='validation'?'Some rows or columns aren\'t valid. Fix them and save again. What you typed is still here.':'Couldn\'t connect. Your input is kept. Try again.'
  }
  async function read(id?:string,replace=false){const seq=++epoch.current;setBusy(true);setError('');if(replace)callbacks.current.onLockChange(true)
   try{const data=await api.read(term,id);if(seq!==epoch.current)return;setUnits(data.units);setDrafts(data.drafts)

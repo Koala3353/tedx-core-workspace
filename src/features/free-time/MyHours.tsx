@@ -40,7 +40,7 @@ export function MyHours({ api, termId, onSaved }: { api: FreeTimeApi; termId: st
     const pictures = files.filter(f => f.type.startsWith('image/'))
     if (reading !== null) return
     setProblem('')
-    if (!pictures.length) { setProblem('That file is not a picture, so choose a screenshot instead.'); return }
+    if (!pictures.length) { setProblem('That file isn\'t a picture. Choose a screenshot instead.'); return }
     setReading(0); announce('Reading your schedule')
     try {
       const { readPicture } = await import('./ocr')
@@ -73,7 +73,7 @@ export function MyHours({ api, termId, onSaved }: { api: FreeTimeApi; termId: st
     if (start === null || end === null || end <= start) { setEditing({ ...editing, error: 'The end time needs to be after the start time.' }); return }
     const next: Block = { day: editing.day, start, end, ...(editing.label.trim() ? { label: editing.label.trim().slice(0, 60) } : {}) }
     const others = draft.blocks.filter((_, i) => i !== editing.index)
-    if (others.some(b => b.day === next.day && b.start < end && b.end > start)) { setEditing({ ...editing, error: 'You already have a class at that time, so change that one instead.' }); return }
+    if (others.some(b => b.day === next.day && b.start < end && b.end > start)) { setEditing({ ...editing, error: 'You already have a class at that time. Change that one instead.' }); return }
     change({ ...draft, blocks: clean([...others, next]) }); setEditing(null)
   }
   function saveAway() {
@@ -109,7 +109,7 @@ export function MyHours({ api, termId, onSaved }: { api: FreeTimeApi; termId: st
 
   return <section className="ft-mine" aria-labelledby="ft-mine-title" onPaste={onPaste}>
     <header className="ft-head"><h2 id="ft-mine-title" ref={result} tabIndex={-1}>{found !== null ? `We found ${classes(found)}` : 'Your class schedule'}</h2>
-      <p>{found !== null ? 'Check the times below. Tap a class to fix it, then save.' : empty ? 'Add it once, so meetings land when you are free. Your head and the PMs see when you are busy, but not which class it is.' : 'Tap a class to change it. Only you can see the class names.'}</p></header>
+      <p>{found !== null ? 'Check the times below. Tap a class to fix it, then save.' : empty ? 'You only add it once, and then meetings can land when you\'re free. Your head and the PMs see when you are busy, but not which class it is.' : 'Tap a class to change it. Only you can see the class names.'}</p></header>
     {pick}
     {reading !== null ? <div className="ft-reading" role="status"><p>Reading your schedule. The first time takes a little longer.</p><ProgressBar value={Math.round(Math.max(.04, reading) * 100)} max={100} label="Reading your schedule" /></div>
       : empty ? <div className="ft-drop" data-over={over || undefined} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={onDrop}>
@@ -117,7 +117,7 @@ export function MyHours({ api, termId, onSaved }: { api: FreeTimeApi; termId: st
         <h3>Upload your AISIS screenshot</h3>
         <p>In AISIS, open My Class Schedule and take a screenshot of the whole table. If it doesn't fit in one picture, choose two.</p>
         <Button onClick={() => input.current?.click()}>Choose a screenshot</Button>
-        <p className="ft-note">The picture is read on your device, so it is never uploaded.</p>
+        <p className="ft-note">Your own device reads the picture. It is never uploaded.</p>
         <div className="ft-drop__other"><span>You can also</span>{other}</div>
       </div>
       : <>

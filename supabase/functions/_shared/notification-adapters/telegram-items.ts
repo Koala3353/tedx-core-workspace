@@ -360,11 +360,11 @@ export const REPLY={
     '/links opens your committee\'s links and folders.\n'+
     '/add saves a new task, for example: /add Call the caterer Friday\n\n'+
     '<b>To connect</b>, open the workspace, go to '+SETTINGS+', and choose Connect Telegram.\n'+
-    '<i>If you are already connected, you are all set. You can send /stop at any time to turn alerts off.</i>',
+    '<i>If you are already connected, there is nothing else to set up. Send /stop if you want to turn alerts off.</i>',
   unknown:'<b>Sorry, I don\'t know that one</b>\n'+
     'You can send /today, /week, /links or /add here, and /help explains what each one does.',
   connectFirst:'<b>This chat is not connected yet</b>\n'+
-    'The bot can only answer once it knows who you are. In the workspace, open '+SETTINGS+', and choose Connect Telegram.',
+    'The bot can\'t answer until it knows who you are. In the workspace, open '+SETTINGS+', and choose Connect Telegram.',
   stopped:'<b>Alerts are off</b>\n'+
     'You will not get workspace alerts here anymore. To turn them back on, connect again from '+SETTINGS+'.',
   notConnected:'<b>This chat is not connected yet</b>\n'+
@@ -391,11 +391,11 @@ export function telegramActionReply(result:unknown,repeat:boolean,title:unknown,
     case 'stuck':return {toast:'Marked as stuck.',line:STUCK_LINE}
     case 'agreed':return {toast:'You agreed to the new date.',line:'Agreed'+(name?': '+name:'')+(day?'. It is now due '+day:'')+', and they have been told.'}
     case 'refused':return {toast:'The old date stays.',line:'The old date stays'+(name?': '+name:'')+(day?'. It is still due '+day:'')+', and they have been told.'}
-    case 'changed':return {toast:'This task has changed since, so there is nothing to decide.',line:'This task has changed since, so there is nothing to decide here.'}
+    case 'changed':return {toast:'There is nothing to decide anymore, because this task has changed.',line:'There is nothing to decide here anymore, because this task has changed.'}
     case 'draft':
     case 'people':return {toast:'',line:null}
     case 'added':return {toast:'The task was added.',line:'Added'}
-    case 'cancelled':return {toast:'Cancelled.',line:'Cancelled, so nothing was added.'}
+    case 'cancelled':return {toast:'Cancelled.',line:'Cancelled. Nothing was added.'}
     case 'gone':return {toast:'This draft is no longer open. Send /add to start again.',line:null}
     case 'expired':return {toast:'This button has expired. Open the workspace to finish it.',line:null}
     case 'failed':return {toast:"That didn't work from Telegram. Open the workspace to finish it.",line:null}
@@ -501,7 +501,7 @@ function peopleMessage(reply:Fields):TelegramMessage {
   if(!keyboard.length)return {text:'<b>'+(search?'Nobody matches '+html(search):'There is nobody to choose from')+'</b>\n'+
     'Please type another name, or send /cancel to drop this task.',keyboard}
   return {text:'<b>Who should do it?</b>\n'+(people.length===8
-    ?'These are the first names, so if you do not see the person, type their name.'
+    ?'These are only the first names on the list. If you do not see the person, type their name.'
     :'Choose a person, or type a name to search.'),keyboard}
 }
 
@@ -554,7 +554,7 @@ function linksMessage(link:TelegramLink|null,reply:Fields):TelegramMessage {
     return label&&href?[[{text:(many?unit.name+': ':'').slice(0,30)+label,url:href}]]:[]
   })).slice(0,20)
   if(!keyboard.length)return {text:'<b>There are no links yet</b>\n'+
-    'Once your committee\'s head adds folders or trackers in Files and links, they will show here.',keyboard:files}
+    'Your committee\'s head hasn\'t added any folders or trackers in Files and links yet.',keyboard:files}
   return {text:'<b>'+html(many?'Your committees\' links':units[0].name+' links')+'</b>\nTap one to open it.',keyboard:[...keyboard,...files]}
 }
 

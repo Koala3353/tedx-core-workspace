@@ -89,13 +89,13 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
 
   async function publish(): Promise<boolean> {
     if (review.state !== 'ready' || !draft) return false
-    if (!reason.trim()) { setReasonError('Say in a few words why, so it shows in Past versions.'); document.getElementById('layout-reason')?.focus(); return false }
+    if (!reason.trim()) { setReasonError('Say in a few words why. It shows in Past versions.'); document.getElementById('layout-reason')?.focus(); return false }
     setProblem(null)
     const command: LayoutCommand = { action: 'publish', draftId: draft.draftId, version: draft.version, reviewHash: review.value.reviewHash, reason: reason.trim() }
     const result = await api.run(command, keyFor(command)).catch(() => null)
     if (!result || !result.ok) {
       const stale = !!result && !result.ok && (result.error.kind === 'stale_version' || result.error.kind === 'conflict')
-      toast(stale ? 'The layout changed, so check it again.' : 'That did not publish', { tone: 'error' })
+      toast(stale ? 'The layout has changed. Check it again before you go on.' : 'That did not publish', { tone: 'error' })
       setProblem({ text: stale ? 'The published layout changed after you saved. Load the latest, check it again, then publish.' : (result && !result.ok ? result.error.message : 'That did not publish. Check your connection, then try again.'), stale })
       return false
     }
@@ -118,7 +118,7 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
   return <div className="lx-panes" data-edit-form data-unsaved-changes={dirty || !!reason.trim() || undefined}>
     <div className="lx-main">
       {picker}
-      {data.repaired ? <p role="alert" className="lx-note">The saved or published layout uses sections that no longer exist, so this starts from the default. Save and publish to fix it.</p> : null}
+      {data.repaired ? <p role="alert" className="lx-note">The layout you had uses sections that no longer exist. This one starts from the default, and you can save and publish it to fix that.</p> : null}
       <Card className="lx-card">
         <div className="lx-card__head">
           <div><h2 className="lx-card__title">Sections for {target.label}</h2><p className="lx-muted">Shown under the tasks on Today. Turn a section on or off, move it, or set its width.</p></div>
@@ -157,7 +157,7 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
         <Disclosure title="Past versions" meta={data.history.length ? String(data.history.length) : 'None'}>
           {data.history.length ? <ol className="lx-history">{data.history.map(h => <li key={h.id}>
             <p className="lx-history__head">Version {h.version}<span>{h.reason || 'No reason given'}{h.rollbackVersionId ? ' · restored from an earlier version' : ''}</span></p>
-            {h.supported === false ? <p className="lx-muted">Uses sections that no longer exist, so it can’t be restored.</p> : <Description layout={h.definition} />}
+            {h.supported === false ? <p className="lx-muted">This can't be restored because it uses sections that no longer exist.</p> : <Description layout={h.definition} />}
             {h.supported === false ? null : <Button size="sm" variant="secondary" disabled={saving} onClick={() => void (async () => {
               if (dirty && !await confirmSheet({ title: `Replace your changes with version ${h.version}?`, body: 'Your unsaved changes to this layout are lost. Nothing changes for anyone until you publish.', confirmLabel: 'Use version ' + h.version, cancelLabel: 'Keep my changes', tone: 'danger' })) return
               edit(h.definition); setRollback(h.id)

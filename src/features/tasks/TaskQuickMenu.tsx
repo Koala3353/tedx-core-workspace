@@ -91,7 +91,7 @@ export function TaskQuickMenu({ id, title, api, termId, onChanged }: {
     <summary className="icon-button" aria-label={`More actions for ${title}`} title="More actions"><MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" /></summary>
     <div className="overflow-menu__items" role="group" aria-label={`More actions for ${title}`}>
       {loaded.state === 'loading' ? <p className="field-hint">Checking what you can change...</p> : null}
-      {loaded.state === 'error' ? <p className="field-hint">Couldn't load this task, so open it instead.</p> : null}
+      {loaded.state === 'error' ? <p className="field-hint">Couldn't load this task. Open it instead.</p> : null}
       {loaded.state === 'none' ? <p className="field-hint">You can't change this task.</p> : null}
       {task ? <>
         {moves.map(to => <button key={to} type="button" className={link} disabled={busy} onClick={() => void move(task, to)}>

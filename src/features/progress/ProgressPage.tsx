@@ -81,7 +81,7 @@ function StageSheet({ api, termId, stage, onClose, onSaved, onStale }: {
     setBusy(false)
     if (result.ok) { request.done(); toast(`${stageLabel[stage.stage]} saved`); onSaved(result.value); return }
     request.done()
-    if (result.error.kind === 'stale_version') { toast('Someone else just changed this stage, so here is the latest.', { tone: 'error' }); onStale(); return }
+    if (result.error.kind === 'stale_version') { toast('Someone else just changed this stage. Here is the latest.', { tone: 'error' }); onStale(); return }
     toast(result.error.message, { tone: 'error' })
   }
   return <Sheet open onClose={onClose} title={`${stage.stage.startsWith('topic') ? 'Topic' : 'Speakers'}: ${stageLabel[stage.stage]}`}
@@ -158,7 +158,7 @@ function AdviserLink({ api, termId, data, onChange }: { api: ProgressApi; termId
     toast(enabled ? 'Link ready to copy' : 'Link turned off')
   }
   return <SectionCard title="Adviser link" className="pg-share">
-    <p>A read-only page with the stages and updates above. No sign-in needed, so only send it to the adviser. Only admins see this box.</p>
+    <p>A read-only page with the stages and updates above. It opens without signing in, which is why you should only send it to the adviser. Only admins see this box.</p>
     {data.share
       ? <>
         <CopyLine value={adviserUrl(data.share.token)} label="Copy link" />

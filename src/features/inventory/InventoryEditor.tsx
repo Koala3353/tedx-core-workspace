@@ -82,7 +82,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
   }
   async function send(command?:InventoryCommand){
     const result=await m.run(command)
-    if(result){setDirty(false);saved(result)}else{toast('Couldn\'t send. Your entries are kept.',{tone:'error'});refresh()}
+    if(result){setDirty(false);saved(result)}else{toast('Couldn\'t send. What you typed is still here.',{tone:'error'});refresh()}
   }
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault()
@@ -163,7 +163,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
             {input('quantity','Quantity',{required:true,type:'number',min:1,max:Math.max(1,item.available)})}
             {input('startsOn','Pickup date (Manila)',{type:'date',required:true})}
             {item.kind==='returnable'?input('dueOn','Return by (Manila)',{type:'date',required:true,min:fields.startsOn}):
-              <p className="inventory-muted">This item gets used up, so there's no return date.</p>}
+              <p className="inventory-muted">This item gets used up. It has no return date.</p>}
             {workspace.work.length?<div className="form-field"><label htmlFor={id+'work'}>Related work</label>
               <SearchSelect id={id+'work'} value={fields.work} onChange={value=>field('work',value)} placeholder="Type related work" options={[{value:'',label:'No related work'},...workspace.work.map(w=>({value:w.id,label:w.label}))]}/></div>:null}
           </>}

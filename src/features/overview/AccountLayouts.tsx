@@ -33,8 +33,8 @@ export function AccountLayouts({ api, term, identity, layout, data, failed, onRe
   if (!data) return <p className="lw-muted" role="status">Loading saved layouts…</p>
 
   return <div className="lw-account" data-edit-form data-pending-command={mem.locked || undefined} data-unsaved-changes={mem.fields.name ? true : undefined}>
-    {data.repaired ? <p className="lw-note" role="alert">A saved or default layout no longer works, so a basic one is shown. Archive the old saved layout, or ask an admin to fix the default.</p> : null}
-    {data.ambiguous ? <p className="lw-note" role="status">More than one default applies to you, so a general one is used until an admin fixes it.</p> : null}
+    {data.repaired ? <p className="lw-note" role="alert">You're seeing a basic layout because a saved or default one no longer works. Archive the old saved layout, or ask an admin to fix the default.</p> : null}
+    {data.ambiguous ? <p className="lw-note" role="status">More than one default applies to you. You'll see a general one until an admin fixes that.</p> : null}
     {data.views.length ? <>
       <SelectField id={'saved-layout-' + identity} label="Saved layout" value={mem.fields.selected} disabled={mem.locked}
         onChange={e => mem.change({ ...mem.fields, selected: e.target.value })}>

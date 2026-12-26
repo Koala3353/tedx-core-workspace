@@ -147,7 +147,7 @@ function HandoffOption({ item, me, termId, api, files, onGo, onPendingChange, fi
     <Needs label="What you need to hand it off" items={[
       { ok: owner, text: owner ? 'You set this task' : <>Hand-offs come from the person who set the task: {item.ownerName ?? 'its owner'}</>,
         fix: <>{item.assigneeId === me ? `When you're done, ${ownerFirst} can hand it off.` : `${ownerFirst.charAt(0).toUpperCase() + ownerFirst.slice(1)} can hand it off once it's done.`} <button type="button" className="td-link" onClick={() => onGo('updates')}>Post an update</button> to ask.</> },
-      { ok: done, text: 'Done', fix: <>Mark the task done first, because hand-offs open only once it's done.</> },
+      { ok: done, text: 'Done', fix: <>Mark the task done first, because you can only hand off finished work.</> },
       { ok: count === null ? null : count > 0, text: attachedText,
         fix: <>Upload files and press Finalize, or add a Drive, Docs or Sheets link. <button type="button" className="td-link" onClick={() => onGo('files')}>Go to Files</button></> },
       { ok: true, text: <>Someone to receive it: any head of another committee, or the person whose task waits for this one. If they have no task yet, you can create one for them as you send it.</> },
@@ -156,7 +156,7 @@ function HandoffOption({ item, me, termId, api, files, onGo, onPendingChange, fi
     <div className="tw-acts">
       <Button variant="secondary" icon={<PackageCheck aria-hidden="true" />} disabled={!ready} aria-describedby={ready ? undefined : 'handoff-why-' + item.id} onClick={() => setSheet(true)}>Start a hand-off</Button>
     </div>
-    {!ready ? <p className="tw-why" id={'handoff-why-' + item.id}>{!owner ? `Only ${ownerFirst} can start a hand-off for this task.` : !done ? 'You can start once the task is marked done.' : 'Add files or a link first.'}</p> : null}
+    {!ready ? <p className="tw-why" id={'handoff-why-' + item.id}>{!owner ? `Only ${ownerFirst} can start a hand-off for this task.` : !done ? 'You can start when the task is marked done.' : 'Add files or a link first.'}</p> : null}
     {ready ? <Sheet open={sheet} onClose={() => setSheet(false)} wide title="Hand this off" description="Pick the finished files or links and who gets them. Then they can accept it, ask for changes or decline, but it stays yours until they accept.">
       <HandoffSubmission heading={false} api={api} sourceId={item.id} prefill={{ output: item.title, dueOn: dayOf(item) }} onPendingChange={onPendingChange} />
     </Sheet> : null}

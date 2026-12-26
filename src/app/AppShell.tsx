@@ -338,7 +338,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
             <div className="account-summary">
               {checking && live ? <span className="access-check" aria-hidden="true"><span className="access-check__line" />Checking access</span> : null}
               {/* The one spoken announcement for the session check; the visual chip above is hidden from screen readers. */}
-              {live ? <span className="visually-hidden" role="status">{checking ? 'Checking current access. Your edits stay here while actions are paused.' : ''}</span> : null}
+              {live ? <span className="visually-hidden" role="status">{checking ? 'We\'re checking your access. You can\'t save for a moment, but your edits stay here.' : ''}</span> : null}
               {signOutError ? <span className="access-check access-check--error" role="alert">Sign-out failed. Please try again from Settings.</span> : null}
               <CountdownChip className="header-countdown" />
               {headerAction && !headerLink ? <span className="header-action">{headerAction}</span> : null}
@@ -355,7 +355,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
               onClickCapture={event => { if (event.target instanceof Element && event.target.closest('[data-discard-edits]')) window.setTimeout(() => setSiteEditing(false)) }}>{siteEditor}</div> : null}
             <div key={location.pathname} className="view-enter">{content ?? <Outlet />}</div>
             {showGuidance && (blocks.length > 0 || siteUnavailable) ? <details className="site-guidance"><summary>Workspace guidance</summary>
-              {siteUnavailable ? <p className="muted">Couldn't apply the site settings, so you're seeing the standard menus. Your work is all still here.</p> : null}
+              {siteUnavailable ? <p className="muted">We couldn't apply the site settings. You're seeing the standard menus for now, but your work is all still here.</p> : null}
               {blocks.map(block => <section key={block.id} className={block.kind === 'card' ? 'panel site-guidance-card' : 'site-guidance-block'}>
                 <h2>{block.kind === 'text' ? block.title : <Link to={block.href!}>{block.title}</Link>}</h2><p>{block.body}</p>
               </section>)}

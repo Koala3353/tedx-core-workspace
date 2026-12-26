@@ -55,7 +55,7 @@ export function CommitteeBoard({ layout, api, termId, filters, epoch, onChanged 
   if (!state) return <Skeleton rows={5} label="Loading your committee's tasks" />
   if (state === 'error') return <InlineError title="Couldn't load your committee's tasks" description="Check your connection, then try again." onRetry={onChanged} />
   const { items, total } = state
-  if (!items.length) return <StageEmptyState framed art="nothingAssigned" title="No open tasks here" description="When someone gives your committee a task, it shows up here with who is doing it." />
+  if (!items.length) return <StageEmptyState framed art="nothingAssigned" title="No open tasks here" description="Your committee has nothing open right now." />
   const more = total > items.length ? <p className="cb-more">This shows the first {items.length} of {total} open tasks. Switch to List to see the rest.</p> : null
 
   if (layout === 'person') {

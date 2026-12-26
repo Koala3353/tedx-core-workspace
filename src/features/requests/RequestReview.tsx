@@ -52,7 +52,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
  useEffect(()=>{let live=true;void inbox.read(term,id).then(value=>{if(live){const version=value?value.revision+':'+value.version:null;if(version!==seen.current)setReviewed(false);seen.current=version;hadRecord.current=!!value;setRecord(value);setError(false);setRefreshFailed(false);setLoading(false);setSettling(false)}}).catch(()=>{if(live){
   if(hadRecord.current)setRefreshFailed(true);else{setRecord(null);setError(true)}setLoading(false);setSettling(false)}});return()=>{live=false}},[inbox,term,id,reload])
  useEffect(()=>{const focus=()=>setReload(n=>n+1);window.addEventListener('focus',focus);return()=>window.removeEventListener('focus',focus)},[])
- useEffect(()=>{if(!refreshFailed)return;const t=toast('Couldn\'t refresh, so this is what you last saw.',{tone:'error',action:{label:'Try again',run:()=>setReload(n=>n+1)}});return()=>dismissToast(t)},[refreshFailed])
+ useEffect(()=>{if(!refreshFailed)return;const t=toast('We couldn\'t refresh this. You\'re looking at what you last saw.',{tone:'error',action:{label:'Try again',run:()=>setReload(n=>n+1)}});return()=>dismissToast(t)},[refreshFailed])
  useEffect(()=>{if(m.error)toast(m.error,{tone:'error'})},[m.error])
  // Only room-booking requests have a booking workspace (the server returns null for the rest).
  useEffect(()=>{if(!roomBookings)return;let live=true;void roomBookings.workspace(term,id).then(w=>{if(live)setHasRoom(!!w)}).catch(()=>{if(live)setHasRoom(false)});return()=>{live=false}},[roomBookings,term,id,reload])
@@ -81,7 +81,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
  async function download(asset:string){if(!files||!r?.package||downloading)return;setDownloading(asset);try{const blob=await files.download(r.package.downloadContext,asset),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.package.files.find(f=>f.id===asset)?.name??'review-evidence';a.click();setTimeout(()=>URL.revokeObjectURL(url),0)}catch{toast('Couldn\'t download this file. Try again in a moment.',{tone:'error'})}finally{setDownloading(null)}}
 
  if(loading&&!r)return <div className="request-detail"><PageHeading title="Review request"/><Skeleton rows={4} label="Loading request"/></div>
- if(error)return <div className="request-detail"><PageHeading title="Review request"/><InlineError title="Couldn't load this request" description="Check your connection, then try again. Anything you typed is kept." onRetry={()=>{setLoading(true);refresh()}}/></div>
+ if(error)return <div className="request-detail"><PageHeading title="Review request"/><InlineError title="Couldn't load this request" description="Check your connection, then try again. What you typed is still here." onRetry={()=>{setLoading(true);refresh()}}/></div>
  if(!r)return <div className="request-detail"><PageHeading title="Review request"/><EmptyState illustration={<NoAccess/>} title="You can't open this review" description="It may have been reassigned to someone else. Check your Inbox."/></div>
 
  const decide=r.canAct&&r.actions.length>0
@@ -125,20 +125,20 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
     <Checkbox id="review-confirm" label="I checked this version and its files" checked={reviewed} aria-describedby={confirmError?'review-confirm-error':undefined} onChange={e=>{setReviewed(e.target.checked);if(e.target.checked)setConfirmError('')}}/>
     {confirmError?<p id="review-confirm-error" className="field-error" role="alert">{confirmError}</p>:null}
     {r.externalEvidenceRequired?<Checkbox label="Attach these files to the decision record" checked={m.fields.evidence==='yes'} onChange={e=>m.change({...m.fields,evidence:e.target.checked?'yes':''})}/>:null}
-    {r.actions.includes('approve')?<TextAreaField id="review-reason" label="Note for the requester (optional)" rows={2} maxLength={2000} value={m.fields.reason} onChange={e=>m.change({...m.fields,reason:e.target.value})} hint="This is sent with your approval, so keep personal or money details out of it."/>:null}
+    {r.actions.includes('approve')?<TextAreaField id="review-reason" label="Note for the requester (optional)" rows={2} maxLength={2000} value={m.fields.reason} onChange={e=>m.change({...m.fields,reason:e.target.value})} hint="This is sent with your approval. Keep personal or money details out of it."/>:null}
     <div className="rq-review__actions">
      {r.actions.includes('approve')?<Button pendingLabel="Saving…" successLabel="Done" onClick={e=>{if(needsConfirm())return Promise.resolve(false);return command('approve',m.fields.reason,e.currentTarget)}}>{approveLabel(r)}</Button>:null}
      {r.actions.includes('request_revision')?<Button variant="secondary" onClick={()=>openAsk('request_revision')}>Ask for changes</Button>:null}
      {r.actions.includes('reject')?<Button variant="quiet" onClick={()=>openAsk('reject')}>Decline</Button>:null}
     </div>
-   </fieldset>:primary==='assign'?assignBlock:<><p className="muted">This version is approved, so mark it done once the work is handed over.</p>{completeButton}</>}
+   </fieldset>:primary==='assign'?assignBlock:<><p className="muted">This version is approved. Mark it done when the work is handed over.</p>{completeButton}</>}
   </Card>:null}
 
   {more?<Disclosure title="More options" meta={[r.canAssign&&primary!=='assign'?'Reviewers':null,r.canTriage?'Agreed date':null,hasRoom?'Room booking':null,r.canNote?'Notes':null].filter(Boolean).join(' · ')}>
    <div className="rq-review__more">
     {r.canAssign&&primary!=='assign'?<section aria-label="Reviewers">{assignBlock}</section>:null}
     {r.canTriage?<section aria-label="Agreed date">{dateBlock}</section>:null}
-    {r.canComplete&&primary!=='complete'?<section aria-label="Finish"><p className="muted">You can mark the request done once this version is approved.</p>{completeButton}</section>:null}
+    {r.canComplete&&primary!=='complete'?<section aria-label="Finish"><p className="muted">You can mark the request done after this version is approved.</p>{completeButton}</section>:null}
     {r.canNote?<section aria-label="Notes"><Button variant="secondary" disabled={locked} onClick={()=>openAsk('note')}>Add a note</Button></section>:null}
     {hasRoom&&roomBookings?<section aria-label="Room booking"><RoomBookingPanel api={roomBookings} term={term} request={id} files={files} refreshToken={reload} autoOpen={false}/></section>:null}
    </div>
@@ -148,7 +148,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
    {historyCount?<ol className="rq-review__history">
     {r.decisions.map(d=><li key={'d'+d.id}><strong>{stateLabel(d.action)}</strong> · {d.name} · {requestDate(d.at)}{d.reason?<p className="record-text">{d.reason}</p>:null}</li>)}
     {r.triageHistory.map(t=><li key={'t'+t.id}><strong>{stateLabel(t.kind)}</strong> · {t.name} · {requestDate(t.at)}{t.acceptedOn?' · '+requestDate(t.acceptedOn):''}<p className="record-text">{t.note}</p></li>)}
-   </ol>:<p className="muted">There are no decisions or notes yet. Once a note is added, it can't be edited.</p>}
+   </ol>:<p className="muted">There are no decisions or notes yet. Check a note before you add it, because it can't be edited afterwards.</p>}
   </Disclosure>
 
   <Sheet open={!!ask} onClose={()=>setAsk(null)} title={ask?asks[ask].title:''} initialFocus={askField}
