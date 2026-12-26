@@ -1,56 +1,37 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link, useLocation, useRouteLoaderData, useSearchParams } from 'react-router'
-import { Bug, CircleCheck, Inbox, Lightbulb, Mail, MessageSquareText, Wrench } from 'lucide-react'
+import { Bug, CircleCheck, CloudOff, Inbox, Lightbulb, Mail } from 'lucide-react'
+import { pageTitleFor } from '../../app/pageTitle'
 import { PageHeading } from '../../components/Page'
-import { Button, Card, ChoiceCards, Disclosure, Row, RowList, SegmentedTabs, SelectField, SwitchRow, TextAreaField, TextField, announce, focusFirstInvalid, toast } from '../../components/stage'
+import { Button, Card, Checkbox, ChoiceCards, Disclosure, SwitchRow, TextAreaField, TextField, announce, focusFirstInvalid, toast } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { developerContact } from '../../components/TedxLockup'
+import { appPath } from '../../lib/basePath'
+import { cleanPath, collectDiagnostics, deviceLine, fitDiagnostics, roleFromCapabilities, type Diagnostics } from '../../lib/diagnostics'
 import { readContactPrefill, type ContactPrefill } from '../developer-message/request'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
+import { DiagnosticsFacts, DiagnosticsLogs } from '../developer-portal/Diagnostics'
 import {
   FeatureRequestsDenied, FeatureRequestsInvalid, FeatureRequestsLimited, FeatureRequestsUnavailable,
-  type FeatureKind, type FeatureRequestDetail, type FeatureRequestsApi, type FeatureUrgency, type MyFeatureRequests, type UploadedImage,
+  type FeatureKind, type FeatureRequestDetail, type FeatureRequestSummary, type FeatureRequestsApi, type MyFeatureRequests, type ReportUpdates, type UploadedImage,
 } from './api'
+import { clearDraft, readDraft, readDraftImages, writeDraft, writeDraftImages } from './drafts'
 import { deviceSummary } from './images'
-import { collectDiagnostics, fitDiagnostics, roleFromCapabilities, type Diagnostics } from '../../lib/diagnostics'
-import { DiagnosticsChips, DiagnosticsFacts, DiagnosticsLogs } from '../developer-portal/Diagnostics'
-import { FeatureStatusPill, ImagePicker, kindLabel, plural, shortDate, statusLabel, useDraftImages } from './parts'
+import { FeatureStatusText, ImagePicker, firstName, isClosed, kindLabel, newKey, plural, shortDate, statusText, useDraftImages } from './parts'
+import { isUnread, useSeen } from './seen'
+import { areaFromPath, reportTitle, similarReports } from './words'
 import './feature-requests.css'
 
 /*
- * "Request a feature": the one place to contact the developer. Every core member sends a bug report
- * (with screenshots), a new feature idea, an improvement or a question, then follows each one in
- * "Your requests". "Message the developer" buttons (error pages, Help, the sidebar) open this page
- * prefilled through openDeveloperMessage() (developer-message/request.ts, carried in location.state).
- * The server decides who may send (read_my_feature_requests.canSubmit); this page only hides the form.
+ * Reporting for everyone (/feature-requests): something is broken, or an idea. One box, an optional picture, and the
+ * page and device filled in, so it takes under half a minute on a phone. Everything the person sent is beside the
+ * form under My reports. "Message the developer" buttons (error pages, Help, the sidebar) open this page prefilled
+ * through openDeveloperMessage() (developer-message/request.ts, carried in location.state).
+ * Reports are private to the sender and the developer: suggestions only ever come from the person's own reports.
  * Guests cannot use it and get the developer's email instead.
  */
 
 export const FEATURE_REQUESTS_PATH = '/feature-requests'
-
-export const areas = ['Today', 'Tasks and work', 'Calendar', 'Event', 'Team and committees', 'Desk and reviews', 'Requests', 'Finance', 'Publicity',
-  'Announcements', 'Files', 'Admin and settings', 'Sign-in and account', 'Notifications', 'Somewhere else']
-
-/** Best guess of the area from the address the person came from (?from=/tasks/123). */
-export function areaFromPath(path: string | null): string {
-  if (!path) return ''
-  const p = path.toLowerCase()
-  const rules: Array<[RegExp, string]> = [[/^\/(today)?\/?$/, 'Today'], [/^\/(tasks|work|deliverables)/, 'Tasks and work'], [/^\/calendar/, 'Calendar'],
-    [/^\/event/, 'Event'], [/^\/(team|committee)/, 'Team and committees'], [/^\/(desk|reviews|approvals)/, 'Desk and reviews'], [/^\/requests/, 'Requests'],
-    [/^\/finance/, 'Finance'], [/^\/publicity/, 'Publicity'], [/^\/announcements/, 'Announcements'], [/^\/(files|resources)/, 'Files'],
-    [/^\/admin|^\/settings/, 'Admin and settings'], [/^\/(account|login)/, 'Sign-in and account'], [/^\/notifications/, 'Notifications']]
-  return rules.find(([re]) => re.test(p))?.[1] ?? ''
-}
-
-const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID()
-  : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)))
-
-const kindOptions = [
-  { value: 'bug' as const, label: <span className="fr-kind"><Bug size={16} aria-hidden="true" />Something is broken</span>, hint: 'A bug: an error, a wrong number, a button that does nothing.' },
-  { value: 'feature' as const, label: <span className="fr-kind"><Lightbulb size={16} aria-hidden="true" />A new feature</span>, hint: 'Something the workspace cannot do yet. Allow up to 7 days.' },
-  { value: 'improvement' as const, label: <span className="fr-kind"><Wrench size={16} aria-hidden="true" />Make something better</span>, hint: 'Something that works but is slow, confusing or missing a step. Allow up to 7 days.' },
-  { value: 'message' as const, label: <span className="fr-kind"><MessageSquareText size={16} aria-hidden="true" />A question or message</span>, hint: 'Ask how something works, or tell the developer anything else.' },
-]
 
 const emailDeveloper = <a className="button button--secondary" href={`mailto:${developerContact.email}`}><Mail size={16} aria-hidden="true" />Email the developer</a>
 
@@ -59,245 +40,300 @@ type Load = { state: 'loading' } | { state: 'ready'; data: MyFeatureRequests } |
 export function FeatureRequestPage({ api, basePath = FEATURE_REQUESTS_PATH }: { api?: FeatureRequestsApi; basePath?: string }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const location = useLocation()
-  const prefill = readContactPrefill(location.state)
-  const heading = <PageHeading title="Request a feature" description="Report something broken, ask for something new or send a question. The developer replies here." />
+  const prefill = useMemo(() => readContactPrefill(location.state), [location.state])
+  const heading = <PageHeading title="Report a problem or idea" description="Tell the developer what is broken or what would help. Only you and the developer can see it." />
   if (!context || isGuest(context)) return <div className="fr-page">{heading}<StageEmptyState framed art="noAccess" title="Email the developer instead"
-    description="Guests can't send requests here. Email the developer, or ask the person who shared this workspace with you." action={emailDeveloper} /></div>
+    description="Guests can't send reports here. Email the developer, or ask the person who shared this workspace with you." action={emailDeveloper} /></div>
   // A new "Message the developer" (new location.key with a prefill) starts a fresh form.
-  return <FeatureRequestBody key={context.termId + (prefill ? location.key : '')} api={api} termId={context.termId} heading={heading} basePath={basePath} prefill={prefill}
+  return <ReportBody key={context.termId + (prefill ? location.key : '')} api={api} termId={context.termId} memberId={context.memberId} heading={heading} basePath={basePath} prefill={prefill}
     role={roleFromCapabilities(context.capabilities)} />
 }
 
-function FeatureRequestBody({ api, termId, heading, basePath, prefill, role }: { api?: FeatureRequestsApi; termId: string; heading: React.JSX.Element; basePath: string; prefill: ContactPrefill | null; role: string }) {
+function ReportBody({ api, termId, memberId, heading, basePath, prefill, role }: {
+  api?: FeatureRequestsApi; termId: string; memberId: string; heading: React.JSX.Element; basePath: string; prefill: ContactPrefill | null; role: string
+}) {
   const [load, setLoad] = useState<Load>({ state: 'loading' })
+  const [updates, setUpdates] = useState<ReportUpdates | null>(null)
   const [sent, setSent] = useState<FeatureRequestDetail | null>(null)
   const refresh = useCallback(async () => {
     if (!api) { setLoad({ state: 'error', error: new FeatureRequestsUnavailable('') }); return }
-    try { setLoad({ state: 'ready', data: await api.mine(termId) }) } catch (error) { setLoad({ state: 'error', error }) }
+    try {
+      const [data, news] = await Promise.all([api.mine(termId), api.updates?.(termId) ?? null])
+      setLoad({ state: 'ready', data }); setUpdates(news)
+    } catch (error) { setLoad(l => l.state === 'ready' ? l : { state: 'error', error }) }
   }, [api, termId])
-  useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => {
+    void refresh()
+    const again = () => { if (document.visibilityState === 'visible') void refresh() }
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
+  }, [refresh])
 
-  if (load.state === 'loading') return <div className="fr-page">{heading}<Skeleton rows={4} label="Loading your requests" /></div>
+  if (load.state === 'loading') return <div className="fr-page">{heading}<Skeleton rows={4} label="Loading your reports" /></div>
   if (load.state === 'error') {
     if (load.error instanceof FeatureRequestsUnavailable) return <div className="fr-page">{heading}<StageEmptyState framed art="noRequests" title="Not switched on yet"
-      description="Requests aren't ready in this workspace yet, so for now, email the developer." action={emailDeveloper} /></div>
-    return <div className="fr-page">{heading}<InlineError title="Your requests did not load" onRetry={refresh} /></div>
+      description="Reports aren't ready in this workspace yet, so for now, email the developer." action={emailDeveloper} /></div>
+    return <div className="fr-page">{heading}<InlineError title="Your reports did not load" onRetry={refresh} /></div>
   }
   const data = load.data
-  const developerName = data.developerName?.split(/\s+/)[0] ?? 'The developer'
-
+  const developer = data.developerName ? firstName(data.developerName) : 'The developer'
   return <div className="fr-page">
     {heading}
-    {data.developer ? <Card className="fr-dev-link">
-      <Inbox size={20} aria-hidden="true" />
-      <p><b>You are the developer.</b> Everyone's requests are in your inbox.</p>
-      <Link className="button button--secondary button--sm" to="/developer">Open the developer portal</Link>
-    </Card> : null}
-
-    {sent ? <SentCard request={sent} developerName={developerName} basePath={basePath} onAnother={() => { setSent(null); announce('New request form') }} />
-      : data.canSubmit ? <RequestForm api={api!} termId={termId} developerName={developerName} prefill={prefill} role={role} onSent={detail => { setSent(detail); void refresh() }} />
-      : <StageEmptyState framed art="noAccess" title="Email the developer instead"
-          description="Your account can't send requests here right now. Email the developer and they'll reply by email."
-          action={emailDeveloper} />}
-
-    <MyRequests items={data.items} basePath={basePath} />
+    <div className="fr-two">
+      <div className="fr-two__main">
+        {sent ? <SentCard request={sent} developer={developer} basePath={basePath} onAnother={() => { setSent(null); announce('New report') }} />
+          : data.canSubmit ? <ReportForm api={api!} termId={termId} memberId={memberId} developer={developer} prefill={prefill} role={role} mine={data.items} basePath={basePath}
+              onSent={detail => { setSent(detail); void refresh() }} />
+          : <StageEmptyState framed art="noAccess" title="Email the developer instead"
+              description="Your account can't send reports here right now. Email the developer and they'll reply by email." action={emailDeveloper} />}
+      </div>
+      <div className="fr-two__side">
+        {data.developer ? <Link className="fr-devlink" to="/developer"><Inbox size={18} aria-hidden="true" /><span>Everyone's reports are in your developer portal.</span></Link> : null}
+        <MyReports items={data.items} updates={updates} basePath={basePath} />
+      </div>
+    </div>
   </div>
 }
 
-function SentCard({ request, developerName, basePath, onAnother }: { request: FeatureRequestDetail; developerName: string; basePath: string; onAnother: () => void }) {
+function SentCard({ request, developer, basePath, onAnother }: { request: FeatureRequestDetail; developer: string; basePath: string; onAnother: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => { heading.current?.focus() }, [])
-  return <Card raised className="fr-sent" aria-live="polite">
+  return <Card raised className="fr-sent">
     <CircleCheck className="fr-sent__icon" size={28} aria-hidden="true" />
-    <h2 ref={heading} tabIndex={-1}>Request sent</h2>
-    <p>{developerName} will read “{request.title}” and reply here. You'll see the status change in Your requests.</p>
+    <h2 ref={heading} tabIndex={-1}>{developer} has it</h2>
+    <ol className="fr-next">
+      <li>Your report is now in {developer}'s inbox, and nobody else can see it.</li>
+      <li>{request.kind === 'feature' || request.kind === 'improvement' ? 'New ideas can take up to 7 days, and many are ready sooner.' : 'If something is unclear, you will get a question here.'}</li>
+      <li>You get a notification when there is a reply or the status changes. You can follow it under My reports.</li>
+    </ol>
     <div className="fr-actions">
-      <Link className="button button--secondary" to={`${basePath}/${request.id}`}>View request</Link>
-      <button type="button" className="button button--quiet" onClick={onAnother}>Send another</button>
+      <Link className="button button--secondary" to={`${basePath}/${request.id}`}>Open my report</Link>
+      <button type="button" className="button button--quiet" onClick={onAnother}>Report something else</button>
     </div>
   </Card>
 }
 
-type Errors = Partial<Record<'kind' | 'title' | 'details' | 'link', string>>
+function useOnline(): boolean {
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
+  useEffect(() => {
+    const on = () => setOnline(true), off = () => setOnline(false)
+    window.addEventListener('online', on); window.addEventListener('offline', off)
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) }
+  }, [])
+  return online
+}
 
-function RequestForm({ api, termId, developerName, prefill, role, onSent }: { api: FeatureRequestsApi; termId: string; developerName: string; prefill: ContactPrefill | null; role: string; onSent: (d: FeatureRequestDetail) => void }) {
+/** The page the person was on before this one: the link they came through, or their last page this visit. */
+function cameFrom(from: string | null, prefill: ContactPrefill | null, d: Diagnostics): string {
+  const here = (p: string) => /^\/feature-requests/.test(p)
+  if (from?.startsWith('/') && !from.startsWith('//') && !here(from)) return from.split('#')[0]
+  if (prefill?.pageUrl) { try { const p = new URL(prefill.pageUrl).pathname; if (!here(p)) return p } catch { /* Not an address. */ } }
+  return d.routes.slice().reverse().find(r => !here(r.path))?.path ?? ''
+}
+const pageName = (path: string) => {
+  const clean = path.split('?')[0]
+  if (!clean) return ''
+  const { title } = pageTitleFor(clean.replace(/:id/g, '00000000-0000-0000-0000-000000000000'))
+  return title === 'Workspace' ? clean : title
+}
+
+const kinds = [
+  { value: 'bug' as const, label: <span className="fr-kind"><Bug size={18} aria-hidden="true" />Something is broken</span>, hint: 'An error, a wrong number, or a button that does nothing.' },
+  { value: 'feature' as const, label: <span className="fr-kind"><Lightbulb size={18} aria-hidden="true" />I have an idea</span>, hint: 'Something new, or something that could work better.' },
+]
+const words = {
+  bug: { label: 'What happened?', hint: 'Say what you tapped and what you saw. A few words are enough.' },
+  idea: { label: 'What would help?', hint: 'Describe it in your own words, and say what you would use it for. New ideas can take up to 7 days.' },
+  message: { label: 'What would you like to ask?', hint: 'The answer comes here, under My reports.' },
+}
+
+function ReportForm({ api, termId, memberId, developer, prefill, role, mine, basePath, onSent }: {
+  api: FeatureRequestsApi; termId: string; memberId: string; developer: string; prefill: ContactPrefill | null; role: string
+  mine: FeatureRequestSummary[]; basePath: string; onSent: (d: FeatureRequestDetail) => void
+}) {
   const [params] = useSearchParams()
-  const from = params.get('from')
   const form = useRef<HTMLFormElement>(null)
-  // Filled in by "Message the developer" (kind, summary, what happened, page). Not a change the person made.
-  const [initial] = useState(() => ({ kind: prefill?.kind ?? null, title: prefill?.title ?? '', details: prefill?.details ?? '' }))
-  const [kind, setKind] = useState<FeatureKind | null>(initial.kind)
-  const [title, setTitle] = useState(initial.title)
-  const [details, setDetails] = useState(initial.details)
-  const [expected, setExpected] = useState('')
-  const [steps, setSteps] = useState('')
-  const [area, setArea] = useState(() => areaFromPath(from))
-  const [urgency, setUrgency] = useState<FeatureUrgency>('normal')
-  const [link, setLink] = useState('')
-  const [pageUrl, setPageUrl] = useState(() => prefill?.pageUrl || (from ? `${window.location.origin}${from.startsWith('/') ? from : '/' + from}` : ''))
-  // Free-text device line kept for older readers of bug.device; the structured details are in diagnostics.
-  const [device] = useState(() => deviceSummary())
-  const [includeLogs, setIncludeLogs] = useState(true)
+  // A prefilled report keeps its own draft, so it never replaces one the person started themselves.
+  const origin = prefill && (prefill.details || prefill.title) ? `${prefill.title}|${prefill.details}` : ''
+  const slot = `${memberId}${origin ? ':error' : ''}`
   const snapshot = useCallback(() => collectDiagnostics({ includeLogs: true, role, trigger: prefill?.error ?? null }), [role, prefill])
   const [preview, setPreview] = useState<Diagnostics>(snapshot)
-  const [errors, setErrors] = useState<Errors>({})
+  const [start] = useState(() => {
+    const page = cameFrom(params.get('from'), prefill, preview)
+    const saved = readDraft(slot, origin)
+    return saved ? { ...saved, pagePath: saved.details ? saved.pagePath : page, restored: !!saved.details || saved.uploaded.length > 0 }
+      : { key: newKey(), kind: prefill?.kind ?? null, details: prefill?.details ?? '', urgent: false, pagePath: page, includeLogs: true, origin, uploaded: [], at: 0, restored: false }
+  })
+  const [kind, setKind] = useState<FeatureKind | null>(prefill?.kind ?? start.kind)
+  const [details, setDetails] = useState(start.details)
+  const [urgent, setUrgent] = useState(start.urgent)
+  const [pagePath, setPagePath] = useState(start.pagePath)
+  const [includeLogs, setIncludeLogs] = useState(start.includeLogs)
+  const [restored, setRestored] = useState(start.restored)
+  const [error, setError] = useState<string>()
+  const [failed, setFailed] = useState(false)
+  const key = useRef(start.key)
+  const uploaded = useRef(new Map<string, UploadedImage>(start.uploaded))
   const picker = useDraftImages()
-  const key = useRef(newKey())
-  const uploaded = useRef(new Map<string, UploadedImage>())
-  const dirty = kind !== initial.kind || title !== initial.title || details !== initial.details || !!(expected || steps || link || picker.items.length)
-  const bug = kind === 'bug'
-  const message = kind === 'message'
+  const { items: pictures, restore } = picker
+  const online = useOnline()
 
-  function validate(): Errors {
-    const e: Errors = {}
-    if (!kind) e.kind = 'Pick what kind of request this is.'
-    if (title.trim().length < 3) e.title = 'Give it a short title, at least 3 characters.'
-    if (!details.trim()) e.details = bug ? 'Say what happened.' : message ? 'Write your question or message.' : 'Say what would help.'
-    if (link.trim() && !/^https:\/\/\S+$/.test(link.trim())) e.link = 'Use a full link that starts with https://'
-    return e
+  const save = useCallback(() => {
+    if (!details.trim() && !pictures.length && !kind) return
+    writeDraft(slot, { key: key.current, kind, details, urgent, pagePath, includeLogs, origin, uploaded: [...uploaded.current], at: Date.now() })
+  }, [slot, origin, kind, details, urgent, pagePath, includeLogs, pictures.length])
+  useEffect(() => { const t = window.setTimeout(save, 300); return () => window.clearTimeout(t) }, [save])
+  // Leaving inside those 300 ms still keeps the last words.
+  const latest = useRef(save)
+  useEffect(() => { latest.current = save }, [save])
+  const sent = useRef(false)
+  useEffect(() => {
+    const keep = () => { if (!sent.current) latest.current() }
+    window.addEventListener('pagehide', keep)
+    return () => { window.removeEventListener('pagehide', keep); keep() }
+  }, [])
+  const loadedPictures = useRef(false)
+  useEffect(() => {
+    let live = true
+    void readDraftImages(slot).then(list => { if (!live) return; if (start.at && list.length) { restore(list); setRestored(true) } loadedPictures.current = true })
+    return () => { live = false }
+  }, [slot, start.at, restore])
+  useEffect(() => { if (loadedPictures.current) void writeDraftImages(slot, pictures) }, [slot, pictures])
+  const wasOffline = useRef(false)
+  useEffect(() => {
+    if (!online) wasOffline.current = true
+    else if (wasOffline.current) { wasOffline.current = false; if (details.trim()) toast('You are back online, and your report is ready to send.', { tone: 'info' }) }
+  }, [online, details])
+
+  const w = kind === 'bug' ? words.bug : kind === 'message' ? words.message : words.idea
+  const similar = useMemo(() => similarReports(details, mine), [details, mine])
+
+  function choose(next: FeatureKind) {
+    setKind(next)
+    requestAnimationFrame(() => document.getElementById('fr-details')?.focus({ preventScroll: false }))
+  }
+  function startOver() {
+    clearDraft(slot); picker.clear(); uploaded.current.clear(); key.current = newKey()
+    setKind(null); setDetails(''); setUrgent(false); setRestored(false); setError(undefined); setFailed(false)
+    announce('Draft cleared')
   }
 
   async function submit() {
-    const e = validate()
-    setErrors(e)
-    if (Object.keys(e).length) {
-      requestAnimationFrame(() => { if (e.kind) document.getElementById('fr-kind-group')?.querySelector<HTMLElement>('[role="radio"]')?.focus(); else if (form.current) focusFirstInvalid(form.current) })
-      announce('Some fields need a look')
+    if (!kind) return false
+    if (details.trim().length < 3) {
+      setError(kind === 'bug' ? 'Say what happened first, even in a few words.' : 'Write a few words first.')
+      requestAnimationFrame(() => { if (form.current) focusFirstInvalid(form.current) })
       return false
     }
-    if (picker.busy) { toast('Wait for the images to finish preparing.', { tone: 'info' }); return false }
+    if (picker.busy) { toast('Wait for the picture to finish loading.', { tone: 'info' }); return false }
+    setFailed(false)
     try {
       const images: UploadedImage[] = []
-      for (const item of picker.items) {
+      for (const item of pictures) {
         let done = uploaded.current.get(item.id)
-        if (!done) { done = await api.uploadImage(termId, key.current, item); uploaded.current.set(item.id, done) }
+        if (!done) { done = await api.uploadImage(termId, key.current, item); uploaded.current.set(item.id, done); save() }
         images.push(done)
       }
+      const page = pagePath.trim()
+      const pageUrl = page.startsWith('/') ? window.location.origin + appPath(page) : page
+      const facts = collectDiagnostics({ includeLogs, role, trigger: prefill?.error ?? null })
       const detail = await api.create({
-        termId, key: key.current, kind: kind!, title: title.trim(), details: details.trim(), area: area || null, urgency,
-        linkUrl: link.trim() || null, images,
-        diagnostics: fitDiagnostics(collectDiagnostics({ includeLogs, role, trigger: prefill?.error ?? null })),
-        bug: bug || message ? { expected: bug ? expected.trim() || null : null, steps: bug ? steps.trim() || null : null, device: device.trim() || null, pageUrl: pageUrl.trim() || null } : null,
+        termId, key: key.current, kind, title: reportTitle(details, prefill?.title && details === prefill.details ? prefill.title : null), details: details.trim(),
+        area: areaFromPath(page) || null, urgency: urgent ? 'high' : 'normal', linkUrl: null, images,
+        // The page the report is about, not this form.
+        diagnostics: fitDiagnostics({ ...facts, page: { route: page.startsWith('/') ? cleanPath(page) : facts.page.route } }),
+        bug: kind === 'bug' || kind === 'message' ? { expected: null, steps: null, device: deviceSummary() || null, pageUrl: pageUrl.slice(0, 500) || null } : null,
       })
-      form.current?.dispatchEvent(new CustomEvent('workspace-edit-saved', { bubbles: true }))
-      key.current = newKey()
-      uploaded.current.clear()
-      picker.clear()
-      setKind(null); setTitle(''); setDetails(''); setExpected(''); setSteps(''); setLink(''); setUrgency('normal')
+      sent.current = true
+      clearDraft(slot)
       onSent(detail)
       return true
-    } catch (error) {
-      const message = error instanceof FeatureRequestsLimited || error instanceof FeatureRequestsInvalid || error instanceof FeatureRequestsDenied
-        ? error.message : 'Your request did not send. Check your connection and try again. Nothing was lost.'
-      toast(message, { tone: 'error' })
-      throw error
+    } catch (e) {
+      save()
+      setFailed(true)
+      if (e instanceof FeatureRequestsLimited || e instanceof FeatureRequestsInvalid || e instanceof FeatureRequestsDenied) toast(e.message, { tone: 'error' })
+      return false
     }
   }
 
-  // Enter in a field (and "Save and go") runs the button, so the pending and sent states show.
+  // Enter in the page field runs the button, so its pending and sent states show.
   const sendButton = useRef<HTMLButtonElement>(null)
   function onSubmit(event: FormEvent) { event.preventDefault(); sendButton.current?.click() }
 
+  const place = pageName(pagePath)
+  const device = preview.device
   return <Card className="fr-form-card">
-    <form ref={form} className="fr-form" noValidate onSubmit={onSubmit} onPaste={picker.paste} data-edit-form="" data-unsaved-changes={dirty ? 'true' : undefined}>
-      <h2 className="fr-h2">New request</h2>
-      <div id="fr-kind-group" className={errors.kind ? 'fr-invalid-group' : undefined}>
-        <ChoiceCards label="What is this about?" value={kind} onChange={v => { setKind(v); setErrors(x => ({ ...x, kind: undefined })) }} options={kindOptions} />
-        {errors.kind ? <p className="fr-error" role="alert">{errors.kind}</p> : null}
-      </div>
-      {kind === 'feature' || kind === 'improvement' ? <p className="fr-lead" role="note">
-        <strong>Allow 7 days.</strong> New features and improvements need up to a 7-day lead time. Many are done well before that, and you will get a reply here when it is ready.
-      </p> : null}
+    <form ref={form} className="fr-form" noValidate onSubmit={onSubmit} onPaste={picker.paste}>
+      {kind === 'message' ? <div className="fr-asking"><h2 className="fr-h2">Ask a question</h2>
+          <button type="button" className="fr-textbtn" onClick={() => setKind(null)}>Report a problem or idea instead</button></div>
+        : <div className="fr-kinds"><ChoiceCards label="What is this about?" value={kind === 'improvement' ? 'feature' : kind} onChange={choose} options={kinds} />
+          {kind ? null : <button type="button" className="fr-textbtn" onClick={() => choose('message')}>I have a question instead</button>}</div>}
 
-      <TextField id="fr-title" label={bug ? 'Short summary of the bug' : message ? 'Subject' : 'Title'} value={title} maxLength={140} required
-        placeholder={bug ? 'Example: Save button does nothing on the budget form' : message ? 'Example: Where is the stage plot?' : 'Example: Let heads copy a task to another committee'}
-        onChange={e => setTitle(e.currentTarget.value)} error={errors.title} />
-      <TextAreaField id="fr-details" label={bug ? 'What happened?' : message ? 'Your question or message' : 'What would you like?'} rows={4} maxLength={4000} required value={details}
-        hint={bug ? 'Include any error message you saw.' : message ? 'Say what you were trying to do. Replies come here.' : 'Describe it however you like. The more detail you add, the more it helps.'}
-        onChange={e => setDetails(e.currentTarget.value)} error={errors.details} />
+      {kind ? <>
+        {restored ? <p className="fr-callout fr-restored" role="status"><span>Your draft is still here from last time.</span>
+          <button type="button" className="fr-textbtn" onClick={startOver}>Start over</button></p> : null}
+        <TextAreaField id="fr-details" label={w.label} hint={w.hint} rows={4} maxLength={4000} value={details} error={error}
+          onChange={e => { setDetails(e.currentTarget.value); if (error) setError(undefined) }} />
+        {similar.length ? <div className="fr-similar" role="status">
+          <p>You already sent something like this. Replying there keeps it in one place.</p>
+          <ul>{similar.map(s => <li key={s.id}><Link to={`${basePath}/${s.id}`}>{s.title}</Link> <FeatureStatusText status={s.status} kind={s.kind} /></li>)}</ul>
+        </div> : null}
+        <ImagePicker picker={picker} label={kind === 'bug' ? 'Add a picture of it (optional)' : 'Add a picture (optional)'} />
+        {kind === 'bug' ? <Checkbox label="This is stopping my work right now" checked={urgent} onChange={e => setUrgent(e.currentTarget.checked)} /> : null}
 
-      {bug ? <>
-        <TextAreaField id="fr-expected" label="What did you expect to happen?" rows={2} maxLength={2000} value={expected} onChange={e => setExpected(e.currentTarget.value)} />
-        <TextAreaField id="fr-steps" label="Steps to get there" rows={3} maxLength={4000} value={steps} hint="For example: 1. Open Tasks. 2. Tap a task. 3. Tap Mark done."
-          onChange={e => setSteps(e.currentTarget.value)} />
-      </> : null}
+        <Disclosure title="What we attach" meta="See or change" onOpenChange={open => { if (open) setPreview(snapshot()) }}>
+          <div className="fr-stack fr-tech">
+            <TextField id="fr-page" label="Page it is about" value={pagePath} maxLength={400} onChange={e => setPagePath(e.currentTarget.value)}
+              hint="Change this if it happened somewhere else." />
+            <SwitchRow title="Include recent activity" checked={includeLogs} onChange={next => { setIncludeLogs(next); setPreview(snapshot()) }}
+              onText={activityLine(preview)} offText="Only the page, device and app version are sent." />
+            <p className="fr-hint">Emails, passwords and long ids are removed before anything is sent.</p>
+            <DiagnosticsFacts d={{ ...preview, page: { route: pagePath || preview.page.route } }} />
+            {includeLogs ? <DiagnosticsLogs d={preview} /> : null}
+          </div>
+        </Disclosure>
+        <p className="fr-attached">Sent with it: {[place ? `the page you were on (${place})` : null, `your device (${device.browser} on ${device.os})`, `the app version (${preview.app.build})`, includeLogs ? 'your recent activity here' : null].filter(Boolean).join(', ')}.</p>
 
-      <ImagePicker picker={picker} label={bug ? 'Screenshots (they help a lot)' : 'Images (optional)'} />
-
-      <SelectField id="fr-area" label="Which part of the workspace?" value={area} onChange={e => setArea(e.currentTarget.value)}>
-        <option value="">Not sure</option>
-        {areas.map(a => <option key={a} value={a}>{a}</option>)}
-      </SelectField>
-
-      <div className="fr-field">
-        <p className="fr-picker__label" id="fr-urgency-label">How urgent is it?</p>
-        <SegmentedTabs as="radio" size="sm" label="How urgent is it?" value={urgency} onChange={setUrgency}
-          options={[{ value: 'low', label: 'Low' }, { value: 'normal', label: 'Normal' }, { value: 'high', label: 'High' }]} />
-        <p className="fr-hint">{urgency === 'high' ? 'High: it blocks your committee\'s work right now.' : urgency === 'low' ? 'Low: nice to have, no rush.' : 'Normal: it matters, but people can work around it.'}</p>
-      </div>
-
-      {bug || message ? <Disclosure title="Page address" meta="Filled in for you">
-        <div className="fr-stack">
-          <TextField id="fr-page" label="Page address" value={pageUrl} maxLength={500} onChange={e => setPageUrl(e.currentTarget.value)}
-            hint="The page where it happened. Change it if it was somewhere else." placeholder="https://" />
+        {!online ? <p className="fr-callout" role="status"><CloudOff size={18} aria-hidden="true" />You are offline. This report stays on this device, and you can send it when you are back.</p>
+          : failed ? <p className="fr-callout" role="alert"><CloudOff size={18} aria-hidden="true" />That did not send, but your report is saved on this device. Try again in a moment.</p> : null}
+        <div className="fr-submit">
+          <Button ref={sendButton} block onClick={() => submit()} disabled={!online} pendingLabel="Sending…" successLabel="Sent">Send to {developer}</Button>
         </div>
-      </Disclosure> : <TextField id="fr-link" label="Link (optional)" type="url" inputMode="url" value={link} maxLength={500} placeholder="https://"
-        hint="A Drive file, sheet or example that shows what you mean." onChange={e => setLink(e.currentTarget.value)} error={errors.link} />}
-
-      <TechnicalDetails d={preview} includeLogs={includeLogs} developerName={developerName}
-        onOpen={() => setPreview(snapshot())} onIncludeLogs={next => { setIncludeLogs(next); setPreview(snapshot()); announce(next ? 'Recent logs will be included' : 'Recent logs will not be included') }} />
-
-      <div className="fr-submit">
-        <Button ref={sendButton} block onClick={() => submit()} pendingLabel="Sending…" successLabel="Sent">Send to {developerName}</Button>
-      </div>
+      </> : null}
     </form>
   </Card>
 }
 
-/** "Technical details included": exactly what goes with the request, with a switch for the logs. */
-function TechnicalDetails({ d, includeLogs, developerName, onOpen, onIncludeLogs }: {
-  d: Diagnostics; includeLogs: boolean; developerName: string; onOpen: () => void; onIncludeLogs: (next: boolean) => void
-}) {
-  const parts = [[d.errors.length, 'error', 'errors'], [d.calls.length, 'failed call', 'failed calls'], [d.routes.length, 'page', 'pages'],
-    [d.console.length, 'console message', 'console messages']] as const
-  const counts = parts.filter(([n]) => n > 0).map(([n, one, many]) => `${n} ${n === 1 ? one : many}`).join(', ') || 'nothing logged yet'
-  return <Disclosure title="Technical details included" meta={includeLogs ? 'Device and recent logs' : 'Device only'} onOpenChange={open => { if (open) onOpen() }}>
-    <div className="fr-stack fr-tech">
-      <p className="fr-hint fr-tech__lead">These help {developerName} see what you saw. Your name and email are not included. In the logs, anything that looks
-        like an email, a password or token, or a long id is removed before sending.</p>
-      <div className="fr-tech__group">
-        <h3 className="fr-h3">Device basics (always sent)</h3>
-        <DiagnosticsChips d={d} />
-        <DiagnosticsFacts d={d} />
-      </div>
-      {d.trigger ? <div className="fr-tech__group">
-        <h3 className="fr-h3">The error that opened this form</h3>
-        <p className="fr-pre fr-wrap fr-tech__trigger">{d.trigger.message}</p>
-      </div> : null}
-      <SwitchRow title="Include recent logs" checked={includeLogs} onChange={onIncludeLogs}
-        onText={`Sending ${counts} from this visit`} offText="Logs aren't sent, but device basics still are." />
-      {includeLogs ? <DiagnosticsLogs d={d} /> : null}
-    </div>
-  </Disclosure>
+function activityLine(d: Diagnostics): string {
+  const parts = ([[d.errors.length, 'error', 'errors'], [d.calls.length, 'failed action', 'failed actions'], [d.routes.length, 'page visited', 'pages visited']] as const)
+    .filter(([n]) => n > 0).map(([n, one, many]) => plural(n, one, many))
+  return parts.length ? `Sends ${parts.join(', ')} from this visit.` : `Nothing recorded yet on ${deviceLine(d.device).split(' (')[0]}.`
 }
 
-function MyRequests({ items, basePath }: { items: MyFeatureRequests['items']; basePath: string }) {
-  if (items.length === 0) return <section className="fr-section" aria-labelledby="fr-mine">
-    <h2 id="fr-mine" className="fr-h2">Your requests</h2>
-    <StageEmptyState compact title="Nothing sent yet" description="Requests you send show up here with their status and replies." />
+/* ── My reports ─────────────────────────────────────── */
+
+function MyReports({ items, updates, basePath }: { items: FeatureRequestSummary[]; updates: ReportUpdates | null; basePath: string }) {
+  const seen = useSeen()
+  const unread = (i: FeatureRequestSummary) => isUnread(i, updates, seen)
+  const rank = (i: FeatureRequestSummary) => unread(i) ? 0 : i.status === 'needs_info' ? 1 : 2
+  const open = items.filter(i => !isClosed(i.status) || unread(i)).sort((a, b) => rank(a) - rank(b) || b.updatedAt.localeCompare(a.updatedAt))
+  const old = items.filter(i => !open.includes(i))
+  const news = items.filter(unread).length
+  const row = (item: FeatureRequestSummary) => {
+    const isNew = unread(item)
+    const note = updates?.notes[item.id]
+    return <li key={item.id}><Link className="fr-row" to={`${basePath}/${item.id}`} data-unread={isNew || undefined}>
+      <span className="fr-row__title">{isNew ? <span className="visually-hidden">New: </span> : null}{item.title}</span>
+      <span className="fr-row__meta"><FeatureStatusText status={item.status} kind={item.kind} />
+        <span>{[kindLabel[item.kind], shortDate(item.createdAt), item.commentCount ? plural(item.commentCount, 'reply', 'replies') : null].filter(Boolean).join(', ')}</span></span>
+      {note && item.status !== 'new' ? <span className="fr-row__note">{note}</span> : null}
+      {isNew ? <span className="fr-row__new">{item.lastReplyFromDeveloper ? 'New reply' : `Now ${statusText(item.status, item.kind)}`}</span> : null}
+    </Link></li>
+  }
+  return <section className="fr-section" aria-labelledby="fr-mine">
+    <div className="fr-section__head"><h2 id="fr-mine" className="fr-h2">My reports</h2>{news ? <span className="fr-news">{plural(news, 'has news', 'have news')}</span> : null}</div>
+    {items.length === 0 ? <StageEmptyState compact title="Nothing sent yet" description="What you send shows up here with its status and the replies." />
+      : <>{open.length ? <ul className="fr-rows">{open.map(row)}</ul> : <p className="fr-muted">Everything you sent is finished.</p>}
+        {old.length ? <Disclosure title="Finished" meta={String(old.length)} flush><ul className="fr-rows fr-rows--plain">{old.map(row)}</ul></Disclosure> : null}</>}
   </section>
-  // Open requests first (the ones needing a reply on top); done and declined ones fold into Old requests.
-  const closed = (s: string) => s === 'done' || s === 'declined'
-  const open = items.filter(i => !closed(i.status)).sort((a, b) => Number(b.status === 'needs_info') - Number(a.status === 'needs_info'))
-  const old = items.filter(i => closed(i.status))
-  const row = (item: MyFeatureRequests['items'][number]) => <Row key={item.id} to={`${basePath}/${item.id}`}
-    title={item.title}
-    meta={[kindLabel[item.kind], `Sent ${shortDate(item.createdAt)}`, item.commentCount ? plural(item.commentCount, 'reply', 'replies') : null].filter(Boolean).join(' · ')}
-    value={<FeatureStatusPill status={item.status} />}
-    label={`${item.title}, ${kindLabel[item.kind]}, ${statusLabel[item.status]}`} />
-  return <div className="fr-section">
-    {open.length ? <RowList title="Your requests" count={open.length}>{open.map(row)}</RowList>
-      : <StageEmptyState compact title="Nothing open" description="Everything you sent is done or closed. Old requests are below." />}
-    {old.length ? <Disclosure title="Old requests" meta={`${old.length} done or declined`}><RowList title="Old requests" count={old.length}>{old.map(row)}</RowList></Disclosure> : null}
-  </div>
 }

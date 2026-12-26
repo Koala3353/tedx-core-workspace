@@ -12,13 +12,33 @@ import{RefreshButton}from'../shared/RefreshButton'
 import{HowThisWorks}from'../shared/HowThisWorks'
 import{formatDay,formatDateTime}from'../shared/dates'
 import'../shared/shared.css'
-import { Row, RowList, StageEmptyState } from '../../components/stage'
+import{Insights}from'../insights/Insights'
+import { Row, RowList, SegmentedTabs, StageEmptyState } from '../../components/stage'
 function currentWeek(){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Manila',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),part=(key:string)=>parts.find(p=>p.type===key)!.value;const d=new Date(`${part('year')}-${part('month')}-${part('day')}T00:00:00Z`);d.setUTCDate(d.getUTCDate()-(d.getUTCDay()+6)%7);return d.toISOString().slice(0,10)}
 const shiftWeek=(week:string,days:number)=>{const d=new Date(week+'T00:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10)}
 const date=(value:string|null)=>value?value.length===10?formatDay(value):formatDateTime(value):'Not set'
-export function Reports({api}:{api:ReportsApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return isGuest(c)||!c.capabilities.includes('reports.view')?<><PageHeading title="Reports"/><p>Reports are for committee heads and leadership. <Link to="/">Back to overview</Link></p></>:<ReportsBody key={c.termId+('memberId'in c?c.memberId:'')} api={api} term={c.termId}/>}
+const canSee=['reports.view','committee.manage','admin.configure','roles.manage']
+/**
+ * Reports opens on the dashboard: every committee for project managers and admins, their own committee for heads.
+ * The weekly report (one week, one committee, page by page) stays as a second view for people it covers, and stands
+ * in for the dashboard until read_insights is deployed.
+ */
+export function Reports({api}:{api:ReportsApi}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return isGuest(c)||!canSee.some(x=>c.capabilities.includes(x))?<><PageHeading title="Reports"/><p>Reports are for committee heads and project managers. <Link to="/">Back to overview</Link></p></>:<ReportsPage key={c.termId+('memberId'in c?c.memberId:'')} api={api} term={c.termId} caps={c.capabilities}/>}
+function ReportsPage({api,term,caps}:{api:ReportsApi;term:string;caps:string[]}){
+ const[params,setParams]=useSearchParams(),[missing,setMissing]=useState(false)
+ const weekly=caps.includes('reports.view'),both=weekly&&caps.includes('committee.manage')
+ // Links to one week or one list, from before the dashboard, still open the weekly report.
+ const tab=both&&(params.get('tab')==='week'||params.has('week')||params.has('view'))?'week':'dashboard'
+ const read=useCallback((unit:string|null,weeks:number)=>api.insights(term,unit,weeks),[api,term])
+ const pick=(next:'dashboard'|'week')=>{const p=new URLSearchParams();if(params.get('unit'))p.set('unit',params.get('unit')!);if(next==='week')p.set('tab','week');setParams(p,{replace:true})}
+ return <><PageHeading title="Reports" description="See how the work is going and what needs a push. Counts cover the work, and only a committee's own head and the project managers see tasks per person."/>
+ {missing?weekly?<WeeklyReport api={api} term={term}/>:<StageEmptyState framed title="The dashboard isn't ready yet" description="It appears here after the next update of the portal, so please check back a little later."/>:<>
+ {both?<div className="report-tabs"><SegmentedTabs label="Report views" value={tab} onChange={pick} idPrefix="reports" options={[{value:'dashboard',label:'Dashboard'},{value:'week',label:'Weekly report'}]}/></div>:null}
+ {both?<div role="tabpanel" id={'reports-panel-'+tab} aria-labelledby={'reports-tab-'+tab}>{tab==='week'?<WeeklyReport api={api} term={term}/>:<Insights read={read} onMissing={()=>setMissing(true)}/>}</div>:<Insights read={read} onMissing={()=>setMissing(true)}/>}</>}
+ </>
+}
 function Activity({v}:{v:Usage}){if(v.state==='available')return <><p>{v.active} of {v.eligible} core members worked in the app this week ({v.percent}%). Target: 80% ({v.required} people) · {v.targetMet?'Met':'Not met yet'}.</p>{v.partialWeek?<p className="muted">Partial week. Tracking started {date(v.captureStartedAt??null)}.</p>:null}</>;return <p>{v.state==='unconfigured'?'Activity tracking isn\'t switched on.':v.state==='empty'?'No core members in this week.':v.state==='suppressed'?'Hidden because the group is too small to stay anonymous.':v.state==='term_only'?'Activity is only shown for all committees together. Choose All my committees.':'This week is too old; activity data has been deleted.'}</p>}
-function ReportsBody({api,term}:{api:ReportsApi;term:string}){
+function WeeklyReport({api,term}:{api:ReportsApi;term:string}){
  // Filters live in the URL so Back from a source record and reloads keep the same report.
  const[params,setParams]=useSearchParams(),[defaultWeek]=useState(currentWeek),week=/^\d{4}-\d{2}-\d{2}$/.test(params.get('week')??'')?params.get('week')!:defaultWeek
  const unit=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(params.get('unit')??'')?params.get('unit')!:'',view=['overdue','blocked','unassigned'].includes(params.get('view')??'')?params.get('view')!:'all'
@@ -26,7 +46,7 @@ function ReportsBody({api,term}:{api:ReportsApi;term:string}){
  const load=useCallback(async(after:string|null=null)=>{const current=++sequence.current;setReport(null);setError('');setBusy(true);try{const v=await api.read(term,week,unit||null,view,after);if(current===sequence.current){setReport(v);setUnits(v.units)}}catch(e){if(current===sequence.current)setError((e as{kind?:string}).kind==='denied'?'You don\'t have access to reports for this committee.':(e as{kind?:string}).kind==='validation'?'Pick a Monday for the week.':'Couldn\'t load the report. Check your connection and try again.')}finally{if(current===sequence.current)setBusy(false)}},[api,term,week,unit,view])
  useEffect(()=>{void load();const refresh=()=>{if(document.visibilityState!=='hidden')void load()};window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);const interval=setInterval(refresh,30000);return()=>{sequence.current++;clearInterval(interval);window.removeEventListener('focus',refresh);document.removeEventListener('visibilitychange',refresh)}},[load])
  function change(key:'week'|'unit'|'view',value:string){sequence.current++;setReport(null);setError('');const next=new URLSearchParams(params);if(value&&value!==(key==='week'?defaultWeek:key==='view'?'all':''))next.set(key,value);else next.delete(key);setParams(next,{replace:true})}
- return <><PageHeading title="Reports" description="See how committee work is going this week. Counts cover the work, never individual people."/>
+ return <>
  <form className="report-filters" onSubmit={e=>{e.preventDefault();void load()}}>
   <div className="report-filter report-filter--week"><span className="report-filter__label" id="report-week-label">Week</span><div className="report-week" role="group" aria-labelledby="report-week-label">
    <button type="button" className="button button--quiet report-week__step" aria-label="Previous week" onClick={()=>change('week',shiftWeek(week,-7))}><ChevronLeft size={18} aria-hidden/></button>

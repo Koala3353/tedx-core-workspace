@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowRight, Bell, CalendarClock, CalendarPlus, CornerDownLeft, History, Link2, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, Sparkles, X } from 'lucide-react'
+import { ArrowUp, ArrowDown, ArrowRight, Bell, CalendarClock, CalendarPlus, CornerDownLeft, History, Link2, RotateCcw, Search, Send, SquarePlus, UserRoundSearch, Sparkles, X } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { navIcon } from '../../app/navIcons'
 import { openAskTedx } from '../tedx-assist/store'
@@ -43,6 +43,8 @@ const hubPages: { id: string; label: string; description: string; href: string; 
   { id: 'visibility', label: 'Visibility and security', description: 'What members can see, and your devices', href: '/admin/visibility', icon: 'visibility', keywords: 'privacy hide calendar contacts sign out devices', anyOf: ['committee.manage', 'admin.configure'] },
   { id: 'agenda', label: 'Agenda', description: 'Committee work as a dated list', href: '/calendar?view=agenda', icon: 'agenda', keywords: 'list timeline schedule' },
   { id: 'gantt', label: 'Gantt chart', description: 'Committee work laid out over the weeks', href: '/calendar?view=gantt', icon: 'timeline', keywords: 'planning chart timeline plan weeks' },
+  { id: 'free-time', label: 'Free time', description: 'Your class schedule, and when people can meet', href: '/calendar?view=free', icon: 'calendar', keywords: 'aisis class schedule screenshot when are you free available exams away meet' },
+  { id: 'templates', label: 'Task templates', description: 'Sets of tasks to give out again', href: '/committee/tasks?view=templates', icon: 'committee.tasks', keywords: 'template checklist set repeat', anyOf: ['committee.manage', 'admin.configure'] },
   { id: 'my-requests', label: 'My requests', description: 'What you asked other committees for', href: '/requests/mine', icon: 'requests' },
   { id: 'who-to-ask', label: 'Who do I ask', description: 'Who to ask about a poster, a room, money or anything else', href: '/team/ask', icon: 'team.whoToAsk', keywords: 'help contact' },
   { id: 'committee-list', label: 'What each committee does', description: 'Every committee, who leads it and how to reach them', href: '/people?view=committees', icon: 'team.committeePages', keywords: 'committees teams departments heads' },
@@ -176,7 +178,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
       ...(member ? [{ id: 'ask', group: 'Actions', label: 'Ask another committee', detail: 'Send a request for a room, budget, poster or a hand', icon: icon(Send), run: () => go('/requests'), keywords: 'new request help room budget poster equipment' }] : []),
       ...(member ? [{ id: 'my-asks', group: 'Actions', label: 'My requests', detail: 'What you asked other committees for', icon: icon(Send), run: () => go('/requests/mine'), keywords: 'ask help request room budget poster' }] : []),
       ...(member ? [{ id: 'ask-tedx', group: 'Actions', label: 'Ask TEDx a question', detail: 'An outside AI that knows the TEDx rules', icon: icon(Sparkles), run: () => { onClose(); openAskTedx() }, keywords: 'ai assistant rules help question' }] : []),
-      { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Email and this phone', icon: icon(Bell), run: () => go('/account#alerts'), keywords: 'notifications email alerts push' },
+      { id: 'reminders', group: 'Actions', label: 'Turn on reminders', detail: 'Alerts', icon: icon(Bell), run: () => go('/account#alerts'), keywords: 'notifications email alerts push' },
       ...(member ? [{ id: 'telegram', group: 'Actions', label: 'Connect Telegram', detail: 'Get deadlines as Telegram messages', icon: icon(Send), run: () => go('/account#telegram'), keywords: 'telegram reminders alerts chat' },
         { id: 'team-calendar', group: 'Actions', label: 'Add the team calendar', detail: 'Meetings and deadlines in your Google Calendar', icon: icon(CalendarPlus), run: () => go('/account#calendar'), keywords: 'google calendar subscribe schedule' }] : []),
       { id: 'tour', group: 'Actions', label: 'Replay the tour', detail: 'A two-minute walk through the app', icon: icon(ArrowRight), run: () => { onClose(); replayTour() }, keywords: 'help tutorial guide' },
@@ -331,7 +333,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
         </div>
         <p className="visually-hidden" id={statusId} role="status" aria-live="polite">{statusText}</p>
         <div className="palette__footer" aria-hidden="true">
-          <span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span>
+          <span><kbd><ArrowUp size={12} strokeWidth={2} /></kbd><kbd><ArrowDown size={12} strokeWidth={2} /></kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Esc</kbd> close</span>
           {mode === 'find' && canCreate ? <span className="palette__footer-tip">Tip: type "Logistics: floor plan by Fri" to add a task</span> : null}
         </div>
       </>}

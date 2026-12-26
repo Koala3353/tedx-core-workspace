@@ -9,6 +9,7 @@ import { celebrate, submitterOf } from '../../components/celebrate'
 import { LoadingState } from '../../components/FeedbackState'
 import type { WorkspaceContext } from '../auth/gateway'
 import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
+import { AwayHint } from '../free-time/AwayHint'
 import type { BoardId } from '../event-boards/api'
 import { BoardSwitches, saveItemBoards, useBoardsApi, useItemBoards } from './BoardField'
 import type { TasksApi, TaskItem, TaskOptions, TaskInput } from './api'
@@ -129,6 +130,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
   const members = labelPeople(options.members, people, 'memberId')
   const { send, busy } = useSend(api)
   const [audience, setAudience] = useState(prefill?.leadUnitId ?? '')
+  const [who, setWho] = useState(options.actorId), [dueOn, setDueOn] = useState(prefill?.dueOn ?? '')
   const [checks, setChecks] = useState<Check[]>([])
   const [error, setError] = useState('')
   const [titleError, setTitleError] = useState('')
@@ -213,9 +215,10 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
         {options.units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
       </SelectField>
       {audience !== coreTeam ? <div className="form-field"><label htmlFor="task-assignee">Who's doing it?</label><p className="field-hint">{assigneeHelp}</p>
-        <PersonPicker key={audience} id="task-assignee" name="assigneeId" defaultValue={options.actorId} options={personOptions(members, { selfId: options.actorId, firstGroup: options.units.find(u => u.id === audience)?.name })} /></div> : null}
+        <PersonPicker key={audience} id="task-assignee" name="assigneeId" defaultValue={options.actorId} onChange={setWho} options={personOptions(members, { selfId: options.actorId, firstGroup: options.units.find(u => u.id === audience)?.name })} /></div> : null}
       {options.units.some(u => u.id === audience && u.canManage) ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
-      <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} />
+      <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} onChange={e => setDueOn(e.target.value)} />
+      {manages ? <AwayHint termId={termId} memberId={who} date={dueOn} /> : null}
       {files ? <TextField id="task-link" name="link" type="url" inputMode="url" maxLength={2048} label="Link to the work (optional)"
         hint="Paste a link to a Drive folder or file, a Google Doc, Sheet or Form, or a Canva design, and it shows on the task. You can add more links later."
         error={linkError || undefined} onChange={() => setLinkError('')} /> : null}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { AlertTriangle, Route, ServerCrash, Terminal } from 'lucide-react'
-import { Card, CopyButton, Disclosure } from '../../components/stage'
+import { CopyButton, Disclosure } from '../../components/stage'
 import { deviceLine, diagnosticsText, type DiagnosticError, type Diagnostics } from '../../lib/diagnostics'
 import './developer-portal.css'
 
@@ -96,15 +96,14 @@ export function DiagnosticsLogs({ d }: { d: Diagnostics }) {
 /** The "Diagnostics" section of a ticket. */
 export function TicketDiagnostics({ d, requester }: { d: Diagnostics; requester: boolean }) {
   const logCount = d.errors.length + d.calls.length + d.console.length
-  return <Card className="dg-card" aria-labelledby="dg-title">
+  return <div className="dg-card">
     <div className="dg-card__head">
-      <h2 id="dg-title" className="fr-h3">Diagnostics</h2>
       <div className="dg-copy">
         <CopyButton value={diagnosticsText(d)} label="Copy as text" ariaLabel="Copy diagnostics as text" spoken="Diagnostics copied as text" />
         <CopyButton value={JSON.stringify(d, null, 2)} label="Copy JSON" ariaLabel="Copy diagnostics as JSON" spoken="Diagnostics copied as JSON" />
       </div>
     </div>
-    <p className="fr-muted dg-lead">{requester ? 'Sent with your request: ' : 'Captured when it was sent: '}{deviceLine(d.device)}.</p>
+    <p className="fr-muted dg-lead">{requester ? 'Sent with your report: ' : 'Captured when it was sent: '}{deviceLine(d.device)}.</p>
     <DiagnosticsChips d={d} />
     {d.trigger ? <div className="dg-trigger"><h3 className="dg-section__title"><AlertTriangle size={16} aria-hidden="true" /><span>Error that opened the form</span></h3>
       <ol className="dg-list"><ErrorItem e={d.trigger} /></ol></div> : null}
@@ -113,5 +112,5 @@ export function TicketDiagnostics({ d, requester }: { d: Diagnostics; requester:
     <Disclosure title="All device details" meta={d.logsIncluded ? `${logCount} log ${logCount === 1 ? 'entry' : 'entries'}` : 'Device only'}>
       <DiagnosticsFacts d={d} />
     </Disclosure>
-  </Card>
+  </div>
 }

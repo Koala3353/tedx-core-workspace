@@ -1,27 +1,37 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
-import { Bell, BellRing, Check, Copy, Mail, Minus, MonitorSmartphone, Moon, Send, Sun } from 'lucide-react'
-import { Button, Switch } from '../../components/stage'
-import { TelegramConnect } from '../integrations/telegram/TelegramConnect'
-import { useTelegramStatus } from '../reach/useTelegramStatus'
-import { PendingButton } from '../../components/PendingButton'
-import { toast } from '../../components/Toast'
-import { celebrate } from '../../components/celebrate/celebrate'
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { ArrowRight, BellRing, Copy, Mail, MonitorSmartphone, Pencil, Send } from 'lucide-react'
+import { useShellServices } from '../../app/shellServices'
+import { getMenu, getPhoneBar, type NavigationContext } from '../../app/navigation'
+import { installPlatform, useInstallPrompt } from '../../app/InstallWorkspace'
+import { Avatar, Button, Disclosure, Skeleton, Switch } from '../../components/stage'
 import { TextField } from '../../components/TextField'
-import { setThemeChoice, useTheme, type ThemeChoice } from '../../app/shellServices'
-import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
 import { appPath } from '../../lib/basePath'
-import { profileFields, type OwnProfile, type ProfileGateway, type ProfileValues } from '../account/gateway'
+import { cleanDisplayName, displayNameError, profileFields, type OwnProfile, type ProfileGateway, type ProfileValues } from '../account/gateway'
 import { profileDirty, saveProfile } from '../account/ProfileEditor'
 import { contactError } from '../people/contacts'
+import { invalidatePeopleOptions, usePeopleOptions } from '../people/peopleOptions'
+import { TelegramConnect } from '../integrations/telegram/TelegramConnect'
+import { useTelegramStatus } from '../reach/useTelegramStatus'
 import type { NotificationsApi } from '../notifications/api'
 import type { DeviceState } from '../notifications/push'
-import { modeOptions, recommendedPending, useAlertChannels, type AlertMode, type RecommendedResult } from '../notifications/channels'
+import { AlertPresetPicker } from '../notifications/AlertPresetPicker'
+import { useAlertChannels } from '../notifications/channels'
 import { InstallSteps, isPhone, rememberInstallAccepted } from '../install/InstallBanner'
+import { overviewRead, usePageRead } from '../today/reads'
+import { buildSections, type TodayItem } from '../today/model'
+import type { LearnerRole } from '../onboarding/role'
+import { Demo } from './Demo'
+import { leadScript, placesScript, type DemoNav } from './scripts'
 import '../shared/shared.css'
 
 /** A step may save before moving on. Resolve false to stay on the step (the step shows why). */
 export type Commit = () => Promise<boolean>
-export type StepProps = { headingId: string; registerCommit: (commit: Commit | null) => void }
+export type StepProps = {
+  headingId: string
+  registerCommit: (commit: Commit | null) => void
+  /** Whether Continue makes sense yet. Until then the step only offers Skip. */
+  onReady: (ready: boolean) => void
+}
 
 function StepHeading({ id, children, lead }: { id: string; children: ReactNode; lead?: ReactNode }) {
   return <div className="setup-step__head">
@@ -30,355 +40,305 @@ function StepHeading({ id, children, lead }: { id: string; children: ReactNode; 
   </div>
 }
 
-/* 1. Welcome */
-export function WelcomeStep({ headingId, name, committee, position, guest }: StepProps & { name: string; committee?: string | null; position?: string | null; guest: boolean }) {
-  const role = [position, committee && committee !== position ? committee : null].filter(Boolean).join(' · ')
-  return <>
-    <StepHeading id={headingId}>Welcome to the <span className="setup-x">TEDx</span>AteneodeManilaU {guest ? 'workspace' : 'core workspace'}</StepHeading>
-    <div className="setup-identity">
-      <span className="setup-identity__initial" aria-hidden="true">{name.trim().charAt(0).toUpperCase() || '?'}</span>
-      <span className="setup-identity__text">
-        <strong>{name}</strong>
-        <span>{guest ? 'Guest access' : role || 'Core team'}</span>
-      </span>
-    </div>
-    <p>{guest ? 'This is where you see the work the team shared with you, and send back what they need.'
-      : 'This is where the core team keeps tasks, deadlines and asks between committees, so nothing gets lost in group chats.'}</p>
-    <p className="muted">Setup takes about a minute, and you can change all of it later in Settings.</p>
-  </>
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
+const listNames = (names: string[]) => names.length < 2 ? names[0] ?? '' : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
+
+/** The person's committee and its heads, from the directory everyone can read. */
+export type Placement = { loading: boolean; committee: string | null; heads: { id: string; name: string }[]; leads: boolean }
+export function usePlacement(termId: string | undefined, memberId: string): Placement {
+  const { people } = usePeopleOptions(termId)
+  return useMemo(() => {
+    const me = people?.find(p => p.memberId === memberId)
+    const committee = me?.committeeNames[0] ?? null
+    return {
+      loading: !people, committee, leads: me?.tier === 'head',
+      heads: committee ? people!.filter(p => p.tier === 'head' && p.memberId !== memberId && p.committeeNames.includes(committee)).map(p => ({ id: p.memberId, name: p.name })) : [],
+    }
+  }, [people, memberId])
 }
 
-/* 2. Profile: the same fields and commands as the Account page (features/account). */
+/* (a) You: name, committee and head. */
 const emptyValues: ProfileValues = { course: null, yearLevel: null, messenger: null, telegram: null }
 const pickValues = (p: ProfileValues): ProfileValues => ({ course: p.course, yearLevel: p.yearLevel, messenger: p.messenger, telegram: p.telegram })
 
-export function ProfileStep({ headingId, registerCommit, api, termId }: StepProps & { api?: ProfileGateway; termId?: string }) {
+export function YouStep({ headingId, registerCommit, api, termId, name, role, placement, onRenamed }: StepProps & {
+  api?: ProfileGateway; termId?: string; name: string; role: LearnerRole; placement: Placement; onRenamed: (name: string) => void
+}) {
   const [current, setCurrent] = useState<OwnProfile | null>(null)
   const [values, setValues] = useState<ProfileValues>(emptyValues)
-  const [state, setState] = useState<'loading' | 'ready' | 'unavailable'>(api && termId ? 'loading' : 'ready')
-  const [error, setError] = useState('')
+  const [draft, setDraft] = useState(name)
+  const [editing, setEditing] = useState(false)
   const [touched, setTouched] = useState(false)
-  const latest = useRef({ current, values })
-  useEffect(() => { latest.current = { current, values } })
+  const [details, setDetails] = useState(false)
+  const [error, setError] = useState('')
+  const latest = useRef({ current, values, draft })
+  useEffect(() => { latest.current = { current, values, draft } })
 
   useEffect(() => {
     if (!api || !termId) return
     let live = true
     void api.read(termId).then(result => {
       if (!live) return
-      setCurrent(result); setValues(pickValues(result)); setState('ready')
-    }).catch(() => { if (live) setState('unavailable') })
+      setCurrent(result); setValues(pickValues(result)); setDraft(result.displayName)
+    }).catch(() => undefined)
     return () => { live = false }
   }, [api, termId])
 
   useEffect(() => {
     registerCommit(async () => {
-      const { current: base, values: v } = latest.current
+      const { current: base, values: v, draft: typed } = latest.current
       if (!api || !termId || !base) return true
-      if (contactError('messenger', v.messenger) || contactError('telegram', v.telegram)) {
-        setTouched(true)
-        return false
-      }
-      if (!profileDirty(base, v)) return true
+      const renamed = cleanDisplayName(typed) !== base.displayName && !!api.rename && base.nameVersion !== null
+      if ((renamed && displayNameError(typed)) || contactError('messenger', v.messenger) || contactError('telegram', v.telegram)) { setTouched(true); return false }
       setError('')
       try {
-        const next = await saveProfile(api, termId, base, v, () => crypto.randomUUID())
-        setCurrent(next); setValues(pickValues(next))
+        let next = base
+        if (renamed) {
+          const saved = await api.rename!(termId, cleanDisplayName(typed), base.nameVersion!, crypto.randomUUID())
+          next = { ...next, ...saved }
+          setCurrent(next)
+          invalidatePeopleOptions(termId)
+          onRenamed(saved.displayName)
+        }
+        if (profileDirty(next, v)) { next = await saveProfile(api, termId, next, v, () => crypto.randomUUID()); setCurrent(next); setValues(pickValues(next)) }
         return true
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : 'Couldn\'t save your profile. Try again, or skip and finish it in Settings.')
+        setError(cause instanceof Error ? cause.message : 'Couldn\'t save your details. Try again, or skip this and finish it in Settings.')
         return false
       }
     })
     return () => registerCommit(null)
-  }, [api, termId, registerCommit])
+  }, [api, termId, registerCommit, onRenamed])
 
+  if (role === 'guest') return <>
+    <StepHeading id={headingId} lead="This is your page for the event. It shows what we need from you and when, and where to be on the day.">Welcome, {name}.</StepHeading>
+    <p className="muted">Getting to know it takes less than a minute.</p>
+  </>
+
+  const first = firstName(draft || name), { committee, heads, leads } = placement
+  const them = listNames(heads.map(h => firstName(h.name)))
+  const canRename = !!api?.rename && !!current && current.nameVersion !== null
   const fields = profileFields.filter(field => !current || current.contactsAvailable || (field.value !== 'messenger' && field.value !== 'telegram'))
+  const nameProblem = touched ? displayNameError(draft) : ''
   return <>
-    <StepHeading id={headingId} lead="Every field is optional. Core members can see what you add, so they can reach you.">Your profile</StepHeading>
+    <StepHeading id={headingId} lead={role === 'pm' ? 'You see every committee, and you can add people and change how the portal is set up.'
+      : leads ? them ? `You share it with ${them}, and your members see the work you give them on their Today.` : 'Your members see the work you give them on their Today.'
+        : them ? `Ask ${them} first when something is unclear.`
+          : committee ? 'Your committee has no head listed yet, so ask a project manager when something is unclear.'
+            : 'You are not in a committee yet, and a project manager can add you to one.'}>
+      {first}, {role === 'pm' ? 'you are a project manager.' : !committee ? 'you are on the core team.'
+        : leads ? `you lead ${committee}.` : them ? `you are in ${committee} and ${them} ${heads.length > 1 ? 'are your heads' : 'is your head'}.` : `you are in ${committee}.`}
+    </StepHeading>
+    <div className="setup-you">
+      <Avatar name={draft || name} size="lg" />
+      {editing ? <div className="setup-you__edit"><TextField id="setup-name" label="Your name" hint="What people on the team call you." value={draft} maxLength={120} autoComplete="name"
+        error={nameProblem || undefined} onBlur={() => setTouched(true)} onChange={event => setDraft(event.target.value)} autoFocus /></div>
+        : <><span className="setup-you__text"><strong>{draft || name}</strong><span>{[role === 'pm' ? 'Project manager' : leads ? 'Head' : null, committee].filter(Boolean).join(' · ') || 'Core team'}</span></span>
+          {canRename ? <Button variant="quiet" size="sm" icon={<Pencil />} aria-label="Change your name" onClick={() => setEditing(true)}>Edit</Button> : null}</>}
+    </div>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
-    {state === 'loading' ? <p className="muted" role="status">Loading your profile…</p>
-      : state === 'unavailable' ? <p className="muted" role="status">Couldn't load your profile right now. Skip this step and fill it in later from Settings.</p>
-        : <div className="setup-fields">
-          {fields.map(field => {
-            const problem = field.value === 'messenger' || field.value === 'telegram' ? contactError(field.value, values[field.value]) : ''
-            return <div className="setup-field" key={field.value}>
-              <TextField id={`setup-${field.value}`} label={field.label} hint={field.hint} placeholder={field.placeholder} maxLength={field.max}
-                value={values[field.value] ?? ''} autoComplete="off" spellCheck={false} error={touched && problem ? problem : undefined}
-                onBlur={() => { if (problem) setTouched(true) }}
-                onChange={event => setValues({ ...values, [field.value]: event.target.value || null })} />
-            </div>
-          })}
-        </div>}
-    {!api ? <p className="muted">This is only a preview, so nothing here is saved.</p> : null}
+    {current ? <Disclosure title="Add how people can reach you" meta="Optional" open={details} onOpenChange={setDetails}>
+      <div className="setup-fields">
+        {fields.map(field => {
+          const problem = field.value === 'messenger' || field.value === 'telegram' ? contactError(field.value, values[field.value]) : ''
+          return <TextField key={field.value} id={`setup-${field.value}`} label={field.label} hint={field.hint} placeholder={field.placeholder} maxLength={field.max}
+            value={values[field.value] ?? ''} autoComplete="off" spellCheck={false} error={touched && problem ? problem : undefined}
+            onBlur={() => { if (problem) setTouched(true) }} onChange={event => setValues({ ...values, [field.value]: event.target.value || null })} />
+        })}
+        <p className="muted">Only the core team sees these.</p>
+      </div>
+    </Disclosure> : null}
   </>
 }
 
-/*
- * 3. Notifications: every channel in one place. Email reminders and this device are recommended,
- * the bell in the app is always on, Telegram is optional. Same RPCs as Settings and Notifications.
- */
+/* (b) Reminders: three ways, one tap each. Same commands as Settings and Notifications. */
 const deviceText: Record<DeviceState, string> = {
   loading: 'Checking this device…',
-  on: 'On, so alerts show here even when the workspace is closed.',
-  off: 'Off on this device.',
-  blocked: 'Blocked by your browser for this site.',
-  unsupported: 'This browser can\'t show notifications, but Chrome, Edge, Firefox and Safari can. Email still works.',
-  'ios-install': 'On iPhone and iPad, this works only from the Home Screen app.',
-  dev: 'This only works on the published workspace, not in local development.',
-  unconfigured: 'This is not available until an admin finishes setting it up, but email still works.',
+  on: 'On. It stays quiet from 10 PM to 7 AM.',
+  off: 'A notice on your screen when something is due, quiet from 10 PM to 7 AM.',
+  blocked: 'Your browser is blocking notices from this site. You can allow them in its site settings.',
+  unsupported: 'This browser can\'t show notices, but Telegram and email still work.',
+  'ios-install': 'This works once the app is on your home screen, which is the next step.',
+  dev: 'This only works on the published portal.',
+  unconfigured: 'This isn\'t ready yet, but email still works.',
 }
 
-function Recommended() {
-  return <span className="setup-badge">Recommended</span>
-}
-
-export function NotificationsStep({ headingId, api, termId }: StepProps & { api?: NotificationsApi; termId?: string }) {
-  const { channels: c, turnOnRecommended, toggleEmail, toggleDevice, changeMode, refresh } = useAlertChannels(api, termId)
-  const [busy, setBusy] = useState<'' | 'both' | 'email' | 'device' | 'mode'>('')
+export function RemindersStep({ headingId, onReady, api, termId }: StepProps & { api?: NotificationsApi; termId?: string }) {
+  const { channels: c, toggleEmail, toggleDevice } = useAlertChannels(api, termId)
+  const [busy, setBusy] = useState<'' | 'email' | 'device'>('')
   const [notice, setNotice] = useState('')
   const [error, setError] = useState('')
-  const button = useRef<HTMLDivElement>(null)
   const emailId = useId(), deviceId = useId()
-  const pending = recommendedPending(c)
-  const bothOn = c.email === 'on' && c.device === 'on'
-  const telegramStatus = useTelegramStatus(api?.telegram, termId)
-  // Telegram leads when this workspace has the bot (or the person is already linked).
-  const telegram = !!api?.telegram && !!termId && !!telegramStatus && (telegramStatus.bot || telegramStatus.state !== 'unlinked')
-  const label = pending.email && pending.device ? 'Turn on both' : pending.email ? 'Turn on email reminders' : 'Turn on this device'
+  const status = useTelegramStatus(api?.telegram, termId)
+  const telegram = !!api?.telegram && !!termId && !!status && (status.bot || status.state !== 'unlinked')
+  const reached = status?.state === 'linked' || c.email === 'on' || c.device === 'on'
+  useEffect(() => { onReady(reached) }, [reached, onReady])
 
-  function deviceProblem(result: RecommendedResult['device']): string {
-    return result === 'blocked' ? 'Your browser blocked notifications for this site. See how to allow them below.'
-      : result === 'dismissed' ? 'Device notifications stay off until you choose Allow when your browser asks. Try again any time.'
-        : result === 'unavailable' ? 'Couldn\'t turn on notifications on this device. Try again, or later from Settings.' : ''
-  }
-
-  async function both() {
+  async function flip(channel: 'email' | 'device', enable: boolean) {
     if (busy) return
-    setBusy('both'); setNotice(''); setError('')
-    // turnOnRecommended asks for device permission first, inside this click.
-    const result = await turnOnRecommended()
-    setBusy('')
-    const problems = [deviceProblem(result.device), pending.email && !result.email ? 'Couldn\'t turn on email reminders. Try again.' : ''].filter(Boolean)
-    const deviceOk = result.device === 'on' || !pending.device
-    if (!problems.length) {
-      void celebrate(button.current?.querySelector('button'), 'save')
-      toast(pending.email && pending.device ? 'Email reminders and device notifications are on.' : pending.email ? 'Email reminders are on.' : 'Device notifications are on.')
+    setBusy(channel); setNotice(''); setError('')
+    if (channel === 'email') {
+      const ok = await toggleEmail(enable)
+      if (ok) setNotice(enable ? 'Email reminders are on.' : 'Email reminders are off.')
+      else setError('Couldn\'t change email reminders. Try again.')
     } else {
-      setError(problems.join(' '))
-      if (pending.email && result.email) setNotice('Email reminders are on.')
-      else if (pending.device && deviceOk) setNotice('Device notifications are on.')
+      const result = await toggleDevice(enable)
+      if (result === 'on') setNotice('This device will show reminders.')
+      else if (result === 'skipped') setNotice('Reminders are off on this device.')
+      else setError(result === 'blocked' ? 'Your browser blocked notices for this site, so allow them in its site settings and try again.'
+        : result === 'dismissed' ? 'Choose Allow when your browser asks, and then reminders can reach this device.' : 'Couldn\'t change this device. Try again.')
     }
-  }
-
-  async function flipEmail() {
-    if (busy || (c.email !== 'on' && c.email !== 'off')) return
-    const enable = c.email === 'off'
-    setBusy('email'); setNotice(''); setError('')
-    const ok = await toggleEmail(enable)
     setBusy('')
-    if (ok) setNotice(enable ? 'Email reminders are on.' : 'Email reminders are off.')
-    else setError('Couldn\'t change email reminders. Try again.')
-  }
-
-  async function flipDevice() {
-    if (busy || (c.device !== 'on' && c.device !== 'off')) return
-    const enable = c.device === 'off'
-    setBusy('device'); setNotice(''); setError('')
-    const result = await toggleDevice(enable)
-    setBusy('')
-    if (!enable) setNotice(result === 'unavailable' ? '' : 'Device notifications are off on this device.')
-    if (!enable && result === 'unavailable') setError('Couldn\'t turn notifications off. Try again.')
-    else if (enable && result === 'on') setNotice('Device notifications are on.')
-    else if (enable) setError(deviceProblem(result))
-  }
-
-  async function pickMode(mode: AlertMode) {
-    if (busy || c.mode === mode) return
-    setBusy('mode'); setNotice(''); setError('')
-    const ok = await changeMode(mode)
-    setBusy('')
-    if (ok) setNotice('Alert timing saved.')
-    else setError('Couldn\'t save alert timing. Try again.')
   }
 
   const switchable = (state: string) => state === 'on' || state === 'off'
   return <>
-    <StepHeading id={headingId} lead={telegram ? 'Hear about deadlines and requests while the workspace is closed. Telegram is the quickest, since it takes one tap and messages arrive where you already chat.'
-      : 'Deadlines and requests reach you even when the workspace is closed. We recommend turning on both email and this device.'}>Notifications</StepHeading>
-
-    {telegram && api?.telegram && termId ? <div className="setup-telegram setup-telegram--first">
-      <span className="setup-telegram__head"><Send className="icon" size={20} strokeWidth={1.5} aria-hidden="true" /><strong>Telegram</strong><Recommended /></span>
-      <p className="setup-telegram__why">You get a message the day before something is due and whenever someone needs your OK, with a button that takes you back to it.</p>
-      <TelegramConnect api={api.telegram} term={termId} compact />
-    </div> : null}
-    {telegram ? <h3 className="setup-sub">Email and this device</h3> : null}
-
-    {pending.email || pending.device || busy === 'both' ? <div className="setup-recommend" ref={button}>
-      <PendingButton className={'button button--block setup-recommend__button ' + (telegram ? 'button--secondary' : 'button--inverse')} pending={busy === 'both'} pendingLabel="Turning on…" disabled={!!busy && busy !== 'both'} onClick={() => both()}>
-        <BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />{label}
-      </PendingButton>
-      {pending.device ? <p className="setup-recommend__hint">When your browser asks to allow notifications, choose Allow.</p> : null}
-    </div> : bothOn ? <p className="setup-recommend setup-recommend--done"><Check className="icon" size={18} strokeWidth={2} aria-hidden="true" />Email and this device are both on, so you're set.</p> : null}
-
+    <StepHeading id={headingId} lead="Pick at least one, so a deadline finds you even when the portal is closed.">How should reminders reach you?</StepHeading>
     <ul className="setup-channels">
+      {telegram && api?.telegram && termId ? <li className="setup-channel">
+        <Send className="icon setup-channel__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span className="setup-channel__text"><strong>Telegram</strong><span>A message the day before something is due, with a button that opens it.</span></span>
+        <span className="setup-channel__hint">Easiest</span>
+        <div className="setup-channel__more"><TelegramConnect api={api.telegram} term={termId} compact /></div>
+      </li> : null}
       <li className="setup-channel">
-        <Mail className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span className="setup-channel__text">
-          <strong id={emailId}>Email reminders {telegram ? null : <Recommended />}</strong>
-          <span>Your sign-in email gets a note when work is due soon or overdue, an approval waits on you, or an announcement needs acknowledging.</span>
-          <span className="setup-channel__state" id={emailId + '-state'} data-state={c.email}>{c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available'}{c.email === 'unavailable' ? '. ' + (c.emailNote || 'Email isn\'t ready for you yet.') + ' Ask a PM if this looks wrong.' : c.emailNote ? '. ' + c.emailNote : ''}</span>
-        </span>
-        {switchable(c.email) ? <Switch checked={c.email === 'on'} label="Email reminders" describedBy={emailId + '-state'} disabled={!!busy} onChange={() => void flipEmail()} /> : <span />}
+        <Mail className="icon setup-channel__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span className="setup-channel__text"><strong>Email</strong>
+          <span id={emailId}>{c.email === 'unavailable' ? c.emailNote || 'Email isn\'t ready for you yet.' : c.email === 'loading' ? 'Checking your email settings…' : 'A note at the address you sign in with when work is due soon or late.'}</span></span>
+        {switchable(c.email) ? <Switch checked={c.email === 'on'} label="Email reminders" describedBy={emailId} disabled={!!busy} onChange={next => void flip('email', next)} /> : <span />}
       </li>
       <li className="setup-channel">
-        <MonitorSmartphone className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span className="setup-channel__text">
-          <strong id={deviceId}>This device {telegram ? null : <Recommended />}</strong>
-          <span>This phone or computer shows a notification when you're assigned work, something is due soon or overdue, or an approval needs you. It stays quiet from 10 PM to 7 AM.</span>
-          <span className="setup-channel__state" id={deviceId + '-state'} data-state={c.device}>{deviceText[c.device]}</span>
-        </span>
-        {switchable(c.device) ? <Switch checked={c.device === 'on'} label="Notifications on this device" describedBy={deviceId + '-state'} disabled={!!busy} onChange={() => void flipDevice()} /> : <span />}
-        {c.device === 'ios-install' ? <div className="setup-channel__more">
-          <p className="muted">Add the workspace to your Home Screen (a later step shows how), open it from there, and turn this on in Settings, under Email and this phone. Telegram and email work without it.</p>
-        </div> : c.device === 'blocked' ? <div className="setup-channel__more">
-          <ol className="setup-howto">
-            <li>Open this site's settings: tap the icon left of the web address, or find Site settings in your browser menu.</li>
-            <li>Set Notifications to Allow.</li>
-            <li>Come back here and check again.</li>
-          </ol>
-          <Button variant="secondary" size="sm" onClick={refresh}>Check again</Button>
-        </div> : null}
-      </li>
-      <li className="setup-channel">
-        <Bell className="icon setup-channel__icon" size={20} strokeWidth={1.5} aria-hidden="true" />
-        <span className="setup-channel__text">
-          <strong>In the app</strong>
-          <span>This is always on, and every update also shows under the bell at the top.</span>
-        </span>
-        <span className="setup-channel__always">Always on</span>
+        <MonitorSmartphone className="icon setup-channel__icon" size={20} strokeWidth={1.75} aria-hidden="true" />
+        <span className="setup-channel__text"><strong>{isPhone() ? 'This phone' : 'This computer'}</strong><span id={deviceId}>{deviceText[c.device]}</span></span>
+        {switchable(c.device) ? <Switch checked={c.device === 'on'} label="Reminders on this device" describedBy={deviceId} disabled={!!busy} onChange={next => void flip('device', next)} /> : <span />}
       </li>
     </ul>
-
-    <details className="setup-more">
-      <summary>Alert timing: {modeOptions.find(o => o.value === c.mode)?.label ?? 'Checking…'}</summary>
-      <fieldset className="setup-choices" disabled={!c.mode || !!busy}>
-        <legend className="visually-hidden">Alert timing</legend>
-        {modeOptions.map(option => <label key={option.value} className="setup-choice">
-          <input type="radio" name="setup-mode" value={option.value} checked={c.mode === option.value} onChange={() => void pickMode(option.value)} />
-          <span className="setup-choice__text"><strong>{option.label}</strong><span>{option.hint}</span></span>
-          <Check className="icon setup-choice__tick" size={18} strokeWidth={2} aria-hidden="true" />
-        </label>)}
-      </fieldset>
-    </details>
-
-    <p className="setup-status" role="status">{busy && busy !== 'both' ? 'Saving…' : notice}</p>
+    <p className="setup-status" role="status">{busy ? 'Saving…' : notice}</p>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
-    {!api ? <p className="muted">This is only a preview, so nothing here is saved.</p> : null}
+    {/* What to send only matters once something is on. A choice is already made, so this can be left alone. */}
+    {reached && api && termId ? <AlertPresetPicker api={api} termId={termId} /> : null}
   </>
 }
 
-/* 4. Look */
-const looks: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'system', label: 'Match my device', icon: MonitorSmartphone },
-]
+/* (c) Install: only on phones and tablets that don't have the app yet (see installApplies). */
+export function installApplies(): boolean { return isPhone() || installPlatform(false) === 'ios' || installPlatform(false) === 'in-app' }
 
-export function LookStep({ headingId }: StepProps) {
-  const { choice } = useTheme()
-  return <>
-    <StepHeading id={headingId} lead="It changes right away, and you can switch it later in Settings too.">How should it look?</StepHeading>
-    <fieldset className="setup-looks">
-      <legend className="visually-hidden">Theme</legend>
-      {looks.map(look => <label key={look.value} className="setup-look">
-        <input type="radio" name="setup-theme" value={look.value} checked={choice === look.value} onChange={() => setThemeChoice(look.value)} />
-        <span className={`setup-look__swatch setup-look__swatch--${look.value}`} aria-hidden="true"><span /><span /><span /></span>
-        <span className="setup-look__label"><look.icon className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />{look.label}</span>
-      </label>)}
-    </fieldset>
-  </>
-}
-
-/* 5. Install */
-export function InstallStep({ headingId }: StepProps) {
+export function InstallStep({ headingId, onReady, guest }: StepProps & { guest: boolean }) {
   const { available, install } = useInstallPrompt()
   const platform = installPlatform(available)
-  const phone = isPhone()
   const [status, setStatus] = useState('')
   const link = window.location.origin + appPath('/')
+  // With a real install button, Continue waits for it. With written steps, only the person knows.
+  useEffect(() => { onReady(platform !== 'prompt') }, [platform, onReady])
 
   async function start() {
     const outcome = await install()
-    if (outcome === 'accepted') rememberInstallAccepted()
+    if (outcome === 'accepted') { rememberInstallAccepted(); onReady(true) }
     setStatus(outcome === 'accepted' ? 'It is installing now, so look for the TEDx icon on your home screen.'
-      : outcome === 'dismissed' ? 'No problem, you can install it later from Settings.'
+      : outcome === 'dismissed' ? 'That is fine, and you can install it later from Settings.'
         : 'Installation couldn\'t start. Look for Install or Add to Home Screen in your browser menu.')
   }
-
   async function copy() {
     try { await navigator.clipboard.writeText(link); setStatus('The link is copied. Now paste it in Safari or Chrome.') }
     catch { setStatus('Couldn\'t copy. Press and hold the link to copy it.') }
   }
 
   if (platform === 'in-app') return <>
-    <StepHeading id={headingId} lead="Apps like Messenger and Instagram open links in their own browser, which can't install apps or keep you signed in for long.">Open this in Safari or Chrome first</StepHeading>
-    <p className="setup-link" aria-label="Workspace link">{link}</p>
-    <button type="button" className="button button--secondary setup-copy" onClick={() => void copy()}><Copy className="icon" size={16} strokeWidth={1.75} aria-hidden="true" />Copy link</button>
+    <StepHeading id={headingId} lead="You are inside another app, like Messenger, and it can't install the portal or keep you signed in for long.">Open this in Safari or Chrome</StepHeading>
+    <p className="setup-link" aria-label="Portal link">{link}</p>
+    <Button variant="secondary" className="setup-copy" icon={<Copy />} onClick={() => void copy()}>Copy link</Button>
     <p className="setup-status" role="status">{status}</p>
   </>
-
-  if (!phone) return <>
-    <StepHeading id={headingId} lead="This is optional on a computer. Once installed, the app opens in its own window and stays one click away.">Install the app</StepHeading>
-    {platform === 'prompt' ? <button type="button" className="button button--secondary" onClick={() => void start()}><MonitorSmartphone className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Install app</button>
-      : <p className="muted">If your browser shows an install icon in the address bar, you can use that. Otherwise, it's fine to skip this.</p>}
-    <p className="muted">On your phone, open the workspace once and we'll show you how to add it to your home screen.</p>
-    <p className="setup-status" role="status">{status}</p>
-  </>
-
   return <>
-    <StepHeading id={headingId} lead={platform === 'ios' ? 'On iPhone, reminders only work from the Home Screen app, so add it first and then open it from there.' : 'It opens like any app, loads faster and can send you reminders.'}>Put it on your home screen</StepHeading>
-    {platform === 'prompt' ? <button type="button" className="button button--secondary setup-install" onClick={() => void start()}><BellRing className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Install the app</button>
-      : <InstallSteps platform={platform} />}
+    <StepHeading id={headingId} lead={platform === 'ios' ? guest ? 'It then opens like any other app.' : 'On iPhone, reminders on your screen only work from there.' : guest ? 'It then opens like any other app.' : 'It opens like any other app and can show you reminders.'}>Put the portal on your home screen</StepHeading>
+    {platform === 'prompt' ? <Button variant="secondary" className="setup-install" icon={<BellRing />} onClick={() => void start()}>Install the app</Button> : <InstallSteps platform={platform} />}
+    {platform === 'ios' && !guest ? <p className="muted">You sign in once more when you open it from the new icon, and this setup carries on from the next step.</p> : null}
     <p className="setup-status" role="status">{status}</p>
   </>
 }
 
-/* 6. Done: the real state of each thing, with a way back to whatever is still off. */
-type Line = { id: string; label: string; state: string; ok: boolean; na?: boolean; fix?: { label: string; step: string } }
+/* (d) The try-it demo, for everyone and then for heads and PMs. */
+function useWide(): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 60rem)').matches)
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 60rem)'), change = () => setWide(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [])
+  return wide
+}
 
-export function DoneStep({ headingId, guest, api, termId, goTo }: StepProps & { guest: boolean; api?: NotificationsApi; termId?: string; goTo: (step: string) => void }) {
-  const { channels: c } = useAlertChannels(guest ? undefined : api, guest ? undefined : termId)
-  const { choice } = useTheme()
-  const installed = isStandalone()
-  const phone = isPhone()
-  const lines: Line[] = []
-  if (!guest) {
-    const emailOk = c.email === 'on' || c.email === 'unavailable'
-    lines.push({ id: 'email', label: 'Email reminders', ok: emailOk, na: c.email === 'unavailable', state: c.email === 'loading' ? 'Checking…' : c.email === 'on' ? 'On' : c.email === 'off' ? 'Off' : 'Not available yet',
-      fix: c.email === 'off' ? { label: 'Turn on', step: 'notifications' } : undefined })
-    const deviceOk = c.device === 'on' || c.device === 'unsupported' || c.device === 'unconfigured' || c.device === 'dev'
-    lines.push({ id: 'device', label: 'Reminders on this device', ok: deviceOk, na: deviceOk && c.device !== 'on',
-      state: c.device === 'loading' ? 'Checking…' : c.device === 'on' ? 'On' : c.device === 'ios-install' ? 'Needs the Home Screen app' : c.device === 'blocked' ? 'Blocked by your browser' : c.device === 'off' ? 'Off' : 'Not available here',
-      fix: c.device === 'off' || c.device === 'blocked' ? { label: 'Turn on', step: 'notifications' } : c.device === 'ios-install' && !installed ? { label: 'Install', step: 'install' } : undefined })
-  }
-  lines.push({ id: 'install', label: 'App on your home screen', ok: installed || !phone, na: !installed && !phone, state: installed ? 'Installed' : phone ? 'Not yet' : 'Optional on a computer',
-    fix: !installed && phone ? { label: 'Install', step: 'install' } : undefined })
-  lines.push({ id: 'look', label: 'Look', ok: true, state: choice === 'dark' ? 'Dark' : choice === 'light' ? 'Light' : 'Matches your device', fix: undefined })
-  const checking = !guest && (c.email === 'loading' || c.device === 'loading')
-  const allSet = !checking && lines.every(line => line.ok)
+/** The sample's menu uses the person's real menu names, so what they learn here is where it is. */
+function demoNav(context: NavigationContext, wide: boolean): DemoNav[] {
+  if (context.audience === 'guest') return [{ id: 'my-part', label: 'My part' }, { id: 'event-info', label: 'Event info' }]
+  const menu = getMenu(context), bar = getPhoneBar(context, menu)
+  if (!wide) return [...bar.map(entry => ({ id: entry.id, label: entry.bar ?? entry.label })), { id: 'more', label: 'More' }]
+  return menu.flatMap(group => group.entries).filter(entry => ['overview', 'tasks', 'calendar', 'approve', 'committee', 'committees', 'files', 'setup'].includes(entry.id))
+    .map(entry => ({ id: entry.id, label: entry.label }))
+}
+
+export function DemoStep({ headingId, onReady, part, role, navigation, placement, onLearned }: StepProps & {
+  part: 'places' | 'lead'; role: LearnerRole; navigation: NavigationContext; placement: Placement; onLearned: () => void
+}) {
+  const wide = useWide()
+  const nav = useMemo(() => demoNav(navigation, wide), [navigation, wide])
+  const head = placement.leads ? null : placement.heads[0] ? firstName(placement.heads[0].name) : null
+  const script = useMemo(() => part === 'lead' ? leadScript(role, nav, wide) : placesScript(role, nav, wide, placement.leads || role === 'pm' ? 'The team' : head), [part, role, nav, wide, head, placement.leads])
+  useEffect(() => { onReady(false) }, [onReady])
+  if (!script) return null
+  const title = part === 'lead' ? role === 'pm' ? 'Now the project manager pages' : role === 'head' ? 'Now what heads do' : 'Now your approvals'
+    : role === 'guest' ? 'Try your page' : 'Try it once'
   return <>
-    {allSet ? <div className="setup-done-mark" aria-hidden="true"><Check size={28} strokeWidth={2.25} /></div> : null}
-    <StepHeading id={headingId} lead={allSet ? 'Everything is on. You can change any of it in Settings.' : 'A few things are still off. You can turn them on now or later in Settings.'}>
-      {checking ? 'Checking your setup' : allSet ? 'You\'re all set' : 'Almost there'}
+    <StepHeading id={headingId} lead="This is a sample, so press anything you like.">{title}</StepHeading>
+    <Demo key={part + String(wide)} script={script} nav={nav} committee={placement.committee ?? 'Logistics'} onDone={() => {
+      onReady(true)
+      if (part === 'places') onLearned()
+      // The last control may be gone, so focus moves on to Continue, which has only now appeared.
+      requestAnimationFrame(() => document.querySelector<HTMLElement>('.setup-dialog .setup-next')?.focus({ preventScroll: true }))
+    }} />
+  </>
+}
+
+/* (e) Finish: the person's real first task, or the most useful next page. */
+export type Landing = { href: string; action: string }
+const fallback: Record<LearnerRole, Landing & { title: string; text: string }> = {
+  member: { href: '/resources', action: 'Open Start here', title: 'No task for you yet', text: 'Your head will send your first one, and it will show up on Today. Until then, Start here has a short list to try.' },
+  checker: { href: '/approve', action: 'Open To approve', title: 'Nothing is due from you', text: 'Work that needs your OK lands in To approve.' },
+  head: { href: '/committee', action: 'Open your committee', title: 'Nothing is due from you', text: 'Your committee page shows who is doing what, and which tasks still need a person or a date.' },
+  pm: { href: '/committees', action: 'See every committee', title: 'Nothing is due from you', text: 'The committees that need you are at the top of the list.' },
+  guest: { href: '/my-part', action: 'Open My part', title: 'Your page is ready', text: 'Anything we need from you is listed there with a date.' },
+}
+
+/** The first thing on the person's own list: their tasks first, then work waiting for their OK. */
+function firstItem(rows: Parameters<typeof buildSections>[0]): TodayItem | null {
+  const sections = buildSections(rows, [], [])
+  const mine = [...sections.overdue, ...sections.week, ...sections.later, ...sections.incoming]
+  return mine.find(item => item.kind === 'task' && !item.review) ?? mine[0] ?? sections.reviews[0] ?? null
+}
+
+export function FinishStep({ headingId, name, role, termId, cameFor, onLanding }: StepProps & {
+  name: string; role: LearnerRole; termId?: string
+  /** Set when the person arrived by a link to a page: that page comes first. */
+  cameFor: string | null
+  onLanding: (landing: Landing) => void
+}) {
+  const overview = useShellServices().gateway?.overview
+  const read = usePageRead(overview && termId && role !== 'guest' ? overviewRead(overview, termId) : null)
+  const loading = role !== 'guest' && !!overview && !read.value && !read.error
+  const item = useMemo(() => read.value ? firstItem(read.value.items) : null, [read.value])
+  const rest = fallback[role]
+  const landing = useMemo<Landing>(() => cameFor ? { href: cameFor, action: 'Open the page' }
+    : item ? { href: item.href, action: item.kind === 'task' && !item.review ? 'Open the task' : 'Open it' } : { href: rest.href, action: rest.action }, [cameFor, item, rest])
+  useEffect(() => { onLanding(landing) }, [landing, onLanding])
+  return <>
+    <StepHeading id={headingId} lead={cameFor ? 'The page you came for is open behind this.' : item ? 'Here is what comes first.' : undefined}>
+      {role === 'guest' ? 'You are ready.' : `You are ready, ${firstName(name)}.`}
     </StepHeading>
-    <ul className="setup-summary" aria-live="polite">
-      {lines.map(line => <li key={line.id} data-ok={(line.ok && !line.na) || undefined} data-na={line.na || undefined}>
-        <span className="setup-summary__mark" aria-hidden="true">{line.na ? <Minus size={14} strokeWidth={2.5} /> : line.ok ? <Check size={16} strokeWidth={2.5} /> : null}</span>
-        <span className="setup-summary__txt"><strong>{line.label}</strong><span>{line.state}</span></span>
-        {line.fix ? <Button size="sm" variant="secondary" onClick={() => goTo(line.fix!.step)} aria-label={`${line.fix.label}: ${line.label}`}>{line.fix.label}</Button> : null}
-      </li>)}
-    </ul>
-    <p className="muted">{guest ? 'If you want to change anything, you can find setup again in Settings.' : 'You can replay the tour or run setup again any time from Settings.'}</p>
+    {loading ? <Skeleton rows={2} label="Finding your first task" /> : cameFor ? null : <div className="setup-first">
+      <strong>{item ? item.title : rest.title}</strong>
+      <span>{item ? [item.when, item.committee].filter(Boolean).join(' · ') || 'No due date' : rest.text}</span>
+    </div>}
+    {role === 'guest' ? null : <p className="muted">Whenever you are unsure how something works, open Start here in the menu. It answers the most common questions and has a short list of first steps.</p>}
   </>
 }
+export const landingIcon = <ArrowRight className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />

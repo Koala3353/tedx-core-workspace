@@ -73,11 +73,11 @@ export const navigationItems: readonly NavigationItem[] = [
   { id: 'feedback', label: 'Check-ins', href: '/prism', description: 'PRISM check-ins assigned to you', group: 'role', audiences: core, capability: 'feedback.review' },
   { id: 'mentoring', label: 'Mentoring', href: '/mentoring', description: 'Goals and check-ins with your mentees', group: 'role', audiences: core, capability: 'mentoring.view' },
   { id: 'admin', label: 'Setup', href: '/admin', description: 'What still needs setting up', group: 'role', audiences: core, capability: 'admin.configure' },
-  { id: 'developer', label: 'Developer', href: '/developer', description: 'Feature requests, bug reports, messages and app errors', group: 'role', audiences: core, developerOnly: true },
+  { id: 'developer', label: 'Developer', href: '/developer', description: 'Reports, ideas, app errors and system health', group: 'role', audiences: core, developerOnly: true },
   // Everyone
   { id: 'people', label: 'People', href: '/people', description: 'Everyone in the core team, and what each committee does', group: 'workspace', audiences: member },
   { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', group: 'workspace', audiences: member },
-  { id: 'resources', label: 'Guides', href: '/resources', description: 'Guides, templates and where to start', group: 'workspace', audiences: ['setup', 'core', 'guest'] },
+  { id: 'resources', label: 'Start here', href: '/resources', description: 'Guides, templates and where to start', group: 'workspace', audiences: ['setup', 'core', 'guest'] },
   // Guests: a speaker's two places, then anything else shared with them.
   { id: 'my-part', label: 'My part', href: '/my-part', description: 'What we need from you, and when', group: 'workspace', audiences: ['guest'] },
   { id: 'event-info', label: 'Event info', href: '/my-part/info', description: 'Where and when, and who to contact', group: 'workspace', audiences: ['guest'] },
@@ -130,7 +130,7 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
   const groups: MenuGroup[] = [{ id: 'you', label: 'You', entries: [
     { id: 'overview', label: 'Today', href: '/', description: 'What needs you now', icon: 'overview' },
     { id: 'tasks', label: 'My tasks', bar: 'Tasks', href: '/tasks', description: 'Tasks assigned to you', icon: 'tasks' },
-    { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and the Gantt chart', icon: 'calendar', keywords: 'schedule month meeting events' },
+    { id: 'calendar', label: 'Calendar', href: '/calendar', description: 'Meetings, deadlines and the Gantt chart', icon: 'calendar', keywords: 'schedule month meeting events free time class aisis notes' },
     { id: 'help', label: 'Requests', href: '/help', description: 'Who to ask, and what you asked other committees for', icon: 'requests', keywords: 'help ask borrow equipment room budget poster' },
     ...(has(context, 'mentoring.view') && context.connected?.includes('mentoring') ? [{ id: 'mentoring', label: 'Mentoring', href: '/mentoring', description: 'Goals and check-ins with your mentees', icon: 'mentoring' }] : []),
   ] }]
@@ -138,7 +138,7 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
     ...(has(context, 'finance.review') ? [{ id: 'finance', label: 'Budget', href: '/finance', description: 'Budget requests to review', icon: 'finance', keywords: 'finance money' }] : []),
     ...(has(context, 'mcd.review') ? [{ id: 'signoff', label: 'Publicity sign-off', href: '/publicity', description: 'Review final publicity before it goes out', icon: 'signoff' }] : []),
     ...(has(context, 'feedback.review') ? [{ id: 'feedback', label: 'Check-ins', href: '/prism', description: 'PRISM check-ins assigned to you', icon: 'feedback', keywords: 'prism feedback' }] : []),
-    ...(context.developer ? [{ id: 'developer', label: 'Developer', href: '/developer', description: 'Feature requests, bug reports, messages and app errors', icon: 'developer' }] : []),
+    ...(context.developer ? [{ id: 'developer', label: 'Developer', href: '/developer', description: 'Reports, ideas, app errors and system health', icon: 'developer' }] : []),
   ]
   const mine: MenuEntry[] = own ? [
     ...(head ? [{ id: 'committee', label: 'Overview', bar: 'Committee', href: '/committee', description: 'Who is doing what in the committee you lead', icon: 'committee', keywords: 'my committee members workload' }] : []),
@@ -155,7 +155,7 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
       { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', icon: 'deliverables' },
       speakers,
       { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages to the whole team', icon: 'announcements' },
-      ...(has(context, 'reports.view') ? [{ id: 'reports', label: 'Reports', href: '/reports', description: 'Progress and exports', icon: 'reports' }] : []),
+      ...(has(context, 'reports.view') ? [{ id: 'reports', label: 'Reports', href: '/reports', description: 'Charts of how the work is going', icon: 'reports' }] : []),
     ] })
     groups.push({ id: 'setup', label: 'Setup', entries: [
       ...(has(context, 'admin.configure') ? [{ id: 'setup', label: 'Checklist', href: '/admin', description: 'What still needs setting up', icon: 'setup', keywords: 'admin' }] : []),
@@ -166,11 +166,11 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
         { id: 'setup-privacy', label: 'Privacy and data', href: '/admin/privacy', description: 'Privacy notice, retention, visibility and data', icon: 'visibility', keywords: 'security retention export' },
       ] : []),
     ] })
-  } else if (has(context, 'reports.view')) groups.find(group => group.id === 'committee')?.entries.push({ id: 'reports', label: 'Reports', href: '/reports', description: 'Progress and exports for your area', icon: 'reports' })
+  } else if (has(context, 'reports.view') || has(context, 'committee.manage')) groups.find(group => group.id === 'committee')?.entries.push({ id: 'reports', label: 'Reports', href: '/reports', description: 'Charts of how the work is going', icon: 'reports' })
   groups.push({ id: 'everyone', label: 'Everyone', entries: [
     { id: 'people', label: 'People', href: '/people', description: 'Everyone in the core team, and what each committee does', icon: 'people', keywords: 'directory contacts members team' },
     { id: 'event', label: 'Event day', href: '/event', description: 'The countdown, run of show and event-day tools', icon: 'event', keywords: 'war room inventory progress' },
-    { id: 'resources', label: 'Guides', href: '/resources', description: 'Guides, templates and where to start', icon: 'resources', keywords: 'start here help' },
+    { id: 'resources', label: 'Start here', href: '/resources', description: 'Guides, templates and where to start', icon: 'resources', keywords: 'start here help' },
   ] })
   return groups
 }

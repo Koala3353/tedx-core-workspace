@@ -1,4 +1,7 @@
 import { emailCodeErrorFrom } from './EmailCodeSignIn'
+import type { FreeTimeApi } from '../free-time/api'
+import type { TemplatesApi } from '../templates/api'
+import type { NotesApi } from '../meeting-notes/api'
 import type { ViewAsApi } from '../view-as/api'
 import type { CommitteeSetupApi } from '../onboarding/head-setup/api'
 import type { VisibilityApi } from '../admin/visibility/api'
@@ -100,6 +103,11 @@ export type DeniedResult = { state: 'denied'; email?: string; method?: SignInMet
 export type AuthResult = WorkspaceContext | DeniedResult | { state: 'unavailable' | 'signed_out' | 'error' }
 export interface AuthGateway {
   clientState?: ClientStateApi
+  /** Class hours and finding a time to meet. */
+  freeTime?: FreeTimeApi
+  /** Sets of tasks a committee gives out more than once. */
+  templates?: TemplatesApi
+  meetingNotes?: NotesApi
   teamSetup?: TeamSetupApi
   warRoom?: WarRoomApi
   whoToAsk?: WhoToAskApi
@@ -398,6 +406,9 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
   return {
     privacy,
     clientState: createClientStateApi(clientReady),
+    freeTime: lazyApi(() => import('../free-time/api').then(m => m.createFreeTimeApi(clientReady))),
+    templates: lazyApi(() => import('../templates/api').then(m => m.createTemplatesApi(clientReady))),
+    meetingNotes: lazyApi(() => import('../meeting-notes/api').then(m => m.createNotesApi(clientReady))),
     teamSetup: lazyApi(() => import('../team-setup/api').then(m => m.createTeamSetupApi(clientReady))),
     warRoom: lazyApi(() => import('../war-room/api').then(m => m.createWarRoomApi(clientReady))),
     whoToAsk: lazyApi(() => import('../who-to-ask/api').then(m => m.createWhoToAskApi(clientReady))),

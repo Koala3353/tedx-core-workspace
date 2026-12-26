@@ -35,7 +35,8 @@ export function CommitteesStatus({ api }: { api?: WarRoomApi }) {
     : error ? <InlineError title="Couldn't load the committees" description={error} onRetry={reload} /> : <Skeleton rows={8} label="Loading every committee" />
   const lines = committeeLines(board)
   if (!lines.length) return <StageEmptyState framed art="nothingAssigned" title="No committees yet" description="Add the committees first, and then their progress shows up here." action={<Link className="button button--secondary" to="/admin?view=committees">Set up committees</Link>} />
-  return <table className="co-table">
+  const charts = context && !isGuest(context) && ['admin.configure', 'roles.manage'].some(c => context.capabilities.includes(c))
+  return <>{charts ? <p className="co-charts"><Link to="/reports">See the charts in Reports</Link></p> : null}<table className="co-table">
     <caption className="visually-hidden">How each committee is doing, most urgent first</caption>
     <thead><tr><th scope="col">Committee</th><th scope="col">Head</th><th scope="col">Work done</th><th scope="col">Late</th><th scope="col">Next deliverable</th><th scope="col">Status</th></tr></thead>
     <tbody>{lines.map(line => {
@@ -49,5 +50,5 @@ export function CommitteesStatus({ api }: { api?: WarRoomApi }) {
         <td data-label="Status">{line.health ? <StatusPill state={line.health} tone={healthTone[line.health]} label={healthLabel[line.health]} /> : <span className="co-none">No deliverables</span>}</td>
       </tr>
     })}</tbody>
-  </table>
+  </table></>
 }

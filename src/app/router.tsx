@@ -124,6 +124,9 @@ const FormPreviewPage = lazyPage(() => import('../features/forms/FormPreviewPage
 const CatalogPage = lazyPage(() => import('../features/requests/catalog/CatalogPage').then(m => m.CatalogPage))
 const HandoffPage = lazyPage(() => import('../features/handoffs/HandoffScreens').then(m => m.HandoffPage))
 const HandoffsPage = lazyPage(() => import('../features/handoffs/HandoffScreens').then(m => m.HandoffsPage))
+const TemplatesPage = lazyPage(() => import('../features/templates/Templates').then(m => m.TemplatesPage))
+const MeetingNotesPage = lazyPage(() => import('../features/meeting-notes/MeetingNotes').then(m => m.MeetingNotesPage))
+const FreeTimePage = lazyPage(() => import('../features/free-time/FreeTime').then(m => m.FreeTimePage))
 const TimelinePage = lazyPage(() => import('../features/timeline/TimelinePage').then(m => m.TimelinePage))
 const WorkingTogetherPage = lazyPage(() => import('../features/synergies/WorkingTogetherPage').then(m => m.WorkingTogetherPage))
 const AgreementPage = lazyPage(() => import('../features/synergies/AgreementPage').then(m => m.AgreementPage))
@@ -346,15 +349,27 @@ function TalentRoute({ api, tasks }: { api: NonNullable<AuthGateway['speakerPort
   return <TalentDashboardPage key={context.termId} api={api} tasks={tasks} termId={context.termId} />
 }
 
+/** Committee tasks > Templates. The hub shows this tab to heads and PMs, and the server checks again. */
+function TemplatesRoute({ gateway }: { gateway: AuthGateway }) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  return context && gateway.templates && gateway.tasks ? <TemplatesPage key={context.termId} api={gateway.templates} tasks={gateway.tasks} freeTime={gateway.freeTime} termId={context.termId} /> : null
+}
+/** Notes for one meeting, opened from its calendar event. */
+function NotesRoute({ gateway }: { gateway: AuthGateway }) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  return context && !isGuest(context) && gateway.meetingNotes && gateway.calendar && gateway.tasks ? <MeetingNotesPage api={gateway.meetingNotes} calendar={gateway.calendar} tasks={gateway.tasks} termId={context.termId} /> : <Unavailable title="Meeting notes" />
+}
+
 /** Calendar (/calendar): the month, the agenda and the Gantt chart. */
 function SchedulePage({ gateway }: { gateway: AuthGateway }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const guest = !context || isGuest(context)
-  const timeline = !guest ? gateway.timeline : undefined
+  const timeline = !guest ? gateway.timeline : undefined, freeTime = !guest ? gateway.freeTime : undefined
   return <ScheduleHub
     month={() => gateway.calendar ? <CalendarPage api={gateway.calendar} /> : <Unavailable title="Calendar" />}
     agenda={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'list', param: 'agenda' }} /> : undefined}
-    gantt={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'gantt', param: 'gantt' }} /> : undefined} />
+    gantt={timeline ? () => <TimelinePage api={timeline} lockedView={{ timeline: 'gantt', param: 'gantt' }} /> : undefined}
+    free={freeTime && context ? () => <FreeTimePage api={freeTime} termId={context.termId} leads={context.capabilities.some(c => c === 'committee.manage' || c === 'admin.configure' || c === 'roles.manage')} /> : undefined} />
 }
 
 /** Budget: reviewers come here to review, so their queue leads; everyone else starts with their own plans. */
@@ -471,7 +486,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'committee/tasks', element: <CommitteeTasksHub
         tasks={gateway.tasks?()=><TasksPage api={gateway.tasks!} files={gateway.files} committee exportCsv={gateway.exportOperationalWork}/>:undefined}
         deliverables={gateway.deliverables?()=><DeliverablesRoute api={gateway.deliverables!} commands={gateway.deliverableCommands} exportCsv={gateway.exportOperationalWork}/>:undefined}
-        talent={gateway.speakerPortal&&gateway.tasks?()=><TalentRoute api={gateway.speakerPortal!} tasks={gateway.tasks!}/>:undefined}/> },
+        talent={gateway.speakerPortal&&gateway.tasks?()=><TalentRoute api={gateway.speakerPortal!} tasks={gateway.tasks!}/>:undefined}
+        templates={gateway.templates&&gateway.tasks?()=><TemplatesRoute gateway={gateway}/>:undefined}/> },
       { path: 'committees', element: <CommitteesHub status={()=><CommitteesStatus api={gateway.warRoom}/>} timeline={()=><WarRoomPage api={gateway.warRoom} scope={{units:[],all:true}}/>}/> },
       { path: 'approve', element: <ApproveHub
         waiting={gateway.overview?()=><WaitingForYou/>:undefined}
@@ -489,6 +505,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       // Old addresses, in links people already have. movedHref says where each one lives now.
       ...['work','inbox','team','desk','reviews','guests','event/speakers'].map(path=>({path,element:<MovedToView/>})),
       { path: 'calendar', element: <SchedulePage gateway={gateway}/> },
+      { path: 'calendar/notes/:eventId', element: <NotesRoute gateway={gateway}/> },
       { path: 'event', element: <MovedToView><EventHub
         runOfShow={gateway.runOfShow?()=><RunOfShowPage api={gateway.runOfShow!}/>:undefined}
         progress={()=><ProgressPage api={gateway.progress}/>}

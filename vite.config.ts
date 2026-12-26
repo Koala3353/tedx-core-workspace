@@ -1,7 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { createHash } from 'node:crypto'
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
-import { join } from 'node:path'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vite'
 import { readClientEnvironment } from './src/lib/env.ts'
@@ -9,6 +10,15 @@ import { readClientEnvironment } from './src/lib/env.ts'
 // Vercel injects this even when system env exposure is disabled. Keep its
 // observability metadata out of the browser bundle and the app configuration.
 delete process.env.VITE_VERCEL_OBSERVABILITY_CLIENT_CONFIG
+
+const readerPath = 'assets/ocr-7.0.0/'
+const require = createRequire(import.meta.url)
+const engine = () => dirname(createRequire(require.resolve('tesseract.js')).resolve('tesseract.js-core/package.json'))
+const readerFiles: [string, () => string][] = [
+  ['worker.min.js', () => join(dirname(require.resolve('tesseract.js/package.json')), 'dist/worker.min.js')],
+  ...['', '-simd', '-relaxedsimd'].map((kind): [string, () => string] => [`tesseract-core${kind}-lstm.wasm.js`, () => join(engine(), `tesseract-core${kind}-lstm.wasm.js`)]),
+  ['eng.traineddata.gz', () => join(dirname(require.resolve('@tesseract.js-data/eng/package.json')), '4.0.0_best_int/eng.traineddata.gz')],
+]
 
 export default defineConfig(({ command, mode }) => {
   const values = loadEnv(mode, process.cwd(), 'VITE_')
@@ -98,6 +108,20 @@ export default defineConfig(({ command, mode }) => {
       },
       generateBundle() {
         this.emitFile({ type: 'asset', fileName: 'nominate/config.js', source: nominateConfig })
+      },
+    }, {
+      // The schedule reader (src/features/free-time/ocr.ts) reads a screenshot on the person's own
+      // device. Its worker, engine and English data are served from this site, only when it is used.
+      // Under assets/ the service worker keeps them, and the version in the path makes that safe.
+      name: 'schedule-reader',
+      configureServer(server) {
+        for (const [name, from] of readerFiles) server.middlewares.use(`${base}${readerPath}${name}`, (_request, response) => {
+          response.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript; charset=utf-8' : 'application/octet-stream')
+          response.end(readFileSync(from()))
+        })
+      },
+      generateBundle() {
+        for (const [name, from] of readerFiles) this.emitFile({ type: 'asset', fileName: readerPath + name, source: readFileSync(from()) })
       },
     }, {
       name: 'workspace-host-headers',

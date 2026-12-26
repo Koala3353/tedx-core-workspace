@@ -133,7 +133,7 @@ export function DevicePush({ api, term, canManage, mode, installHint, listOnly =
         : state === 'off' ? <Button pendingLabel="Turning on…" aria-describedby={labelId} onClick={() => turnOn()}>Turn on</Button> : null}
     </div> : null}
     {state === 'ios-install' && !listOnly ? <p className="device-push__note">{installHint ?? <Link className="button button--secondary" to="/account#install">How to add it to your Home Screen</Link>}</p> : null}
-    {state === 'on' && mode && mode !== 'immediate' ? <p className="device-push__note">Your alerts are set to {mode === 'digest' ? 'Daily digest' : 'Off'}, so devices only get alerts when that is set to Right away.</p> : null}
+    {state === 'on' && mode && mode !== 'immediate' ? <p className="device-push__note">Your alerts are set to {mode === 'digest' ? 'a summary' : 'paused'}, so devices only get alerts once you choose Right away.</p> : null}
     {state === 'on' ? <div className="device-push__actions">
       <Button variant="secondary" pendingLabel="Sending…" successLabel="Sent" onClick={event => sendTest(event.currentTarget)}>Send a test notification</Button>
     </div> : null}

@@ -16,6 +16,27 @@
 .alert-settings__section { display: grid; gap: var(--sp-3); padding-top: var(--sp-5); border-top: 1px solid var(--line); min-width: 0; }
 .alert-settings__section h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-body); letter-spacing: -0.01em; }
 
+/* The one plain choice (AlertPresetPicker), also used in the first-login wizard. */
+.alert-preset { display: grid; gap: var(--sp-3); justify-items: start; min-width: 0; }
+.alert-preset > .st-choices { width: 100%; }
+.alert-note { margin: 0; font-size: var(--fs-sm); line-height: 1.45; color: var(--muted); }
+
+/* Telegram, opened under its row. */
+.alert-settings__telegram { padding: 0 0 var(--sp-4); }
+.alert-settings__section > .button { justify-self: start; }
+.alert-settings .settings-error, .alert-preset .settings-error { margin: 0; color: var(--warn); }
+.alert-settings .button, .alert-preset .button { min-height: var(--tap); }
+
+/* Choose what you get: a topic per row, a switch per connected channel. */
+.alert-topics { display: grid; min-width: 0; margin-top: var(--sp-2); }
+.alert-topics__head, .alert-topics__row { display: flex; align-items: center; gap: 0; min-width: 0; }
+.alert-topics__head { padding-bottom: var(--sp-1); }
+.alert-topics__head h4 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
+.alert-topics__head span { flex: none; width: 58px; text-align: center; font-size: var(--fs-min); font-weight: 600; color: var(--muted); }
+.alert-topics__row { min-height: 64px; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+.alert-topics__row .alert-row__txt { padding-right: var(--sp-2); }
+.alert-topics__cell { flex: none; width: 58px; min-height: var(--tap); display: grid; place-items: center; }
+
 /* Notifications on this device (full row form) */
 .device-push { display: grid; gap: var(--sp-3); min-width: 0; }
 .device-push__row { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4); border-radius: var(--r-md); background: var(--fill-1); box-shadow: inset 0 0 0 1px var(--line); }
@@ -29,7 +50,7 @@
 .device-push__text > span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; max-width: 60ch; }
 .device-push__text > span[data-state="blocked"] { color: var(--ink-2); }
 .device-push__note { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.4; max-width: 60ch; }
-.device-push__error { margin: 0; color: var(--accent-ink); font-size: var(--fs-sm); }
+.device-push__error { margin: 0; color: var(--warn); font-size: var(--fs-sm); }
 .device-push__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
 .device-push .auth-actions { margin: 0; }
 .device-push__devices h3 { margin: 0 0 var(--sp-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }

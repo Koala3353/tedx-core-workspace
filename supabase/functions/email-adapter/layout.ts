@@ -23,6 +23,8 @@ export type Detail=
   |{kind:'facts';rows:Array<[label:string,value:string]>}
   // One task or deliverable, with its due date drawn as a calendar leaf (due is YYYY-MM-DD).
   |{kind:'item';title:string;note:string;due?:string}
+  // Short rows under a small heading, each with a link when it has its own page.
+  |{kind:'list';title:string;rows:Array<{title:string;note?:string;flag?:boolean;href?:string}>;more?:string}
   // Up to three number tiles, and optionally one progress bar under them.
   |{kind:'stats';tiles:Array<{value:string;label:string;flag?:boolean}>;bar?:{label:string;pct:number}}
   |{kind:'quote';text:string}
@@ -35,7 +37,7 @@ export type ArtName=typeof artNames[number]
 export type EmailLayout={
   subject:string
   preheader:string
-  // A short label above the heading, like the chips in the workspace ("Due today", "New task").
+  // A few words above the heading. The accent tone is for things that are late, due today or waiting.
   eyebrow?:{label:string;tone?:'accent'}
   heading:string
   // The stage picture at the top. Defaults to 'update'.
@@ -44,8 +46,11 @@ export type EmailLayout={
   detail?:Detail|Detail[]
   button?:{label:string;href:string}
   after?:Paragraph[]
+  // Why this person got it. manage links to the setting that turns it off (every email that a setting controls).
   reason:string
+  manage?:Manage
 }
+export type Manage={label:string;href:string}
 
 export const RED='#EB0028'
 // The workspace's dark tokens (src/styles/tokens.css), as solid colours because mail apps drop rgba borders.
@@ -56,6 +61,11 @@ const BODY="Karla,Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Aria
 export const fill=(c:string)=>`background-color:${c};background-image:linear-gradient(${c},${c})`
 // Text wrapped so Gmail on iOS flips its inversion back (see the styles in renderEmail). Other apps ignore it.
 export const keep=(html:string)=>`<div class="gmail-screen"><div class="gmail-diff">${html}</div></div>`
+// Late, due today, waiting for you: a small red square beside light text. Gmail on iOS changes red type into something
+// unreadable, but leaves the square alone because its colour is a gradient image outside the text fix.
+export const marked=(text:string,size=15,color=RED)=>`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+<td valign="top" style="padding:${Math.round(size/3)+1}px 8px 0 0"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="9" height="9" bgcolor="${color}" style="${fill(color)};border-radius:2px;font-size:0;line-height:9px"><div style="width:9px;font-size:0;line-height:9px">&nbsp;</div></td></tr></table></td>
+<td style="font-family:${SANS};font-size:${size}px;line-height:20px;font-weight:700">${keep(`<span class="tx" style="color:${INK}">${esc(text)}</span>`)}</td></tr></table>`
 const MONO="'SF Mono',SFMono-Regular,Menlo,Consolas,'Liberation Mono','Courier New',monospace"
 
 export function esc(value:string):string {
@@ -74,17 +84,18 @@ function paragraphs(list:Paragraph[]):string {
 function detail(d:Detail):string {
   if(d.kind==='code') {
     // Plain text so it can be selected and copied; letter-spacing does not add characters to the copy.
-    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px"><tr>
+    return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 24px"><tr>
 <td class="box" align="center" bgcolor="${BOX}" style="${fill(BOX)};border:1px solid ${LINE};border-radius:16px;padding:22px 12px">${keep(`
 <div class="mt" style="font-family:${SANS};font-size:13px;line-height:18px;color:${MUTED};margin:0 0 8px">${esc(d.label)}</div>
 <div class="tx" style="font-family:${MONO};font-size:36px;line-height:44px;font-weight:700;letter-spacing:8px;padding-left:8px;color:${INK};-webkit-user-select:all;user-select:all">${esc(d.code)}</div>`)}
 </td></tr></table>`
   }
   if(d.kind==='item')return item(d)
+  if(d.kind==='list')return listRows(d)
   if(d.kind==='stats')return stats(d)
   if(d.kind==='quote')return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="${BOX}" style="margin:4px 0 24px;${fill(BOX)};border:1px solid ${LINE};border-radius:16px">
 <tr><td style="padding:18px 20px">${keep(`<p class="tx" style="margin:0;font-family:${BODY};font-size:18px;line-height:28px;color:${INK}">&ldquo;${esc(d.text)}&rdquo;</p>`)}</td></tr></table>`
-  if(d.kind==='steps')return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px">${d.items.map((s,i)=>`<tr>
+  if(d.kind==='steps')return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 12px">${d.items.map((s,i)=>`<tr>
 <td width="44" valign="top" style="padding:0 0 14px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="chip" width="32" height="32" align="center" bgcolor="${CHIP}" style="${fill(CHIP)};border-radius:16px;font-family:${SANS};font-size:15px;line-height:32px;font-weight:700">${keep(`<span class="tx" style="color:${INK}">${i+1}</span>`)}</td></tr></table></td>
 <td valign="top" style="padding:3px 0 14px;font-family:${BODY};font-size:16px;line-height:26px">${keep(`<span class="t2" style="color:${INK2}">${esc(s)}</span>`)}</td></tr>`).join('')}</table>`
   const rows=d.rows.map(([label,value],i)=>`<tr>
@@ -118,28 +129,35 @@ function stats(d:Extract<Detail,{kind:'stats'}>):string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 ${d.bar?18:24}px"><tr>${tiles}</tr></table>${bar}`
 }
 
-function button(b:{label:string;href:string}):string {
-  // A pill like the workspace's main button. 15px + 22px + 15px padding gives a 52px tap target.
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 22px"><tr>
-<td align="center" bgcolor="${RED}" style="${fill(RED)};border-radius:999px">
-<a href="${esc(b.href)}" target="_blank" style="display:inline-block;padding:15px 34px;${fill(RED)};border-radius:999px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">${esc(b.label)}&nbsp;&nbsp;&rarr;</a>
+function listRows(d:Extract<Detail,{kind:'list'}>):string {
+  const rows=d.rows.map(r=>{
+    const title=`<span class="tx" style="color:${INK}">${esc(r.title)}</span>`
+    const line=`<div style="font-family:${SANS};font-size:16px;line-height:23px;font-weight:600;word-break:break-word;overflow-wrap:anywhere">${r.href?`<a href="${esc(r.href)}" target="_blank" class="tx" style="color:${INK};text-decoration:underline;text-decoration-color:${MUTED}">${title}</a>`:title}</div>`
+    const note=r.note?`<div class="mt" style="margin-top:2px;font-family:${BODY};font-size:14px;line-height:20px;color:${MUTED}">${esc(r.note)}</div>`:''
+    return `<tr><td style="padding:12px 0;border-top:1px solid ${LINE}">${r.flag&&r.note?keep(line)+`<div style="padding-top:3px">${marked(r.note,14)}</div>`:keep(line+note)}</td></tr>`
+  }).join('')
+  const more=d.more?`<tr><td style="padding:12px 0 0;border-top:1px solid ${LINE}">${keep(`<div class="mt" style="font-family:${BODY};font-size:14px;line-height:20px;color:${MUTED}">${esc(d.more)}</div>`)}</td></tr>`:''
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px"><tr>
+<td style="padding:0 0 10px">${keep(`<h2 class="tx" style="margin:0;font-family:${SANS};font-size:18px;line-height:24px;font-weight:700;letter-spacing:-0.2px;color:${INK}">${esc(d.title)}</h2>`)}</td></tr>${rows}${more}</table>`
+}
+
+// The one button. Corners match the workspace, and it fills the width on a phone (see .btn in the styles).
+export function button(b:{label:string;href:string}):string {
+  // 15px + 22px + 15px gives a 52px tap target.
+  return `<table role="presentation" class="btn" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px"><tr>
+<td align="center" bgcolor="${RED}" style="${fill(RED)};border-radius:12px">
+<a href="${esc(b.href)}" target="_blank" class="btn" style="display:inline-block;padding:15px 32px;${fill(RED)};border-radius:12px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">${esc(b.label)}</a>
 </td></tr></table>`
 }
 
-// Under everything else in the card, for mail apps that block the button.
+// Under everything else in the card, for mail apps that block the button. The text version has the full address.
 function fallback(href:string):string {
-  return href.startsWith('mailto:')?'':keep(`<p class="mt" style="margin:4px 0 12px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED};word-break:break-all">If the button doesn't work, open this link: <a class="mt" href="${esc(href)}" target="_blank" style="color:${MUTED};text-decoration:underline">${esc(href)}</a></p>`)
+  return href.startsWith('mailto:')?'':keep(`<p class="mt" style="margin:0 0 12px;font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">If the button does not open, <a class="mt" href="${esc(href)}" target="_blank" style="color:${MUTED};text-decoration:underline">use this link instead</a>.</p>`)
 }
 
 function eyebrow(e:{label:string;tone?:'accent'}):string {
-  // Urgent labels are a solid red pill with white type, like the button, so they need no Gmail fix.
-  // Red text is kept outside the fix because it breaks red (Gmail's inversion keeps red red anyway).
-  const accent=e.tone==='accent'
-  const bg=accent?RED:CHIP
-  const label=`<span class="${accent?'':'t2'}" style="color:${accent?'#ffffff':INK2}">${esc(e.label)}</span>`
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr>
-<td class="${accent?'':'chip'}" bgcolor="${bg}" style="${fill(bg)};border-radius:999px;padding:5px 12px;font-family:${SANS};font-size:13px;line-height:18px;font-weight:700;color:${accent?'#ffffff':INK2}">${accent?label:keep(label)}</td>
-</tr></table>`
+  return e.tone==='accent'?`<div style="padding:0 0 6px">${marked(e.label)}</div>`
+    :keep(`<p class="mt" style="margin:0 0 6px;font-family:${SANS};font-size:15px;line-height:20px;font-weight:700;color:${MUTED}">${esc(e.label)}</p>`)
 }
 
 // Every email carries both versions between comments: the pictures, and what stands in for them. The relay
@@ -150,7 +168,7 @@ export const plainArt=(html:string)=>html.replace(/<!--art-->[\s\S]*?<!--\/art--
 export const pictureArt=(html:string)=>html.replace(/<!--plain-->[\s\S]*?<!--\/plain-->/g,'').replace(/<!--\/?art-->/g,'')
 
 // The page around the card: logo, stage picture, card and footer. inner is rows of the card's table.
-export function shell(e:{subject:string;preheader:string;art:ArtName;inner:string;reason:string;width?:number}):string {
+export function shell(e:{subject:string;preheader:string;art:ArtName;inner:string;reason:string;manage?:Manage;width?:number}):string {
   // Zero-width padding keeps inbox previews from pulling in body text after the preheader.
   const pad='&#847;&zwnj;&nbsp;'.repeat(40),width=e.width??560
   return `<!doctype html>
@@ -167,7 +185,7 @@ export function shell(e:{subject:string;preheader:string;art:ArtName;inner:strin
 :root{color-scheme:dark;supported-color-schemes:dark}
 body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 a{color:inherit}
-@media (max-width:600px){.px{padding-left:20px!important;padding-right:20px!important}.outer{padding:18px 8px 24px!important}.h1{font-size:26px!important;line-height:32px!important}}
+@media (max-width:600px){.px{padding-left:20px!important;padding-right:20px!important}.outer{padding:18px 8px 24px!important}.h1{font-size:28px!important;line-height:33px!important}.btn{width:100%!important;box-sizing:border-box!important;display:block!important}table.btn{display:table!important}}
 /* Gmail on iOS: undo its full colour inversion on text. */
 u + .body .gmail-screen{background:#000;mix-blend-mode:screen}
 u + .body .gmail-diff{background:#000;mix-blend-mode:difference}
@@ -201,7 +219,7 @@ ${e.inner}
 </td></tr>
 <tr><td class="px" align="center" style="padding:24px 24px 8px">${keep(`
 <p class="t2" style="margin:0 0 8px;font-family:${SANS};font-size:13px;line-height:20px;font-weight:600;color:${INK2}">${esc(SIGNATURE)}</p>
-<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED}">${esc(e.reason)}</p>
+<p class="mt" style="margin:0 0 8px;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED}">${esc(e.reason)}${e.manage?` <a class="t2" href="${esc(e.manage.href)}" target="_blank" style="color:${INK2};text-decoration:underline">${esc(e.manage.label)}</a>.`:''}</p>
 <p class="mt" style="margin:0;font-family:${SANS};font-size:12px;line-height:19px;color:${MUTED}">${esc(LICENSE_LINE)}</p>`)}
 </td></tr>
 </table>
@@ -213,9 +231,9 @@ ${e.inner}
 
 export function renderEmail(e:EmailLayout):string {
   const details=e.detail?Array.isArray(e.detail)?e.detail:[e.detail]:[]
-  return shell({subject:e.subject,preheader:e.preheader,art:e.art??'update',reason:e.reason,inner:`<tr><td class="px" style="padding:8px 32px 16px">
+  return shell({subject:e.subject,preheader:e.preheader,art:e.art??'update',reason:e.reason,manage:e.manage,inner:`<tr><td class="px" style="padding:12px 32px 16px">
 ${e.eyebrow?eyebrow(e.eyebrow):''}
-${keep(`<h1 class="tx h1" style="margin:0 0 12px;font-family:${SANS};font-size:30px;line-height:36px;font-weight:800;letter-spacing:-0.8px;color:${INK}">${esc(e.heading)}</h1>
+${keep(`<h1 class="tx h1" style="margin:0 0 ${e.body.length?12:18}px;font-family:${SANS};font-size:32px;line-height:38px;font-weight:800;letter-spacing:-0.8px;color:${INK}">${esc(e.heading)}</h1>
 ${paragraphs(e.body)}`)}
 ${details.map(detail).join('')}
 ${e.after?keep(paragraphs(e.after)):''}

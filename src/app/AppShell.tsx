@@ -31,7 +31,6 @@ const CommandPalette = lazyExport(() => import('../features/palette/Palette'), '
 const Tutorial = lazyExport(() => import('../features/tutorial/Tutorial'), 'Tutorial')
 const FirstRunWelcome = lazyExport(() => import('../features/welcome/FirstRun'), 'FirstRunWelcome')
 const SetupWizard = lazyExport(() => import('../features/setup-wizard/SetupWizard'), 'SetupWizard')
-const HeadSetupOnboarding = lazyExport(() => import('../features/onboarding/head-setup'), 'HeadSetupOnboarding')
 const AskTedxHost = lazyExport(() => import('../features/tedx-assist/AskTedx'), 'AskTedxHost')
 import { countVisit, useInstalledReport } from '../features/install/InstallBanner'
 
@@ -285,8 +284,8 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
     { kind: 'action', label: theme === 'dark' ? 'Light theme' : 'Dark theme', icon: theme === 'dark' ? <Sun size={16} strokeWidth={1.75} /> : <Moon size={16} strokeWidth={1.75} />, onSelect: () => setThemeChoice(theme === 'dark' ? 'light' : 'dark') },
     ...(headerLink ? [{ kind: 'link' as const, label: headerLink.label, to: headerLink.to, icon: <Eye size={16} strokeWidth={1.75} /> }] : []),
     ...(developerBadge.developer ? [{ kind: 'link' as const, label: developerBadge.attention ? `Developer portal (${developerBadge.attention} need you)` : 'Developer portal', to: '/developer', icon: <Code2 size={16} strokeWidth={1.75} /> }] : []),
-    // One way to reach the developer: bugs, ideas and questions all go to Request a feature (an email for guests).
-    ...(canContact ? [{ kind: 'link' as const, label: 'Report a bug or request a feature', to: `${CONTACT_PATH}?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }]
+    // One way to reach the developer: bugs, ideas and questions all go to Report a problem or idea (an email for guests).
+    ...(canContact ? [{ kind: 'link' as const, label: 'Report a problem or idea', to: `${CONTACT_PATH}?from=${encodeURIComponent(location.pathname)}`, icon: <Bug size={16} strokeWidth={1.75} /> }]
       : !memberPreviewPath ? [{ kind: 'action' as const, label: 'Email the developer', icon: <Bug size={16} strokeWidth={1.75} />, onSelect: () => openDeveloperMessage() }] : []),
     ...(admin && siteEditor && live ? [{ kind: 'action' as const, label: 'Edit site wording', icon: <PenLine size={16} strokeWidth={1.75} />, onSelect: () => setSiteEditing(true) }] : []),
     ...(live && gateway ? [{ kind: 'separator' as const }, { kind: 'action' as const, label: 'Sign out', quiet: true, icon: <LogOut size={16} strokeWidth={1.75} />, onSelect: () => void signOut() }] : []),
@@ -376,7 +375,6 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
       {live && !guest ? <Suspense fallback={null}><FirstRunWelcome /></Suspense> : null}
       {live && !guest && welcomeSettled ? <Suspense fallback={null}><Tutorial /></Suspense> : null}
       {live ? <Suspense fallback={null}><SetupWizard /></Suspense> : preview && import.meta.env.DEV ? <Suspense fallback={null}><SetupWizard preview /></Suspense> : null}
-      {live && !guest ? <Suspense fallback={null}><HeadSetupOnboarding /></Suspense> : null}
       {!guest ? <Suspense fallback={null}><AskTedxHost api={gateway?.tedxAssist} /></Suspense> : null}
       <Toaster />
     </div>

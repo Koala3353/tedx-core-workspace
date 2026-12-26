@@ -73,7 +73,7 @@ type Open={kind:'event';key:string}|null
 
 function CalendarBrowse({api}:{api:CalendarApi}){
  const c=useRouteLoaderData('workspace')as WorkspaceContext,[search,setSearch]=useSearchParams(),todayKey=today(),month=search.get('month')??todayKey.slice(0,7),unit=search.get('unit')??''
- const[page,setPage]=useState(1),[epoch,setEpoch]=useState(0),[selected,setSelected]=useState<string|null>(null),[draftDay,setDraftDay]=useState<string|null>(null),[open,setOpen]=useState<Open>(null),[filters,setFilters]=useState(false),[picked,setPicked]=useState<{month:string;day:string}|null>(null),[notice,setNotice]=useState('')
+ const[page,setPage]=useState(1),[epoch,setEpoch]=useState(0),[selected,setSelected]=useState<string|null>(null),[draftDay,setDraftDay]=useState<string|null>(null),[draftTime,setDraftTime]=useState<DraftTime|null>(null),[open,setOpen]=useState<Open>(null),[filters,setFilters]=useState(false),[picked,setPicked]=useState<{month:string;day:string}|null>(null),[notice,setNotice]=useState('')
  let from='',to='',inputError=''
  try{calendarDay(month+'-01');const r=windowFor(month+'-01','month');from=r.start;to=addDays(r.end,1)}catch{inputError='Choose a valid month.'}
  const identity='memberId'in c?c.memberId:c.guestAccessId,member='memberId'in c,scope=JSON.stringify([c.termId,identity,month,unit,page]),key=refreshKey(scope,epoch)
@@ -105,20 +105,23 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  // The last good read for this scope keeps open sheets steady through background refreshes.
  const draftBase=!inputError&&good?.scope===scope?good.value:null,selectedItem=draftBase?.items.find(e=>e.key===selected),sync=member?api.sync:undefined
  const openItem=open&&draftBase?draftBase.items.find(e=>e.key===open.key)??null:null
- function openNew(date:string|null){setOpen(null);setDraftDay(date);setSelected('new')}
+ function openNew(date:string|null){setOpen(null);setDraftTime(null);setDraftDay(date);setSelected('new')}
  // "Add" in the header opens the form here with ?compose=1. The server says who may add events.
  const compose=search.get('compose')==='1',canAdd=!!draftBase?.canCreate
  useEffect(()=>{
   if(!compose||!draftBase)return
   // Deferred a frame, like the event links above.
   const frame=requestAnimationFrame(()=>{
-   if(canAdd){setOpen(null);setDraftDay(todayKey);setSelected('new')}else setNotice('Only committee heads and PMs can add events. Ask your head to put this one on the schedule.')
-   setSearch(p=>{const next=new URLSearchParams(p);next.delete('compose');return next},{replace:true})
+   if(canAdd){
+    // Free time sends the day, start and end it found: &on=2027-01-06&at=16:00&until=17:00&unit=<id>.
+    const on=search.get('on')??'',at=search.get('at')??'',until=search.get('until')??'',ok=/^\d{4}-\d{2}-\d{2}$/.test(on)&&/^\d{2}:\d{2}$/.test(at)&&/^\d{2}:\d{2}$/.test(until)
+    setOpen(null);setDraftDay(ok?on:todayKey);setDraftTime(ok?{at,until,unit:search.get('unit')??''}:null);setSelected('new')}else setNotice('Only committee heads and PMs can add events. Ask your head to put this one on the schedule.')
+   setSearch(p=>{const next=new URLSearchParams(p);for(const k of ['compose','on','at','until'])next.delete(k);return next},{replace:true})
   })
   return()=>cancelAnimationFrame(frame)
- },[compose,draftBase,canAdd,todayKey,setSearch])
+ },[compose,draftBase,canAdd,todayKey,search,setSearch])
  function openEdit(k:string){setOpen(null);setDraftDay(null);setSelected(k)}
- function closeEditor(){setSelected(null);setDraftDay(null)}
+ function closeEditor(){setSelected(null);setDraftDay(null);setDraftTime(null)}
  const unitName=unit?v?.units.find(u=>u.id===unit)?.name??'One committee':''
  const agendaId=useId()
  // Only what touches this month (the server pages by window; this also guards against stray rows).
@@ -176,7 +179,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
    </>:null}
   <EventSheet api={api} term={c.termId} event={openItem} sync={sync} identity={identity} onEdit={openEdit} onClose={()=>setOpen(null)} onDeleted={()=>{setOpen(null);setEpoch(n=>n+1)}}/>
   <FilterSheet open={filters} onClose={()=>setFilters(false)} month={month} unit={unit} units={v?.units??good?.value.units??[]} onMonth={m=>filter('month',m)} onUnit={u=>filter('unit',u)}/>
-  {editorOpen&&draftBase?<CalendarEditor key={c.termId+identity+selected+(draftDay??'')} api={api} term={c.termId} result={draftBase} event={selectedItem} month={month} day={draftDay} onClose={closeEditor} onSaved={()=>{const edited=selected!=='new';closeEditor();setNotice('');setEpoch(n=>n+1);toast(edited?'Event updated':'Event added')}}/>:v&&selected&&selected!=='new'&&!selectedItem?<p className="mcal-muted" role="status">That event isn't on this page. Go to its month to edit it.</p>:null}
+  {editorOpen&&draftBase?<CalendarEditor key={c.termId+identity+selected+(draftDay??'')} api={api} term={c.termId} result={draftBase} event={selectedItem} month={month} day={draftDay} time={draftTime} onClose={closeEditor} onSaved={()=>{const edited=selected!=='new';closeEditor();setNotice('');setEpoch(n=>n+1);toast(edited?'Event updated':'Event added')}}/>:v&&selected&&selected!=='new'&&!selectedItem?<p className="mcal-muted" role="status">That event isn't on this page. Go to its month to edit it.</p>:null}
  </div>
 }
 
@@ -303,7 +306,8 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose,onDeleted}:{a
    ]}/>
    {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">This is another committee's event. Only the title and time are shared with you.</p>:null}
    {shown.description?<p className="mcal-detail__desc">{shown.description}</p>:hides(shown,'description')&&shown.detail!=='busy'?<div className="mcal-detail__desc"><HiddenField by={shown.hiddenBy} label="Notes"/></div>:null}
-   {shown.href||shown.canEdit?<div className="mcal-detail__links">
+   {shown.href||shown.canEdit||shown.source==='local'?<div className="mcal-detail__links">
+    {shown.source==='local'&&shown.state!=='cancelled'&&(shown.detail??'full')==='full'?<Link className="button button--secondary button--sm" to={'/calendar/notes/'+shown.key.slice(6)}>Meeting notes</Link>:null}
     {shown.href?<Link className="button button--secondary button--sm" to={shown.href}>Open the work item</Link>:null}
     {shown.canEdit?<Button variant="quiet" size="sm" onClick={()=>onEdit(shown.key)}>Edit event</Button>:null}
     {shown.canEdit&&shown.source==='local'&&shown.state!=='cancelled'?<Button variant="danger" size="sm" onClick={async()=>{if(await deleteEvent(api,term,shown))onDeleted()}}>Delete event</Button>:null}
@@ -341,14 +345,17 @@ function FilterSheet({open,onClose,month,unit,units,onMonth,onUnit}:{open:boolea
  </Sheet>
 }
 
+/** A meeting time picked in Calendar > Free time. */
+type DraftTime={at:string;until:string;unit:string}
+
 /** Who a new event is for to begin with: a head's own committee, or everyone for PMs, who manage many. */
 function startsFor(r:CalendarResult):{visibility:CalendarEvent['visibility'];unit:string}{
  if(r.managedUnits.length===1||(r.managedUnits.length&&!r.canPublishCore))return{visibility:'unit',unit:r.managedUnits.length===1?r.managedUnits[0].id:''}
  return{visibility:r.canPublishCore?'core':'restricted',unit:''}
 }
 
-function CalendarEditor({api,term,result:r,event:e,month,day,onClose,onSaved}:{api:CalendarApi;term:string;result:CalendarResult;event?:CalendarEvent;month:string;day:string|null;onClose:()=>void;onSaved:(key:string)=>void}){
- const first=day??month+'-01',formId=useId(),m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??startsFor(r).visibility,unit:e?.unitId??startsFor(r).unit,allDay:e?.allDay===false?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:datetime(e?.startsAt??null),endsAt:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false),[open,setOpen]=useState(true)
+function CalendarEditor({api,term,result:r,event:e,month,day,time,onClose,onSaved}:{api:CalendarApi;term:string;result:CalendarResult;event?:CalendarEvent;month:string;day:string|null;time?:DraftTime|null;onClose:()=>void;onSaved:(key:string)=>void}){
+ const first=day??month+'-01',formId=useId(),own=time&&r.managedUnits.some(u=>u.id===time.unit)?time.unit:'',m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')+(time?':'+time.at+time.until:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??(own?'unit':startsFor(r).visibility),unit:e?.unitId??(own||startsFor(r).unit),allDay:e?.allDay===false||time?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:time?first+'T'+time.at:datetime(e?.startsAt??null),endsAt:time?first+'T'+time.until:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false),[open,setOpen]=useState(true)
  const field=(name:string,label:string,type='text',max=2000,hint?:string)=><TextField id={'event-'+name} label={label} type={type} value={m.fields[name]} maxLength={max} disabled={m.locked} hint={hint} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}/>
  const select=(name:string,label:string,options:ReactNode)=><div className="form-field"><label htmlFor={'event-'+name}>{label}</label><select id={'event-'+name} disabled={m.locked} value={m.fields[name]} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}>{options}</select></div>
  const busy=m.busy||landing

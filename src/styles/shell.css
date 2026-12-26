@@ -84,7 +84,7 @@
 }
 
 /* How many things wait behind a menu entry. */
-.nav-link__count { flex: none; color: var(--on-inverse); font-size: var(--fs-min); font-weight: 700; line-height: 20px; text-align: center; padding: 0; background: none; }
+.nav-link__count { flex: none; color: var(--color-ink); font-size: var(--fs-min); font-weight: 700; line-height: 20px; text-align: center; padding: 0; background: none; }
 
 /* ── Sidebar: three flat groups, then who you are ─────────────────────────────── */
 .sidebar { gap: 20px; padding: 20px 12px 12px; }

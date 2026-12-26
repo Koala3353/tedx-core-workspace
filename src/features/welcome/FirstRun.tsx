@@ -5,12 +5,13 @@ import { useShellServices } from '../../app/shellServices'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { WelcomeCinematic } from './WelcomeCinematic'
 import { useWelcomeSeen } from './useWelcomeSeen'
+import { readLocalSetup } from '../setup-wizard/gate'
 
 /*
- * First-run welcome: plays the cinematic once per person per device, the first time they open the
- * workspace (before the tour and setup). People who already finished setup on the server are treated
- * as returning and never see it unless they choose "Watch the welcome again" in Settings.
- * The tour waits for `useWelcomeSettled()` so the two never overlap.
+ * First-run welcome: plays the cinematic once per person, the first time they open the portal, and
+ * hands over to the setup wizard, which waits for `useWelcomeSettled()`. Anyone who has finished
+ * setup, or already started it (on this device or another, like the iPhone home screen app), goes
+ * straight past it. Settings > Watch the welcome again plays it on request.
  */
 export { replayWelcome, useWelcomeSettled } from './settled'
 
@@ -35,11 +36,13 @@ function Gate({ memberKey, name }: { memberKey: string; name: string }) {
       const server = clientState ? await clientState.read().catch(() => null) : null
       if (!live) return
       if (server) setInfo({ committee: server.committee, position: server.position })
-      // Returning people (setup already done) skip the welcome; it stays available in Settings.
-      if (server?.setupDone) { markSeen(); setPhase('done') } else setPhase('show')
+      const started = !!server?.setupDone || (server?.setupStep ?? 0) > 0 || !!readLocalSetup(memberKey)
+      // Counted as seen from the start, so closing the app halfway doesn't play it again.
+      markSeen()
+      setPhase(started ? 'done' : 'show')
     })()
     return () => { live = false }
-  }, [phase, clientState, markSeen])
+  }, [phase, clientState, markSeen, memberKey])
 
   useEffect(() => {
     const replay = () => setPhase('show')

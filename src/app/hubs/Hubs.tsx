@@ -64,13 +64,14 @@ function Slots({ names, capabilities }: { names: HubSlotName[]; capabilities: re
 type Render = () => ReactNode
 
 /** Committee tasks: the board, list or people view, the committee's deliverables, and Talent Management's dashboard for those who may open it. Route "/committee/tasks?view=". */
-export function CommitteeTasksHub({ tasks, deliverables, talent }: { tasks?: Render; deliverables?: Render; talent?: Render }) {
+export function CommitteeTasksHub({ tasks, deliverables, talent, templates }: { tasks?: Render; deliverables?: Render; talent?: Render; templates?: Render }) {
   const member = useMember()
   const access = useTalentAccess(member, !!talent)
   const views: ViewDef[] = [
     ...(tasks ? [{ value: 'tasks', label: 'Tasks', render: tasks }] : []),
     ...(deliverables ? [{ value: 'deliverables', label: 'Deliverables', render: deliverables }] : []),
     ...(talent && access.show ? [{ value: 'talent', label: 'Talent Management', render: talent }] : []),
+    ...(templates && member && ['committee.manage', 'admin.configure'].some(c => (member.capabilities as readonly string[]).includes(c)) ? [{ value: 'templates', label: 'Templates', render: templates }] : []),
   ]
   return <ViewPage title="Committee tasks" description="Everything your committee is working on, and who is doing it." label="Committee task views" idPrefix="work" views={views} loading={access.loading} className="view-page--wide" />
 }
@@ -166,11 +167,12 @@ export function SetupStrip({ at }: { at: string }) {
 }
 
 /** Calendar: dates in one place. Views Month (events and deadlines), Agenda and Gantt (work over the weeks). Route "/calendar?view=". */
-export function ScheduleHub({ month, agenda, gantt, title = 'Calendar' }: { month: Render; agenda?: Render; gantt?: Render; title?: string }) {
+export function ScheduleHub({ month, agenda, gantt, free, title = 'Calendar' }: { month: Render; agenda?: Render; gantt?: Render; free?: Render; title?: string }) {
   const views: ViewDef[] = [
     { value: 'month', label: 'Month', render: month },
     ...(agenda ? [{ value: 'agenda', label: 'Agenda', render: agenda }] : []),
     ...(gantt ? [{ value: 'gantt', label: 'Gantt chart', render: gantt }] : []),
+    ...(free ? [{ value: 'free', label: 'Free time', render: free }] : []),
   ]
   // Committee, owner and work-type filters carry across views.
   return <ViewPage title={title} description="Meetings, deadlines and committee work over the weeks, all in Manila time." label="Calendar views" idPrefix="schedule" views={views}

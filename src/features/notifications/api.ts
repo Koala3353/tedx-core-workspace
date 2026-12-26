@@ -1,6 +1,7 @@
 import {createNotificationRulesApi,type NotificationRulesApi} from '../admin/notifications/rules-api'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {createTelegramApi,telegramBotName,type TelegramApi} from '../integrations/telegram/api'
+import {createAlertPlanApi} from './alertPlan'
 import type {EmailDigestApi} from '../integrations/email/api'
 import type {PushApi} from './push'
 import{mapCommandError,type CommandResult}from '../../lib/commands'
@@ -18,7 +19,24 @@ export type DeliveryProblems={items:DeliveryProblem[];setup:DeliverySetup[]}
 export type NotificationKindGroup='requests'|'reviews'|'handoffs'|'announcements'|'feature_requests'|'developer'
 export type NotificationKindSetting={group:NotificationKindGroup;enabled:boolean}
 export interface NotificationKindsApi{read(term:string):Promise<NotificationKindSetting[]>;set(term:string,group:NotificationKindGroup,enabled:boolean):Promise<void>}
-export interface NotificationsApi{rules?:NotificationRulesApi;kinds?:NotificationKindsApi;telegram?:TelegramApi;email?:EmailDigestApi;push?:PushApi;read(term:string,page:number):Promise<NotificationPage>;failures(term:string):Promise<Failure[]>;problems?(term:string):Promise<DeliveryProblems>;run(command:NotificationCommand,key:string):Promise<CommandResult<{version:number}>>;
+/** Alert settings by topic and channel (migration 20261227100000). Every call resolves to null while that migration is not live yet. */
+export type AlertPreset='needs_me'|'everything'|'daily'
+export type AlertTiming='now'|'morning'|'week'|'off'
+export type AlertChannel='email'|'telegram'|'device'
+export type AlertTopic='assigned'|'deadlines'|'reviews'|'requests'|'handoffs'|'answers'|'comments'|'changes'|'helping'|'announcements'|'calendar'|'team'|'feature_requests'|'developer'|'daily'|'weekly'
+/** null: this topic never goes to that channel. */
+export type AlertTopicSetting={topic:AlertTopic;email:boolean|null;telegram:boolean|null;device:boolean|null}
+/** leads: this person heads a committee or is a PM, so their Monday summary covers the committees too. */
+export type AlertPlan={preset:AlertPreset|null;timing:AlertTiming;leads:boolean;topics:AlertTopicSetting[]}
+export type TestEmailResult='queued'|'limited'|'off'|'unavailable'|'failed'
+export interface AlertPlanApi{
+ read(term:string):Promise<AlertPlan|null>
+ setPreset(term:string,preset:AlertPreset):Promise<AlertPlan|null>
+ setTiming(term:string,timing:AlertTiming):Promise<AlertPlan|null>
+ setTopics(term:string,topics:AlertTopic[],channel:AlertChannel,enabled:boolean):Promise<AlertPlan|null>
+ testEmail(term:string):Promise<TestEmailResult>
+}
+export interface NotificationsApi{plan?:AlertPlanApi;rules?:NotificationRulesApi;kinds?:NotificationKindsApi;telegram?:TelegramApi;email?:EmailDigestApi;push?:PushApi;read(term:string,page:number):Promise<NotificationPage>;failures(term:string):Promise<Failure[]>;problems?(term:string):Promise<DeliveryProblems>;run(command:NotificationCommand,key:string):Promise<CommandResult<{version:number}>>;
  /** Mark every unread update read (ids omitted), or Undo: mark exactly these ids unread. Migration 20261208150000. */
  markAll?(term:string,read:boolean,ids:string[]|null,key:string):Promise<CommandResult<{ids:string[];count:number}>>}
 const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
@@ -37,13 +55,14 @@ function runtimeTelegram(ready:ReturnType<typeof createSupabaseClient>){
   if(!error&&typeof data==='string'&&telegramBotName.test(data))api=createTelegramApi(ready,location.origin,data)}).catch(()=>undefined)
  return()=>api
 }
-export const safeNotificationHref=(v:unknown)=>typeof v==='string'&&(/^\/(tasks|deliverables|working-together|announcements|feature-requests|developer\/requests)\/[0-9a-f-]{36}$|^\/working-together\/handoffs\/[0-9a-f-]{36}$|^\/(requests|reviews|finance|finance\/reviews|publicity)\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/i.test(v)||/^\/developer(\?view=(inbox|errors))?$/.test(v))
+export const safeNotificationHref=(v:unknown)=>typeof v==='string'&&(/^\/(tasks|deliverables|working-together|announcements|feature-requests|developer\/requests)\/[0-9a-f-]{36}$|^\/working-together\/handoffs\/[0-9a-f-]{36}$|^\/(requests|reviews|finance|finance\/reviews|publicity)\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/i.test(v)||/^\/(developer(\?view=(inbox|errors))?|calendar(\?month=\d{4}-\d{2})?|committee|account)$/.test(v))
 const knownLabels=['Committee agreement update','Handoff update','Restricted request update','You were mentioned','You were mentioned in permitted work','Task assignment or progress update','Deliverable review update','Work due reminder','Overdue work reminder']
 /** Fixed labels for work updates; updates with a kind carry their own short label. */
 const validLabel=(n:NotificationRow)=>knownLabels.includes(n.label)||(typeof n.kind==='string'&&/^[a-z_]{2,20}(\.[a-z_]{2,30})?$/.test(n.kind)&&typeof n.label==='string'&&n.label.length>0&&n.label.length<=120)
 const kindGroups:readonly NotificationKindGroup[]=['requests','reviews','handoffs','announcements','feature_requests','developer']
 export function createNotificationsApi(ready:ReturnType<typeof createSupabaseClient>,telegram?:TelegramApi,email?:EmailDigestApi,push?:PushApi):NotificationsApi{const serverTelegram=telegram?()=>telegram:runtimeTelegram(ready);return{
  rules:createNotificationRulesApi(ready),
+ plan:createAlertPlanApi(ready),
  kinds:{
   async read(term){const c=await ready;if(!c)throw Error();const{data,error}=await c.rpc('read_notification_kinds' as never,{p_term_id:term} as never);const r=data as unknown as{groups?:NotificationKindSetting[]};if(error||!r||!Array.isArray(r.groups)||!r.groups.every(g=>kindGroups.includes(g.group)&&typeof g.enabled==='boolean'))throw Error();return r.groups},
   async set(term,group,enabled){const c=await ready;if(!c)throw Error();const{data,error}=await c.rpc('set_notification_kind' as never,{p_term_id:term,p_group:group,p_enabled:enabled} as never);const r=data as unknown as{group?:string;enabled?:boolean};if(error||!r||r.group!==group||r.enabled!==enabled)throw Error()},

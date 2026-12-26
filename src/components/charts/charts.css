@@ -1,5 +1,5 @@
 /* Charts. Three validated series colours per theme; text always wears the text inks, never a series colour. */
-.ch { --ch-1: #338ced; --ch-2: #e76624; --ch-3: #00a888; --ch-surface: var(--s1); position: relative; display: grid; gap: 12px; align-content: start; min-width: 0; margin: 0; padding: var(--card-pad); border-radius: var(--r-lg); background: var(--ch-surface); box-shadow: var(--e1); }
+.ch { --ch-1: #338ced; --ch-2: #e76624; --ch-3: #00a888; --ch-surface: var(--s1); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; align-content: start; min-width: 0; margin: 0; padding: var(--card-pad); border-radius: var(--r-lg); background: var(--ch-surface); box-shadow: var(--e1); }
 [data-theme='light'] .ch { --ch-1: #257de0; --ch-2: #f47230; --ch-3: #00b894; }
 .ch__head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .ch__head h2, .ch__head h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-body); font-weight: 700; letter-spacing: -0.01em; }
@@ -7,6 +7,8 @@
 .ch__toggle { position: relative; flex: none; min-height: 24px; padding: 0; border: 0; background: none; color: var(--muted); font: 600 var(--fs-xs) var(--font-display); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .ch__toggle::after { content: ''; position: absolute; inset: -10px -8px; }
 .ch__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+.ch__more { justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -8px -12px; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-underline-offset: 3px; }
+.ch__more:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
 .ch__legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; color: var(--ink-2); font-size: var(--fs-xs); }
 .ch__legend li { display: inline-flex; align-items: center; gap: 6px; }
 .ch__key { flex: none; width: 10px; height: 10px; border-radius: 3px; background: var(--c); }
@@ -41,14 +43,17 @@ a.ch-rank__row { min-height: var(--tap); }
 @media (max-width: 30rem) { .ch-rank__row { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding-block: 6px; } .ch-rank__track { grid-column: 1 / -1; grid-row: 2; } }
 
 /* Heat map: one hue, more ink for more. Every cell carries its number for screen readers and on hover. */
+.ch-heatbox { min-width: 0; }
 .ch-heat { overflow-x: auto; scrollbar-width: thin; }
-.ch-heat table { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
+.ch-heat table { width: 100%; min-width: calc(var(--ch-first, 8rem) + var(--ch-cols, 0) * var(--ch-cell, 28px)); border-collapse: separate; border-spacing: 2px; table-layout: fixed; }
 .ch-heat :is(th, td) { padding: 0; border: 0; }
 .ch-heat thead th { padding-bottom: 4px; font-size: var(--fs-xs); font-weight: 600; text-align: center; white-space: nowrap; }
+.ch-heat tr > th:first-child { position: sticky; left: 0; z-index: 1; background: var(--ch-surface); }
 .ch-heat tbody th { padding-right: 8px; color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.25; }
 .ch-heat col:first-child { width: var(--ch-first, 8rem); }
 .ch-heat td { height: 32px; border-radius: 4px; background: color-mix(in oklab, var(--ch-1) calc(var(--v) * 100%), var(--fill-1)); color: var(--ink); font-size: var(--fs-xs); text-align: center; }
-.ch-heat td[data-strong] { color: #fff; }
+/* Dark text on the strongest cells reads in both themes; white on this blue does not reach 4.5 to 1. */
+.ch-heat td[data-strong] { color: #06101c; }
 .ch-heat td[data-zero] { color: var(--muted); }
 .ch-heat__scale { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; color: var(--muted); font-size: var(--fs-xs); }
 .ch-heat__scale i { width: 96px; height: 8px; border-radius: 4px; background: linear-gradient(to right, var(--fill-1), var(--ch-1)); }
@@ -66,3 +71,8 @@ a.ch-rank__row { min-height: var(--tap); }
 @media (min-width: 68rem) { .ch-gridwrap { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; } .ch-gridwrap > .ch--wide { grid-column: 1 / -1; } }
 @media (max-width: 40rem) { .ch-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (forced-colors: active) { .ch-rank__track i, .ch__key { forced-color-adjust: none; } }
+/* Rows that open a list are tall enough to tap on phones. */
+@media (max-width: 40rem) { .ch-heat tbody th a { display: flex; align-items: center; min-height: var(--tap); } }
+/* On phones the app turns tables into scrolling blocks; here the box around the table scrolls, so columns stay even. */
+.workspace-main section.ch :is(.ch-heat, .ch__table) table { display: table; max-width: none; overflow: visible; }
+.ch__table :is(td, th):first-child { min-width: 6.5rem; }

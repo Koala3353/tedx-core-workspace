@@ -1,7 +1,7 @@
 // Owner report emails (daily summary and urgent alerts): HTML plus plain text. Same visual system as the
 // member emails (email-adapter/layout.ts), including its fixed dark theme and its Gmail on iOS fix.
 // Every value from the snapshot goes through esc(); nothing from the database is treated as HTML.
-import { esc,fill,keep,RED,SANS,shell,SIGNATURE } from '../email-adapter/layout.ts'
+import { button,esc,fill,keep,marked,RED,SANS,shell,SIGNATURE } from '../email-adapter/layout.ts'
 import { duration,list,num,obj,plural,str,type Alert,type Links } from './alerts.ts'
 
 export const MAX_REPORT_HTML=80000
@@ -38,20 +38,18 @@ const clip=(value:unknown,max:number)=>{const v=str(value).replace(/\s+/g,' ').t
 
 // HTML building blocks. Text is escaped at the last moment; callers pass plain strings.
 type Cell=string|{text:string;href?:string;strong?:boolean;tone?:'red'|'muted'}
-const pill=(text:string,bg=RED)=>`<span style="display:inline-block;${fill(bg)};border-radius:10px;padding:1px 9px;font-size:13px;line-height:18px;font-weight:700;color:#ffffff">${esc(text)}</span>`
 function cell(c:Cell,align:'left'|'right',first:boolean):string {
   const v=typeof c==='string'?{text:c}:c
   const color=v.tone==='muted'?MUTED:v.strong||first?INK:INK2
   const cls=v.tone==='muted'?'mt':'tx'
-  // Late or new values are a small red pill: red type on a dark ground is hard to read.
-  if(v.tone==='red')return `<td class="ln"${align==='right'?' align="right"':''} valign="top" style="padding:9px 0 9px ${first?0:8}px;border-top:1px solid ${CARD_LINE};font-size:13px;line-height:20px${first?';overflow-wrap:anywhere':';white-space:nowrap'}">${pill(v.text)}</td>`
+  if(v.tone==='red')return `<td class="ln"${align==='right'?' align="right"':''} valign="top" style="padding:9px 0 9px ${first?0:8}px;border-top:1px solid ${CARD_LINE};font-size:13px;line-height:20px${first?';overflow-wrap:anywhere':';white-space:nowrap'}">${marked(v.text,14)}</td>`
   const inner=v.href?`<a href="${esc(v.href)}" target="_blank" class="${cls}" style="color:${color};text-decoration:underline">${esc(v.text)}</a>`:esc(v.text)
   return `<td class="${cls} ln"${align==='right'?' align="right"':''} valign="top" style="padding:9px ${align==='right'?0:8}px 9px ${first?0:8}px;border-top:1px solid ${CARD_LINE};font-size:14px;line-height:20px${v.strong?';font-weight:600':''}${';color:'+color}${first?';overflow-wrap:anywhere':''}">${inner}</td>`
 }
 function table(headers:string[]|null,rows:Cell[][],aligns:Array<'left'|'right'>):string {
   if(!rows.length)return ''
   const head=(headers??[]).map((h,i)=>`<th class="mt" align="${aligns[i]}" style="padding:0 ${aligns[i]==='right'?0:8}px 6px ${i?8:0}px;font-size:12px;line-height:16px;font-weight:600;color:${MUTED}">${esc(h)}</th>`).join('')
-  // The Gmail fix cannot wrap red pills, so it covers the whole table only when there are none.
+  // The Gmail fix cannot wrap the red marks, so it covers the whole table only when there are none.
   const red=rows.some(r=>r.some(c=>typeof c!=='string'&&c.tone==='red'))
   return (red?(h:string)=>h:keep)(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px;border-collapse:collapse;font-family:${SANS};color:${INK}">${headers?`<tr>${head}</tr>`:''}${rows.map(r=>`<tr>${r.map((c,i)=>cell(c,aligns[i],i===0)).join('')}</tr>`).join('')}</table>`)
 }
@@ -82,17 +80,11 @@ function tiles(items:Tile[]):string {
 function alertBlock(alerts:Alert[]):string {
   if(!alerts.length)return ''
   return alerts.map(a=>`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="${BOX}" style="margin:0 0 10px;${fill(BOX)};border:1px solid ${a.severity==='critical'?RED:CARD_LINE};border-radius:16px"><tr><td style="padding:14px 16px">
-<div style="margin:0 0 8px;font-family:${SANS}">${pill(a.severity==='critical'?'Critical':'Warning',a.severity==='critical'?RED:'#8a4b00')}</div>${keep(`
+<div style="margin:0 0 8px;font-family:${SANS}">${marked(a.severity==='critical'?'Critical':'Warning',15,a.severity==='critical'?RED:'#f2b25c')}</div>${keep(`
 <div class="tx" style="font-family:${SANS};font-size:15px;line-height:22px;font-weight:600;color:${INK}">${esc(a.title)}</div>
 <div class="mt" style="font-family:${SANS};font-size:13px;line-height:20px;color:${MUTED}">${esc(a.detail)}</div>
 ${a.link?`<div style="padding-top:6px;font-family:${SANS};font-size:13px;line-height:20px"><a href="${esc(a.link.href)}" target="_blank" class="tx" style="color:${INK};font-weight:600;text-decoration:underline">${esc(a.link.label)}</a></div>`:''}`)}
 </td></tr></table>`).join('')
-}
-function button(label:string,href:string):string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 16px"><tr>
-<td align="center" bgcolor="${RED}" style="${fill(RED)};border-radius:999px">
-<a href="${esc(href)}" target="_blank" style="display:inline-block;padding:15px 34px;${fill(RED)};border-radius:999px;font-family:${SANS};font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">${esc(label)}&nbsp;&nbsp;&rarr;</a>
-</td></tr></table>`
 }
 function linkLine(items:Array<[string,string]>):string {
   return keep(`<p class="mt" style="margin:0 0 16px;font-family:${SANS};font-size:13px;line-height:22px;color:${MUTED}">${items.map(([l,h])=>`<a class="mt" href="${esc(h)}" target="_blank" style="color:${MUTED};text-decoration:underline">${esc(l)}</a>`).join(' &nbsp;&nbsp; ')}</p>`)
@@ -209,7 +201,7 @@ function renderDailyWith(report:unknown,alerts:Alert[],links:Links,mailQuota:num
   ])))
   const tablesList=list(db.tables).slice(0,Math.min(cap,6))
   if(tablesList.length)rows.push(body(table(['Biggest tables','Rows','Size'],tablesList.map(t=>[clip(t.name,50),n(t.rows),mb(num(t.bytes))]),['left','right','right'])))
-  rows.push(body(button('Open the workspace',site)))
+  rows.push(body(button({label:'Open the workspace',href:site})))
   rows.push(body(linkLine([['Supabase',links.supabase],['Function logs',links.supabase+'/functions'],['GitHub',links.github],['Deploys',links.github+'/actions'],['Apps Script',links.appsScript]])))
 
   const html=page(subject,alerts.length?`${plural(alerts.length,'alert')}: ${alerts[0].title}`:`${n(u.active24h)} active today, ${n(overdue.count)} overdue, ${n(errors.hitsWindow)} app errors`,
@@ -256,7 +248,7 @@ export function renderUrgent(report:unknown,alerts:Alert[],links:Links,mailQuota
       ['MailApp quota left today',mailQuota===null?'not reported':n(mailQuota)],
       ['Database',`${mb(num(db.bytes))} of 500 MB`],
     ])),
-    body(button('Open the workspace',links.site)),
+    body(button({label:'Open the workspace',href:links.site})),
     body(linkLine([['Supabase',links.supabase],['Function logs',links.supabase+'/functions'],['GitHub',links.github],['Apps Script',links.appsScript]])),
   ]
   const html=page(subject,first,alerts.length===1?'1 thing needs attention':`${alerts.length} things need attention`,'Urgent alert, TEDx Core Workspace',rows.join('\n'),REASON)

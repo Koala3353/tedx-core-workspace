@@ -1,36 +1,28 @@
 /* Developer portal (/developer). Stage tokens only; filters and search reuse feature-requests.css. */
-.dp-page { min-width: 0; max-width: 72rem; display: grid; gap: var(--sp-5); padding-bottom: var(--sp-6); }
+.dp-page { min-width: 0; display: grid; gap: var(--gap-head); padding-bottom: var(--sp-6); }
+.dp-page > * { min-width: 0; }
 .dp-page > .page-heading { margin-bottom: 0; }
-.dp-panel { min-width: 0; display: grid; gap: var(--sp-5); }
-.dp-panel > * { min-width: 0; }
-.dp-panel > .fr-inbox { display: grid; gap: var(--sp-5); }
+.dp-panel, .dp-view { min-width: 0; display: grid; gap: var(--gap-section); }
+.dp-panel > *, .dp-view > * { min-width: 0; }
 .dp-panel:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-sm); }
-.dp-tab-count { display: inline-grid; place-items: center; min-inline-size: 20px; block-size: 20px; margin-inline-start: 6px; padding-inline: 6px;
-  border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-min); font-weight: 700; line-height: 1; }
+/* On phones an open ticket takes the page: its own back link replaces the heading and tabs. */
+@media (max-width: 63.99rem) { .dp-page[data-ticket] > :not(.dp-panel) { display: none; } }
+.dp-pace { margin: var(--sp-3) 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.dp-pace b { color: var(--ink); }
 
-/* Overview */
-.dp-overview { display: grid; gap: var(--sp-5); min-width: 0; }
-.dp-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--sp-3); }
-.dp-tile { display: grid; gap: 2px; align-content: start; min-height: 96px; padding: var(--sp-4); border: 0; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1);
-  color: var(--ink-2); text-align: left; font: inherit; cursor: pointer; transition: background-color var(--d-fast) var(--ease-out); }
-.dp-tile__n { font-family: var(--font-display); font-size: var(--fs-h2); color: var(--ink); line-height: 1.1; }
-.dp-tile[data-tone='warn'] .dp-tile__n { color: var(--warn); }
-.dp-tile__label { color: var(--ink); font-weight: 600; }
-.dp-tile__hint { color: var(--muted); font-size: var(--fs-sm); }
-.dp-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-@media (hover: hover) and (pointer: fine) { .dp-tile:hover { background: var(--s2); } }
-
-.dp-breakdown { display: grid; gap: var(--sp-3); min-width: 0; }
-.dp-breakdown__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); }
-.dp-breakdown__head .fr-h3 { margin: 0; }
-.dp-bars, .dp-kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
-.dp-bars li { display: grid; grid-template-columns: minmax(7rem, 10rem) 1fr 2.5rem; align-items: center; gap: var(--sp-3); min-height: 32px; color: var(--ink-2); font-size: var(--fs-sm); }
-.dp-bars b, .dp-kinds b { color: var(--ink); text-align: end; }
-.dp-bar { display: block; block-size: 8px; border-radius: var(--r-pill); background: var(--fill-2); overflow: hidden; }
-.dp-bar > span { display: block; block-size: 100%; border-radius: inherit; background: var(--ink-2); transition: inline-size var(--d-soft) var(--ease-out); }
-.dp-kinds { grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); }
-.dp-kinds li { display: flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); padding: 0 var(--sp-3); border-radius: var(--r-sm); background: var(--fill-1); color: var(--ink-2); }
-.dp-kinds li span { flex: 1; min-width: 0; }
+/* Health */
+.dp-verdict { display: flex; align-items: flex-start; gap: var(--sp-3); }
+.dp-verdict > svg { flex: none; margin-top: 2px; color: var(--ok); }
+.dp-verdict[data-tone='warn'] > svg { color: var(--warn); }
+.dp-verdict p { margin: 0; }
+.dp-verdict p:not(.fr-muted) { color: var(--ink); font-weight: 600; }
+.dp-jobs { list-style: none; margin: 0; padding: 0; }
+.dp-jobs li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 56px; padding: var(--sp-2) 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.dp-jobs li + li { border-top: 1px solid var(--line); }
+.dp-jobs li > span:first-child { display: grid; min-width: 0; color: var(--muted); }
+.dp-jobs li > span:last-child { flex: none; text-align: right; }
+.dp-jobs b { color: var(--ink); font-size: var(--fs-body); font-weight: 600; overflow-wrap: anywhere; }
+.dp-jobs [data-tone='warn'] { color: var(--warn); font-weight: 600; }
 
 /* Errors */
 .dp-errors { display: grid; gap: var(--sp-4); min-width: 0; }
@@ -41,18 +33,19 @@
 .dp-error__ic { flex: none; margin-top: 3px; color: var(--warn); }
 .dp-error__txt { flex: 1; min-width: 0; }
 .dp-error__msg { margin: 0; color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
-.dp-error__meta { margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
-.dp-error__facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr)); gap: var(--sp-2) var(--sp-4); margin: 0; }
-.dp-error__facts div { min-width: 0; }
-.dp-error__facts dt { color: var(--muted); font-size: var(--fs-min); }
-.dp-error__facts dd { margin: 0; color: var(--ink); font-size: var(--fs-sm); font-weight: 600; }
-.dp-error__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--sp-3); }
+.dp-error__meta { display: flex; flex-wrap: wrap; gap: 0 var(--sp-3); margin: 2px 0 0; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.dp-error__meta > * { min-width: 0; }
+.dp-error__meta [data-tone='bad'] { color: var(--danger-ink); }
+.dp-error__meta [data-tone='warn'] { color: var(--warn); }
+.dp-error__meta [data-tone='ok'] { color: var(--ok); }
+.dp-error__facts { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+.dp-error__facts b { color: var(--ink); }
+.dp-error__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: var(--sp-3); }
 .dp-error__actions .button { gap: var(--sp-2); }
 .dp-errors__status { min-width: 0; border-radius: var(--r-sm); }
 .dp-errors__status:focus-visible, .dp-error-list:focus-visible, .dp-error__head:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; border-radius: var(--r-sm); }
 .dp-seg-count { margin-inline-start: 6px; color: var(--muted); font-size: var(--fs-min); font-weight: 600; }
 .dp-error__ic--ok { color: var(--ok); }
-.dp-error__pills { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); flex: none; }
 .dp-error[data-status='fixed'] .dp-error__msg { color: var(--ink-2); }
 .dp-error__resolution { display: grid; gap: 2px; margin: 0; padding: var(--sp-2) var(--sp-3); border-radius: var(--r-sm); background: var(--ok-soft); color: var(--ink); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .dp-error__resolution[data-status='reopened'] { background: var(--warn-soft); }
@@ -62,17 +55,8 @@
   font-size: var(--fs-min); line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 @media (max-width: 40rem) {
-  .dp-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .dp-tile { min-height: 84px; padding: var(--sp-3); }
-  .dp-bars li { grid-template-columns: minmax(6rem, 8rem) 1fr 2rem; }
   .dp-error__actions { justify-content: stretch; }
   .dp-error__actions > .button { flex: 1 1 auto; }
-  .dp-error__head { flex-wrap: wrap; }
-  .dp-error__pills { order: -1; flex-basis: 100%; justify-content: flex-start; }
-  .dp-error__pills:empty { display: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dp-tile, .dp-bar > span { transition: none; }
 }
 
 /* Ticket diagnostics (Diagnostics.tsx), also used in the request form's "Technical details included". */
@@ -115,7 +99,3 @@
 .dg-facts .dg-fact:first-child { border-top: 0; }
 .dg-facts .dg-fact dd { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 36rem) { .dg-facts .dg-fact { grid-template-columns: minmax(0, 1fr); } }
-
-/* Status bars take their status colour (--st, feature-requests.css). */
-.dp-bars li[data-status] .dp-bar > span { background: var(--st); }
-.dp-bars li[data-status] > span:first-child::before { content: ""; display: inline-block; inline-size: 8px; block-size: 8px; margin-inline-end: 8px; border-radius: 50%; background: var(--st); }

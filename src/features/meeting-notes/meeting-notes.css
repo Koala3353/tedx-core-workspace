@@ -1,0 +1,28 @@
+/* Meeting notes. Kit tokens only. */
+.mn { display: grid; gap: var(--sp-5); min-width: 0; }
+.mn :is(h1, h2, p, ul) { margin: 0; }
+.mn-head { display: grid; gap: var(--sp-1); }
+.mn-head p, .mn-muted { color: var(--ink-2); }
+.mn-body { display: grid; gap: var(--gap-section); align-items: start; min-width: 0; }
+@media (min-width: 68rem) { .mn-body { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--sp-7); } }
+.mn-body > section { display: grid; gap: var(--sp-3); min-width: 0; }
+.mn-bar { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-3); }
+.mn-bar h2 { font-size: var(--fs-h3); }
+.mn-bar p { color: var(--muted); font-size: var(--fs-sm); }
+.mn-write textarea { width: 100%; margin: 0; padding: var(--card-pad); border-radius: var(--r-lg); background: var(--s1); font-size: var(--fs-body); line-height: 1.7; resize: vertical; }
+.mn-read { padding: var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); line-height: 1.7; overflow-wrap: anywhere; }
+.mn-link { min-height: var(--tap); padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.mn-found, .mn-made { padding: 0 var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); list-style: none; }
+.mn-found li { display: grid; gap: var(--sp-2); padding: var(--sp-4) 0; }
+.mn-found li + li, .mn-made li + li { border-top: 1px solid var(--line); }
+.mn .mn-title { width: 100%; min-height: var(--tap); margin: 0; font-weight: 700; }
+.mn-set { display: grid; grid-template-columns: minmax(0, 1fr) 10.5rem; align-items: center; gap: var(--sp-2); }
+.mn-set > * { min-width: 0; margin: 0; }
+.mn-set input { width: 100%; margin: 0; }
+.mn-do { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.mn-made a { display: flex; align-items: flex-start; gap: var(--sp-3); padding: var(--sp-3) 0; color: var(--ink); text-decoration: none; }
+.mn-made svg { flex: none; margin-top: 3px; color: var(--ok-ink); }
+.mn-made strong { display: block; }
+.mn-made a > span > span { color: var(--ink-2); font-size: var(--fs-sm); }
+@media (hover: hover) and (pointer: fine) { .mn-made a:hover strong { text-decoration: underline; } }
+@media (max-width: 26rem) { .mn-set { grid-template-columns: minmax(0, 1fr); } }

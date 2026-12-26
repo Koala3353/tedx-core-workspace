@@ -140,7 +140,7 @@ export function recommendedPending(c: Channels): { email: boolean; device: boole
 }
 
 export const modeOptions: { value: AlertMode; label: string; hint: string }[] = [
-  { value: 'immediate', label: 'Right away', hint: 'Device and Telegram alerts arrive as things happen, but devices stay quiet from 10 PM to 7 AM.' },
-  { value: 'digest', label: 'Daily digest', hint: 'You get one round-up each morning after 8 AM, and device alerts pause.' },
-  { value: 'mute', label: 'Off', hint: 'Updates stay under the bell in the app, and email and device alerts pause.' },
+  { value: 'immediate', label: 'Right away', hint: 'Alerts arrive as things happen, and your phone stays quiet from 10 PM to 7 AM.' },
+  { value: 'digest', label: 'Morning summary', hint: 'One round-up each day after 8 AM. Phone alerts pause.' },
+  { value: 'mute', label: 'Pause everything', hint: 'Updates still show under the bell in the app.' },
 ]

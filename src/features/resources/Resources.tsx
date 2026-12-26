@@ -1,76 +1,124 @@
-import {formatDay} from '../shared/dates'
-import{useAutoRefresh}from'../shared/useAutoRefresh'
-import {PersonPicker,personOptions} from '../../components/list'
-import {toast} from '../../components/Toast'
-import {Reveal} from '../../components/Reveal'
-import {refreshKey,settled} from '../shared/settled'
-import type {ReactNode} from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
+import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
+import { Check, ExternalLink, Footprints, Hand, Plus, Sparkles, Users } from 'lucide-react'
 import { appPath, stripBase } from '../../lib/basePath'
-import {useEffect,useState} from 'react'
-import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
-import {Button,Card,ChecklistProgress,CopyButton,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,StatusPill} from '../../components/stage'
-import {Check,LifeBuoy,Plus,RotateCcw,Users} from 'lucide-react'
-import {replayTour} from '../tutorial/events'
-import {TextField} from '../../components/TextField'
-import type {WorkspaceContext} from '../auth/gateway'
-import type {PeopleGateway,Person,ProcessContact} from '../people/gateway'
-import {useFinDecision} from '../finance/DecisionMemory'
-import {Practice} from '../onboarding/Practice'
-import type {Resource,ResourcePage,ResourcesApi,ResourceCommand,Progress} from './api'
+import { useShellServices } from '../../app/shellServices'
+import { Button, Card, CopyButton, Disclosure, InlineError, Row, RowList, Skeleton, StageEmptyState, StatusPill } from '../../components/stage'
+import { PersonPicker, personOptions } from '../../components/list'
+import { Reveal } from '../../components/Reveal'
+import { TextField } from '../../components/TextField'
+import { toast } from '../../components/Toast'
+import { formatDay } from '../shared/dates'
+import { refreshKey, settled } from '../shared/settled'
+import { useAutoRefresh } from '../shared/useAutoRefresh'
+import { isGuest, type WorkspaceContext } from '../auth/gateway'
+import type { PeopleGateway, Person, ProcessContact } from '../people/gateway'
+import { useFinDecision } from '../finance/DecisionMemory'
+import { learnerRole, type LearnerRole } from '../onboarding/role'
+import { useFirstSteps } from '../onboarding/firstSteps'
+import { onSetupGate, openSetup, readSetupGate } from '../setup-wizard/gate'
+import { replayTour } from '../tutorial/events'
+import { FirstStepsList } from './FirstSteps'
+import { Jobs } from './Jobs'
+import type { Progress, Resource, ResourceCommand, ResourcePage, ResourcesApi } from './api'
 import './resources.css'
-const essentials=[['profile','Confirm profile'],['contacts','Find contacts'],['work','Locate work'],['gates','Understand review gates'],['practice','Confirm practice completed']]as const
-export function ResourcesPage({api,people}:{api:ResourcesApi;people?:PeopleGateway}){const c=useRouteLoaderData('workspace')as WorkspaceContext;return <ResourcesHub key={c.termId+('memberId'in c?c.memberId:c.guestAccessId)} api={api} people={people} term={c.termId} identity={'memberId'in c?c.memberId:c.guestAccessId} guest={'audience'in c&&c.audience==='guest'}/>}
-export function ResourcesHub({api,people,term,identity,guest}:{api:ResourcesApi;people?:PeopleGateway;term:string;identity:string;guest:boolean}){
- const[params]=useSearchParams(),alias=params.get('alias'),selected=params.get('resource'),[epoch,setEpoch]=useState(0),[edit,setEdit]=useState<Resource|null|undefined>(undefined),[state,setState]=useState<{key:string;value:ResourcePage|null;error:boolean}|null>(null),key=refreshKey(term+identity+'|'+alias,epoch);
- useEffect(()=>{if(guest)return;let live=true;void api.read(term,alias).then(value=>{if(live)setState({key,value,error:false})}).catch(()=>{if(live)setState({key,value:null,error:true})});return()=>{live=false}},[api,term,guest,alias,key]);
- useAutoRefresh(()=>setEpoch(x=>x+1),{intervalMs:30_000});
- const current=settled(state,key),v=current?.value,refresh=()=>setEpoch(x=>x+1),guides=v?.items.filter(r=>!selected||r.id===selected)??[];
- // Following a step's link is the step: it ticks itself in the background (the practice still
- // needs its own Mark done, since nothing here can tell that it was finished).
- const progressOf=(item:string)=>v?.progress.find(p=>p.item===item&&p.revision===1)
- const autoDone=(item:string)=>{const previous=progressOf(item);if(!v||previous?.state==='done')return;void api.run({kind:'progress',term,item,revision:1,state:'done',version:previous?.version??0},crypto.randomUUID()).then(r=>{if(r.ok)refresh()}).catch(()=>undefined)}
- const steps:{item:typeof essentials[number][0];label:string;action:ReactNode;auto:boolean}[]=[
-  {item:'profile',label:'Check your profile',auto:true,action:<Link to="/account" onClick={()=>autoDone('profile')}>Open account</Link>},
-  {item:'contacts',label:'Find who to ask',auto:true,action:<Link to={guest?'/account':'/people'} onClick={()=>autoDone('contacts')}>Open People</Link>},
-  {item:'work',label:'Find your work',auto:true,action:<Link to={guest?'/shared':'/tasks'} onClick={()=>autoDone('work')}>Open my tasks</Link>},
-  {item:'gates',label:'Learn when you need Budget or Publicity sign-off',auto:true,action:<span><Link to="/resources?alias=fin" onClick={()=>autoDone('gates')}>Budget (FIN)</Link> · <Link to="/resources?alias=mcd" onClick={()=>autoDone('gates')}>Publicity sign-off (MCD)</Link></span>},
-  {item:'practice',label:'Try the practice example',auto:false,action:<a href="#safe-practice">Start practice</a>},
- ],allDone=!!v&&essentials.every(([item])=>v.progress.some(p=>p.item===item&&p.revision===1&&p.state==='done'))
- const doneCount=v?essentials.filter(([item])=>v.progress.some(p=>p.item===item&&p.revision===1&&p.state==='done')).length:0
- return <div className="resources-page">
- <header className="resources-head"><h1>Start here</h1><p>If you are new, these five steps take about 10 minutes.</p></header>
- {guest?<Card className="resources-card"><p>As a guest you can see your own contact details and work shared with you.</p><Link className="button button--secondary" to="/shared">Open shared work</Link></Card>:<>
-  <section className="resources-start" aria-labelledby="start-here-title">
-   <h2 className="visually-hidden" id="start-here-title">Your first steps</h2>
-   {v?<div className="resources-progress" aria-live="polite">{allDone?<p className="resources-done"><Check size={18} strokeWidth={2} aria-hidden="true"/>All done, nice work.</p>:<ChecklistProgress done={doneCount} total={essentials.length}/>}</div>:null}
-   <RowList label="Your first steps">{steps.map(step=>{const previous=v?.progress.find(p=>p.item===step.item&&p.revision===1),done=previous?.state==='done';return <li key={step.item} className="resources-step" data-done={done||undefined}>
-    <span className="resources-step__mark" aria-hidden="true">{done?<Check size={16} strokeWidth={2.25}/>:null}</span>
-    <span className="resources-step__txt"><span className="resources-step__title">{step.label}{done?<span className="visually-hidden"> (done)</span>:null}</span><span className="resources-step__link">{step.action}</span></span>
-    {v&&!done&&!step.auto?<ProgressButton api={api} term={term} item={step.item} revision={1} label="Mark done" doneLabel="Done" previous={previous} refresh={refresh}/>:null}
-   </li>})}</RowList>
-   {v&&!allDone?<p className="resources-note">Steps tick themselves when you open them. Start with your account, then find who to ask, and after that open your next task. To get something from another committee, go to <Link to="/help">Requests</Link> and send a request. The work stays yours until the other committee accepts your request.</p>:null}
-   {v?<div className="resources-tour"><Button variant="quiet" size="sm" icon={<RotateCcw size={16} aria-hidden="true"/>} onClick={()=>replayTour()}>Replay the tour</Button></div>:null}
-  </section>
- </>}
- {!guest?<Card as="section" className="resources-brand" aria-labelledby="brand-book-title"><h2 id="brand-book-title">Brand book for the event site</h2><p>Building the public website, a poster or a sign-up page? The brand book has every colour, typeface and animation from this portal, with code to copy and a Claude Skill that teaches your AI the whole style. It is public, so you can share the link with anyone helping out.</p><a className="button button--secondary" href={appPath('/brand-book/')} target="_blank" rel="noopener">Open the brand book</a></Card>:null}
- <div id="safe-practice"><Practice/></div>
- {!guest?<>{!current?<Skeleton rows={3} label="Loading guides"/>:current.error?<InlineError title="Couldn't load guides" description="Check your connection and try again. In the meantime, the steps above still work." onRetry={refresh}/>:v?<>
- <section className="resources-guides" aria-labelledby="guides-title"><h2 id="guides-title">Guides and glossary{guides.length?<span className="resources-count">{guides.length}</span>:null}</h2>
- {!guides.length?<StageEmptyState level={3} compact title="No guides yet" description={v.canPublishCore||v.managedUnits.length?'Write the first how-to or glossary term under Publishing tools below, and members can read them here.':'Committee heads publish how-tos and glossary terms here. Until they do, ask your committee head.'}/>:<div className="resources-list">{guides.map(r=><Card as="article" key={r.id} id={'resource-'+r.id} className="resource-article">
-  <p className="resource-kind">{r.kind==='glossary'?'Glossary':'Guide'}{r.reviewDue?<StatusPill state="review_due" label="Review due" tone="warn"/>:null}</p>
-  <h3><Link to={'/resources?alias='+r.alias}>{r.label}</Link></h3>
-  <p className="resource-body">{r.body}</p>
-  {r.links.length?<ul className="resource-links">{r.links.map((l,i)=><li key={i}><Link to={l.href}>{l.label}</Link></li>)}</ul>:null}
-  <p className="resource-meta">Kept up to date by {r.ownerName} · Next check {formatDay(r.reviewOn)}</p>
-  <div className="resource-actions">
-   <ProgressButton api={api} term={term} item={'guide:'+r.id} revision={r.publishedVersion!} label="Mark as read" doneLabel="Read" previous={v.progress.find(p=>p.item==='guide:'+r.id&&p.revision===r.publishedVersion)} refresh={refresh}/>
-   {r.serviceId?<Link className="button button--quiet button--sm" to={'/people#process-'+r.serviceId}>Who handles this</Link>:null}
-   <CopyButton value={new URL(appPath('/resources?resource='+r.id),window.location.origin).href} label="Copy link" ariaLabel={'Copy a link to '+r.label}/>
+
+/** Start here (/resources): the person's first steps, the common jobs, and the guides heads write. */
+export function ResourcesPage({ api, people }: { api: ResourcesApi; people?: PeopleGateway }) {
+  const context = useRouteLoaderData('workspace') as WorkspaceContext
+  if (isGuest(context)) return <GuestStart />
+  return <ResourcesHub key={context.termId + context.memberId} api={api} people={people} term={context.termId} identity={context.memberId} role={learnerRole(context)} />
+}
+
+function GuestStart() {
+  return <div className="resources-page">
+    <header className="resources-head"><h1>Start here</h1><p>Your page shows what we need from you, and Event info shows where to be.</p></header>
+    <RowList label="Your pages">
+      <Row icon={<Check />} title="My part" meta="What we need from you, and when" to="/my-part" />
+      <Row icon={<Users />} title="Event info" meta="Where and when, and who to contact" to="/my-part/info" />
+      <Row icon={<Hand />} title="Try a sample first" meta="Four presses, and nothing you do there is real" onClick={() => openSetup('places')} />
+    </RowList>
+    <p className="resources-foot"><Link to="/privacy">Privacy notice and requests</Link></p>
   </div>
- </Card>)}</div>}</section>
- {v.canPublishCore||v.managedUnits.length?<Disclosure title="Publishing tools" meta={v.drafts.length?String(v.drafts.length):undefined}><div className="resources-drafts"><p className="muted">Heads can publish guides for their own committee, while admins can publish for everyone.</p><Button variant="secondary" icon={<Plus/>} onClick={()=>setEdit(null)}>New guide or glossary term</Button>{v.drafts.length?<ul className="resources-draft-list">{v.drafts.map(r=><li key={r.id}><span><b>{r.label}</b><span className="muted">{r.version!==r.publishedVersion?'Unpublished changes · ':''}{r.reviewDue?'Review due':'Review '+formatDay(r.reviewOn)}</span></span><Button variant="secondary" size="sm" aria-label={'Edit '+r.label} onClick={()=>setEdit(r)}>Edit</Button></li>)}</ul>:null}{edit!==undefined&&(edit===null||v.drafts.some(r=>r.id===edit.id))?<Reveal key={edit?.id??'new'}><Author api={api} term={term} identity={identity} existing={edit} page={v} people={people} close={()=>setEdit(undefined)} refresh={refresh}/></Reveal>:null}</div></Disclosure>:null}</>:null}
- <RowList title="Who to ask"><Row icon={<LifeBuoy/>} title="Who do I ask" meta="Pick what you need and see who handles it" to="/help"/><Row icon={<Users/>} title="People" meta="Every committee's contacts" to="/people"/></RowList></>:null}
- <p className="resources-foot"><Link to="/privacy">Privacy notice and requests</Link></p></div>
+}
+
+function ResourcesHub({ api, people, term, identity, role }: { api: ResourcesApi; people?: PeopleGateway; term: string; identity: string; role: LearnerRole }) {
+  const { gateway } = useShellServices()
+  const [params] = useSearchParams(), alias = params.get('alias'), selected = params.get('resource')
+  const [epoch, setEpoch] = useState(0)
+  const [edit, setEdit] = useState<Resource | null | undefined>(undefined)
+  const [state, setState] = useState<{ key: string; value: ResourcePage | null; error: boolean } | null>(null)
+  const key = refreshKey(term + identity + '|' + alias, epoch)
+  useEffect(() => {
+    let live = true
+    void api.read(term, alias).then(value => { if (live) setState({ key, value, error: false }) }).catch(() => { if (live) setState({ key, value: null, error: true }) })
+    return () => { live = false }
+  }, [api, term, alias, key])
+  const refresh = () => setEpoch(n => n + 1)
+  useAutoRefresh(refresh, { intervalMs: 30_000 })
+  const current = settled(state, key), page = current?.value ?? null
+  const first = useFirstSteps({ gateway, api, term, who: identity, role, progress: page?.progress ?? null })
+  const unfinished = useSyncExternalStore(onSetupGate, () => readSetupGate().status === 'open')
+  const guides = <Guides current={current} page={page} selected={selected} api={api} people={people} term={term} identity={identity} edit={edit} setEdit={setEdit} refresh={refresh} />
+  const linked = !!alias || !!selected
+
+  return <div className="resources-page">
+    <header className="resources-head"><h1>Start here</h1><p>The quickest way to do the usual things.</p></header>
+    {/* A link to one guide shows that guide first. */}
+    {linked ? guides : null}
+    {/* A failed read hides the list; the jobs below never depend on it. */}
+    <div className="resources-top" data-alone={first.status === 'hidden' || first.status === 'finished' || (!!current?.error && !page) || undefined}>
+      {current?.error && !page ? null : <FirstStepsList state={first} />}
+      <Jobs role={role} overview={gateway?.overview} term={term} />
+    </div>
+    <RowList title="Learn by trying">
+      {unfinished ? <Row icon={<Sparkles />} title="Finish setting up" meta="It carries on where you stopped" onClick={() => openSetup()} /> : null}
+      <Row icon={<Hand />} title="Try a sample" meta="Open a task, finish it and find a file, with nothing real in it" onClick={() => openSetup('places')} />
+      {role === 'head' || role === 'pm' ? <Row icon={<Users />} title={role === 'pm' ? 'Try the project manager pages' : 'Try what heads do'} meta={role === 'pm' ? 'Committees, approvals and setup' : 'Check work, give out a task and add a date'} onClick={() => openSetup('lead')} /> : null}
+      <Row icon={<Footprints />} title="Walk through the real pages" meta="A short tour of each place in the menu" onClick={() => replayTour()} />
+      <Row icon={<ExternalLink />} title="Brand book" meta="Colours, type and code for posters and the event site, safe to share" href={appPath('/brand-book/')} />
+    </RowList>
+    {linked ? null : guides}
+    <p className="resources-foot"><Link to="/privacy">Privacy notice and requests</Link></p>
+  </div>
+}
+
+function Guides({ current, page, selected, api, people, term, identity, edit, setEdit, refresh }: {
+  current: { error: boolean } | null | undefined; page: ResourcePage | null; selected: string | null
+  api: ResourcesApi; people?: PeopleGateway; term: string; identity: string
+  edit: Resource | null | undefined; setEdit: (next: Resource | null | undefined) => void; refresh: () => void
+}) {
+  if (!current) return <Skeleton rows={3} label="Loading guides" />
+  if (!page) return <InlineError title="Couldn't load guides" description="Check your connection and try again. Everything else on this page still works." onRetry={refresh} />
+  const guides = page.items.filter(guide => !selected || guide.id === selected)
+  const canWrite = page.canPublishCore || page.managedUnits.length > 0
+  return <>
+    <section className="resources-guides" aria-labelledby="guides-title">
+      <h2 id="guides-title">Guides and glossary</h2>
+      {!guides.length ? <StageEmptyState level={3} compact title="No guides yet" description={canWrite ? 'Write the first how-to or glossary term under Publishing tools below, and members can read it here.' : 'Committee heads publish how-tos and glossary terms here. Until they do, ask your committee head.'} />
+        : <div className="resources-list">{guides.map(guide => <Card as="article" key={guide.id} id={'resource-' + guide.id} className="resource-article">
+          <p className="resource-kind">{guide.kind === 'glossary' ? 'Glossary' : 'Guide'}{guide.reviewDue ? <StatusPill state="review_due" label="Review due" tone="warn" /> : null}</p>
+          <h3><Link to={'/resources?alias=' + guide.alias}>{guide.label}</Link></h3>
+          <p className="resource-body">{guide.body}</p>
+          {guide.links.length ? <ul className="resource-links">{guide.links.map((link, index) => <li key={index}><Link to={link.href}>{link.label}</Link></li>)}</ul> : null}
+          <p className="resource-meta">Kept up to date by {guide.ownerName} · Next check {formatDay(guide.reviewOn)}</p>
+          <div className="resource-actions">
+            <ProgressButton api={api} term={term} item={'guide:' + guide.id} revision={guide.publishedVersion!} label="Mark as read" doneLabel="Read" previous={page.progress.find(p => p.item === 'guide:' + guide.id && p.revision === guide.publishedVersion)} refresh={refresh} />
+            {guide.serviceId ? <Link className="button button--quiet button--sm" to={'/people#process-' + guide.serviceId}>Who handles this</Link> : null}
+            <CopyButton value={new URL(appPath('/resources?resource=' + guide.id), window.location.origin).href} label="Copy link" ariaLabel={'Copy a link to ' + guide.label} />
+          </div>
+        </Card>)}</div>}
+    </section>
+    {canWrite ? <Disclosure title="Publishing tools" meta={page.drafts.length ? String(page.drafts.length) : undefined}><div className="resources-drafts">
+      <p className="muted">Heads can publish guides for their own committee, while admins can publish for everyone.</p>
+      <Button variant="secondary" icon={<Plus />} onClick={() => setEdit(null)}>New guide or glossary term</Button>
+      {page.drafts.length ? <ul className="resources-draft-list">{page.drafts.map(draft => <li key={draft.id}>
+        <span><b>{draft.label}</b><span className="muted">{draft.version !== draft.publishedVersion ? 'Unpublished changes · ' : ''}{draft.reviewDue ? 'Review due' : 'Review ' + formatDay(draft.reviewOn)}</span></span>
+        <Button variant="secondary" size="sm" aria-label={'Edit ' + draft.label} onClick={() => setEdit(draft)}>Edit</Button>
+      </li>)}</ul> : null}
+      {edit !== undefined && (edit === null || page.drafts.some(draft => draft.id === edit.id)) ? <Reveal key={edit?.id ?? 'new'}><Author api={api} term={term} identity={identity} existing={edit} page={page} people={people} close={() => setEdit(undefined)} refresh={refresh} /></Reveal> : null}
+    </div></Disclosure> : null}
+  </>
 }
 function ProgressButton({api,term,item,revision,label,doneLabel,state='done',previous,refresh}:{api:ResourcesApi;term:string;item:string;revision:number;label:string;doneLabel:string;state?:'done'|'skipped';previous?:Progress;refresh:()=>void}){
  const mem=useFinDecision<ResourceCommand,{version:number}>(api,term+item+revision,{}),already=previous?.state===state

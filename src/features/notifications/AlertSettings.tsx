@@ -1,6 +1,10 @@
-import { useEffect, useId, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
 import { Switch, RadioGroup, Button, toast, announce } from '../../components/stage'
-import type { NotificationKindGroup, NotificationKindSetting, NotificationKindsApi, NotificationsApi } from './api'
+import type { AlertChannel, AlertPlan, AlertPlanApi, AlertTiming, AlertTopic, NotificationKindGroup, NotificationKindSetting, NotificationKindsApi, NotificationsApi, TestEmailResult } from './api'
+import { AlertPresetPicker } from './AlertPresetPicker'
+import { timingOptions, topicGroups, type TopicRow } from './alertPlan'
+import { alertsChangedEvent, announceAlertsChanged } from './push'
+import { useTelegramStatus } from '../reach/useTelegramStatus'
 import { modeOptions, type AlertMode, type Channels, type RecommendedResult, useAlertChannels } from './channels'
 import { DevicePush } from './DevicePush'
 import { TelegramConnect } from '../integrations/telegram/TelegramConnect'
@@ -37,78 +41,193 @@ function ChannelRow({ title, detail, control, id }: { title: string; detail: Rea
 }
 
 /**
- * Settings > Alerts and reminders. Email reminders and this device as real switches, alert timing
- * as radios, Telegram, then this person's devices and a test. Guests only get the timing.
- * Every change saves right away and says so.
+ * Settings > Alerts, from the plainest choice to the finest: one preset, where alerts go, when they
+ * arrive, then a switch per topic for each connected channel. Every change saves right away and says so.
+ * Until migration 20261227100000 is live (api.plan answers null) the timing and the older kind switches
+ * stand in for the last two. Guests only get the timing.
  */
 export function AlertSettings({ alerts, api, term, canManage, guest = false, onInstall }: {
   alerts: AlertChannels; api: NotificationsApi; term: string; canManage: boolean; guest?: boolean; onInstall?: () => void
 }) {
   const { channels: c, toggleEmail, toggleDevice, changeMode } = alerts
-  const [busy, setBusy] = useState<'' | 'email' | 'device' | 'mode'>('')
+  const [busy, setBusy] = useState<'' | 'email' | 'device' | 'mode' | 'test'>('')
   const [error, setError] = useState('')
-  const emailId = useId(), deviceId = useId()
+  const [telegramOpen, setTelegramOpen] = useState(false)
+  const { plan, loading, failed, retry, save } = useAlertPlan(guest ? undefined : api, term)
+  const telegram = useTelegramStatus(guest ? undefined : api.telegram, term)
+  const emailId = useId(), deviceId = useId(), telegramId = useId()
+  const mode = plan ? ({ now: 'immediate', morning: 'digest', week: 'digest', off: 'mute' } as const)[plan.timing] : c.mode
 
   async function flipEmail(enable: boolean) {
     if (busy) return
     setBusy('email'); setError('')
     const ok = await toggleEmail(enable)
     setBusy('')
-    if (ok) toast(enable ? 'Email reminders are on.' : 'Email reminders are off.')
-    else setError('Couldn\'t change email reminders. Try again.')
+    if (ok) toast(enable ? 'Emails are on.' : 'Emails are off.', { tone: enable ? 'success' : 'info' })
+    else setError('Your email setting couldn\'t be saved. Please try again.')
   }
   async function flipDevice(enable: boolean) {
     if (busy) return
     setBusy('device'); setError('')
+    const summary = mode === 'digest'
     // Asks the browser for permission inside this click.
     const result = await toggleDevice(enable)
     setBusy('')
-    if (!enable) { if (result === 'unavailable') setError('Couldn\'t turn notifications off. Try again.'); else toast('Notifications are off on this device.', { tone: 'info' }) }
-    else if (result === 'on') toast('Notifications are on for this device.')
+    if (!enable) { if (result === 'unavailable') setError('Notifications couldn\'t be turned off. Please try again.'); else toast('Notifications are off on this device.', { tone: 'info' }) }
+    else if (result === 'on') toast(summary ? 'Notifications are on, and alerts now arrive right away.' : 'Notifications are on for this device.')
     else setError(deviceProblem(result))
   }
-  async function pickMode(mode: AlertMode) {
-    if (busy || c.mode === mode) return
+  async function pickMode(next: AlertMode) {
+    if (busy || c.mode === next) return
     setBusy('mode'); setError('')
-    const ok = await changeMode(mode)
+    const ok = await changeMode(next)
     setBusy('')
-    if (ok) announce('Alert timing saved: ' + (modeOptions.find(o => o.value === mode)?.label ?? ''))
-    else setError('Couldn\'t save alert timing. Try again.')
+    if (ok) announce('Alert timing saved: ' + (modeOptions.find(o => o.value === next)?.label ?? ''))
+    else setError('That timing couldn\'t be saved. Please try again.')
+  }
+  async function pickTiming(next: AlertTiming) {
+    if (busy || plan?.timing === next) return
+    setBusy('mode'); setError('')
+    const ok = await save(a => a.setTiming(term, next))
+    setBusy('')
+    if (ok) toast(`Saved: ${timingOptions.find(o => o.value === next)!.label}.`)
+    else setError('That timing couldn\'t be saved. Please try again.')
+  }
+  async function sendTest() {
+    if (busy || !api.plan) return
+    setBusy('test'); setError('')
+    const result = await api.plan.testEmail(term).catch(() => 'failed' as const)
+    setBusy('')
+    if (result === 'queued') toast('Your test email is on its way. It can take about 15 minutes, and emails only go out from 8 AM to 8 PM.')
+    else setError(testProblem[result])
   }
 
-  const emailDetail = c.email === 'loading' ? 'Checking…' : c.email === 'on' ? (c.emailNote || 'On. Due dates, approvals and announcements go to your sign-in email.')
-    : c.email === 'off' ? 'Off. Turn it on to get due dates and approvals by email.' : (c.emailNote || 'Not available right now.')
-  const deviceDetail = c.device === 'loading' ? 'Checking this device…' : c.device === 'on' ? 'On, but quiet from 10 PM to 7 AM.'
-    : c.device === 'off' ? 'Off on this device.' : deviceReason[c.device] ?? 'Not available here.'
+  const emailDetail = c.email === 'loading' ? 'Checking…' : c.email === 'on' ? (c.emailNote || 'On, to the address you sign in with. They go out from 8 AM to 8 PM.')
+    : c.email === 'off' ? 'Off' : (c.emailNote || 'Email isn\'t available right now.')
+  const deviceDetail = c.device === 'loading' ? 'Checking this device…' : c.device === 'on' ? mode === 'digest' ? 'On, but paused while you get a summary.' : 'On, and quiet from 10 PM to 7 AM.'
+    : c.device === 'off' ? 'Off' : deviceReason[c.device] ?? 'This isn\'t available here.'
+  const linked = telegram?.state === 'linked'
+  const connected: AlertChannel[] = [...(c.email === 'on' ? ['email' as const] : []), ...(linked ? ['telegram' as const] : []), ...(c.device === 'on' ? ['device' as const] : [])]
 
   return <div className="alert-settings">
-    {!guest ? <div className="alert-settings__group" aria-label="Where alerts go" role="group">
-      <ChannelRow id={emailId} title="Email reminders" detail={emailDetail}
-        control={c.email === 'on' || c.email === 'off' ? <Switch checked={c.email === 'on'} label="Email reminders" describedBy={emailId}
-          disabled={!!busy} onChange={next => void flipEmail(next)} /> : undefined} />
-      <ChannelRow id={deviceId} title="This device" detail={deviceDetail}
-        control={c.device === 'on' || c.device === 'off' ? <Switch checked={c.device === 'on'} label="Notifications on this device" describedBy={deviceId}
-          disabled={!!busy} onChange={next => void flipDevice(next)} />
-          : c.device === 'ios-install' && onInstall ? <Button size="sm" variant="secondary" onClick={onInstall}>How to install</Button> : undefined} />
-      <p className="alert-settings__status" aria-live="polite">{busy === 'email' || busy === 'device' ? 'Saving…' : ''}</p>
-    </div> : null}
+    {!guest ? <AlertPresetPicker api={api} termId={term} /> : null}
 
-    <RadioGroup label="When alerts arrive" value={c.mode} onChange={mode => void pickMode(mode)}
-      options={modeOptions.map(o => ({ ...o, disabled: !c.mode || !!busy }))} />
-    {c.mode === 'mute' && !guest ? <p className="alert-settings__note">Email and device alerts are paused. Updates still show under the bell.</p> : null}
+    {!guest ? <section className="alert-settings__section" aria-label="Where alerts reach you">
+      <h3>Where they reach you</h3>
+      <div className="alert-settings__group">
+        <ChannelRow id={emailId} title="Email" detail={emailDetail}
+          control={c.email === 'on' || c.email === 'off' ? <Switch checked={c.email === 'on'} label="Email" describedBy={emailId}
+            disabled={!!busy} onChange={next => void flipEmail(next)} /> : undefined} />
+        {api.telegram && telegram?.bot ? <>
+          <ChannelRow id={telegramId} title="Telegram" detail={linked ? telegram.name ? `Connected as ${telegram.name}` : 'Connected' : 'Not connected yet'}
+            control={<Button size="sm" variant="secondary" aria-expanded={telegramOpen} onClick={() => setTelegramOpen(o => !o)}>{telegramOpen ? 'Close' : linked ? 'Manage' : 'Connect'}</Button>} />
+          {telegramOpen ? <div className="alert-settings__telegram"><TelegramConnect api={api.telegram} term={term} /></div> : null}
+        </> : null}
+        <ChannelRow id={deviceId} title={deviceName} detail={deviceDetail}
+          control={c.device === 'on' || c.device === 'off' ? <Switch checked={c.device === 'on'} label={'Notifications on ' + deviceName.toLowerCase()} describedBy={deviceId}
+            disabled={!!busy} onChange={next => void flipDevice(next)} />
+            : c.device === 'ios-install' && onInstall ? <Button size="sm" variant="secondary" onClick={onInstall}>How to install</Button> : undefined} />
+      </div>
+      {plan && c.email === 'on' && !c.emailNote ? <Button size="sm" variant="secondary" pending={busy === 'test'} pendingLabel="Sending…" onClick={() => void sendTest()}>Send me a test email</Button> : null}
+      <p className="alert-settings__status" aria-live="polite">{busy === 'email' || busy === 'device' ? 'Saving…' : ''}</p>
+    </section> : null}
     {error ? <p className="settings-error" role="alert">{error}</p> : null}
 
-    {!guest && api.kinds ? <KindSwitches api={api.kinds} term={term} muted={c.mode === 'mute'} /> : null}
+    {plan ? <RadioGroup label="When they arrive" value={plan.timing} onChange={next => void pickTiming(next)}
+      options={timingOptions.map(o => ({ ...o, disabled: !!busy }))} />
+      : guest || (!loading && !failed) ? <RadioGroup label="When they arrive" value={c.mode} onChange={next => void pickMode(next)}
+        options={modeOptions.map(o => ({ ...o, disabled: !c.mode || !!busy }))} /> : null}
 
-    {!guest && api.telegram ? <section className="alert-settings__section" aria-label="Telegram">
-      <h3>Telegram</h3>
-      <TelegramConnect api={api.telegram} term={term} hideWhenUnavailable />
-    </section> : null}
+    {plan ? <TopicSwitches plan={plan} connected={connected} save={change => save(a => a.setTopics(term, change.topics, change.channel, change.enabled))} />
+      : failed ? <div className="alert-settings__section"><p className="alert-note" role="status">Your alert settings couldn't be loaded.</p><Button size="sm" variant="secondary" onClick={retry}>Try again</Button></div>
+      : !guest && !loading && api.kinds ? <KindSwitches api={api.kinds} term={term} muted={c.mode === 'mute'} /> : null}
 
     {!guest && api.push && (c.device === 'on' || canManage) ? <section className="alert-settings__section" aria-label="Your devices">
-      <DevicePush api={api.push} term={term} canManage={canManage} mode={c.mode ?? undefined} listOnly />
+      <DevicePush api={api.push} term={term} canManage={canManage} mode={mode ?? undefined} listOnly />
     </section> : null}
   </div>
+}
+
+const deviceName = window.matchMedia('(pointer: coarse)').matches ? 'This phone' : 'This device'
+const testProblem: Record<Exclude<TestEmailResult, 'queued'>, string> = {
+  limited: 'You asked for a test email a moment ago. Please wait ten minutes before the next one, and you can send three a day.',
+  off: 'Emails can\'t go out right now, because sending is paused or your address isn\'t confirmed. An admin can check this.',
+  unavailable: 'Test emails aren\'t available yet.',
+  failed: 'The test email couldn\'t be sent. Please check your connection and try again.',
+}
+
+/** The person's whole plan. null once read means the database does not have it yet. */
+function useAlertPlan(api: NotificationsApi | undefined, term: string) {
+  const plans = api?.plan
+  const [plan, setPlan] = useState<AlertPlan | null | undefined>(plans ? undefined : null)
+  const [failed, setFailed] = useState(false)
+  const [revision, setRevision] = useState(0)
+  useEffect(() => {
+    if (!plans) return
+    let live = true
+    plans.read(term).then(next => { if (live) { setPlan(next); setFailed(false) } }, () => { if (live) setFailed(true) })
+    return () => { live = false }
+  }, [plans, term, revision])
+  const retry = useCallback(() => setRevision(n => n + 1), [])
+  useEffect(() => { window.addEventListener(alertsChangedEvent, retry); return () => window.removeEventListener(alertsChangedEvent, retry) }, [retry])
+  async function save(change: (api: AlertPlanApi) => Promise<AlertPlan | null>): Promise<boolean> {
+    if (!plans) return false
+    try {
+      const next = await change(plans)
+      if (!next) return false
+      setPlan(next); announceAlertsChanged()
+      return true
+    } catch { return false }
+  }
+  return { plan, loading: plan === undefined && !failed, failed: failed && !plan, retry, save }
+}
+
+const channelName: Record<AlertChannel, string> = { email: 'Email', telegram: 'Telegram', device: deviceName === 'This phone' ? 'Phone' : 'Device' }
+
+/** One switch per topic for each connected channel. Off still shows the update under the bell. */
+function TopicSwitches({ plan, connected, save }: {
+  plan: AlertPlan; connected: AlertChannel[]
+  save: (change: { topics: AlertTopic[]; channel: AlertChannel; enabled: boolean }) => Promise<boolean>
+}) {
+  const [saving, setSaving] = useState<{ key: string; enabled: boolean } | null>(null)
+  const [error, setError] = useState('')
+  const id = useId()
+  // In summary mode the phone gets nothing, and the summary carries every topic that is on.
+  const columns = plan.timing === 'now' ? connected : connected.filter(channel => channel !== 'device')
+  // The Monday summary in Telegram is about committees, so only the people who lead one get it there.
+  const known = new Map(plan.topics.map(t => [t.topic, t.topic === 'weekly' && !plan.leads ? { ...t, telegram: null } : t]))
+  async function flip(row: TopicRow, channel: AlertChannel, enabled: boolean) {
+    if (saving) return
+    setSaving({ key: row.topics[0] + channel, enabled }); setError('')
+    const ok = await save({ topics: row.topics.filter(t => known.has(t)), channel, enabled })
+    setSaving(null)
+    if (ok) toast(`${row.title}: ${channelName[channel].toLowerCase() === 'telegram' ? 'Telegram' : channelName[channel].toLowerCase()} ${enabled ? 'on' : 'off'}.`, { tone: enabled ? 'success' : 'info' })
+    else setError(`The switch for ${row.title.toLowerCase()} couldn't be saved. Please try again.`)
+  }
+  const note = plan.timing === 'off' ? 'Everything is paused, so these switches only matter once you choose another timing above.'
+    : !columns.length ? connected.length ? 'Summaries come by email or Telegram, and neither is connected yet. Turn one on above to choose what it includes.' : 'Turn on email, Telegram or notifications above, and you can choose here what each one sends you.'
+    : plan.timing === 'week' && !plan.leads && !connected.includes('email') ? 'Your weekly summary comes by email, and email is off. Turn it on above to get it.'
+    : plan.timing === 'now' ? 'Anything you switch off still shows under the bell.' : 'These decide what your summary includes. Anything you switch off still shows under the bell.'
+  return <section className="alert-settings__section" aria-labelledby={id}>
+    <h3 id={id}>Choose what you get</h3>
+    <p className="alert-note">{note}</p>
+    {error ? <p className="settings-error" role="alert">{error}</p> : null}
+    {columns.length ? topicGroups.map(group => {
+      const rows = group.rows.filter(row => row.topics.some(t => known.has(t)) && columns.some(ch => row.topics.some(t => known.get(t)?.[ch] != null)))
+      return rows.length ? <div key={group.title} className="alert-topics" role="group" aria-label={group.title}>
+        <div className="alert-topics__head"><h4>{group.title}</h4>{columns.map(ch => <span key={ch} aria-hidden="true">{channelName[ch]}</span>)}</div>
+        {rows.map(row => <div key={row.title} className="alert-topics__row">
+          <div className="alert-row__txt"><b>{row.title}</b><span id={id + row.topics[0]}>{row.hint}</span></div>
+          {columns.map(ch => {
+            const values = row.topics.map(t => known.get(t)?.[ch]).filter(v => v != null)
+            const key = row.topics[0] + ch
+            return <span key={ch} className="alert-topics__cell">{values.length ? <Switch checked={saving?.key === key ? saving.enabled : values.some(Boolean)}
+              label={`${row.title}, ${channelName[ch]}`} describedBy={id + row.topics[0]} disabled={!!saving && saving.key !== key} onChange={next => void flip(row, ch, next)} /> : null}</span>
+          })}
+        </div>)}
+      </div> : null
+    }) : null}
+  </section>
 }
 
 const kindCopy: Record<NotificationKindGroup, { title: string; detail: string }> = {
@@ -116,7 +235,7 @@ const kindCopy: Record<NotificationKindGroup, { title: string; detail: string }>
   reviews: { title: 'Waiting for your OK', detail: 'Work someone finished that you check.' },
   handoffs: { title: 'Handovers', detail: 'Handovers sent to you, and answers to yours.' },
   announcements: { title: 'Announcements', detail: 'New announcements for the core team or your committee.' },
-  feature_requests: { title: 'Your feature requests', detail: 'Replies and status changes from the developer.' },
+  feature_requests: { title: 'Your reports and ideas', detail: 'Replies and status changes from the developer.' },
   developer: { title: 'Developer inbox', detail: 'New tickets, replies and app errors. Only you see this.' },
 }
 

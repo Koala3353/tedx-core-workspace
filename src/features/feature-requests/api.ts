@@ -81,6 +81,17 @@ export interface FeatureRequestsApi {
   uploadImage(termId: string, requestId: string, image: PreparedImage): Promise<UploadedImage>
   /** Signed URLs (one hour) for images the caller may see. Missing entries could not be signed. */
   imageUrls(paths: string[]): Promise<Record<string, string>>
+  /** Status notes on the caller's own reports and what they have not opened. Null before migration 20261227130000. */
+  updates?(termId: string): Promise<ReportUpdates | null>
+  /** Marks the caller's own notifications about a report as read. Best effort: never throws. */
+  markRead?(termId: string, notificationIds: string[]): Promise<void>
+}
+
+export type ReportUpdates = {
+  /** Latest note the developer left with the current status, by report id (the reason a report was not taken on, for example). */
+  notes: Record<string, string>
+  /** Unread notification ids by report id. */
+  unread: Record<string, string[]>
 }
 
 /** The server functions are not deployed yet. */
@@ -163,6 +174,14 @@ export function parseMine(v: unknown): MyFeatureRequests | null {
   return { canSubmit: v.canSubmit === true, developer: v.developer === true, developerName: maybeText(v.developerName), items: items as FeatureRequestSummary[] }
 }
 
+export function parseUpdates(v: unknown): ReportUpdates | null {
+  if (!obj(v) || !Array.isArray(v.reports) || !Array.isArray(v.unread)) return null
+  const out: ReportUpdates = { notes: {}, unread: {} }
+  for (const r of v.reports) if (obj(r) && id(r.id) && maybeText(r.note)) out.notes[r.id] = r.note as string
+  for (const u of v.unread) if (obj(u) && id(u.id) && Array.isArray(u.notifications)) out.unread[u.id] = u.notifications.filter(id)
+  return out
+}
+
 export function parseInbox(v: unknown): FeatureInbox | null {
   if (!obj(v) || !obj(v.counts) || !Array.isArray(v.items)) return null
   const items = v.items.map(parseSummary)
@@ -180,7 +199,8 @@ type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unk
 function failure(error: NonNullable<RpcError>): Error {
   if (error.code === 'PGRST202' || error.code === '42883' || error.code === '42P01') return new FeatureRequestsUnavailable('Feature requests are not switched on yet.')
   if (error.code === '42501') return new FeatureRequestsDenied('You do not have access to this.')
-  if (error.code === '40001') return new FeatureRequestsConflict('Someone changed this first. Refresh to see the latest.')
+  // lib/supabase.ts hands PT409 on as 40001; both mean the same here.
+  if (error.code === '40001' || error.code === 'PT409') return new FeatureRequestsConflict('Someone changed this first. Refresh to see the latest.')
   if (error.code === '22023') return new FeatureRequestsInvalid('Something in the form was not accepted. Check it and try again.')
   if (error.message === 'feature_request_limit') return new FeatureRequestsLimited('You have sent a lot of requests in the last hour. Try again later.')
   return new Error('That did not go through. Check your connection and try again.')
@@ -254,6 +274,17 @@ export function createFeatureRequestsApi(ready: ReturnType<typeof createSupabase
       const out: Record<string, string> = {}
       for (const row of data) if (row.path && row.signedUrl && !row.error) out[row.path] = row.signedUrl
       return out
+    },
+    async updates(termId) {
+      try { return await call('read_my_report_updates', { p_term_id: termId }, parseUpdates) } catch { return null }
+    },
+    async markRead(termId, notificationIds) {
+      if (!notificationIds.length) return
+      try {
+        const c = await client()
+        const { error } = await (c.rpc.bind(c) as unknown as Rpc)('set_notifications_read', { p_term_id: termId, p_read: true, p_ids: notificationIds, p_request_id: crypto.randomUUID() })
+        if (!error) window.dispatchEvent(new Event('notifications-changed'))
+      } catch { /* The bell keeps its mark, and nothing else is lost. */ }
     },
   }
 }

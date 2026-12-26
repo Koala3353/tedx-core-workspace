@@ -1,9 +1,9 @@
 import { validateTelegramOrigin,type TelegramButton,type TelegramEntity,type TelegramKeyboard } from './telegram.ts'
 
 // Every message the bot sends is built here, so the whole bot reads as one system:
-//   line 1  one leading symbol + a bold headline that says what happened
+//   line 1  a bold headline that says what happened (no emoji or symbols anywhere)
 //   line 2  the item's name (member content, always HTML-escaped)
-//   line 3  a short italic context line: who, committee, request code, status, due date (Manila)
+//   line 3  an italic context line: who, committee, request code, status; the due date (Manila) gets its own line
 //   line 4  for replies, comments, mentions, reports and announcements: a short excerpt (quote)
 // Several items go into one numbered message, never one message each. Messages use parse_mode HTML.
 
@@ -15,7 +15,7 @@ export type TelegramReason='assigned'|'due'|'overdue'|'review'|'sent_back'|'acce
 // 'update' items (migrations 20261208120000, 20261208180000) are every other workspace update: a request, a
 // reply from the developer, a review waiting for your OK, a handover, an announcement, a mention, a task that
 // was marked done. They carry their own headline and an 'event' key (app_private.notification_detail) that
-// picks the symbol and the button. Every kind of notification renders as one of these, so an alert is never
+// picks the button. Every kind of notification renders as one of these, so an alert is never
 // contentless; the generic text below is only for jobs whose items are no longer visible to the member.
 export type TelegramItem={
   kind:'task'|'deliverable'|'approval'|'announcement'|'update'
@@ -47,7 +47,7 @@ export type TelegramMessage={text:string;keyboard:TelegramKeyboard}
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const route=new RegExp('^(?:(?:tasks|deliverables|announcements)/'+uuid+'|(?:reviews|finance/reviews|publicity)/'+uuid+'/'+uuid+')$')
 // Paths of 'update' items: a workspace page, optionally with one view.
-const updateRoute=/^[a-z0-9][a-z0-9/_-]{0,180}(?:\?view=[a-z-]{1,30})?$/
+const updateRoute=/^[a-z0-9][a-z0-9/_-]{0,180}(?:\?view=[a-z-]{1,30}|\?month=\d{4}-\d{2}(?:&event=[0-9a-f-]{36})?)?$/
 const token=/^[a-f0-9]{32}$/
 const isoDate=/^\d{4}-\d{2}-\d{2}$/
 const reasons=new Set<TelegramReason>(['assigned','due','overdue','review','sent_back','accepted','updated','comment','mention'])
@@ -160,7 +160,7 @@ function dueLabel(item:TelegramItem,today:string):string|null {
 
 // ---------- Item copy ----------
 
-type Look={symbol:string;headline:string;short:string}
+type Look={headline:string;short:string}
 
 function overdue(item:TelegramItem,today:string) {
   if(item.reason==='overdue')return true
@@ -168,53 +168,25 @@ function overdue(item:TelegramItem,today:string) {
   return /^overdue/i.test(item.when??'')
 }
 
-// One symbol per kind of message, used only at the start of the first line.
 function look(item:TelegramItem,today:string):Look {
   const noun=item.kind==='deliverable'?'deliverable':'task'
   switch(item.kind) {
-    case 'approval':return {symbol:'📝',headline:'A request needs your review',short:'Needs your review'}
-    case 'announcement':return {symbol:'📣',headline:'Please confirm you read this',short:'Announcement to confirm'}
-    case 'update':return {symbol:updateSymbol(item),headline:html(item.headline??'Workspace update'),short:item.headline??'Update'}
+    case 'approval':return {headline:'A request needs your review',short:'Needs your review'}
+    case 'announcement':return {headline:'Please confirm you read this',short:'Announcement to confirm'}
+    case 'update':return {headline:html(item.headline??'Workspace update'),short:item.headline??'Update'}
     default:
   }
-  if(item.reason==='mention')return {symbol:'💬',headline:'You were mentioned',short:'Mentioned'}
-  if(item.reason==='comment')return {symbol:'💬',headline:'New comment on your '+noun,short:'New comment'}
-  if(overdue(item,today))return {symbol:'⚠️',headline:noun==='task'?'Task overdue':'Deliverable overdue',short:'Overdue'}
+  if(item.reason==='mention')return {headline:'You were mentioned',short:'Mentioned'}
+  if(item.reason==='comment')return {headline:'New comment on your '+noun,short:'New comment'}
+  if(overdue(item,today))return {headline:noun==='task'?'Task overdue':'Deliverable overdue',short:'Overdue'}
   switch(item.reason) {
-    case 'assigned':return {symbol:'📌',headline:'New '+noun+' for you',short:'New '+noun}
-    case 'review':return {symbol:'📝',headline:'Ready for your review',short:'Ready for review'}
-    case 'sent_back':return {symbol:'↩️',headline:'Sent back to you',short:'Sent back'}
-    case 'accepted':return {symbol:'✅',headline:'Your deliverable was accepted',short:'Accepted'}
-    case 'updated':return {symbol:'🔔',headline:noun==='task'?'Task updated':'Deliverable updated',short:'Updated'}
-    default:return {symbol:'⏰',headline:noun==='task'?'Task due soon':'Deliverable due soon',short:'Due soon'}
+    case 'assigned':return {headline:'New '+noun+' for you',short:'New '+noun}
+    case 'review':return {headline:'Ready for your review',short:'Ready for review'}
+    case 'sent_back':return {headline:'Sent back to you',short:'Sent back'}
+    case 'accepted':return {headline:'Your deliverable was accepted',short:'Accepted'}
+    case 'updated':return {headline:noun==='task'?'Task updated':'Deliverable updated',short:'Updated'}
+    default:return {headline:noun==='task'?'Task due soon':'Deliverable due soon',short:'Due soon'}
   }
-}
-
-// One symbol per kind of update (the event key from app_private.notification_detail).
-const UPDATE_SYMBOLS:[RegExp,string][]=[
-  [/^(?:mention|comment|developer\.reply|feature\.reply)$/,'💬'],
-  [/^developer\.report$/,'🐞'],
-  [/^developer\.message$/,'✉️'],
-  [/^developer\.error$/,'⚠️'],
-  [/^feature\.status$/,'🔄'],
-  [/^announcement$/,'📣'],
-  [/^(?:review\.|(?:task|deliverable)\.review$)/,'📝'],
-  [/^(?:handoff\.|agreement$)/,'🤝'],
-  [/^task\.shared$/,'👥'],
-  [/^task\.(?:more_time|time_refused)$/,'⏳'],
-  [/^task\.stuck$/,'🚧'],
-  [/^task\.time_agreed$/,'✅'],
-  [/^request$/,'📨'],
-  [/\.done$|\.accepted$/,'✅'],
-  [/\.cancelled$/,'🚫'],
-  [/\.overdue$/,'⚠️'],
-  [/\.due$/,'⏰'],
-  [/\.assigned$/,'📌'],
-  [/\.sent_back$/,'↩️'],
-]
-function updateSymbol(item:TelegramItem):string {
-  if(item.event==='request'&&/needs your review/i.test(item.headline??''))return '📝'
-  return UPDATE_SYMBOLS.find(([pattern])=>pattern.test(item.event??''))?.[1]??'🔔'
 }
 
 function itemName(item:TelegramItem):string|null {
@@ -239,14 +211,15 @@ function whoLabel(item:TelegramItem):string|null {
 
 function context(item:TelegramItem,today:string,lead?:string):string|null {
   const due=item.kind!=='approval'&&item.kind!=='announcement'?dueLabel(item,today):null
-  // The status only when the headline does not already say it ("Task marked done" · "Done").
+  // The status only when the headline does not already say it ("Task marked done", then "Done").
   const status=item.status&&!(item.headline??'').toLowerCase().includes(item.status.toLowerCase())
     &&!(lead??'').toLowerCase().includes(item.status.toLowerCase())?item.status:null
-  // "Overdue · Overdue since ..." says the same thing twice: drop the lead when the date already says it.
-  const parts=[lead&&!(due&&/^overdue/i.test(due)&&/^overdue/i.test(lead))?lead:null,whoLabel(item),item.committee??null,
-    item.code??null,status,due]
-    .filter((part):part is string=>!!part)
-  return parts.length?'<i>'+html(parts.join(' · '))+'</i>':null
+  // "Overdue, overdue since ..." says the same thing twice: drop the lead when the date already says it.
+  const facts=[lead&&!(due&&/^overdue/i.test(due)&&/^overdue/i.test(lead))?lead:null,whoLabel(item),item.committee??null,
+    item.code??null,status]
+    .filter((part):part is string=>!!part).join(', ')
+  const lines=[facts,due].filter((part):part is string=>!!part)
+  return lines.length?'<i>'+html(lines.join('\n'))+'</i>':null
 }
 
 function quote(item:TelegramItem,limit=200):string|null {
@@ -271,6 +244,8 @@ function openLabel(item:TelegramItem):string {
   if(/^tasks\//.test(path))return item.event==='review.waiting'?'Review task':'Open task'
   if(/^deliverables\//.test(path))return 'Open deliverable'
   if(/^announcements\//.test(path))return 'Open announcement'
+  if(/^calendar/.test(path))return 'Open calendar'
+  if(/^committee$/.test(path))return 'Open your committee'
   if(/^working-together\/handoffs\//.test(path))return 'Open handover'
   if(/^working-together\//.test(path))return 'Open agreement'
   return 'Open'
@@ -280,7 +255,7 @@ function url(link:TelegramLink,path:string) {return link.origin+link.basePath+pa
 
 // ---------- Item messages (alerts, digests, "Your day") ----------
 
-export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:string;title:string},items:TelegramItem[],
+export function telegramItemsMessage(link:TelegramLink,heading:string|{title:string},items:TelegramItem[],
   options:{now?:Date;todayButton?:boolean}={}):TelegramMessage {
   const today=manilaToday(options.now)
   const keyboard:TelegramKeyboard=[]
@@ -288,8 +263,8 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
   if(items.length===1&&typeof heading==='string') {
     // A single alert leads with what happened to the item, not with a generic heading.
     const item=items[0]
-    const {symbol,headline}=look(item,today)
-    lines=[symbol+' <b>'+headline+'</b>',itemName(item),context(item,today),quote(item)].filter((line):line is string=>!!line)
+    const {headline}=look(item,today)
+    lines=['<b>'+headline+'</b>',itemName(item),context(item,today),quote(item)].filter((line):line is string=>!!line)
     const actions:TelegramButton[]=[]
     if(item.done)actions.push({text:'Mark done',callback_data:'a:'+item.done})
     if(item.more)actions.push({text:'More time',callback_data:'a:'+item.more})
@@ -302,13 +277,12 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
     if(actions.length)keyboard.push(actions)
     keyboard.push([...snooze,{text:openLabel(item),url:url(link,item.path)}])
   } else {
-    const head=typeof heading==='string'?{symbol:'🔔',title:heading}:heading
-    lines=[head.symbol+' <b>'+html(head.title)+'</b>']
+    lines=['<b>'+html(typeof heading==='string'?heading:heading.title)+'</b>']
     const numbered=items.length>1
     // More than three tasks would bury the message under buttons, so long lists keep the short row.
     const full=items.length<=3
     items.forEach((item,index)=>{
-      const n=numbered?(index+1)+' · ':''
+      const n=numbered?(index+1)+'. ':''
       const review=item.kind==='approval'&&!item.title
       lines.push('',(numbered?(index+1)+'. ':'')+(item.title?'<b>'+html(item.title)+'</b>':review?'<b>A request needs your review</b>':item.kind==='update'?'<b>'+html(item.headline??'Workspace update')+'</b>':itemName(item)))
       // An update with a title leads with the title, so its headline becomes the context lead.
@@ -336,13 +310,13 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{symbol:st
 export function telegramAlertItemsMessage(link:TelegramLink,mode:'immediate'|'digest',items:TelegramItem[],now?:Date):TelegramMessage {
   const count=items.length
   const title=mode==='digest'||count>1?(count===1?'1 update for you':count+' updates for you'):'Workspace update'
-  return telegramItemsMessage(link,count>1?{symbol:'🔔',title}:title,items,{now})
+  return telegramItemsMessage(link,count>1?{title}:title,items,{now})
 }
 
 // Morning "Your day" message (telegram_daily): up to three things, most urgent first.
 export function telegramDayMessage(link:TelegramLink,items:TelegramItem[],now?:Date):TelegramMessage {
-  const title='Your day · '+shortDate(manilaToday(now))
-  return telegramItemsMessage(link,{symbol:'☀️',title},items,{now,todayButton:true})
+  const title='Your plan for '+shortDate(manilaToday(now))
+  return telegramItemsMessage(link,{title},items,{now,todayButton:true})
 }
 
 export const OPEN_LABEL='Open the workspace'
@@ -358,18 +332,18 @@ export function workspaceButton(link:TelegramLink,path='',label=OPEN_LABEL):Tele
 // with its own headline, title, context and link, so this is rare. It still says where to look.
 export function telegramAlertMessage(link:TelegramLink,mode:'immediate'|'digest'):TelegramMessage {
   return {text:mode==='digest'
-    ?'🔔 <b>You have new updates</b>\nThey are waiting in your notifications in the workspace.'
-    :'🔔 <b>You have a new update</b>\nIt is waiting in your notifications in the workspace.',
+    ?'<b>You have new updates</b>\nThey are waiting in your notifications in the workspace.'
+    :'<b>You have a new update</b>\nIt is waiting in your notifications in the workspace.',
   keyboard:workspaceButton(link,'notifications','Open notifications')}
 }
 
-export const TEST_MESSAGE='🔔 <b>Test message</b>\nIt works. Workspace alerts will arrive in this chat.'
+export const TEST_MESSAGE='<b>Test message</b>\nIt works. Workspace alerts will arrive in this chat.'
 
 // ---------- Bot replies (telegram-webhook) ----------
 
 const SETTINGS='Settings, then Alerts and reminders'
 export const REPLY={
-  linked:'✅ <b>You are connected</b>\n'+
+  linked:'<b>You are connected</b>\n'+
     'Alerts about your tasks, reviews and announcements will arrive here, plus a short plan each morning.\n'+
     '<i>To stop them, send /stop or change it in '+SETTINGS+'.</i>',
   expired:'<b>This link has expired</b>\n'+
@@ -399,7 +373,7 @@ export const REPLY={
 
 // ---------- Button presses ----------
 
-const STUCK_LINE='✓ Marked as stuck, and the people who lead this work have been told.'
+const STUCK_LINE='Marked as stuck, and the people who lead this work have been told.'
 
 // toast: the short popup Telegram shows. line: appended (in italics) to the message the button was on.
 export function telegramActionReply(result:unknown,repeat:boolean,title:unknown,due?:unknown):{toast:string;line:string|null} {
@@ -407,21 +381,21 @@ export function telegramActionReply(result:unknown,repeat:boolean,title:unknown,
   const day=typeof due==='string'&&isoDate.test(due)?shortDate(due):null
   if(repeat)return {toast:'Already handled.',line:null}
   switch(result) {
-    case 'done':return {toast:'Marked done. Nice work.',line:'✓ Marked done'+(name?': '+name:'')}
-    case 'snoozed':return {toast:'Snoozed. We will remind you tomorrow.',line:'✓ Snoozed until tomorrow'+(name?': '+name:'')}
-    case 'acknowledged':return {toast:'Thanks for confirming.',line:'✓ Confirmed as read'+(name?': '+name:'')}
+    case 'done':return {toast:'Marked done. Nice work.',line:'Marked done'+(name?': '+name:'')}
+    case 'snoozed':return {toast:'Snoozed. We will remind you tomorrow.',line:'Snoozed until tomorrow'+(name?': '+name:'')}
+    case 'acknowledged':return {toast:'Thanks for confirming.',line:'Confirmed as read'+(name?': '+name:'')}
     case 'choose_time':return {toast:'Choose a new date below.',line:null}
-    case 'asked':return {toast:'Your head has been asked.',line:'✓ Your head has been asked to move it'+(day?' to '+day:'')+'. The old date stays until they agree.'}
-    case 'moved':return {toast:'The date has been moved.',line:'✓ Moved'+(day?', so it is now due '+day:'')+'.'}
+    case 'asked':return {toast:'Your head has been asked.',line:'Your head has been asked to move it'+(day?' to '+day:'')+'. The old date stays until they agree.'}
+    case 'moved':return {toast:'The date has been moved.',line:'Moved'+(day?', so it is now due '+day:'')+'.'}
     case 'ask_reason':return {toast:'Tell us what is in the way.',line:null}
     case 'stuck':return {toast:'Marked as stuck.',line:STUCK_LINE}
-    case 'agreed':return {toast:'You agreed to the new date.',line:'✓ Agreed'+(name?': '+name:'')+(day?'. It is now due '+day:'')+', and they have been told.'}
-    case 'refused':return {toast:'The old date stays.',line:'✓ The old date stays'+(name?': '+name:'')+(day?'. It is still due '+day:'')+', and they have been told.'}
+    case 'agreed':return {toast:'You agreed to the new date.',line:'Agreed'+(name?': '+name:'')+(day?'. It is now due '+day:'')+', and they have been told.'}
+    case 'refused':return {toast:'The old date stays.',line:'The old date stays'+(name?': '+name:'')+(day?'. It is still due '+day:'')+', and they have been told.'}
     case 'changed':return {toast:'This task has changed since, so there is nothing to decide.',line:'This task has changed since, so there is nothing to decide here.'}
     case 'draft':
     case 'people':return {toast:'',line:null}
-    case 'added':return {toast:'The task was added.',line:'✓ Added'}
-    case 'cancelled':return {toast:'Cancelled.',line:'✓ Cancelled, so nothing was added.'}
+    case 'added':return {toast:'The task was added.',line:'Added'}
+    case 'cancelled':return {toast:'Cancelled.',line:'Cancelled, so nothing was added.'}
     case 'gone':return {toast:'This draft is no longer open. Send /add to start again.',line:null}
     case 'expired':return {toast:'This button has expired. Open the workspace to finish it.',line:null}
     case 'failed':return {toast:"That didn't work from Telegram. Open the workspace to finish it.",line:null}
@@ -452,7 +426,7 @@ export function confirmedMessage(source:{text:string;entities?:unknown},line:str
     {type:'italic',offset:source.text.length+2,length:line.length}]}
 }
 
-// The message's buttons after a press. Buttons of the same item share its "2 · " prefix.
+// The message's buttons after a press. Buttons of the same item share its "2. " prefix ("2 · " in messages sent before 2027).
 //   'row'      drops the row that holds the pressed button and keeps the rest
 //   'button'   drops only the pressed button (it opened a question in a new message)
 //   'item'     also drops that item's other actions, because the item is settled
@@ -475,7 +449,7 @@ export function keyboardWithout(markup:unknown,pressed:string,scope:'row'|'butto
     if(buttons.length)parsed.push(buttons)
   }
   const isPressed=(b:TelegramButton)=>'callback_data'in b&&b.callback_data===pressed
-  const prefix=(b?:TelegramButton)=>b?.text.match(/^\d+ · /)?.[0]??''
+  const prefix=(b?:TelegramButton)=>b?.text.match(/^\d+(?:\.| ·) /)?.[0]??''
   const item=prefix(parsed.flat().find(isPressed))
   return parsed.flatMap(row=>{
     if(scope==='row'&&row.some(isPressed))return []
@@ -510,7 +484,7 @@ function draftMessage(reply:Fields):TelegramMessage {
   const keyboard:TelegramKeyboard=[]
   if(add&&cancel)keyboard.push([{text:'Add',callback_data:add},{text:'Cancel',callback_data:cancel}])
   if(other)keyboard.push([{text:'Give it to someone else',callback_data:other}])
-  return {text:'📝 <b>Add this task?</b>\n'+html(text(reply.title,200)??'')+'\n<i>'+
+  return {text:'<b>Add this task?</b>\n'+html(text(reply.title,200)??'')+'\n<i>'+
     html('For '+(who?who+(committee?' in '+committee:''):'you')+(due?', due '+due:', with no due date'))+'</i>',keyboard}
 }
 
@@ -526,7 +500,7 @@ function peopleMessage(reply:Fields):TelegramMessage {
   })
   if(!keyboard.length)return {text:'<b>'+(search?'Nobody matches '+html(search):'There is nobody to choose from')+'</b>\n'+
     'Please type another name, or send /cancel to drop this task.',keyboard}
-  return {text:'👥 <b>Who should do it?</b>\n'+(people.length===8
+  return {text:'<b>Who should do it?</b>\n'+(people.length===8
     ?'These are the first names, so if you do not see the person, type their name.'
     :'Choose a person, or type a name to search.'),keyboard}
 }
@@ -542,11 +516,11 @@ export function telegramFollowUp(link:TelegramLink|null,reply:Fields):TelegramMe
         return data&&date&&label?[{text:label+', '+date,callback_data:data}]:[]
       })
       if(!buttons.length)return {text:FAILED,keyboard:[]}
-      return {text:'⏳ <b>When can you finish it?</b>\n'+html(title??'Private task')+(day(reply.due)?'\n<i>'+html('Due '+day(reply.due))+'</i>':''),
+      return {text:'<b>When can you finish it?</b>\n'+html(title??'Private task')+(day(reply.due)?'\n<i>'+html('Due '+day(reply.due))+'</i>':''),
         keyboard:buttons.map(button=>[button])}
     }
     case 'ask_reason':
-      return {text:'🚧 <b>What is in the way?</b>\n'+html(title??'Private task')+'\n'+
+      return {text:'<b>What is in the way?</b>\n'+html(title??'Private task')+'\n'+
         'Choose a reason or type your own, and the people who lead this work will see it. If you changed your mind, send /cancel.',
       keyboard:list(reply.reasons,5).flatMap(reason=>{
         const data=callback(reason.token),label=text(reason.text,64)
@@ -556,7 +530,7 @@ export function telegramFollowUp(link:TelegramLink|null,reply:Fields):TelegramMe
     case 'people':return peopleMessage(reply)
     case 'added': {
       const who=text(reply.who,60)
-      return {text:'✅ <b>Added</b>\n'+html(title??'')+'\n<i>'+html(who?who+' can see it in their tasks now.':'It is in your tasks now.')+'</i>',
+      return {text:'<b>Added</b>\n'+html(title??'')+'\n<i>'+html(who?who+' can see it in their tasks now.':'It is in your tasks now.')+'</i>',
         keyboard:link&&typeof reply.path==='string'&&route.test(reply.path)?[[{text:'Open task',url:url(link,reply.path)}]]:[]}
     }
     default:return null
@@ -579,9 +553,9 @@ function linksMessage(link:TelegramLink|null,reply:Fields):TelegramMessage {
     const label=text(entry.title,60),href=safeUrl(entry.url)
     return label&&href?[[{text:(many?unit.name+': ':'').slice(0,30)+label,url:href}]]:[]
   })).slice(0,20)
-  if(!keyboard.length)return {text:'🔗 <b>There are no links yet</b>\n'+
+  if(!keyboard.length)return {text:'<b>There are no links yet</b>\n'+
     'Once your committee\'s head adds folders or trackers in Files and links, they will show here.',keyboard:files}
-  return {text:'🔗 <b>'+html(many?'Your committees\' links':units[0].name+' links')+'</b>\nTap one to open it.',keyboard:[...keyboard,...files]}
+  return {text:'<b>'+html(many?'Your committees\' links':units[0].name+' links')+'</b>\nTap one to open it.',keyboard:[...keyboard,...files]}
 }
 
 // The reply to /today, /week, /links, /add, /cancel and plain text. Null: the caller sends the help.
@@ -594,18 +568,18 @@ export function telegramCommandMessage(link:TelegramLink|null,reply:Fields|null,
       const review:TelegramKeyboard=ok&&link?[[{text:'See what needs my OK',url:url(link,'approve')}]]:[]
       const waiting=ok?'\n\n'+(ok===1?'1 more thing is waiting for your OK.':ok+' more things are waiting for your OK.'):''
       if(!link||!items.length)return {text:today
-        ?'☀️ <b>Nothing is due today or tomorrow</b>\nYou can send /week to see what is coming up.'+waiting
-        :'📅 <b>Nothing is due in the next seven days</b>\nIf you have something in mind, you can add it with /add.'+waiting,keyboard:review}
-      const message=telegramItemsMessage(link,{symbol:today?'☀️':'📅',title:'You have '+things(total)+(today?' for today and tomorrow':' due in the next seven days')},items,{now})
+        ?'<b>Nothing is due today or tomorrow</b>\nYou can send /week to see what is coming up.'+waiting
+        :'<b>Nothing is due in the next seven days</b>\nIf you have something in mind, you can add it with /add.'+waiting,keyboard:review}
+      const message=telegramItemsMessage(link,{title:'You have '+things(total)+(today?' for today and tomorrow':' due in the next seven days')},items,{now})
       const more=total>items.length?'\n\nThese are the first '+items.length+', and the rest are in My tasks.':''
       return {text:message.text+more+waiting,keyboard:[...message.keyboard,...review,
         ...(more?[[{text:'Open My tasks',url:url(link,'tasks')}]]:[])]}
     }
     case 'links':return linksMessage(link,reply)
-    case 'ask_title':return {text:'📝 <b>What needs to be done?</b>\nType the task here, and add a day at the end if it has one. For example: Call the caterer Friday',keyboard:[]}
+    case 'ask_title':return {text:'<b>What needs to be done?</b>\nType the task here, and add a day at the end if it has one. For example: Call the caterer Friday',keyboard:[]}
     case 'draft':return draftMessage(reply)
     case 'people':return peopleMessage(reply)
-    case 'stuck':return {text:'🚧 <b>Marked as stuck</b>\n'+html(text(reply.title,120)??'Private task')+'\n<i>The people who lead this work have been told.</i>',keyboard:[]}
+    case 'stuck':return {text:'<b>Marked as stuck</b>\n'+html(text(reply.title,120)??'Private task')+'\n<i>The people who lead this work have been told.</i>',keyboard:[]}
     case 'cancelled':return {text:'<b>Cancelled</b>\nNothing was changed.',keyboard:[]}
     case 'not_connected':return {text:REPLY.connectFirst,keyboard:[]}
     case 'failed':return {text:FAILED,keyboard:[]}
@@ -625,7 +599,7 @@ export function telegramWeekMessage(link:TelegramLink,value:unknown):TelegramMes
     unassigned?(unassigned===1?'1 task has no person yet.':unassigned+' tasks have no person yet.'):null,
     ok?(ok===1?'1 thing needs your OK.':ok+' things need your OK.'):null,
   ].filter((line):line is string=>!!line)
-  return {text:'📋 <b>'+html(all?'All committees this week':(text(summary.name,100)??'Your committee')+' this week')+'</b>\n\n'+lines.join('\n'),
+  return {text:'<b>'+html(all?'All committees this week':(text(summary.name,100)??'Your committee')+' this week')+'</b>\n\n'+lines.join('\n'),
     keyboard:[...(ok?[[{text:'See what needs my OK',url:url(link,'approve')}]]:[]),
       [{text:all?'Open all committees':'Open the committee',url:url(link,all?'committees':'committee')}]]}
 }

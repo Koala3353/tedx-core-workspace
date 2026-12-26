@@ -108,7 +108,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
       {telegramApi && telegram && (telegram.bot || telegram.state !== 'unlinked') ? <Row icon={<Send />} title="Telegram"
         value={telegram.state === 'linked' ? 'Connected' : 'Not connected'}
         meta="A message before things are due" onClick={show('telegram')} /> : null}
-      {notifications && termId ? <Row icon={<Bell />} title="Email and this phone" value={alertSummary(alerts.channels)}
+      {notifications && termId ? <Row icon={<Bell />} title="Alerts" value={alertSummary(alerts.channels)}
         meta={appOnly ? 'Nothing reaches you while the app is closed' : 'Reminders before things are due'}
         onClick={show('alerts')} /> : null}
       {teamCalendar ? <Row icon={<CalendarPlus />} title="Team calendar" value={calendarAdded ? 'Added' : undefined}
@@ -150,7 +150,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     </Sheet>
 
     {/* Alerts */}
-    {notifications && termId ? <Sheet open={open === 'alerts'} onClose={close} title={guest ? 'Alerts and reminders' : 'Email and this phone'}
+    {notifications && termId ? <Sheet open={open === 'alerts'} onClose={close} title={guest ? 'Alerts and reminders' : 'Alerts'}
       description="Updates always show in the app under the bell, and these alerts reach you when it's closed.">
       <AlertSettings alerts={alerts} api={notifications} term={termId} canManage={canManage} guest={guest} onInstall={() => setOpen('install')} />
     </Sheet> : null}
@@ -166,7 +166,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
       <RowList label="Getting started" plain>
         {!guest ? <Row icon={<Clapperboard />} title="Watch the welcome again" meta="The short welcome from your first day" onClick={() => { close(); window.setTimeout(replayWelcome, 260) }} /> : null}
         {!guest ? <Row icon={<RotateCcw />} title="Replay the tour" meta="A short walk through each tab" onClick={() => { close(); window.setTimeout(replayTour, 260) }} /> : null}
-        {!guest && context.capabilities.includes('committee.manage') ? <Row icon={<Users />} title="What heads do" meta="Assigning work, checking it and your desk, in three steps" onClick={() => { close(); window.setTimeout(replayHeadOnboarding, 260) }} /> : null}
+        {!guest && context.capabilities.includes('committee.manage') ? <Row icon={<Users />} title="What heads do" meta="Try checking work, giving out a task and adding a date" onClick={() => { close(); window.setTimeout(replayHeadOnboarding, 260) }} /> : null}
         <Row icon={<Sparkles />} title="Set up again" meta={guest ? 'Theme and the app' : 'Profile, reminders, theme and the app'} onClick={() => { close(); window.setTimeout(openSetup, 260) }} />
       </RowList>
     </Sheet> : null}

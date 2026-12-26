@@ -5,7 +5,7 @@
 //   "#FIN reimbursement form tomorrow"   -> committee FIN, due tomorrow, "Reimbursement form"
 //   "Brand book v1 due 3 Dec"            -> due 3 Dec, "Brand book v1"
 
-import { addDaysTo, daysBetween, manilaToday } from '../../lib/format'
+import { addDaysTo, daysBetween, manilaToday } from '../../lib/format.ts'
 
 export type Committee = { id: string; name: string }
 export type QuickAdd = { title: string; committee: Committee | null; dueOn: string | null; dueText: string | null }

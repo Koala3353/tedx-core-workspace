@@ -1,28 +1,60 @@
 import { formatDateTime } from '../../lib/format'
-import { useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, ImagePlus, ImageOff, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { useCallback, useEffect, useId, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { Bug, Camera, ChevronLeft, ChevronRight, ImagePlus, ImageOff, Lightbulb, MessageSquareText, Wrench, X, ZoomIn, ZoomOut } from 'lucide-react'
 import { Sheet, announce, toast } from '../../components/stage'
 import type { FeatureImage, FeatureKind, FeatureRequestsApi, FeatureStatus, FeatureUrgency } from './api'
 import { IMAGE_ACCEPT, ImageProblem, MAX_IMAGES, formatBytes, imageFiles, prepareImage, type DraftImage } from './images'
 
 /* Labels and pills shared by the request page, the detail view and the inbox. */
 
-export const kindLabel: Record<FeatureKind, string> = { bug: 'Bug', feature: 'New feature', improvement: 'Improvement', message: 'Message' }
-export const urgencyLabel: Record<FeatureUrgency, string> = { low: 'Low', normal: 'Normal', high: 'High' }
-export const statusLabel: Record<FeatureStatus, string> = {
-  new: 'In queue', planned: 'Accepted', in_progress: 'In progress', on_hold: 'On hold', done: 'Done', declined: 'Declined', needs_info: 'Needs your reply',
-}
-/** The developer's own wording: needs_info is waiting on the requester, declined reads as rejected. */
-export const statusLabelForDeveloper: Record<FeatureStatus, string> = { ...statusLabel, needs_info: 'Waiting on them', declined: 'Rejected' }
+export const kindLabel: Record<FeatureKind, string> = { bug: 'Problem', feature: 'Idea', improvement: 'Improvement', message: 'Question' }
+export const kindPlural: Record<FeatureKind, string> = { bug: 'Problems', feature: 'Ideas', improvement: 'Improvements', message: 'Questions' }
+export const kindIcon = { bug: Bug, feature: Lightbulb, improvement: Wrench, message: MessageSquareText } as const
 
-/** One colour per status (feature-requests.css, .fr-status[data-status]), with the label always shown. */
-export function FeatureStatusPill({ status, developer }: { status: FeatureStatus; developer?: boolean }) {
-  return <span className="fr-status" data-status={status}><span className="fr-status__dot" aria-hidden="true" />{(developer ? statusLabelForDeveloper : statusLabel)[status]}</span>
+const doneWord = (kind?: FeatureKind) => (kind === 'bug' ? 'Fixed' : kind === 'message' ? 'Answered' : 'Done')
+/** The word for a status. The sender and the developer see the same words, except where they stand on opposite sides. */
+export function statusText(status: FeatureStatus, kind?: FeatureKind, developer = false): string {
+  switch (status) {
+    case 'new': return developer ? 'New' : 'Received'
+    case 'needs_info': return developer ? 'Waiting on them' : 'Needs your reply'
+    case 'planned': return 'Planned'
+    case 'in_progress': return 'Looking into it'
+    case 'on_hold': return 'On hold'
+    case 'done': return doneWord(kind)
+    case 'declined': return 'Not doing'
+  }
+}
+/** One sentence for the sender about what the status means for them. */
+export function statusSentence(status: FeatureStatus, kind: FeatureKind, developer: string): string {
+  switch (status) {
+    case 'new': return `${developer} has this and will reply here.`
+    case 'needs_info': return `${developer} asked you something, and your answer sends this back to them.`
+    case 'planned': return `${developer} plans to do this, and you will hear when it is ready.`
+    case 'in_progress': return `${developer} is working on this now.`
+    case 'on_hold': return `${developer} paused this for now. It is still on the list.`
+    case 'done': return kind === 'bug' ? 'This should work now. Reply here if it still happens.' : kind === 'message' ? 'Reply here if you still have a question.' : 'This is ready to use. Reply here if something is off.'
+    case 'declined': return `${developer} decided not to do this. You can still reply here.`
+  }
+}
+
+/** Status as plain coloured text (feature-requests.css, .fr-status[data-status]). */
+export function FeatureStatusText({ status, kind, developer }: { status: FeatureStatus; kind?: FeatureKind; developer?: boolean }) {
+  return <span className="fr-status" data-status={status}>{statusText(status, kind, developer)}</span>
+}
+
+export const isClosed = (status: FeatureStatus) => status === 'done' || status === 'declined'
+export const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
+export const newKey = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID()
+  : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, () => Math.floor(Math.random() * 16).toString(16)))
+
+/** Text as typed, with full https links made clickable. */
+export function RichText({ text }: { text: string }) {
+  return <p className="fr-pre">{text.split(/(https:\/\/[^\s<>"']+[^\s<>"'.,;:!?)])/g).map((part, i) => i % 2 ? <a key={i} href={part} target="_blank" rel="noreferrer">{part}</a> : part)}</p>
 }
 
 export function UrgencyTag({ urgency }: { urgency: FeatureUrgency }) {
   if (urgency === 'normal') return null
-  return <span className={`fr-tag fr-tag--${urgency}`}>{urgency === 'high' ? 'High urgency' : 'Low urgency'}</span>
+  return <span className={`fr-tag fr-tag--${urgency}`}>{urgency === 'high' ? 'Urgent' : 'Not urgent'}</span>
 }
 
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'Asia/Manila' })
@@ -76,18 +108,21 @@ export function useDraftImages() {
     for (const i of itemsRef.current) if (i.previewUrl) URL.revokeObjectURL(i.previewUrl)
     setItems([])
   }
+  /** Puts saved draft images back (the object URLs are made again by the caller). */
+  const restore = useCallback((saved: DraftImage[]) => { setItems(list => list.length ? list : saved) }, [])
   function paste(event: React.ClipboardEvent) {
     const files = imageFiles(event.clipboardData?.files)
     if (files.length === 0) return
     event.preventDefault()
     void add(files)
   }
-  return { items, busy: busy > 0, add, remove, clear, paste }
+  return { items, busy: busy > 0, add, remove, clear, paste, restore }
 }
 export type DraftImages = ReturnType<typeof useDraftImages>
 
 export function ImagePicker({ picker, label = 'Screenshots or photos', hint, compact }: { picker: DraftImages; label?: string; hint?: ReactNode; compact?: boolean }) {
   const input = useRef<HTMLInputElement>(null)
+  const camera = useRef<HTMLInputElement>(null)
   const id = useId()
   const [over, setOver] = useState(false)
   const full = picker.items.length >= MAX_IMAGES
@@ -109,10 +144,14 @@ export function ImagePicker({ picker, label = 'Screenshots or photos', hint, com
       </ul> : picker.busy ? <p className="fr-drop__hint" role="status">Preparing image…</p> : null}
       <button type="button" className="button button--secondary button--sm fr-drop__add" onClick={() => input.current?.click()} disabled={full}
         aria-describedby={compact ? undefined : id}>
-        <ImagePlus size={16} aria-hidden="true" />{compact ? 'Add image' : picker.items.length ? 'Add more' : 'Add images'}
+        <ImagePlus size={16} aria-hidden="true" />{compact ? 'Add image' : picker.items.length ? 'Add another' : 'Choose a picture'}
       </button>
-      {compact ? null : <p className="fr-drop__hint">{hint ?? 'Paste a screenshot, drag images here, or pick from your photos. Up to 10, 10 MB each.'}</p>}
+      {compact ? null : <button type="button" className="button button--secondary button--sm fr-drop__add fr-drop__camera" onClick={() => camera.current?.click()} disabled={full}>
+        <Camera size={16} aria-hidden="true" />Take a photo
+      </button>}
+      {compact ? null : <p className="fr-drop__hint">{hint ?? 'You can also paste a screenshot or drag it here.'}</p>}
       <input ref={input} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={e => { void picker.add(imageFiles(e.currentTarget.files)); e.currentTarget.value = '' }} />
+      {compact ? null : <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={e => { void picker.add(imageFiles(e.currentTarget.files)); e.currentTarget.value = '' }} />}
     </div>
   </div>
 }

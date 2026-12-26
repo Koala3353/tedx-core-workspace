@@ -45,6 +45,34 @@ export interface DeveloperPortalApi {
   setResolved(termId: string, fingerprint: string, resolved: boolean, note?: string | null): Promise<ErrorGroup>
   /** One bug ticket per error group; asking again returns the same ticket. */
   bugFromError(termId: string, fingerprint: string, key: string): Promise<FeatureRequestDetail>
+  /** Statistics. Null until migration 20261227130000 is applied. */
+  insights?(termId: string): Promise<DeveloperInsights | null>
+  /** Jobs, database and slow calls. Null until migration 20261227130000 is applied. */
+  health?(termId: string): Promise<DeveloperHealth | null>
+}
+
+export type Channel = 'email' | 'device' | 'telegram'
+export type DeveloperInsights = {
+  tickets: {
+    weeks: { week: string; in: number; closed: number }[]
+    /** Middle value over tickets sent in the last 90 days, in hours. */
+    firstReplyHours: number | null; firstReplyCount: number; closeHours: number | null; closeCount: number
+    areas: { area: string; open: number; closed: number }[]
+    waiting: { id: string; since: string }[]
+  }
+  errors: { newSinceYesterday: number; people: number; days: { day: string; hits: number; people: number }[]; top: { fingerprint: string; message: string; route: string; hits: number; people: number }[] }
+  activity: { days: { day: string; people: number }[]; people: number; peopleThisWeek: number }
+  delivery: { channel: Channel; sent: number; failed: number; waiting: number; skipped: number }[]
+}
+/** Each part is null when this database could not answer it. */
+export type DeveloperHealth = {
+  at: string
+  scheduled: { name: string; schedule: string; active: boolean; lastRun: string | null; status: string | null; ms: number | null; runsToday: number; failedToday: number }[] | null
+  workers: { key: 'email' | 'telegram' | 'report'; lastRun: string | null }[] | null
+  database: { bytes: number; connections: number; maxConnections: number; cacheHit: number | null } | null
+  tables: { table: string; bytes: number; rows: number }[] | null
+  slow: { name: string; calls: number; meanMs: number; maxMs: number }[] | null
+  slowSince: string | null
 }
 
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -93,6 +121,43 @@ export function parseErrors(v: unknown): ErrorGroups | null {
   return { total: n(v.total), items: items as ErrorGroup[], counts }
 }
 
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0)
+const maybeNum = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const rows = <T>(v: unknown, map: (r: Record<string, unknown>) => T): T[] => (Array.isArray(v) ? v.filter(obj).map(map) : [])
+const maybeRows = <T>(v: unknown, map: (r: Record<string, unknown>) => T): T[] | null => (Array.isArray(v) ? rows(v, map) : null)
+const txt = (v: unknown) => (typeof v === 'string' ? v : '')
+
+export function parseInsights(v: unknown): DeveloperInsights | null {
+  if (!obj(v) || !obj(v.tickets) || !obj(v.errors) || !obj(v.activity)) return null
+  const { tickets: t, errors: e, activity: a } = v
+  return {
+    tickets: {
+      weeks: rows(t.weeks, r => ({ week: txt(r.week), in: num(r.in), closed: num(r.closed) })),
+      firstReplyHours: maybeNum(t.firstReplyHours), firstReplyCount: num(t.firstReplyCount), closeHours: maybeNum(t.closeHours), closeCount: num(t.closeCount),
+      areas: rows(t.areas, r => ({ area: txt(r.area), open: num(r.open), closed: num(r.closed) })),
+      waiting: rows(t.waiting, r => ({ id: txt(r.id), since: txt(r.since) })),
+    },
+    errors: { newSinceYesterday: num(e.newSinceYesterday), people: num(e.people), days: rows(e.days, r => ({ day: txt(r.day), hits: num(r.hits), people: num(r.people) })),
+      top: rows(e.top, r => ({ fingerprint: txt(r.fingerprint), message: txt(r.message), route: txt(r.route), hits: num(r.hits), people: num(r.people) })) },
+    activity: { days: rows(a.days, r => ({ day: txt(r.day), people: num(r.people) })), people: num(a.people), peopleThisWeek: num(a.peopleThisWeek) },
+    delivery: rows(v.delivery, r => ({ channel: txt(r.channel) as Channel, sent: num(r.sent), failed: num(r.failed), waiting: num(r.waiting), skipped: num(r.skipped) }))
+      .filter(r => ['email', 'device', 'telegram'].includes(r.channel)),
+  }
+}
+
+export function parseHealth(v: unknown): DeveloperHealth | null {
+  if (!obj(v) || typeof v.at !== 'string') return null
+  return {
+    at: v.at,
+    scheduled: maybeRows(v.scheduled, r => ({ name: txt(r.name), schedule: txt(r.schedule), active: r.active !== false, lastRun: str(r.lastRun), status: str(r.status), ms: maybeNum(r.ms), runsToday: num(r.runsToday), failedToday: num(r.failedToday) })),
+    workers: maybeRows(v.workers, r => ({ key: txt(r.key) as 'email', lastRun: str(r.lastRun) }))?.filter(r => ['email', 'telegram', 'report'].includes(r.key)) ?? null,
+    database: obj(v.database) ? { bytes: num(v.database.bytes), connections: num(v.database.connections), maxConnections: num(v.database.maxConnections), cacheHit: maybeNum(v.database.cacheHit) } : null,
+    tables: maybeRows(v.tables, r => ({ table: txt(r.table), bytes: num(r.bytes), rows: num(r.rows) })),
+    slow: maybeRows(v.slow, r => ({ name: txt(r.name), calls: num(r.calls), meanMs: num(r.meanMs), maxMs: num(r.maxMs) })),
+    slowSince: str(v.slowSince),
+  }
+}
+
 type RpcError = { code?: string; message?: string } | null
 type Rpc = (name: string, args?: Record<string, unknown>) => Promise<{ data: unknown; error: RpcError }>
 
@@ -112,7 +177,13 @@ export function createDeveloperPortalApi(ready: ReturnType<typeof createSupabase
     if (!parsed) throw new Error('That did not load. Check your connection and try again.')
     return parsed
   }
+  /** Null when the function is not there yet, so the page can hide that part. */
+  const optional = async <T>(name: string, termId: string, parse: (v: unknown) => T | null): Promise<T | null> => {
+    try { return await call(name, { p_term_id: termId }, parse) } catch (error) { if (error instanceof FeatureRequestsUnavailable) return null; throw error }
+  }
   return {
+    insights: termId => optional('read_developer_insights', termId, parseInsights),
+    health: termId => optional('read_developer_health', termId, parseHealth),
     overview: termId => call('read_developer_overview', { p_term_id: termId }, parseOverview),
     errors: (termId, filters = {}) => call('read_client_error_groups', {
       p_term_id: termId, p_search: filters.search?.trim() || null, p_window: filters.window ?? '7d',

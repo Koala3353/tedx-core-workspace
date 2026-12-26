@@ -32,8 +32,8 @@ test('task messages offer More time and stuck; long lists stay short',()=>{
   const item=(n:number)=>({kind:'task',title:'Task '+n,path,due:'2026-12-27',done:T(n*10),snooze:T(n*10+1),more:T(n*10+2),stuck:T(n*10+3)})
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'immediate',parseTelegramItems([item(1)]),now).keyboard),[['Mark done','More time',"I'm stuck"],['Snooze 1 day','Open task']])
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([item(1),item(2)]),now).keyboard).slice(0,2),
-    [['1 · Done','1 · More time',"1 · I'm stuck"],['1 · Snooze','1 · Open']])
-  assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([1,2,3,4].map(item)),now).keyboard)[0],['1 · Done','1 · Snooze','1 · Open'])
+    [['1. Done','1. More time',"1. I'm stuck"],['1. Snooze','1. Open']])
+  assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([1,2,3,4].map(item)),now).keyboard)[0],['1. Done','1. Snooze','1. Open'])
   const old=parseTelegramItems([{kind:'task',title:'Old',path,done:T(1),snooze:T(2)}])
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'immediate',old,now).keyboard),[['Mark done','Snooze 1 day'],['Open task']])
 })
@@ -47,14 +47,14 @@ test('a request for more time can be answered in the alert, and hides a restrict
 })
 
 test('settling one item leaves the others alone',()=>{
-  const rows=[[{text:'1 · Agree',callback_data:'a:'+T(1)},{text:'1 · Keep the old date',callback_data:'a:'+T(2)}],[{text:'1 · Open',url:'https://a.b/1'}],[{text:'2 · Done',callback_data:'a:'+T(3)}]]
-  assert.deepEqual(labels(keyboardWithout({inline_keyboard:rows},'a:'+T(1),'item')),[['1 · Open'],['2 · Done']])
-  assert.deepEqual(labels(keyboardWithout({inline_keyboard:rows},'a:'+T(3))),[['1 · Agree','1 · Keep the old date'],['1 · Open']])
+  const rows=[[{text:'1. Agree',callback_data:'a:'+T(1)},{text:'1. Keep the old date',callback_data:'a:'+T(2)}],[{text:'1. Open',url:'https://a.b/1'}],[{text:'2. Done',callback_data:'a:'+T(3)}]]
+  assert.deepEqual(labels(keyboardWithout({inline_keyboard:rows},'a:'+T(1),'item')),[['1. Open'],['2. Done']])
+  assert.deepEqual(labels(keyboardWithout({inline_keyboard:rows},'a:'+T(3))),[['1. Agree','1. Keep the old date'],['1. Open']])
 })
 
 test('Monday summary counts, singulars and escaping',()=>{
   const message=telegramWeekMessage(link,{scope:'committee',name:'Stage',due:4,late:1,lateTitle:'Label <crates>',unassigned:2,ok:3})!
-  assert.equal(message.text,'📋 <b>Stage this week</b>\n\n4 tasks are due.\n1 task is late: <b>Label &lt;crates&gt;</b>\n2 tasks have no person yet.\n3 things need your OK.')
+  assert.equal(message.text,'<b>Stage this week</b>\n\n4 tasks are due.\n1 task is late: <b>Label &lt;crates&gt;</b>\n2 tasks have no person yet.\n3 things need your OK.')
   assert.deepEqual(message.keyboard.map(row=>'url'in row[0]&&row[0].url),['https://example.github.io/portal/approve','https://example.github.io/portal/committee'])
   assert.match(telegramWeekMessage(link,{scope:'all',due:1})!.text,/All committees this week<\/b>\n\n1 task is due\.$/)
   assert.equal(telegramWeekMessage(link,{due:0}),null);assert.equal(telegramWeekMessage(link,null),null)

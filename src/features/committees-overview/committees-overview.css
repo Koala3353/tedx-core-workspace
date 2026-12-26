@@ -36,3 +36,6 @@
   .co-table .co-late { display: inline-block; position: relative; }
   .co-table .co-late::before { content: ""; position: absolute; inset: -12px; }
 }
+
+.co-charts { margin: 0 0 var(--gap-title); }
+.co-charts a { display: inline-flex; align-items: center; min-height: var(--tap); color: var(--ink); font-size: var(--fs-sm); font-weight: 600; text-underline-offset: 3px; }

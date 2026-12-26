@@ -1,4 +1,4 @@
-import { CalendarPlus, Link2, Megaphone, Plus, Send, SquarePlus } from 'lucide-react'
+import { CalendarPlus, Link2, ListChecks, Megaphone, Plus, Send, SquarePlus } from 'lucide-react'
 import { Menu, type MenuEntry } from '../components/Menu'
 
 const icon = { size: 16, strokeWidth: 1.75 } as const
@@ -12,6 +12,7 @@ export function AddMenu({ capabilities }: { capabilities: readonly string[] }) {
   const entries: MenuEntry[] = [
     { kind: 'link', label: 'Task', hint: manages ? 'Assign it to someone, or keep it yourself' : 'For yourself or your committee', to: '/tasks?compose=1', icon: <SquarePlus {...icon} /> },
     ...(manages ? [
+      { kind: 'link' as const, label: 'Set of tasks', hint: 'From a template, with the dates filled in', to: '/committee/tasks?view=templates', icon: <ListChecks {...icon} /> },
       { kind: 'link' as const, label: 'Committee link', hint: 'A Drive folder, tracker or group chat', to: '/files?add=1', icon: <Link2 {...icon} /> },
       { kind: 'link' as const, label: 'Event or meeting', hint: 'It goes on the shared schedule', to: '/calendar?compose=1', icon: <CalendarPlus {...icon} /> },
     ] : []),

@@ -49,10 +49,11 @@ const subPages: [RegExp, (labels: (href: string, fallback: string) => string) =>
   [/^\/event\/online-contest$/, () => ({ title: 'Online contest', parent: up('/event', 'Event day') })],
   [/^\/event\/tedify$/, () => ({ title: 'TEDify', parent: up('/event', 'Event day') })],
   [/^\/event\/check-in\/[^/]+$/, () => ({ title: 'Crew check-in', parent: up('/event', 'Event day') })],
+  [new RegExp(`^/calendar/notes/${id}$`), () => ({ title: 'Meeting notes', parent: up('/calendar', 'Calendar') })],
   [/^\/developer$/, () => ({ title: 'Developer' })],
   [new RegExp(`^/developer/requests/${id}$`), () => ({ title: 'Ticket', parent: { label: 'Developer', href: '/developer?view=inbox' } })],
-  [/^\/feature-requests$/, () => ({ title: 'Request a feature' })],
-  [new RegExp(`^/feature-requests/${id}$`), () => ({ title: 'Your request', parent: { label: 'Request a feature', href: '/feature-requests' } })],
+  [/^\/feature-requests$/, () => ({ title: 'Report a problem or idea' })],
+  [new RegExp(`^/feature-requests/${id}$`), () => ({ title: 'Your report', parent: { label: 'Report a problem or idea', href: '/feature-requests' } })],
 ]
 
 /** Title and parent for the header, from the visible (possibly re-worded) navigation. */

@@ -1,15 +1,11 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent } from 'react'
-import { Link, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { RotateCcw } from 'lucide-react'
 import { Button } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
 import { tabSetFor, type NavigationCapability, type TabSet } from '../../app/navigation'
-import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
-import { safeStorage } from '../../lib/clientState'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
-import { InstallSheet } from '../install/InstallBanner'
-import { onSetupGate, readSetupGate } from '../setup-wizard/gate'
-import { replayEvent, replayTour, setTourActive, setTourSettled, tutorialVersion } from './events'
+import { replayEvent, replayTour, setTourActive, tutorialVersion } from './events'
 import './tutorial.css'
 
 type Stop = { id: string; anchor: string; path?: string; title: string; body: string; capability?: string; optional?: boolean; set?: TabSet
@@ -29,7 +25,7 @@ const allStops: Stop[] = [
   { id: 'calendar', set: 'member', path: '/calendar', anchor: 'nav-calendar', title: 'Calendar', body: 'Meetings, deadlines and event dates show here. If you add the team calendar, you also see them in your own Google Calendar.' },
   { id: 'files', set: 'member', path: '/files', anchor: 'nav-files', title: 'Files and links', body: 'Your committee keeps its Drive folders, trackers and group chats here, so you never have to scroll back through a chat to find them.' },
   { id: 'help', set: 'member', path: '/help', anchor: 'help-ask', title: 'Requests', body: 'Ask another committee for a poster, a room or a hand. If you are not sure who to ask, pick what you need and it shows you the right person.' },
-  // Heads and admins. This tour is also the heads' intro (it replaced the separate one).
+  // Heads and admins. 
   { id: 'approve', set: 'head', path: '/approve', anchor: 'nav-approve', title: 'To approve', body: 'Work sent for your OK, requests from other committees and handovers all land here. You can approve each one, or send it back with a note.' },
   { id: 'committee', set: 'head', path: '/committee', anchor: 'nav-committee', capability: 'committee.manage', title: 'Your committee', body: 'This shows who is doing what, along with the tasks that still need a person or a date. You can assign a task from here too.' },
   { id: 'all', set: 'head', path: '/committees', anchor: 'nav-committees', capability: 'admin.configure', title: 'All committees', body: 'Every committee is listed with its late work and its next deliverable, so the ones that need you are at the top.' },
@@ -38,13 +34,6 @@ const allStops: Stop[] = [
   { id: 'bell', anchor: 'bell', title: 'Updates and reminders', body: 'The bell shows new assignments, approvals and mentions. If you turn on reminders, deadlines reach your phone too.',
     memberBody: 'The bell shows new tasks, replies and mentions. If you turn on reminders, deadlines reach your phone too.' },
 ]
-
-const localKey = 'tedx-tour'
-type LocalProgress = { step: number; done: boolean; version: number }
-function readLocal(): LocalProgress | null {
-  try { const value = JSON.parse(safeStorage.get(localKey) ?? 'null'); return value && typeof value.step === 'number' ? value : null } catch { return null }
-}
-function writeLocal(value: LocalProgress) { safeStorage.set(localKey, JSON.stringify(value)) }
 
 /** First visible element carrying the anchor (the sidebar and the phone bar both exist in the DOM). */
 function findAnchor(anchor: string): HTMLElement | null {
@@ -57,7 +46,11 @@ function findAnchor(anchor: string): HTMLElement | null {
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }
 
-/** The interactive first-run tour. Mounted once in the signed-in shell. */
+/**
+ * A walk through the real pages, for when someone asks for it (Settings, Today's menu, search). It
+ * never starts by itself: first login teaches the same places in the setup wizard's try-it demo.
+ * Mounted once in the signed-in shell.
+ */
 export function Tutorial() {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   if (!context || isGuest(context)) return null
@@ -84,9 +77,6 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
   const settled = navigation.state === 'idle' && revalidation === 'idle'
   const [index, setIndex] = useState<number | null>(null)
   const [pending, setPending] = useState<number | null>(null)
-  // The stop the tour still has to start from, once known; null while checking or when done.
-  const [needed, setNeeded] = useState<number | null>(null)
-  const started = useRef(false)
   // Optional stops that turned out not to apply (no anchor on the page). The counter leaves them
   // out, so it reads 1, 2, 3 instead of jumping from 1 to 3.
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
@@ -94,43 +84,14 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
   const direction = useRef<1 | -1>(1)
 
   const save = useCallback((step: number, done: boolean) => {
-    writeLocal({ step, done, version: tutorialVersion })
     void clientState?.record(done ? { tutorialStep: step, tutorialDone: true, tutorialVersion } : { tutorialStep: step, tutorialVersion })
   }, [clientState])
 
-  // The tour comes first; the setup wizard opens once it settles (see tourSettled). While setup is
-  // still to come, the last stop hands over to it.
-  const gate = useSyncExternalStore(onSetupGate, readSetupGate)
   useEffect(() => { setTourActive(index !== null || pending !== null) }, [index, pending])
-  useEffect(() => () => { setTourActive(false); setTourSettled(false) }, [])
-  // Finished, skipped, or gave up on a stop that never appeared: setup can open.
-  useEffect(() => { if (started.current && index === null && pending === null) setTourSettled(true) }, [index, pending])
-
-  // Progress comes from the server, else this browser. Checked on any page, so a member who
-  // finished the tour gets their setup wherever they land.
-  useEffect(() => {
-    let live = true
-    void (async () => {
-      const server = clientState ? await clientState.read().catch(() => null) : null
-      const local = readLocal()
-      const done = server ? server.tutorialDone && server.tutorialVersion >= tutorialVersion : !!local?.done && local.version >= tutorialVersion
-      if (!live) return
-      if (done) { setTourSettled(true); return }
-      setNeeded(Math.min(Math.max(server?.tutorialStep ?? local?.step ?? 0, 0), stops.length - 1))
-    })()
-    return () => { live = false }
-  }, [clientState, stops.length])
-
-  // First signed-in visit: the tour starts on Today, after a short beat.
-  useEffect(() => {
-    if (needed === null || started.current || pathname !== '/') return
-    setTourActive(true)
-    const timer = window.setTimeout(() => { started.current = true; setPending(needed) }, 700)
-    return () => { clearTimeout(timer); if (!started.current) setTourActive(false) }
-  }, [needed, pathname])
+  useEffect(() => () => { setTourActive(false) }, [])
 
   useEffect(() => {
-    const replay = () => { started.current = true; setIndex(null); setPending(0) }
+    const replay = () => { direction.current = 1; setIndex(null); setPending(0) }
     window.addEventListener(replayEvent, replay)
     return () => window.removeEventListener(replayEvent, replay)
   }, [])
@@ -188,18 +149,14 @@ function TutorialBody({ capabilities }: { capabilities: string[] }) {
   if (index === null || !stops[index]) return null
   const position = stops.slice(0, index).filter(stop => !skipped.has(stop.id)).length
   const total = stops.filter(stop => !skipped.has(stop.id)).length
-  return <CoachMark key={stops[index].id} stop={stops[index]} position={position} total={total} setupNext={gate.status === 'open'}
+  return <CoachMark key={stops[index].id} stop={stops[index]} position={position} total={total}
     onBack={() => go(index - 1)} onNext={() => go(index + 1)} onClose={() => finish(index)} />
 }
 
-const setupBody = 'The bell shows new assignments, approvals and mentions. After this, get deadlines in Telegram so they reach you while the app is closed.'
-
 type Box = { top: number; left: number; width: number; height: number }
 
-function CoachMark({ stop, position, total, setupNext, onBack, onNext, onClose }: {
+function CoachMark({ stop, position, total, onBack, onNext, onClose }: {
   stop: Stop; position: number; total: number
-  /** First run: setup (with the notification settings) opens right after this tour. */
-  setupNext: boolean
   onBack: () => void; onNext: () => void; onClose: () => void
 }) {
   const titleId = useId(), bodyId = useId()
@@ -207,10 +164,7 @@ function CoachMark({ stop, position, total, setupNext, onBack, onNext, onClose }
   const [box, setBox] = useState<Box | null>(null)
   const spot = useRef<HTMLDivElement>(null)
   const [placed, setPlaced] = useState(false)
-  const [sheet, setSheet] = useState(false)
   const last = position === total - 1
-  const { available, install } = useInstallPrompt()
-  const platform = installPlatform(available)
 
   // Track the anchor through scrolling, resizing and layout changes.
   useEffect(() => {
@@ -269,31 +223,21 @@ function CoachMark({ stop, position, total, setupNext, onBack, onNext, onClose }
     else if (!event.shiftKey && document.activeElement === end) { event.preventDefault(); first?.focus() }
   }
 
-  async function startInstall() {
-    if (platform === 'prompt' && (await install()) !== 'unavailable') return
-    setSheet(true)
-  }
-
   return <>
     {box ? <div className="tour-spot" aria-hidden="true" ref={spot} /> : null}
     <div ref={bubble} className={`tour-bubble${placed ? ' is-placed' : ''}`}
       role="dialog" aria-modal="false" aria-labelledby={titleId} aria-describedby={bodyId} onKeyDown={keys}>
       <p className="tour-bubble__step">{position + 1} of {total}</p>
       <h2 className="tour-bubble__title" id={titleId}>{stop.title}</h2>
-      <p className="tour-bubble__body" id={bodyId}>{last && setupNext ? setupBody : stop.body}</p>
-      {last && !setupNext ? <div className="tour-bubble__extras">
-        <Link className="button button--secondary button--sm" to="/notifications" onClick={onClose}>Turn on reminders</Link>
-        {!isStandalone() ? <Button variant="secondary" size="sm" onClick={() => void startInstall()}>Install the app</Button> : null}
-      </div> : null}
+      <p className="tour-bubble__body" id={bodyId}>{stop.body}</p>
       <div className="tour-bubble__controls">
-        <Button variant="quiet" size="sm" className="tour-bubble__skip" onClick={onClose}>{last ? 'Skip' : 'Skip tour'}</Button>
+        {last ? <span /> : <Button variant="quiet" size="sm" className="tour-bubble__skip" onClick={onClose}>Skip tour</Button>}
         <span className="tour-bubble__nav">
           {position > 0 ? <Button variant="secondary" size="sm" onClick={onBack}>Back</Button> : null}
-          <Button size="sm" data-tour-primary onClick={last ? onClose : onNext}>{last ? setupNext ? 'Set up notifications' : 'Finish' : 'Next'}</Button>
+          <Button size="sm" data-tour-primary onClick={last ? onClose : onNext}>{last ? 'Finish' : 'Next'}</Button>
         </span>
       </div>
     </div>
-    {sheet ? <InstallSheet platform={platform} onClose={() => setSheet(false)} /> : null}
   </>
 }
 

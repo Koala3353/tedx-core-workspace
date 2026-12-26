@@ -39,6 +39,7 @@ export function ListToolbar<T>({ filter, label, placeholder, noun, sort, group, 
       // Only the first list search on the page answers, so two toolbars don't fight over the key.
       if (document.querySelector('[data-list-search]') !== input.current || !input.current) return
       event.preventDefault()
+      event.stopPropagation()
       input.current.focus()
       input.current.select()
     }
