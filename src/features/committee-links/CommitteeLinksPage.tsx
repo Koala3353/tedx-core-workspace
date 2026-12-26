@@ -52,9 +52,6 @@ export function CommitteeLinksPage({ api, tasks, termId }: { api?: CommitteeLink
     description="Once a PM adds you to a committee, its Drive folders, trackers and group chats show up here." />
   const mine = choices.filter(c => c.mine), others = choices.filter(c => !c.mine)
   return <div className="links-page">
-    <p className="links-page__lead">{current.canManage
-      ? 'Keep the Drive folders, trackers and group chats your committee uses here, so everyone can find them in one place.'
-      : 'These are the Drive folders, trackers and group chats your committee uses. If something is missing, ask your head to add it.'}</p>
     {choices.length > 1 ? <div className="form-field links-page__pick">
       <label htmlFor="links-unit">Committee</label>
       <select id="links-unit" ref={select} value={current.id} onChange={e => { const value = e.target.value; setAdding(0); setParams(p => { const next = new URLSearchParams(p); next.set('unit', value); return next }, { replace: true, preventScrollReset: true }) }}>

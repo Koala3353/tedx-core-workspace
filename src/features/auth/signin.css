@@ -40,7 +40,7 @@
 .si-note--alert { box-shadow: inset 0 0 0 1px rgba(255, 69, 98, .45); background: rgba(235, 0, 40, .1); }
 .si-note a { color: #fff; }
 
-.si-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 22px; border: 0; border-radius: var(--r-pill); font-family: var(--font-display); font-weight: 650; font-size: 1rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
+.si-btn { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 22px; border: 0; border-radius: var(--r-sm); font-family: var(--font-display); font-weight: 650; font-size: 1rem; letter-spacing: -0.01em; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer;
   transition: transform var(--d-snappy) var(--spring-snappy), box-shadow 200ms ease, background-color 200ms ease, opacity 200ms ease; }
 .si-btn:active:not([aria-disabled='true']) { transform: scale(.98); transition-duration: var(--d-press), 200ms, 200ms, 200ms; transition-timing-function: var(--ease-out), ease, ease, ease; }
 .si-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }

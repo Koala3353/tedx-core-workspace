@@ -1,3 +1,4 @@
+import { ViewActions } from '../../app/views/ViewPage'
 import {formatDateTime,formatDay,formatRange} from '../shared/dates'
 import{useAutoRefresh}from'../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
@@ -131,10 +132,10 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  return <div className="mcal">
   <header className="mcal-head">
    <div><h1>Calendar</h1><p className="mcal-sub">Manila time.</p></div>
-   <div className="mcal-head__actions">
+   <ViewActions><div className="mcal-head__actions">
     {!isGuest(c)?<TeamCalendarLink term={c.termId} compact/>:null}
     {canCreate?<Button icon={<Plus aria-hidden="true"/>} onClick={()=>openNew(day)}>Add event</Button>:null}
-   </div>
+   </div></ViewActions>
   </header>
   <div className="mcal-bar">
    <div className="mcal-nav">

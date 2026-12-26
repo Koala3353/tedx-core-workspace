@@ -23,19 +23,19 @@ import type { OperationalExport } from '../exports/operational'
 import { EmptyBoard, EmptySearch } from '../../components/illustrations'
 export function DeliverablesRoute({ api, commands, exportCsv }: { api: DeliverablesApi; commands?: DeliverableCommands; exportCsv?: OperationalExport }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext
-  return <DeliverablesPage key={context.termId} api={api} commands={commands} termId={context.termId}
+  return <DeliverablesPage key={context.termId} api={api} commands={commands} termId={context.termId} everyone={context.capabilities.includes('admin.configure')}
     exportControl={<WorkCsvDownload api={exportCsv} context={context} kind="deliverable"/>} />
 }
 // The search box, committee chips and sort live in the toolbar; the form below keeps the other filters.
 const toolbarKeys = ['unit', 'sort'] as const
 const formKeys = ['phase', 'owner', 'blocked', 'overdue', 'mine', 'review']
-export function DeliverablesPage({ api, commands, termId, exportControl }: { api: DeliverablesApi; commands?: DeliverableCommands; termId: string; exportControl?: React.ReactNode }) {
+export function DeliverablesPage({ api, commands, termId, exportControl, everyone = false }: { /** PMs look after every committee, so their list starts on all of them. */ everyone?: boolean; api: DeliverablesApi; commands?: DeliverableCommands; termId: string; exportControl?: React.ReactNode }) {
   const navigate=useNavigate()
   const [params,setParams] = useSearchParams()
   const myUnits = useMyUnits(api.myUnits, termId)
   // Committee heads start on their own committee ("My committee" chip, clearable, remembered for this tab).
   const filter = useServerFilters({ storageKey: 'deliverables:' + termId, keys: toolbarKeys, ready: myUnits.ready,
-    defaults: myUnits.units.some(u => u.head) ? { unit: MY_COMMITTEE } : {} })
+    defaults: myUnits.units.some(u => u.head) && !everyone ? { unit: MY_COMMITTEE } : {} })
   const fromUrl = parseFilters(params.toString())
   const filters: Filters = { ...fromUrl, q: filter.query, unit: parseFilters('unit=' + encodeURIComponent(filter.values.unit)).unit,
     sort: parseFilters('sort=' + encodeURIComponent(filter.values.sort)).sort, units: undefined }
@@ -70,8 +70,8 @@ export function DeliverablesPage({ api, commands, termId, exportControl }: { api
   const move=(page:number)=>setParams(prev=>{const next=new URLSearchParams(prev);if(page>1)next.set('page',String(page));else next.delete('page');return next})
   const toolbar=toolbarState(filter,[committeeChips(data?.facets?.units,myUnits.units,filter.values.unit)])
   return <>
-    <PageHeading title="Deliverables" description="See what each committee is delivering for the event, who owns it and what comes next." />
-    <div className="page-actions">{commands?<button type="button" className="button" aria-expanded={creating} onClick={()=>setCreating(c=>!c)}>New deliverable</button>:null}<span className="page-actions__spacer"/><OverflowMenu><Link className="button button--secondary" to="/working-together/timeline">Committee timeline</Link>{exportControl}</OverflowMenu></div>
+    <PageHeading title="Deliverables" description="See what each committee is delivering for the event, who owns it and what comes next."
+      actions={<div className="heading-actions">{commands?<button type="button" className="button" aria-expanded={creating} onClick={()=>setCreating(c=>!c)}>New deliverable</button>:null}<OverflowMenu><Link className="button button--secondary" to="/working-together/timeline">Committee timeline</Link>{exportControl}</OverflowMenu></div>} />
     <HowThisWorks><p>A deliverable is ready once its reviews are accepted. Finishing its tasks doesn't accept it on its own.</p><p>Deadlines end at 11:59 PM Manila time.</p></HowThisWorks>
     {commands&&creating?<DeliverableEditor api={commands} termId={termId} onCancel={()=>setCreating(false)} onSaved={id=>void navigate('/deliverables/'+id)}/>:null}
     <ListToolbar filter={toolbar} label="Search deliverables" placeholder="Search by title, DEL-012, owner or committee" noun={['deliverable','deliverables']}

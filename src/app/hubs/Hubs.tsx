@@ -231,7 +231,7 @@ export function EventHub({ runOfShow, warRoom, inventory, qr, progress }: { runO
 function EventOverview({ caps, mine, inventory, qr }: { caps: readonly string[]; mine: MyCommittee[] | null; inventory: boolean; qr: boolean }) {
   const member = useMember()
   const contest = inCommittee(mine, committees.contest)
-  return <div className="hub">
+  return <div className="hub hub--event">
     <div className="hub-countdown"><Countdown variant="overview" /></div>
     {member ? <ComingUp termId={member.termId} /> : null}
     <HubLinks title="Plan the event" capabilities={caps} links={[

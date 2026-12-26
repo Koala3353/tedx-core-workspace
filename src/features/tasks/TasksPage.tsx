@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 // Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
-import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
+import { useScopedSearchParams as useSearchParams, ViewActions } from '../../app/views/ViewPage'
 import { Package, Plus } from 'lucide-react'
 import type { WorkspaceContext } from '../auth/gateway'
 import { LoadingState, ErrorState, EmptyState } from '../../components/FeedbackState'
@@ -114,26 +114,26 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
   return <div className="tl">
     <header className={`tl-head${committee ? ' tl-head--committee' : ''}`}>
       <h1>{committee ? 'Committee tasks' : member ? 'My tasks' : 'Tasks'}</h1>
-      {committee && api.list ? <div className="tl-layout"><SegmentedTabs as="radio" size="sm" label="Show tasks as" value={layout} onChange={value => { setLayout(value); safeStorage.set(layoutKey, value) }} options={layouts.map(l => ({ value: l.value, label: l.label }))} /></div> : null}
-      {canCreate ? <Button variant={creating ? 'secondary' : 'primary'} icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>New task</Button> : null}
-      {exportCsv ? <OverflowMenu><WorkCsvDownload api={exportCsv} context={context} kind="task" /></OverflowMenu> : null}
+      <ViewActions>{canCreate ? <Button variant={creating ? 'secondary' : 'primary'} icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>New task</Button> : null}
+      {exportCsv ? <OverflowMenu><WorkCsvDownload api={exportCsv} context={context} kind="task" /></OverflowMenu> : null}</ViewActions>
       {committee ? null : <p>What you're working on, and what's shared with you.</p>}
     </header>
     {creating && canCreate ? <section className="tl-create" aria-label="New task"><h2>New task</h2>
       {/* Wait for the viewer's committees: the form reads its starting committee once, when it opens. */}
-      {!myUnits.ready ? <Skeleton rows={4} label="Opening the form" /> : <TaskEditor api={api} files={files} termId={context.termId} prefill={{ ...prefill, leadUnitId: prefill?.leadUnitId || committeeDefault?.leadUnitId }} onCancel={() => setCreating(false)} onSaved={id => void navigate('/tasks/' + id)} />}</section> : null}
+      {!myUnits.ready ? <Skeleton rows={4} label="Opening the form" /> : <TaskEditor api={api} files={files} termId={context.termId} prefill={{ ...prefill, leadUnitId: prefill?.leadUnitId || committeeDefault?.leadUnitId }} onCancel={() => setCreating(false)} onSavedAnother={() => setReload(n => n + 1)} onSaved={id => void navigate('/tasks/' + id)} />}</section> : null}
     {api.list && !committee ? <div className="tl-chips" role="group" aria-label="Which tasks">
       {views.map(([value, label]) => <button key={value} type="button" className="tl-chip" aria-pressed={view === value} onClick={() => showView(value)}>
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}
       </button>)}
     </div> : null}
     {api.list ? <ListToolbar filter={toolbar} label="Search tasks" placeholder="Search by title, TASK-012, person or committee" noun={['task', 'tasks']}
+      actions={committee ? <div className="tl-layout"><SegmentedTabs as="radio" size="sm" label="Show tasks as" value={layout} onChange={value => { setLayout(value); safeStorage.set(layoutKey, value) }} options={layouts.map(l => ({ value: l.value, label: l.label }))} /></div> : undefined}
       count={cards ? 'hidden' : current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
     {cards ? waiting ? <Skeleton rows={5} label="Loading your committee's tasks" /> : <CommitteeBoard layout={layout === 'person' ? 'person' : 'board'} api={api} termId={context.termId} filters={filters} epoch={reload} onChanged={() => setReload(n => n + 1)} />
       : !current ? <LoadingState title="Loading tasks" rows={4} />
       : current.error ? <ErrorState title="Couldn't load tasks" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <>
-        {current.items.length ? <RowList label="Tasks">{current.items.map(t => <TaskRow key={t.id} task={t} api={api} termId={context.termId} onChanged={() => setReload(n => n + 1)} />)}</RowList>
+        {current.items.length ? <RowList label="Tasks">{current.items.map(t => <TaskRow key={t.id} mine={!committee && view === 'assigned'} task={t} api={api} termId={context.termId} onChanged={() => setReload(n => n + 1)} />)}</RowList>
           : current.total ? <EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The list changed while you were browsing." action={<Button variant="secondary" onClick={() => move(1)}>Go to the first page</Button>} />
           : filter.active ? <EmptyResults query={filter.query} noun="tasks" onClear={() => filter.clear()} />
           : <EmptyState illustration={view === 'overdue' ? <AllDone /> : view === 'watching' ? <NothingShared /> : <EmptyTasks />} title={emptyTitle(view)} description={emptyText(view, !member)}
@@ -144,7 +144,7 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
   </div>
 }
 
-function TaskRow({ task: t, api, termId, onChanged }: { task: TaskPage['items'][number] | OwnedTask; api: TasksApi; termId: string; onChanged: () => void }) {
+function TaskRow({ task: t, api, termId, onChanged, mine = false }: { mine?: boolean; task: TaskPage['items'][number] | OwnedTask; api: TasksApi; termId: string; onChanged: () => void }) {
   const state = 'state' in t ? t.state : 'category' in t ? t.category : 'todo'
   const closed = ['done', 'cancelled', 'completed', 'approved'].includes(state)
   const due = t.dueAt ?? t.dueOn
@@ -154,7 +154,7 @@ function TaskRow({ task: t, api, termId, onChanged }: { task: TaskPage['items'][
   // The status sits in the meta line, not trailing, so long titles keep their width on small phones.
   return <Row to={'/tasks/' + t.id} title={t.title} label={`Open ${t.title}, ${dueText}, ${stateLabel(state)}`}
     actions={!closed && api.detail && api.execute ? <TaskQuickMenu id={t.id} title={t.title} api={api} termId={termId} onChanged={onChanged} /> : undefined}
-    meta={<span className="tl-meta"><StatusPill state={state} /><span className={late ? 'tl-row-due--late' : undefined}>{dueText}</span>{who ? <span>{who}</span> : null}{t.reference?.value ? <span>{t.reference.value}</span> : null}</span>} />
+    meta={<span className="tl-meta"><StatusPill state={state} /><span className={late ? 'tl-row-due--late' : undefined}>{dueText}</span>{who && !mine ? <span>{who}</span> : null}{t.reference?.value ? <span>{t.reference.value}</span> : null}</span>} />
 }
 
 /** Members can't find their deliverables elsewhere, so the Tasks tab lists the ones they own. */

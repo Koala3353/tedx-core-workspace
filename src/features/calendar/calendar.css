@@ -1,5 +1,5 @@
 /* Calendar (Stage). Phones: day strip + agenda. Wide screens: month grid + side agenda. */
-.mcal { max-width: 72rem; }
+.mcal { min-width: 0; }
 .mcal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-3); }
 .mcal-head > div { min-width: 0; }
 .mcal-head h1 { margin: 0 0 4px; overflow-wrap: normal; }
@@ -11,19 +11,19 @@
 .mcal-muted { color: var(--muted); }
 
 /* Month row: arrows around the month name, chips on the right. */
-.mcal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-5); }
+.mcal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-top: var(--gap-head); }
 .mcal-nav { display: flex; align-items: center; gap: 2px; min-width: 0; }
 .mcal-nav__btn svg { width: 20px; height: 20px; }
 .mcal-month { margin: 0 4px; font-family: var(--font-display); font-size: var(--fs-h3); font-weight: 700; letter-spacing: -0.015em; white-space: nowrap; }
 .mcal-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.mcal-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; max-width: 16rem; padding: 0 14px; border: 0; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
+.mcal-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; max-width: 16rem; padding: 0 14px; border: 0; border-radius: var(--r-sm); background: var(--fill-2); color: var(--ink); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; transition: background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
 .mcal-chip::after { content: ''; position: absolute; inset: -4px 0; }
 .mcal-chip svg { flex: none; width: 16px; height: 16px; }
 .mcal-chip:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) { .mcal-chip:hover { background: var(--fill-3); } }
-.mcal-count { margin: var(--sp-2) 2px 0; color: var(--muted); font-size: var(--fs-sm); }
+.mcal-count { margin: 4px 2px 0; color: var(--muted); font-size: var(--fs-sm); }
 
-.mcal-layout { display: grid; gap: var(--sp-5); margin-top: var(--sp-3); }
+.mcal-layout { display: grid; gap: var(--gap-section); margin-top: 16px; }
 .mcal-main { min-width: 0; }
 .mcal-side { display: grid; gap: var(--sp-6); align-content: start; min-width: 0; }
 
@@ -53,7 +53,7 @@
 .mcal-grid td.is-selected { background: var(--fill-2); }
 @media (hover: hover) and (pointer: fine) { .mcal-grid td:not(.is-out):not(.is-selected):hover { background: var(--fill-1); } }
 .mcal-cell__head { display: flex; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 2px; }
-.mcal-cell__day { position: relative; display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.mcal-cell__day { position: relative; display: inline-grid; place-items: center; min-width: 30px; height: 30px; padding: 0 6px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .mcal-cell__day::after { content: ''; position: absolute; inset: -7px; }
 .is-today .mcal-cell__day { color: var(--accent-ink); font-weight: 800; }
 .mcal-cell__day[aria-pressed='true'] { background: var(--inverse); color: var(--on-inverse); }
@@ -100,7 +100,7 @@
 .mcal-ev__meta { color: var(--muted); font-size: var(--fs-min); }
 .mcal-where { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .mcal-where svg { flex: none; width: 15px; height: 15px; }
-.mcal-tag { display: inline-block; margin-right: 6px; padding: 1px 8px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-size: var(--fs-min); font-weight: 600; vertical-align: 2px; }
+.mcal-tag { display: inline-block; margin-right: 6px; color: var(--ink-2); font-size: var(--fs-min); font-weight: 600; vertical-align: 2px; padding: 0; background: none; }
 .mcal-struck { color: var(--muted); text-decoration: line-through; }
 
 .mcal-pager { display: grid; gap: var(--sp-2); }

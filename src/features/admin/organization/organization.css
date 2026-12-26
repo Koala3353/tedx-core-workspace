@@ -17,7 +17,7 @@
 .organization-row__sub { color: var(--muted); font-size: var(--fs-sm); }
 .organization-row__actions { display: flex; gap: var(--sp-2); }
 .organization-list > li.organization-row { padding-block: 12px; }
-.organization-tag { display: inline-block; margin-left: var(--sp-2); padding: 0 8px; border: 0; background: var(--fill-2); border-radius: var(--r-pill); color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.6; vertical-align: 1px; }
+.organization-tag { display: inline-block; margin-left: var(--sp-2); color: var(--ink-2); font-size: var(--fs-xs); line-height: 1.6; vertical-align: 1px; padding: 0; background: none; }
 .organization-views { margin: var(--sp-4) 0 var(--sp-2); overflow-x: auto; scrollbar-width: thin; }
 .organization-history > li { display: grid; grid-template-columns: 12rem 14rem minmax(0, 1fr); gap: var(--sp-3); padding-block: 10px; }
 .organization-history__action { font-weight: 600; }
@@ -82,7 +82,7 @@
 /* ---- Shared admin subpage frame (Batch C): back control, page bar, and the Stage card look ---- */
 .admin-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); margin: 0 0 var(--sp-3); min-height: var(--tap); }
 .admin-bar__tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-left: auto; }
-.admin-back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); margin-left: -8px; padding: 0 14px 0 6px; border-radius: var(--r-pill); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; transition: background-color var(--d-fast) ease, color var(--d-fast) ease, transform var(--d-snappy) var(--spring-snappy); }
+.admin-back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); margin-left: -8px; padding: 0 14px 0 6px; border-radius: var(--r-sm); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; transition: background-color var(--d-fast) ease, color var(--d-fast) ease, transform var(--d-snappy) var(--spring-snappy); }
 .admin-back svg { flex: none; }
 .admin-back:hover { text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .admin-back:hover { color: var(--ink); background: var(--fill-1); } }
@@ -93,7 +93,7 @@
 @media (prefers-reduced-motion: reduce) { .admin-back { transition: none; } .admin-back:active { transform: none; } }
 
 /* Sections on admin subpages read as Stage cards instead of hairline-topped blocks. */
-.admin-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-5); min-width: 0; padding-bottom: var(--sp-7); }
+.admin-stage { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap-head); min-width: 0; padding-bottom: var(--sp-7); }
 .admin-stage > * { margin-block: 0; min-width: 0; }
 .admin-stage .page-heading { margin-bottom: 0; }
 .admin-stage .panel { margin: 0; padding: var(--card-pad); border: 0; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); }

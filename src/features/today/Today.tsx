@@ -11,6 +11,7 @@ import type { OverviewResult } from '../overview/api'
 import type { Announcement } from '../announcements/api'
 import type { CalendarEvent } from '../calendar/api'
 import type { TasksApi } from '../tasks/api'
+import { NextMoveButton } from '../tasks/TaskQuickMenu'
 import { lazyExport } from '../../lib/appUpdate'
 import { MyCommitteeLinks } from '../committee-links'
 import { InstallBanner } from '../install/InstallBanner'
@@ -66,8 +67,8 @@ const stateWords = (item: TodayItem) => item.kind === 'deliverable' ? 'Deliverab
   : item.kind === 'handoff' ? 'Handoff ' + item.who : item.kind === 'request' ? 'Request ' + item.who
     : item.state === 'in_progress' ? 'You started this' : item.state === 'blocked' ? "You're stuck on this" : item.state === 'todo' ? 'Not started yet' : ''
 
-function NextUp({ item, tasks, spotlight }: { item: TodayItem; tasks?: TasksApi; spotlight: boolean }) {
-  const detail = usePageRead(tasks?.detail && item.kind === 'task' ? heroTaskRead(tasks, item.href.split('/').pop()!) : null)
+function NextUp({ item, tasks, spotlight, termId, epoch, onChanged }: { item: TodayItem; tasks?: TasksApi; spotlight: boolean; termId: string; epoch: number; onChanged: () => void }) {
+  const detail = usePageRead(tasks?.detail && item.kind === 'task' ? heroTaskRead(tasks, item.href.split('/').pop()!) : null, epoch)
   const checklist = detail.value?.checklist ?? []
   const done = checklist.filter(entry => entry.done).length
   const chip = item.late ? item.when : item.when.replace(/^Due today/, 'Due today')
@@ -78,6 +79,7 @@ function NextUp({ item, tasks, spotlight }: { item: TodayItem; tasks?: TasksApi;
     {sub ? <p className="today-next__sub">{sub}</p> : null}
     <div className="today-next__row">
       {checklist.length ? <span className="today-next__progress"><ProgressBar value={done} max={checklist.length} label={`${done} of ${checklist.length} steps done`} /><span className="tnum" aria-hidden="true">{done} of {checklist.length}</span></span> : <span className="today-next__progress" />}
+      {detail.value && tasks ? <NextMoveButton task={detail.value} api={tasks} termId={termId} onChanged={onChanged} /> : null}
       <Link className={`button ${spotlight ? 'button--primary' : 'button--secondary'} press today-next__go`} to={item.href}>{verbFor(item)}<span className="visually-hidden">: {item.title}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></Link>
     </div>
   </section>
@@ -188,6 +190,8 @@ function TodayBody({ context }: { context: MemberContext }) {
   const extra = okExtra.value ?? []
   const okCount = (sections?.reviews.length ?? 0) + extra.length
 
+  const again = () => setEpoch(n => n + 1)
+  const quick = gateway?.tasks?.execute && gateway.tasks.detail ? { api: gateway.tasks, termId, onChanged: again } : undefined
   const manager = context.capabilities.some(capability => ['admin.configure', 'committee.manage'].includes(capability))
   const customize: MenuEntry[] = [
     ...(gateway?.tasks?.execute ? [{ kind: 'action' as const, label: 'Add a personal task', icon: <SquarePen size={16} strokeWidth={1.75} />, onSelect: () => setAdding(true) }] : []),
@@ -232,16 +236,16 @@ function TodayBody({ context }: { context: MemberContext }) {
         : data.overviewError || !sections ? <ErrorState title="Today didn't load" description="Check your connection, then try again." action={<Button variant="secondary" onClick={() => setEpoch(n => n + 1)}>Try again</Button>} />
           : <>
             <div className="today-main">
-              {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight /> : null}
+              {next ? <NextUp item={next} tasks={gateway?.tasks} spotlight termId={termId} epoch={epoch} onChanged={again} /> : null}
               <WaitingForOk reviews={sections.reviews} extra={extra} spotlight={!next} />
               {/* The committee setup checklist was turned off on 2026-12-10 (PM request: blank slate). CommitteeSetupCard is kept for later. */}
               {allDone ? <StageEmptyState className="today-done" art="allDone" title="All done for today"
                 description={sections.nextDeadline ? <>Next up: <Link to={sections.nextDeadline.href}>{sections.nextDeadline.title}</Link>{sections.nextDeadline.when ? `, ${sections.nextDeadline.when.toLowerCase()}` : ''}.</> : 'When new work, approvals or announcements come in, they show up here.'}
                 action={<Link className="button button--secondary button--sm" to="/calendar">Look at this week</Link>} /> : null}
-              <TodaySection title="Overdue" items={without(sections.overdue)} tourFirstVerb />
-              <TodaySection title="Due this week" items={without(sections.week)} tourFirstVerb={!sections.overdue.length} />
+              <TodaySection title="Overdue" items={without(sections.overdue)} quick={quick} tourFirstVerb />
+              <TodaySection title="Due this week" items={without(sections.week)} quick={quick} tourFirstVerb={!sections.overdue.length} />
               <TodaySection title="Sent to you" items={without(sections.incoming)} />
-              <TodaySection title="Later" items={without(sections.later)} collapsible />
+              <TodaySection title="Later" items={without(sections.later)} quick={quick} collapsible />
               {data.overview?.hasMore ? <p className="today-more">Showing your first 50 items. <Link to="/tasks">See all your tasks</Link>.</p> : null}
             </div>
             <div className="today-side">

@@ -1,5 +1,5 @@
 /* Notifications page: New and Earlier, one row per update, an ink dot for unread (never red). */
-.notif-page { width: 100%; max-width: 44rem; margin-inline: auto; display: grid; gap: var(--sp-6); min-width: 0; }
+.notif-page { width: 100%; display: grid; gap: var(--gap-section); min-width: 0; }
 .notif-page__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
 .notif-page__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 700; letter-spacing: var(--track-head); line-height: 1.1; }
 .notif-page__head { align-items: center; }
@@ -44,4 +44,8 @@
 .notif-pager__n { font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .notif-row__main { transition: none; } }
 /* Team announcements sit after the page (router): same column, a section gap above. */
-.notif-page + .announcement-highlights { width: 100%; max-width: 44rem; margin: var(--sp-6, 24px) auto 0; }
+.notif-page + .announcement-highlights { width: 100%; margin: var(--gap-section) 0 0; }
+@media (min-width: 68rem) {
+  :has(> .notif-page):has(> .announcement-highlights) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 32px; align-items: start; }
+  .notif-page + .announcement-highlights { margin-top: 80px; }
+}

@@ -48,7 +48,7 @@
 }
 
 /* ── Background refresh chip ────────────────────────────────────────────────────── */
-.st-refresh { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: var(--r-pill, 999px); background: var(--fill-2, rgba(255, 255, 255, .07)); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs, .8125rem); color: var(--ink-2, var(--color-ink-secondary)); white-space: nowrap; transition: opacity var(--d-base, 220ms) ease, transform var(--d-snappy, 340ms) var(--spring-snappy, ease-out); }
+.st-refresh { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; border-radius: var(--r-sm); background: var(--fill-2, rgba(255, 255, 255, .07)); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs, .8125rem); color: var(--ink-2, var(--color-ink-secondary)); white-space: nowrap; transition: opacity var(--d-base, 220ms) ease, transform var(--d-snappy, 340ms) var(--spring-snappy, ease-out); }
 .st-refresh[data-state="idle"] { opacity: 0; transform: translateY(-4px) scale(.96); pointer-events: none; }
 .st-refresh__arc { width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: stSpin .6s linear infinite; }
 .st-refresh svg { width: 14px; height: 14px; color: var(--ok-ink, var(--color-ok)); }
@@ -110,7 +110,7 @@
 @media (max-width: 22rem) { .st-inline__actions { padding-left: 0; } }
 
 /* ── Tertiary "Message the developer" link-button ─────────────────────────────────── */
-.st-tert { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap, 44px); padding: 0 12px; border: 0; border-radius: var(--r-pill, 999px); background: transparent; color: var(--ink, var(--color-ink)); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm, .875rem); cursor: pointer; transition: background-color var(--d-fast, 160ms) ease, transform var(--d-snappy, 340ms) var(--spring-snappy, ease-out); }
+.st-tert { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap, 44px); padding: 0 12px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink, var(--color-ink)); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm, .875rem); cursor: pointer; transition: background-color var(--d-fast, 160ms) ease, transform var(--d-snappy, 340ms) var(--spring-snappy, ease-out); }
 .st-tert svg { color: var(--ink-2, var(--color-ink-secondary)); flex: none; }
 .st-tert:active { transform: scale(.97); transition-duration: var(--d-press, 110ms); transition-timing-function: var(--ease-out, ease-out); }
 @media (hover: hover) and (pointer: fine) { .st-tert:hover { background: var(--fill-2, rgba(255, 255, 255, .07)); } }
@@ -143,7 +143,7 @@
 .st-404--wide .st-404__frame { padding-bottom: clamp(32px, 6cqi, 64px); }
 .st-404--wide .st-404__scene { height: clamp(240px, 40cqi, 330px); }
 .st-404--wide .st-404__copy { position: relative; justify-items: center; text-align: center; gap: 14px; padding: clamp(20px, 4cqi, 32px) var(--card-pad, 24px) 0; }
-.st-404--wide .st-404__chip { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; border-radius: var(--r-pill, 999px); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs, .8125rem); color: #cbcbc6; }
+.st-404--wide .st-404__chip { display: inline-flex; align-items: center; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs, .8125rem); color: #cbcbc6; padding: 0; background: none; }
 .st-404--wide .st-error__title { font-size: clamp(2.375rem, 8.5cqi, 4.5rem); line-height: 1.06; max-width: 13ch; color: #f5f5f2; }
 .st-404--wide .st-error__body { color: #cbcbc6; font-size: clamp(1rem, 2.2cqi, 1.1875rem); max-width: 44ch; }
 .st-404--wide .st-error__actions { display: flex; flex-wrap: wrap; justify-content: center; width: auto; margin-top: 6px; }
@@ -181,7 +181,7 @@
 }
 
 /* ── Offline and no access: the same scene family, smaller ──────────────────────────── */
-.st-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; padding: 2px 10px; border-radius: var(--r-pill, 999px); background: var(--fill-2, rgba(255, 255, 255, .07)); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs, .8125rem); color: var(--ink-2, var(--color-ink-secondary)); white-space: nowrap; }
+.st-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs, .8125rem); color: var(--ink-2, var(--color-ink-secondary)); white-space: nowrap; padding: 0; background: none; }
 
 /* ── Offline page (OfflinePage) ─────────────────────────────────────────────────────
  * The dark error stage with the red TEDx dot sending a signal that fades out. */

@@ -27,7 +27,7 @@
 .view-as-combobox__control { position: relative; }
 .view-as-combobox__input {
   width: 100%; min-width: 0; min-height: var(--tap); padding: 8px 40px 8px 14px;
-  border: 1px solid var(--line-strong); border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong); border-radius: var(--r-sm);
   background: var(--s1); color: var(--ink); font: inherit; font-weight: 700;
 }
 .view-as-combobox__input:hover { background: var(--s2); }
@@ -52,7 +52,7 @@
 .view-as-combobox__empty { padding: var(--sp-3); color: var(--muted); }
 
 /* Sample marker and sample pages. */
-.view-as-sample { display: inline-flex; flex: none; align-items: center; gap: 6px; align-self: start; padding: 4px 10px; border-radius: var(--r-pill); background: var(--info-soft); color: var(--ink); font-size: var(--fs-xs); font-weight: 700; }
+.view-as-sample { display: inline-flex; flex: none; align-items: center; gap: 6px; align-self: start; color: var(--ink); font-size: var(--fs-xs); font-weight: 700; padding: 0; background: none; }
 .view-as-inert { pointer-events: none; }
 .view-as-sample-page { display: grid; gap: var(--sp-5); min-width: 0; }
 .view-as-sample-page__head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--sp-2) var(--sp-3); }

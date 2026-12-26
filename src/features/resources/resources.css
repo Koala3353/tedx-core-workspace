@@ -1,5 +1,5 @@
 /* Start here (Stage). Tokens only. */
-.resources-page { display: grid; gap: var(--sp-7); min-width: 0; }
+.resources-page { display: grid; gap: var(--gap-section); min-width: 0; }
 .resources-head h1 { margin: 0 0 6px; }
 .resources-head p { margin: 0; color: var(--muted); max-width: 52ch; }
 .resources-start { display: grid; gap: var(--sp-3); min-width: 0; }
@@ -7,14 +7,14 @@
 .resources-done { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; color: var(--ok-ink); }
 
 /* A checklist row with its link and its own "Mark done". */
-.resources-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px 10px 24px; }
+.resources-step { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 60px; padding: var(--row-y) var(--row-x); }
 .resources-step__mark { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-strong); color: var(--on-ok, #fff); transition: background-color var(--d-fast) var(--ease-out), border-color var(--d-fast) var(--ease-out); }
 .resources-step[data-done] .resources-step__mark { background: var(--ok); border-color: var(--ok); }
 .resources-step__txt { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
 .resources-step__title { font-weight: 700; color: var(--ink); }
 .resources-step[data-done] .resources-step__title { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .resources-step__link { font-size: var(--fs-sm); color: var(--muted); }
-.resources-step__link a { display: inline-flex; align-items: center; min-height: 32px; }
+.resources-step__link a { display: inline-flex; align-items: center; min-height: var(--tap); margin-block: -8px; }
 @media (max-width: 22.5rem) {
   .resources-step { grid-template-columns: 24px minmax(0, 1fr); }
   .resources-step > :last-child:not(.resources-step__txt) { grid-column: 2; justify-self: start; }
@@ -25,7 +25,7 @@
 
 .resources-guides { display: grid; gap: var(--sp-3); min-width: 0; }
 .resources-guides > h2 { display: flex; align-items: center; gap: 8px; margin: 0; }
-.resources-count { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 8px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-size: var(--fs-xs); font-family: var(--font-body); }
+.resources-count { display: inline-grid; color: var(--ink-2); font-size: var(--fs-xs); font-family: var(--font-body); padding: 0; background: none; }
 .resources-list { display: grid; gap: var(--sp-3); }
 .resource-article { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; scroll-margin-top: 80px; }
 .resource-article h3 { margin: 0; }

@@ -12,7 +12,7 @@
 .hs-progress .st-bar { width: 100%; }
 .hs-count { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .hs-count b { color: var(--ink); font-weight: 700; }
-.hs-skip { min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--d-fast) ease, background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
+.hs-skip { min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--d-fast) ease, background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .hs-skip:hover { color: var(--ink); background: var(--fill-1); } }
 .hs-skip:active { transform: scale(.97); }
 
@@ -95,7 +95,7 @@
 .hs-row__chev { color: var(--muted); transition: transform var(--d-snappy) var(--spring-snappy); }
 @media (hover: hover) and (pointer: fine) { .hs-row:hover .hs-row__chev { transform: translateX(2px); } }
 
-.hs-tag { display: inline-flex; align-items: center; min-height: 22px; padding: 0 8px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-size: var(--fs-min); font-weight: 700; white-space: nowrap; }
+.hs-tag { display: inline-flex; align-items: center; color: var(--ink-2); font-size: var(--fs-min); font-weight: 700; white-space: nowrap; padding: 0; background: none; }
 .hs-tag[data-shared] { background: var(--info-soft); color: var(--ink); }
 .hs-tag--warn { background: var(--warn-soft); color: var(--ink); }
 

@@ -1,6 +1,6 @@
 /* All committees: a table on laptops, one card per committee on phones. */
 .co-table { width: 100%; border-collapse: collapse; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); font-size: .9375rem; }
-.co-table th, .co-table td { padding: 10px 14px; text-align: left; vertical-align: middle; }
+.co-table th, .co-table td { padding: var(--row-y) var(--row-x); text-align: left; vertical-align: middle; }
 .co-table thead th { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
 .co-table tbody tr { border-top: 1px solid var(--line); }
 .co-table tbody th { font-family: var(--font-display); font-weight: 600; }
@@ -17,9 +17,22 @@
   .co-table { display: block; background: none; box-shadow: none; }
   .co-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .co-table tbody { display: grid; gap: 12px; }
-  .co-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding: 16px; border: 0; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
-  .co-table tbody th { grid-column: 1 / -1; padding: 0; font-size: 1.0625rem; }
+  .co-table tbody tr { display: grid; gap: 6px 16px; padding: 14px 16px; border: 0; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
+  .co-table tbody th { padding: 0; font-size: 1.0625rem; }
   .co-table tbody td { min-width: 0; padding: 0; overflow-wrap: anywhere; }
-  .co-table tbody td::before { content: attr(data-label); display: block; margin-bottom: 2px; color: var(--muted); font-size: var(--fs-sm); }
-  .co-table .co-late { display: inline-block; min-width: 24px; min-height: 24px; }
+  /* One short card per committee: the name and its status, the head, then what is late and what is next. */
+  .co-table tbody tr { grid-template-columns: minmax(0, 1fr) auto; font-size: var(--fs-sm); }
+  .co-table tbody th { grid-area: 1 / 1; }
+  .co-table tbody td[data-label="Status"] { grid-area: 1 / 2; align-self: center; }
+  .co-table tbody td[data-label="Head"], .co-table tbody td[data-label="Next"] { grid-column: 1; color: var(--ink-2); }
+  .co-table tbody td[data-label="Work done"], .co-table tbody td[data-label="Late"] { grid-column: 2; text-align: right; }
+  .co-table tbody td[data-label="Head"], .co-table tbody td[data-label="Work done"] { grid-row: 2; }
+  .co-table tbody td[data-label="Next"], .co-table tbody td[data-label="Late"] { grid-row: 3; }
+  .co-table tbody td[data-label="Next"]::before, .co-table tbody td[data-label="Late"]::after { color: var(--muted); }
+  .co-table tbody td[data-label="Next"]::before { content: 'Next: '; }
+  .co-table tbody td[data-label="Late"]::after { content: ' late'; }
+  .co-table .co-bar { display: none; }
+  .co-table .co-day { display: inline; margin-left: 6px; }
+  .co-table .co-late { display: inline-block; position: relative; }
+  .co-table .co-late::before { content: ""; position: absolute; inset: -12px; }
 }

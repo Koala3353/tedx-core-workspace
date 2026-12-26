@@ -44,6 +44,8 @@ export function TaskEditor(props: {
   openAssign?: boolean
   /** Edit view: load the latest copy (after someone else changed it). */
   onReload?: () => void
+  /** New task: the form stays open for the next one, for heads who hand out several. */
+  onSavedAnother?: () => void
   /** New task: lets the form take a link to the work and save it on the new task. */
   files?: FilesApi
 }) {
@@ -119,7 +121,7 @@ async function saveFirstLink(api: TasksApi, files: FilesApi, id: string, url: st
 
 /* ── New task ─────────────────────────────────────────────── */
 
-function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files }: Common & { files?: FilesApi }) {
+function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, onSavedAnother }: Common & { files?: FilesApi; onSavedAnother?: () => void }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   // Only PMs and full admins can send one task to every core member.
   const canSendToCore = !!api.createForCoreTeam && !!context && ['admin.configure', 'roles.manage'].every(c => context.capabilities.includes(c))
@@ -176,6 +178,15 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files }:
       const saved = await saveFirstLink(api, files, id, link)
       if (!saved) toast('The task is created, but its link wasn\'t saved, so add it again on the task page.', { tone: 'error' })
     }
+    if (onSavedAnother && button?.dataset.another !== undefined) {
+      // The committee, person and date stay, so a head can hand out several tasks in a row.
+      for (const name of ['title', 'link', 'summary', 'body']) { const field = formRef.current?.elements.namedItem(name); if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = '' }
+      setChecks([])
+      toast('Task created, so you can add the next one.')
+      formRef.current?.querySelector<HTMLInputElement>('#task-title')?.focus()
+      onSavedAnother()
+      return
+    }
     void celebrate(button, 'create')
     formRef.current?.dispatchEvent(new Event('workspace-edit-saved', { bubbles: true }))
     onSaved(id)
@@ -224,6 +235,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files }:
       {error ? <p className="field-error" role="alert"><AlertTriangle aria-hidden="true" />{error}</p> : null}
       <div className="te-actions">
         <Button type="submit" pending={busy || coreBusy} pendingLabel={audience === coreTeam ? 'Sending…' : 'Creating…'}>{audience === coreTeam ? 'Send to everyone' : 'Create task'}</Button>
+        {onSavedAnother && audience !== coreTeam ? <Button type="submit" variant="secondary" data-another="" pending={busy}>Create and add another</Button> : null}
         {onCancel ? <Button variant="quiet" onClick={onCancel}>Cancel</Button> : null}
       </div>
     </fieldset>

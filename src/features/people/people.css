@@ -3,7 +3,8 @@
 
 /* People (Stage): search, committee chips, grouped rows, person sheet */
 .people-page { display: grid; gap: var(--sp-4); min-width: 0; }
-.people-page .st-group + .st-group { margin-top: var(--sp-2); }
+.view-panel .people-page > .page-heading { margin-bottom: 0; }
+.people-page .st-group + .st-group { margin-top: calc(var(--gap-section) - var(--sp-4)); }
 .people-page .st-row__ic { background: none; }
 .people-search { position: relative; }
 .people-search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }

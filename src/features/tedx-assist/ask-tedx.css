@@ -45,7 +45,7 @@
 .ask-md pre code { padding: 0; background: none; }
 .ask-md blockquote { padding-left: 12px; border-left: 3px solid var(--line-strong); color: var(--ink-2); }
 .ask-md hr { height: 1px; margin: 14px 0; border: 0; background: var(--line); }
-.ask-md .ask-ref { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.35em; margin: 0 1px; padding: 0 4px; border-radius: var(--r-pill);
+.ask-md .ask-ref { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35em; height: 1.35em; margin: 0 1px; padding: 0 4px; border-radius: var(--r-sm);
   background: var(--fill-2); color: var(--ink-2); font-size: .72em; font-weight: 700; text-decoration: none; vertical-align: .25em; line-height: 1; }
 .ask-md .ask-ref:hover { background: var(--fill-3); color: var(--ink); }
 

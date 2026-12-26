@@ -103,6 +103,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
         onClick={hasProfile ? show('profile') : undefined} label={hasProfile ? 'Edit your profile' : undefined} />
     </ul>
 
+    <div className="settings__cols"><div className="settings__col">
     {!guest && context ? <RowList label="Connections">
       {telegramApi && telegram && (telegram.bot || telegram.state !== 'unlinked') ? <Row icon={<Send />} title="Telegram"
         value={telegram.state === 'linked' ? 'Connected' : 'Not connected'}
@@ -114,7 +115,10 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
         meta="Meetings and deadlines in Google Calendar" onClick={show('calendar')} /> : null}
       {gateway.files?.drive ? <Row icon={<Cloud />} title="Google Drive" meta="Attach files straight from your Drive" onClick={show('drive')} /> : null}
     </RowList> : null}
-
+    <div className="settings__last"><RowList label="Account">
+      <Row icon={<LogOut />} title="Signed in" meta={context?.displayName ? `As ${context.displayName}` : undefined} onClick={show('session')} />
+    </RowList></div>
+    </div><div className="settings__col">
     <RowList label="Look and the app">
       <Row icon={<ThemeIcon />} title="Appearance" value={looks.find(l => l.value === choice)?.label} onClick={show('appearance')} />
       {guest && notifications && termId ? <Row icon={<Bell />} title="Alerts and reminders" meta="When updates reach you" onClick={show('alerts')} /> : null}
@@ -130,9 +134,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
       {canMessage || !guest ? <Row icon={<HelpCircle />} title="Help" meta="Something broken or confusing?" onClick={show('help')} /> : null}
     </RowList>
 
-    <RowList label="Account">
-      <Row icon={<LogOut />} title="Signed in" meta={context?.displayName ? `As ${context.displayName}` : undefined} onClick={show('session')} />
-    </RowList>
+    </div></div>
 
     {/* Profile */}
     {context && hasProfile && termId ? <Sheet open={open === 'profile'} onClose={closeProfile} title={guest ? 'Your contacts' : 'Profile'}

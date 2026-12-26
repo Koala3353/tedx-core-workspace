@@ -18,7 +18,7 @@ function Administration({api,context}:{api:PrivacyApi;context:WorkspaceContext})
  useEffect(()=>{let live=true;setState('loading');void api.read(term).then(async h=>{if(!live)return;if(!h.canAdmin){forgetRecordDrafts(record);setAllowed(false);setData(null);setQueue(null);setState('denied');return}const[q,n]=await Promise.all([api.inbox(term,page),open?api.notice(term):Promise.resolve(null)]);if(live){setAllowed(true);setQueue(q);if(n)setData(n);setState('ready')}}).catch(e=>{if(!live)return;if(e?.denied){forgetRecordDrafts(record);setAllowed(false);setData(null);setQueue(null);setLocked(false);setState('denied')}else setState('error')});return()=>{live=false}},[api,term,page,open,epoch,context,record])
  useAutoRefresh(()=>setEpoch(n=>n+1),{paused:locked})
  useEffect(()=>()=>forgetRecordDrafts(record),[record])
- const head={back:{to:'/admin',label:'Admin'},title:'Privacy tools',description:"Handle members' privacy requests and publish the privacy notice."}
+ const head={back:{to:'/admin',label:'Setup'},title:'Privacy tools',description:"Handle members' privacy requests and publish the privacy notice."}
  return <section className="privacy-editor pv">
   <PrivacyHead {...head}/>
   <HowThisWorks><p>The privacy person in charge is the person assigned to handle privacy requests. Only they can open requests here. Being an admin doesn't give access to request contents, Budget or Check-ins records.</p></HowThisWorks>

@@ -57,6 +57,8 @@
   --stack: clamp(32px, 6vw, 64px);
   --card-pad: clamp(16px, 3.2vw, 24px);
   --tap: 44px;
+  /* Page rhythm, used by every page: title to content, section to section, section title to its content, list rows. */
+  --gap-head: 24px; --gap-section: 32px; --gap-title: 12px; --gap-stack: 16px; --row-x: 16px; --row-y: 12px;
   --safe-t: env(safe-area-inset-top, 0px); --safe-r: env(safe-area-inset-right, 0px);
   --safe-b: env(safe-area-inset-bottom, 0px); --safe-l: env(safe-area-inset-left, 0px);
 
@@ -226,3 +228,4 @@
 .site-guidance-block, .site-guidance-card { margin-block: var(--space-4); overflow-wrap: anywhere; }
 .site-guidance h2 { font-size: var(--fs-h3); }
 .site-guidance h2 a { display: inline-flex; align-items: center; min-height: var(--control-min-size); }
+@media (max-width: 60rem) { :root { --gap-head: 20px; --gap-section: 28px; } }

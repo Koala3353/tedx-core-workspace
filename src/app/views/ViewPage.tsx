@@ -1,4 +1,5 @@
-import { createContext, useContext, useLayoutEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { createSearchParams, useSearchParams, type SetURLSearchParams } from 'react-router'
 import { SegmentedTabs, Skeleton } from '../../components/stage'
 import './views.css'
@@ -8,6 +9,14 @@ import './views.css'
  * inside a view keeps its own tabs, but they move to `?tab=` so the two levels never clash.
  */
 const ViewScope = createContext(false)
+const ActionSlot = createContext<HTMLElement | null>(null)
+
+/** A page's main buttons. Inside a view they sit on the same line as the tabs; elsewhere they render in place. */
+export function ViewActions({ children }: { children: ReactNode }) {
+  const scoped = useContext(ViewScope)
+  const slot = useContext(ActionSlot)
+  return scoped ? slot ? createPortal(children, slot) : null : <>{children}</>
+}
 
 /** True inside a ViewPage panel. */
 export function useInView(): boolean { return useContext(ViewScope) }
@@ -82,6 +91,7 @@ export function ViewPage({ title, description, actions, views, defaultView, labe
   loading?: boolean
 }) {
   const [params, setParams] = useSearchParams()
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null)
   const fallback = views.some(v => v.value === defaultView) ? defaultView! : views[0]?.value
   const raw = params.get('view')
   const asked = views.find(v => v.value === raw)
@@ -98,10 +108,13 @@ export function ViewPage({ title, description, actions, views, defaultView, labe
       <div className="view-page__title"><h1>{title}</h1>{description ? <p>{description}</p> : null}</div>
       {actions ? <div className="view-page__actions">{actions}</div> : null}
     </header>
-    {strip.length > 1 && current ? <ViewSwitcher views={strip} value={current.value} onChange={change} label={label} idPrefix={idPrefix} /> : null}
+    <div className="view-bar">
+      {strip.length > 1 && current ? <ViewSwitcher views={strip} value={current.value} onChange={change} label={label} idPrefix={idPrefix} /> : null}
+      <div className="view-bar__actions" ref={setSlot} />
+    </div>
     {current ? <div className="view-panel" role={strip.length > 1 ? 'tabpanel' : undefined} id={strip.length > 1 ? `${idPrefix}-panel-${current.value}` : undefined}
       aria-labelledby={strip.length > 1 ? `${idPrefix}-tab-${current.value}` : undefined} key={current.value}>
-      <ViewScope.Provider value={true}>{current.render()}</ViewScope.Provider>
+      <ViewScope.Provider value={true}><ActionSlot.Provider value={slot}>{current.render()}</ActionSlot.Provider></ViewScope.Provider>
     </div> : loading ? <Skeleton rows={3} label="Loading" /> : null}
   </div>
 }

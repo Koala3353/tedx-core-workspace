@@ -14,7 +14,7 @@
 .cm__who small { font-family: var(--font-body); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); }
 .cm__text { margin: 2px 0 0; font-size: var(--fs-body); line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
 .cm__acts { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px 0 0 -8px; }
-.cm__act { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--r-pill); background: transparent; color: var(--muted); font: 600 var(--fs-xs) var(--font-display); cursor: pointer; }
+.cm__act { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 8px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--muted); font: 600 var(--fs-xs) var(--font-display); cursor: pointer; }
 .cm__act svg { width: 14px; height: 14px; }
 @media (hover: hover) and (pointer: fine) { .cm__act:hover { background: var(--fill-1); color: var(--ink); } }
 .cm__history { display: grid; gap: 8px; margin: 6px 0 0; padding: 10px 12px; list-style: none; border-radius: var(--r-sm); background: var(--fill-1); font-size: var(--fs-sm); }

@@ -1,5 +1,5 @@
 /* Announcements: reader list, reading page and the publisher. Stage tokens only. */
-.ann { display: grid; gap: var(--sp-5); max-width: 46rem; min-width: 0; overflow-wrap: anywhere; }
+.ann { display: grid; gap: var(--gap-head); min-width: 0; overflow-wrap: anywhere; }
 .ann--publish { max-width: 42rem; }
 
 .ann-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--sp-3) var(--sp-4); }
@@ -7,13 +7,13 @@
 .ann-head p { margin: 0; color: var(--muted); font-size: var(--fs-body); }
 .ann-head__write { gap: 6px; min-height: var(--tap); }
 
-.ann-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin-left: -6px; padding: 0 8px 0 4px; border-radius: var(--r-pill); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
+.ann-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin-left: -6px; padding: 0 8px 0 4px; border-radius: var(--r-sm); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { .ann-back:hover { color: var(--ink); background: var(--fill-1); } }
 
 .ann-meta { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
 .ann-meta-inline { color: var(--muted); }
 .ann-excerpt { display: -webkit-box; margin: 8px 0 0; overflow: hidden; color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; white-space: pre-line; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
-.ann-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ann-tags { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 6px; }
 .ann-count { margin-left: 8px; color: var(--muted); font-weight: 600; }
 
 /* "To read": the one lit card, and its red action. */
@@ -29,10 +29,10 @@
 @keyframes ann-in { from { opacity: 0; transform: translateY(8px); } }
 @keyframes ann-fade { from { opacity: 0; } }
 
-.ann-search input[type='search'] { border-radius: var(--r-pill); }
-.ann-total { margin: 0 2px -8px; color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); }
+.ann-search input[type='search'] { border-radius: var(--r-sm); }
+.ann-total { margin: 0 2px -12px; color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); }
 
-.ann-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ann-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 26rem), 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
 .ann-card { position: relative; padding: 16px; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); transition: transform var(--d-press, 110ms) var(--ease-out), background-color var(--d-fast, 160ms) ease; }
 .ann-card__title { margin: 0 0 4px; font-family: var(--font-display); font-weight: 700; font-size: var(--fs-body); letter-spacing: -0.01em; line-height: 1.25; }
 .ann-card__title a { color: inherit; text-decoration: none; }

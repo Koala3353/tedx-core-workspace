@@ -9,7 +9,7 @@
 .setup-progress .st-bar { width: 100%; }
 .setup-count { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .setup-count b { color: var(--ink); font-weight: 700; }
-.setup-later, .setup-skip { min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-pill); background: none; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--d-fast) ease, background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
+.setup-later, .setup-skip { min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--d-fast) ease, background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
 @media (hover: hover) and (pointer: fine) { .setup-later:hover, .setup-skip:hover:not(:disabled) { color: var(--ink); background: var(--fill-1); } }
 .setup-later:active, .setup-skip:active:not(:disabled) { transform: scale(.97); }
 .setup-skip:disabled { opacity: .45; }
@@ -53,7 +53,7 @@
 .setup-channel__always { align-self: center; font-size: var(--fs-sm); font-weight: 600; color: var(--muted); white-space: nowrap; }
 .setup-channel__more { grid-column: 2 / -1; display: grid; gap: 10px; justify-items: start; padding-top: 6px; }
 .setup-channel__more p { margin: 0; }
-.setup-badge { display: inline-flex; align-items: center; min-height: 20px; padding: 0 8px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-family: var(--font-body); font-size: var(--fs-min); font-weight: 700; }
+.setup-badge { display: inline-flex; align-items: center; color: var(--ink-2); font-family: var(--font-body); font-size: var(--fs-min); font-weight: 700; padding: 0; background: none; }
 .setup-howto { margin: 0; padding-left: 1.25em; display: grid; gap: 6px; color: var(--ink-2); font-size: var(--fs-sm); }
 .setup-more { border-radius: var(--r-md); background: var(--fill-1); }
 .setup-more > summary { display: flex; align-items: center; min-height: var(--tap); padding: 0 14px; font-family: var(--font-display); font-weight: 600; cursor: pointer; }

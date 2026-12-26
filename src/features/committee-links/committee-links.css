@@ -49,6 +49,7 @@
 .my-links__list a { display: inline-flex; align-items: center; gap: var(--sp-2); min-height: var(--tap); color: var(--ink); font-weight: 600; text-decoration: none; }
 .my-links__list a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .my-links__list .quick-links__domain { font-size: var(--fs-xs); }
+.my-links .card { padding: 4px 16px 12px; }
 .my-links__none { margin: 0; color: var(--ink-2); font-size: var(--fs-sm); }
 .my-links__acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: auto; }
 
@@ -67,5 +68,4 @@
   .ql-tool:active:not(:disabled) { transform: none; }
 }
 
-/* Files and links: two columns of files on laptops. */
-.files-page { max-width: 64rem; }
+

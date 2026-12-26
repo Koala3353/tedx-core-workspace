@@ -219,7 +219,7 @@
   min-height: 44px;
   padding: 0 14px 0 18px;
   border: 1px solid rgb(255 255 255 / 0.22);
-  border-radius: 999px;
+  border-radius: var(--r-sm);
   background: rgb(12 12 12 / 0.6);
   color: var(--wc-ink);
   font: 600 0.9375rem/1 var(--font-body, 'Karla Variable', Karla, Arial, sans-serif);

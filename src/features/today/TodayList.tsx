@@ -1,3 +1,5 @@
+import type { TasksApi } from '../tasks/api'
+import { TaskQuickMenu } from '../tasks/TaskQuickMenu'
 import { useId, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRightLeft, CalendarDays, CircleDashed, CircleDot, Clock, Eye, Flag, Megaphone, MessageSquareText, Package, Radio } from 'lucide-react'
@@ -45,7 +47,8 @@ function dueShort(item: TodayItem): string {
  * One Today row in the Stage look: the whole row opens the item (one tab stop), with what, where
  * and when. Announcements that need confirming keep an in-place "I've read this" button.
  */
-export function TodayRow({ item, onAcknowledge, illustrative = false, tour }: { item: TodayItem; onAcknowledge?: AcknowledgeHandler; illustrative?: boolean; tour?: string }) {
+export type QuickTasks = { api: TasksApi; termId: string; onChanged: () => void }
+export function TodayRow({ item, onAcknowledge, illustrative = false, tour, quick }: { quick?: QuickTasks; item: TodayItem; onAcknowledge?: AcknowledgeHandler; illustrative?: boolean; tour?: string }) {
   const errorId = useId()
   const inPlace = item.verb === 'Acknowledge' && !!onAcknowledge && !illustrative
   const due = dueShort(item)
@@ -75,18 +78,19 @@ export function TodayRow({ item, onAcknowledge, illustrative = false, tour }: { 
       <Button size="sm" variant="secondary" pendingLabel="Saving…" successLabel="Read" onClick={acknowledge} aria-describedby={errorId}>I&rsquo;ve read this</Button>
       <span className="visually-hidden" id={errorId}>{item.title}</span>
     </span> : null}
+    {quick && !illustrative && item.kind === 'task' && !item.review ? <TaskQuickMenu id={item.href.split('/').pop()!} title={item.title} api={quick.api} termId={quick.termId} onChanged={quick.onChanged} /> : null}
   </li>
 }
 
 /** A titled group of rows with a count; renders nothing when empty unless it has children. */
-export function TodaySection({ title, items, onAcknowledge, illustrative, tourFirstVerb, children, collapsible = false, action }: {
+export function TodaySection({ title, items, onAcknowledge, illustrative, tourFirstVerb, children, collapsible = false, action, quick }: { quick?: QuickTasks;
   title: string; items: TodayItem[]; onAcknowledge?: AcknowledgeHandler; illustrative?: boolean; tourFirstVerb?: boolean; children?: ReactNode; collapsible?: boolean; action?: ReactNode
 }) {
   const headingId = useId()
   // Today is opened many times a day: each section staggers in once per session, never on refresh.
   const enter = useListEnter(items.length > 0 && !collapsible && !illustrative, 'today:' + title)
   if (!items.length && !children) return null
-  const list = items.length ? <ul className={`today-list ${enter}`.trim()}>{items.map((item, index) => <TodayRow key={item.key} item={item} onAcknowledge={onAcknowledge} illustrative={illustrative} tour={tourFirstVerb && index === 0 ? 'today-verb' : undefined} />)}</ul> : null
+  const list = items.length ? <ul className={`today-list ${enter}`.trim()}>{items.map((item, index) => <TodayRow key={item.key} item={item} onAcknowledge={onAcknowledge} illustrative={illustrative} quick={quick} tour={tourFirstVerb && index === 0 ? 'today-verb' : undefined} />)}</ul> : null
   if (collapsible) return <details className="today-section today-section--folded">
     <summary className="disclosure-plain"><h2 className="today-section__title">{title}</h2><span className="today-count">{items.length}</span></summary>
     {list}{children}

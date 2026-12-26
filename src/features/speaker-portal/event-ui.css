@@ -11,7 +11,7 @@
   .ev-head__act > * { flex: 1 1 auto; }
 }
 
-.ev-back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 12px 0 6px; border-radius: var(--r-pill); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; }
+.ev-back { display: inline-flex; align-items: center; gap: 2px; min-height: var(--tap); padding: 0 12px 0 6px; border-radius: var(--r-sm); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; }
 .ev-back svg { width: 18px; height: 18px; flex: none; }
 .ev-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .ev-back:hover { background: var(--fill-1); color: var(--ink); } }

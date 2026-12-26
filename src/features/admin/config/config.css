@@ -20,10 +20,10 @@
 .service-switch__todo{margin:0;padding-left:20px;display:grid;gap:4px}
 
 /* Service setup (Stage): admin/member scope chips and one card per service */
-.cfg-scope{display:inline-flex;gap:4px;margin:0 0 var(--sp-5);padding:4px;border-radius:var(--r-pill);background:var(--fill-2);max-width:100%}
-.cfg-scope__tab{display:inline-flex;align-items:center;min-height:36px;padding:0 14px;border-radius:var(--r-pill);color:var(--ink-2);font-family:var(--font-display);font-size:var(--fs-sm);font-weight:600;text-decoration:none;white-space:nowrap}
+.cfg-scope { display:inline-flex; margin:0 0 var(--sp-5); max-width:100%; gap: 24px; }
+.cfg-scope__tab { display:inline-flex; align-items:center; min-height:36px; font-family:var(--font-display); font-size:var(--fs-sm); font-weight:600; text-decoration:none; white-space:nowrap; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); }
 .cfg-scope__tab:hover{text-decoration:none;color:var(--ink)}
-.cfg-scope__tab[aria-current="page"]{background:var(--s3);color:var(--ink);box-shadow:var(--e1)}
+.cfg-scope__tab[aria-current="page"] { color:var(--ink); color: var(--ink); background: none; box-shadow: inset 0 -2px 0 var(--ink); }
 @media (pointer:coarse){.cfg-scope__tab{min-height:var(--tap)}}
 .service-cards .service-card{display:grid;gap:var(--sp-3);align-content:start;border:0;padding:var(--card-pad)}
 .service-card__head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--sp-2)}
@@ -40,8 +40,8 @@
 
 /* ---- Batch C Stage pass: service editor and Phases page ---- */
 .admin-stage .cfg-scope { margin: 0; }
-.cfg-scope__tab { border: 0; background: none; font: inherit; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; }
-.cfg-scope__tab[aria-pressed="true"] { background: var(--s3); color: var(--ink); box-shadow: var(--e1); }
+.cfg-scope__tab { font: inherit; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; cursor: pointer; transition: background-color var(--d-fast) ease, color var(--d-fast) ease; padding: 0; border: 0; border-radius: 0; background: none; color: var(--muted); }
+.cfg-scope__tab[aria-pressed="true"] { color: var(--ink); color: var(--ink); background: none; box-shadow: inset 0 -2px 0 var(--ink); }
 .cfg-scope__tab:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .cfg-scope__tab:disabled { opacity: .55; cursor: not-allowed; }
 .cfg-scope--toggle { justify-self: start; }

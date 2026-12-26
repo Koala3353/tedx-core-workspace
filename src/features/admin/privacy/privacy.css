@@ -1,9 +1,9 @@
 /* Privacy, retention, temporary access, data sources and recovery: the Stage look (Batch D). */
-.pv, .privacy-page, .privacy-editor { width: 100%; max-width: 44rem; margin-inline: auto; display: grid; justify-items: stretch; gap: var(--sp-5); min-width: 0; overflow-wrap: anywhere; align-content: start; }
+.pv, .privacy-page, .privacy-editor { width: 100%; max-width: 52rem; display: grid; justify-items: stretch; gap: var(--sp-5); min-width: 0; overflow-wrap: anywhere; align-content: start; }
 .pv > * { min-width: 0; }
 
 /* Header */
-.pv-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin: 0 0 calc(var(--sp-3) * -1) -6px; padding: 0 10px 0 4px; border-radius: var(--r-pill); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
+.pv-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin: 0 0 calc(var(--sp-3) * -1) -6px; padding: 0 10px 0 4px; border-radius: var(--r-sm); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
 .pv-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .pv-back:hover { color: var(--ink); background: var(--fill-1); } }
 .pv-head { display: grid; gap: 6px; }

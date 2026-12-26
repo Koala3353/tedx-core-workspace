@@ -65,7 +65,7 @@
 .ros-live__ontime { margin: 0; color: var(--live-muted); font-weight: 600; }
 .ros-live__exit {
   margin-left: auto; display: inline-flex; align-items: center; gap: 8px; min-height: var(--control-min-size); padding: 8px 14px;
-  border: 1px solid var(--live-line); border-radius: var(--r-pill); background: transparent; color: var(--live-ink); font-family: var(--font-display); font-weight: 600; cursor: pointer;
+  border: 1px solid var(--live-line); border-radius: var(--r-sm); background: transparent; color: var(--live-ink); font-family: var(--font-display); font-weight: 600; cursor: pointer;
 }
 .ros-live :focus-visible { outline: 2px solid var(--live-ink); outline-offset: 3px; }
 

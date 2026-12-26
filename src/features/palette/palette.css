@@ -50,7 +50,7 @@
 .palette__title { font-weight: 600; overflow-wrap: anywhere; }
 .palette__detail { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 400; overflow-wrap: anywhere; }
 .palette__detail.is-late { color: var(--accent-ink); }
-.palette__hint-chip { display: inline-flex; align-items: center; min-height: 20px; padding: 0 var(--sp-2); border-radius: var(--r-pill); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-min); font-weight: 600; }
+.palette__hint-chip { display: inline-flex; align-items: center; color: var(--ink-2); font-size: var(--fs-min); font-weight: 600; padding: 0; background: none; }
 .palette__enter { color: var(--muted); }
 .find-mark { background: transparent; color: var(--ink); font-weight: 800; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 

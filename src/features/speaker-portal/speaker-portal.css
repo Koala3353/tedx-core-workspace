@@ -1,6 +1,6 @@
 /* Speaker portal: a warm single column for guests, a working list for TalRec. Stage tokens only. */
 .speaker-page { width: 100%; max-width: 40rem; margin-inline: auto; display: grid; gap: var(--sp-6); min-width: 0; align-content: start; }
-.speaker-page--wide { max-width: 60rem; gap: var(--sp-5); }
+.speaker-page--wide { max-width: none; gap: var(--gap-head); }
 .speaker-page > .st-seg, .speaker-page > [role=tablist] { justify-self: start; }
 
 .speaker-head { display: grid; gap: 6px; }
@@ -93,7 +93,7 @@ a.speaker-row__title { text-decoration: none; }
 .speaker-block .speaker-row__text { flex: 1 1 11rem; }
 .speaker-block .speaker-row__line > .status { margin-left: auto; }
 .speaker-block .speaker-row__note { margin-left: 0; }
-.speaker-row__link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: var(--tap); margin-block: -6px; padding: 0 12px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
+.speaker-row__link { display: inline-flex; align-items: center; gap: 6px; justify-self: start; min-height: var(--tap); margin-block: -6px; padding: 0 12px; border-radius: var(--r-sm); background: var(--fill-2); color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
 .speaker-row__link svg { width: 16px; height: 16px; flex: none; }
 .speaker-row__link:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .speaker-row__link:hover { background: var(--fill-3); } }

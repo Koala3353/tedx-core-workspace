@@ -1,3 +1,4 @@
+import { ViewActions } from '../../app/views/ViewPage'
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { Copy, Link2, Pencil, Plus, UserPlus } from 'lucide-react'
@@ -54,10 +55,10 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
   const late = all.filter(r => isLateItem(r, today)).length
   return <div className="speaker-page speaker-page--wide ev-page">
     <EventHead title="Speakers" description={description}
-      actions={data.canManage ? <>
+      actions={data.canManage ? <ViewActions>
         <Link className="button button--secondary" to="/speakers?view=guests"><UserPlus className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />Invite a speaker</Link>
         <Button icon={<Plus />} onClick={() => setAdding(true)}>Add speaker</Button>
-      </> : undefined} />
+      </ViewActions> : undefined} />
     {data.speakers.length ? <StatTiles items={[
       { label: 'Speakers', value: data.speakers.length },
       { label: 'Sent, waiting for your check', value: toCheck, tone: toCheck ? 'warn' : undefined },

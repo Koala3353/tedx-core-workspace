@@ -1,9 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { MoreHorizontal } from 'lucide-react'
-import { confirmSheet, stateLabel, toast } from '../../components/stage'
+import { Button, confirmSheet, stateLabel, toast } from '../../components/stage'
 import type { TaskItem, TaskState, TasksApi } from './api'
 import '../shared/shared.css'
+
+/** The one step that usually comes next: start it, finish it, or send it to be checked. Null when the task page is needed. */
+export function nextMove(task: TaskItem): { to: TaskState; label: string; done: string } | null {
+  const can = task.progressActions ?? []
+  if (task.state === 'todo' && can.includes('in_progress')) return { to: 'in_progress', label: 'Start', done: 'You started this task.' }
+  if (task.state !== 'in_progress' || !task.checklist.every(c => c.done)) return null
+  if (can.includes('done')) return { to: 'done', label: 'Mark done', done: 'Marked done.' }
+  return null
+}
+
+/** Move a task along in one tap, for the "Next up" card on Today. */
+export function NextMoveButton({ task, api, termId, onChanged }: { task: TaskItem; api: TasksApi; termId: string; onChanged: () => void }) {
+  const move = nextMove(task)
+  if (!move || !api.execute) return null
+  const { execute } = api
+  return <Button variant="secondary" pendingLabel="Saving…" aria-label={`${move.label}: ${task.title}`} onClick={async () => {
+    const result = await execute({ command: 'transition', termId, id: task.id, version: task.version,
+      data: { state: move.to, reason: move.to === 'done' ? 'Marked done' : 'Status updated', evidence: task.evidence ?? '' } }, crypto.randomUUID())
+    if (!result.ok) { toast(result.error.kind === 'stale_version' || result.error.kind === 'conflict' ? 'Someone just changed this task, so please try again.' : result.error.message, { tone: 'error' }); onChanged(); return false }
+    toast(move.done); onChanged(); return true
+  }}>{move.label}</Button>
+}
 
 type Loaded = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'none' } | { state: 'ready'; task: TaskItem }
 

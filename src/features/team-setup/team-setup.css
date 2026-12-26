@@ -25,12 +25,12 @@
 .ts-search { position: relative; flex: 1; min-width: 0; }
 .ts-search svg { position: absolute; left: 14px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
 .ts-search input { width: 100%; min-width: 0; padding-left: 42px; }
-.ts-count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; margin-left: 6px; padding: 0 6px; border-radius: var(--r-pill); background: var(--inverse); color: var(--on-inverse); font-size: var(--fs-min); }
+.ts-count { display: inline-grid; margin-left: 6px; color: var(--on-inverse); font-size: var(--fs-min); padding: 0; background: none; }
 .ts-chips { margin: 0 calc(-1 * var(--gutter)) var(--sp-3); padding: 0 var(--gutter); overflow-x: auto; scrollbar-width: none; }
 .ts-chips::-webkit-scrollbar { display: none; }
 .ts-chips .st-tabs { max-width: none; overflow: visible; }
 .ts-active { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0 0 var(--sp-3); }
-.ts-active__chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px 0 14px; border: 0; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
+.ts-active__chip { display: inline-flex; align-items: center; gap: 6px; min-height: var(--tap); padding: 0 12px 0 14px; border: 0; border-radius: var(--r-sm); background: var(--fill-2); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: 600; cursor: pointer; }
 .ts-active__chip svg { width: 16px; height: 16px; color: var(--muted); }
 .ts-shown { margin: 0 2px var(--sp-3); font-size: var(--fs-sm); }
 .ts-groups .st-group + .st-group { margin-top: var(--sp-5); }
@@ -77,7 +77,7 @@
 .ts-gaps li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); min-width: 0; }
 .ts-gaps__role { font-weight: 600; min-width: 0; }
 .ts-gaps__tiers { display: flex; flex-shrink: 0; justify-content: flex-end; gap: 6px; }
-.ts-gaps__tier { padding: 2px 8px; border-radius: var(--r-pill); background: var(--fill-2); color: var(--ink-2); font-size: var(--fs-xs); white-space: nowrap; }
+.ts-gaps__tier { color: var(--ink-2); font-size: var(--fs-xs); white-space: nowrap; padding: 0; background: none; }
 .ts-gap-group + .ts-gap-group { margin-top: var(--sp-5); }
 .ts-gap-group__title { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); font-weight: 700; color: var(--muted); }
 

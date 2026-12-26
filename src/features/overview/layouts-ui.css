@@ -58,10 +58,10 @@ a.lw-tile:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; 
 .pv-hero { position: relative; display: grid; gap: 4px; padding: 12px; border-radius: var(--r-md); background: var(--s2); box-shadow: var(--e2); overflow: hidden; }
 .pv-hero::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(80% 90% at 100% 0%, var(--accent-soft), transparent 60%); }
 .pv-hero__label { display: flex; align-items: center; gap: 6px; margin: 0; color: var(--muted); font-size: var(--fs-min); font-weight: 600; }
-.pv-chip { padding: 1px 6px; border-radius: var(--r-pill); background: var(--warn-soft); color: var(--ink); font-size: var(--fs-min); }
+.pv-chip { color: var(--ink); font-size: var(--fs-min); padding: 0; background: none; }
 .pv-hero__title { margin: 0; font-family: var(--font-display); font-size: 14px; font-weight: 800; line-height: 1.25; color: var(--ink); }
 .pv-hero__sub { margin: 0; color: var(--muted); font-size: var(--fs-min); }
-.pv-hero__go { position: relative; justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: var(--r-pill); background: var(--accent); color: var(--on-accent); font-size: var(--fs-min); font-weight: 700; }
+.pv-hero__go { position: relative; justify-self: end; display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: var(--r-sm); background: var(--accent); color: var(--on-accent); font-size: var(--fs-min); font-weight: 700; }
 .pv-sec { display: grid; gap: 6px; min-width: 0; }
 .pv-sec__head { display: flex; align-items: center; gap: 6px; margin: 0; font-family: var(--font-display); font-size: 13px; font-weight: 700; color: var(--ink); }
 .pv-n { color: var(--muted); font-weight: 600; }

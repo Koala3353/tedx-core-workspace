@@ -3,7 +3,7 @@
 .turnover > .turnover { max-width: none; }
 .turnover[hidden] { display: none; }
 
-.turnover-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin: 0 0 calc(-1 * var(--sp-3)) -6px; padding: 0 10px 0 4px; border-radius: var(--r-pill); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
+.turnover-back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: var(--tap); margin: 0 0 calc(-1 * var(--sp-3)) -6px; padding: 0 10px 0 4px; border-radius: var(--r-sm); color: var(--ink-2); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
 .turnover-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 @media (hover: hover) and (pointer: fine) { .turnover-back:hover { color: var(--ink); background: var(--fill-1); } }
 
@@ -54,7 +54,7 @@
 .turnover-records { display: grid; gap: var(--sp-1); }
 .turnover-records .record-text { margin-top: var(--sp-2); }
 .turnover-chips { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
-.turnover-chips li { padding: 4px 10px; border-radius: var(--r-pill); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.turnover-chips li { color: var(--ink-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; padding: 0; background: none; }
 .turnover-party .turnover-actions { margin-top: var(--sp-2); }
 
 .turnover-facts-list { display: grid; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }

@@ -1,5 +1,12 @@
 /* Settings (/account): a profile card, then short groups of rows. Each row opens a sheet. */
-.settings { width: 100%; max-width: 40rem; margin-inline: auto; display: grid; gap: var(--sp-5); min-width: 0; }
+.settings { display: grid; gap: var(--gap-head); min-width: 0; }
+.settings__cols { display: grid; gap: var(--gap-head); min-width: 0; }
+.settings__col { display: contents; }
+.settings__col > .settings__last { order: 1; }
+@media (min-width: 68rem) {
+  .settings__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; align-items: start; }
+  .settings__col { display: grid; gap: var(--gap-head); min-width: 0; }
+}
 .settings__head h1 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 700; letter-spacing: var(--track-head); line-height: 1.1; }
 .settings__head p { margin: 6px 0 0; color: var(--muted); }
 .settings .st-group + .st-group { margin-top: 0; }
