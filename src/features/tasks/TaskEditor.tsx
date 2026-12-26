@@ -185,7 +185,8 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
       for (const name of ['title', 'link', 'summary', 'body']) { const field = formRef.current?.elements.namedItem(name); if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) field.value = '' }
       setChecks([])
       toast('Task created. You can add the next one now.')
-      formRef.current?.querySelector<HTMLInputElement>('#task-title')?.focus()
+      // After the fields are switched back on, or the browser ignores it.
+      window.setTimeout(() => formRef.current?.querySelector<HTMLInputElement>('#task-title')?.focus(), 60)
       onSavedAnother()
       return
     }

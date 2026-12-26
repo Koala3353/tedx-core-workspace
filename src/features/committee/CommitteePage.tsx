@@ -87,11 +87,11 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
     <div className="committee-two">
       <div className="committee-page">
         <NeedsYourOk epoch={reload} termId={termId} />
+        <FixFirst epoch={reload} onSaved={again} api={tasks} termId={termId} />
         <CommitteeTasks epoch={reload} onRetry={again} api={tasks} termId={termId} />
         <CommitteeHandoffs epoch={reload} onRetry={again} api={handoffs} termId={termId} units={managed} />
       </div>
       <div className="committee-page">
-        <FixFirst epoch={reload} onSaved={again} api={tasks} termId={termId} />
         {managed.slice(0, maxUnits).map(unit => <CommitteeDeliverables key={unit.id} epoch={reload} onRetry={again} api={deliverables} termId={termId} unit={unit} many={managed.length > 1} />)}
         {links ? managed.slice(0, maxUnits).map(unit => <QuickLinks key={'links' + unit.id} compact api={links} termId={termId} unitId={unit.id} unitName={unit.name} />) : null}
         {managed.length > maxUnits ? <p className="committee-note">Showing the first {maxUnits} committees. Use the deliverables committee filter for the others.</p> : null}

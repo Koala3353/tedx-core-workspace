@@ -55,7 +55,7 @@ export function FindTime({ api, termId, epoch }: { api: FreeTimeApi; termId: str
             <tbody>{Array.from({ length: (lastHour - firstHour) / 60 }, (_, i) => firstHour + i * 60).filter(start => start + length <= lastHour).map(start => <tr key={start}><th scope="row">{clock(start)}</th>
               {Array.from({ length: 6 }, (_, d) => {
                 const slot = slots.find(s => s.date === plusDays(monday, d) && s.start === start)!, on = picked?.date === slot.date && picked.start === start, tone = (slot.free / shared.length) ** 2.4 * .88
-                return <td key={d}><button type="button" aria-pressed={on} disabled={slot.date < today} style={{ ['--v' as string]: tone.toFixed(2) }} data-strong={tone > .46 || undefined}
+                return <td key={d}><button type="button" aria-pressed={on} disabled={slot.date < today} style={{ ['--v' as string]: tone.toFixed(2) }} data-strong={tone > .62 || undefined}
                   aria-label={`${formatLongDay(slot.date)}, ${clock(start)}. ${words(slot.free)}`} onClick={() => setPicked(on ? null : slot)}>{slot.free}</button></td>
               })}</tr>)}</tbody></table></div>
           {picked ? <div className="ft-picked" role="status"><div><h3>{formatLongDay(picked.date)}, {clock(picked.start)} to {clock(picked.start + length)}</h3><p>{words(picked.free)}.</p>
