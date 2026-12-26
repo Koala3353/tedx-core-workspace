@@ -16,7 +16,7 @@ import './device-push.css'
  *
  * It loads the current choice, saves as soon as a card is picked, and says so. It sets what is sent and
  * when, never where: turning on email, Telegram or this phone stays a separate step, so in a wizard put
- * the channels on the same page. When someone has changed single switches, no card is selected and a line
+ * the channels on the same page. When someone has changed single topics, no card is selected and a line
  * says they have their own mix. It works before and after migration 20261227100000 is live.
  */
 export function AlertPresetPicker({ api, termId, onSaved }: { api: NotificationsApi; termId: string; onSaved?: () => void }) {
@@ -54,7 +54,7 @@ export function AlertPresetPicker({ api, termId, onSaved }: { api: Notifications
   return <div className="alert-preset" aria-busy={value === undefined || undefined}>
     <ChoiceCards label="What should reach you?" value={saving ?? value ?? null} onChange={next => void pick(next)}
       options={presetOptions.map(o => ({ ...o, disabled: value === undefined || (!!saving && saving !== o.value) }))} />
-    {value === null && !saving ? <p className="alert-note">Your switches don't match one of these right now, because you have your own mix. Picking one replaces it.</p> : null}
+    {value === null && !saving ? <p className="alert-note">You have your own mix right now, so none of these is picked. Picking one replaces it.</p> : null}
     {failed === 'save' ? <p className="settings-error" role="alert">That choice couldn't be saved. Check your connection and try again.</p> : null}
   </div>
 }

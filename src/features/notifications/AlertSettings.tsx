@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { MultiChoice } from '../../components/list'
 import { Switch, RadioGroup, Button, toast, announce } from '../../components/stage'
 import type { AlertChannel, AlertPlan, AlertPlanApi, AlertTiming, AlertTopic, NotificationKindGroup, NotificationKindSetting, NotificationKindsApi, NotificationsApi, TestEmailResult } from './api'
 import { AlertPresetPicker } from './AlertPresetPicker'
@@ -42,7 +43,7 @@ function ChannelRow({ title, detail, control, id }: { title: string; detail: Rea
 
 /**
  * Settings > Alerts, from the plainest choice to the finest: one preset, where alerts go, when they
- * arrive, then a switch per topic for each connected channel. Every change saves right away and says so.
+ * arrive, then a dropdown per topic with each connected channel. Every change saves right away and says so.
  * Until migration 20261227100000 is live (api.plan answers null) the timing and the older kind switches
  * stand in for the last two. Guests only get the timing.
  */
@@ -138,7 +139,7 @@ export function AlertSettings({ alerts, api, term, canManage, guest = false, onI
       : guest || (!loading && !failed) ? <RadioGroup label="When they arrive" value={c.mode} onChange={next => void pickMode(next)}
         options={modeOptions.map(o => ({ ...o, disabled: !c.mode || !!busy }))} /> : null}
 
-    {plan ? <TopicSwitches plan={plan} connected={connected} save={change => save(a => a.setTopics(term, change.topics, change.channel, change.enabled))} />
+    {plan ? <TopicChoices plan={plan} connected={connected} save={change => save(a => a.setTopics(term, change.topics, change.channel, change.enabled))} />
       : failed ? <div className="alert-settings__section"><p className="alert-note" role="status">Your alert settings couldn't be loaded.</p><Button size="sm" variant="secondary" onClick={retry}>Try again</Button></div>
       : !guest && !loading && api.kinds ? <KindSwitches api={api.kinds} term={term} muted={c.mode === 'mute'} /> : null}
 
@@ -184,47 +185,70 @@ function useAlertPlan(api: NotificationsApi | undefined, term: string) {
 
 const channelName: Record<AlertChannel, string> = { email: 'Email', telegram: 'Telegram', device: deviceName === 'This phone' ? 'Phone' : 'Device' }
 
-/** One switch per topic for each connected channel. Off still shows the update under the bell. */
-function TopicSwitches({ plan, connected, save }: {
+function channelSummary(row: TopicRow, choices: AlertChannel[], on: AlertChannel[]): string {
+  // Summaries are only ever sent, so there is nothing under the bell to fall back to.
+  if (!on.length) return row.topics.some(t => t === 'daily' || t === 'weekly') ? 'Off' : 'Bell only'
+  if (on.length > 2 && on.length === choices.length) return 'Everywhere'
+  return on.map((channel, i) => i ? channelName[channel].replace(/^(Phone|Device)$/, name => name.toLowerCase()) : channelName[channel]).join(', ')
+}
+
+/** One dropdown per topic, listing the connected channels. With only one channel a plain switch is quicker. Off still shows under the bell. */
+function TopicChoices({ plan, connected, save }: {
   plan: AlertPlan; connected: AlertChannel[]
   save: (change: { topics: AlertTopic[]; channel: AlertChannel; enabled: boolean }) => Promise<boolean>
 }) {
-  const [saving, setSaving] = useState<{ key: string; enabled: boolean } | null>(null)
+  // Ticks show at once and are saved one after another, so several quick taps never block each other.
+  const [pending, setPending] = useState<Record<string, boolean>>({})
+  const queue = useRef<Promise<unknown>>(Promise.resolve())
+  const outcome = useRef<Record<string, 'saved' | 'failed'>>({})
   const [error, setError] = useState('')
   const id = useId()
   // In summary mode the phone gets nothing, and the summary carries every topic that is on.
   const columns = plan.timing === 'now' ? connected : connected.filter(channel => channel !== 'device')
   // The Monday summary in Telegram is about committees, so only the people who lead one get it there.
   const known = new Map(plan.topics.map(t => [t.topic, t.topic === 'weekly' && !plan.leads ? { ...t, telegram: null } : t]))
-  async function flip(row: TopicRow, channel: AlertChannel, enabled: boolean) {
-    if (saving) return
-    setSaving({ key: row.topics[0] + channel, enabled }); setError('')
-    const ok = await save({ topics: row.topics.filter(t => known.has(t)), channel, enabled })
-    setSaving(null)
-    if (ok) toast(`${row.title}: ${channelName[channel].toLowerCase() === 'telegram' ? 'Telegram' : channelName[channel].toLowerCase()} ${enabled ? 'on' : 'off'}.`, { tone: enabled ? 'success' : 'info' })
-    else setError(`The switch for ${row.title.toLowerCase()} couldn't be saved. Please try again.`)
+  const isOn = (row: TopicRow, channel: AlertChannel) => pending[row.title + channel] ?? row.topics.some(t => known.get(t)?.[channel] === true)
+  const offered = (row: TopicRow) => columns.filter(channel => row.topics.some(t => known.get(t)?.[channel] != null))
+  function flip(row: TopicRow, channel: AlertChannel, enabled: boolean) {
+    const key = row.title + channel
+    setPending(p => ({ ...p, [key]: enabled })); setError('')
+    queue.current = queue.current.then(async () => {
+      const ok = await save({ topics: row.topics.filter(t => known.has(t)), channel, enabled })
+      // A later tap on the same box keeps its own value until that one is saved.
+      setPending(p => { if (p[key] !== enabled) return p; const next = { ...p }; delete next[key]; return next })
+      if (ok) outcome.current[row.title] ??= 'saved'
+      else { outcome.current[row.title] = 'failed'; setError(`Your choice for ${row.title.toLowerCase()} couldn't be saved. Please try again.`) }
+    })
   }
-  const note = plan.timing === 'off' ? 'Everything is paused, so these switches only matter once you choose another timing above.'
+  /** One message when the dropdown closes, instead of one per tick. */
+  function confirmSaved(row: TopicRow) {
+    void queue.current.then(() => {
+      if (outcome.current[row.title] === 'saved') toast(`${row.title}: saved.`)
+      delete outcome.current[row.title]
+    })
+  }
+  const note = plan.timing === 'off' ? 'Everything is paused, so these choices only matter once you choose another timing above.'
     : !columns.length ? connected.length ? 'Summaries come by email or Telegram, and neither is connected yet. Turn one on above to choose what it includes.' : 'Turn on email, Telegram or notifications above, and you can choose here what each one sends you.'
     : plan.timing === 'week' && !plan.leads && !connected.includes('email') ? 'Your weekly summary comes by email, and email is off. Turn it on above to get it.'
-    : plan.timing === 'now' ? 'Anything you switch off still shows under the bell.' : 'These decide what your summary includes. Anything you switch off still shows under the bell.'
+    : plan.timing === 'now' ? 'Everything still shows under the bell.' : 'These decide what your summary includes. Everything still shows under the bell.'
   return <section className="alert-settings__section" aria-labelledby={id}>
     <h3 id={id}>Choose what you get</h3>
     <p className="alert-note">{note}</p>
     {error ? <p className="settings-error" role="alert">{error}</p> : null}
     {columns.length ? topicGroups.map(group => {
-      const rows = group.rows.filter(row => row.topics.some(t => known.has(t)) && columns.some(ch => row.topics.some(t => known.get(t)?.[ch] != null)))
+      const rows = group.rows.filter(row => row.topics.some(t => known.has(t)) && offered(row).length)
       return rows.length ? <div key={group.title} className="alert-topics" role="group" aria-label={group.title}>
-        <div className="alert-topics__head"><h4>{group.title}</h4>{columns.map(ch => <span key={ch} aria-hidden="true">{channelName[ch]}</span>)}</div>
-        {rows.map(row => <div key={row.title} className="alert-topics__row">
-          <div className="alert-row__txt"><b>{row.title}</b><span id={id + row.topics[0]}>{row.hint}</span></div>
-          {columns.map(ch => {
-            const values = row.topics.map(t => known.get(t)?.[ch]).filter(v => v != null)
-            const key = row.topics[0] + ch
-            return <span key={ch} className="alert-topics__cell">{values.length ? <Switch checked={saving?.key === key ? saving.enabled : values.some(Boolean)}
-              label={`${row.title}, ${channelName[ch]}`} describedBy={id + row.topics[0]} disabled={!!saving && saving.key !== key} onChange={next => void flip(row, ch, next)} /> : null}</span>
-          })}
-        </div>)}
+        <h4>{group.title}</h4>
+        {rows.map(row => {
+          const hint = id + row.topics[0], choices = offered(row), only = columns.length === 1 ? choices[0] : null
+          return <div key={row.title} className="alert-topics__row">
+            <div className="alert-row__txt"><b>{row.title}</b><span id={hint}>{row.hint}</span></div>
+            {only ? <Switch checked={isOn(row, only)} label={`${row.title}, ${channelName[only]}`} describedBy={hint} onChange={next => { flip(row, only, next); confirmSaved(row) }} />
+              : <MultiChoice label={row.title} describedBy={hint} summary={channelSummary(row, choices, choices.filter(ch => isOn(row, ch)))}
+                options={choices.map(ch => ({ value: ch, label: channelName[ch], checked: isOn(row, ch) }))}
+                onChange={(ch, next) => flip(row, ch as AlertChannel, next)} onClose={() => confirmSaved(row)} />}
+          </div>
+        })}
       </div> : null
     }) : null}
   </section>

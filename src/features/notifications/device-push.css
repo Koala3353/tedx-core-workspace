@@ -27,15 +27,11 @@
 .alert-settings .settings-error, .alert-preset .settings-error { margin: 0; color: var(--warn); }
 .alert-settings .button, .alert-preset .button { min-height: var(--tap); }
 
-/* Choose what you get: a topic per row, a switch per connected channel. */
-.alert-topics { display: grid; min-width: 0; margin-top: var(--sp-2); }
-.alert-topics__head, .alert-topics__row { display: flex; align-items: center; gap: 0; min-width: 0; }
-.alert-topics__head { padding-bottom: var(--sp-1); }
-.alert-topics__head h4 { flex: 1; min-width: 0; margin: 0; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
-.alert-topics__head span { flex: none; width: 58px; text-align: center; font-size: var(--fs-min); font-weight: 600; color: var(--muted); }
-.alert-topics__row { min-height: 64px; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
-.alert-topics__row .alert-row__txt { padding-right: var(--sp-2); }
-.alert-topics__cell { flex: none; width: 58px; min-height: var(--tap); display: grid; place-items: center; }
+/* Choose what you get: a topic per row, with one dropdown for where it goes. */
+.alert-topics { display: grid; min-width: 0; margin-top: var(--sp-3); }
+.alert-topics h4 { margin: 0; padding-bottom: var(--sp-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 700; color: var(--ink-2); }
+.alert-topics__row { display: flex; align-items: center; gap: var(--sp-4); min-width: 0; min-height: 64px; padding: var(--sp-3) 0; border-top: 1px solid var(--line); }
+.alert-topics__row > .multi-choice { flex: none; width: 9rem; }
 
 /* Notifications on this device (full row form) */
 .device-push { display: grid; gap: var(--sp-3); min-width: 0; }

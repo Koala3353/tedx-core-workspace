@@ -3,3 +3,4 @@ export { useListFilter, type ListFilterDef, type ListFilterState } from './useLi
 export { ListToolbar, GroupedList, EmptyResults, countLabel, type ListGroup } from './ListTools'
 export { SearchSelect, type SearchOption } from './SearchSelect'
 export { PersonPicker, personOptions, type PickerPerson } from './PersonPicker'
+export { MultiChoice, type MultiChoiceOption } from './MultiChoice'
