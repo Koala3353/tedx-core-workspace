@@ -1,19 +1,23 @@
 # StageLight
 
-The stage light is the standard background of every principal moment: a black stage, one warm tungsten beam from above, drifting haze motes, a pool of light on the floor and the red carpet glow at the foot. It is the visual idea behind the whole brand, which is a single speaker, lit, with the audience in the dark.
+The stage light is the background for principal moments. It is a rendered picture of a real arrangement: one lamp, a black drape, dark boards and the round red carpet. There is a dark picture and a lit one, so when the light strikes, the whole room changes with it.
 
-**What you provide:** a positioned container with the `tx-stage` class and a height. Call `TEDxStage.stageLight(el, { haze, swing, rig, dim, pool, breathe, follow })`. Content sits on top, while the light sits at `z-index: -1` and is `aria-hidden`.
+**What you provide:** a positioned container with the `tx-stage` class and a height or an aspect ratio. Call `TEDxStage.stageLight(el, options)`. Your content sits on top, while the light sits behind it and is hidden from screen readers. The pictures are in the `stage` folder next to `stage.css`, so copy that folder with it.
 
 **Variations**
-- **Steady** (default): use it for the public-site hero, sign-up and ticket pages.
-- **Breathe**: the beam widens and brightens over 7s, which suits pages people sit on, such as a live-stream page or the countdown.
-- **Swing + rig**: the lamp hangs from a rig and searches side to side over 6.5s while the pool follows. Use it only for "not found".
-- **Dim**: the lamp flickers on a stepped curve and settles at 55%. Use it only for errors and offline.
-- **Follow** (new): the beam, pool and carpet ease toward the pointer over 900ms. Use it on one hero per site at most, and only on laptops.
+- **Steady** (no options): the lit stage, for a hero or a ticket page.
+- **Strike** (`strike: true`): the lamp flickers once and comes on. Call `strike()` on the returned object to play it again.
+- **Breathe** (`breathe: true`): the light changes slowly over 7 seconds, which suits pages that stay open, such as a livestream.
+- **Swing** (`swing: true`): the lamp searches from side to side. Use it only for a page that cannot be found.
+- **Follow** (`follow: true`): the lamp turns toward the pointer. Use it on one hero per site at most.
+- **Dim** (`dim: true`): the lamp falters and settles low. Use it only for errors and lost connections.
+- **Microphone** (`scene: 'mic'`): a closer view with a microphone and a stool, for empty states.
 
 **Rules**
-- The light always sits on `stage-black`, in both themes. Text on the stage uses `.tx-stage`'s own white ink.
-- Use one stage light per viewport, and never put one under body copy longer than three lines.
-- The light pauses itself when it is off screen.
+- Use one stage light in each view.
+- Keep text short, and pass `veil: true` when text or a card sits over the beam. The veil darkens the picture so that white text stays readable.
+- Never place the logo on it, because TED permits the logo only on solid black or white.
+- The carpet is the only red in the picture, so the primary button remains the only red control.
+- The light pauses when it is off screen or when the tab is hidden.
 
-**Reduced motion:** the beam and pool stand still and the haze is hidden.
+**Reduced motion:** the stage is shown lit and still. Follow and Swing do not move.

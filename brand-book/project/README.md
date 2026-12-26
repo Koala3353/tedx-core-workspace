@@ -26,7 +26,7 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 
 - The ground is `app-bg` (#0b0b0c), and surfaces step up in lightness from there: `s1` for cards and fields, `s2` for raised cards and sheets, `s3` for secondary buttons and `s4` for the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
 - Text uses `ink` for headings and body, `ink-2` for supporting copy and `muted` for captions. All three clear 4.5:1 on every surface in both themes.
-- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button, or the stub on a ticket. It also appears in the logo, the countdown dot, progress hairlines and the carpet glow. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
+- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot, the loading line and the stage carpet. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
 - **Errors are amber** (`warn`), never red, so red always means "the brand" or "do this".
 - Status never relies on hue alone, because `ok`, `warn` and `info` always come with an icon and a word.
 - **The stage** (`stage-black` #000000, `stage-light` warm white, `stage-carpet`) is always black in both themes. Wrap any stage moment in `.tx-stage`, which also resets the text colours to white.
@@ -55,7 +55,7 @@ Motion carries the character of the brand, so it is deliberate: light rises, sub
 - Entrances use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms. Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
 - A press scales to 0.97 in `d-press` (110ms) and springs back. Hover changes colour only, and only with a mouse.
 - Animate only `transform`, `opacity`, `filter`, `clip-path` and stroke dash offsets.
-- Loops such as the beam breathing, the glint and the haze pause when they are off screen or when the tab is hidden.
+- Loops such as the breathing light and the loading logo pause when they are off screen or when the tab is hidden.
 - **Reduced motion is designed, not switched off:** we keep fades and drop movement. Spring durations drop to 0ms and fades cap at 120 to 160ms, the title sequence becomes a still frame, and confetti, nudges and the follow light are skipped. Every helper in `bundle.js` already does this.
 
 ### Focus and states
@@ -69,13 +69,14 @@ Motion carries the character of the brand, so it is deliberate: light rises, sub
 - The portal uses **Lucide** icons (MIT) on a 24px grid, with `stroke-width` 1.75 in navigation and 2.2 in status labels, round caps and joins, and `currentColor`. Use the same set (`lucide` or `lucide-react`) on the public site, while the previews here draw the few they need inline in that style.
 - Icons sit at 18px in buttons and rows, 14px in status labels and 23px in tab bars.
 - Never use emoji anywhere, whether as icons or as decoration, and avoid icon-in-a-circle feature grids.
-- Illustrations are the stage line drawings (see EmptyState), drawn in 1.4px `ink-2` strokes under a soft cone, with the carpet as the only red.
+- There are no illustrations. The stage pictures (see StageLight) are the only drawn material, and everything else is a real photograph.
 
 ## Imagery
 
 - Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the light finds them (SpeakerCard), and we never use stock photos or AI-generated faces.
 - Event photos use available light and show the stage, the audience and real moments. Nothing is placed on top of a photograph, whether text, a label, a watermark or a logo, because TED does not permit it. Captions sit below the picture and credit the photographer.
-- Use no gradients other than the light itself (the beam, pool, carpet and hero corner glow), and no purple or glassy blobs.
+- The light is always a picture of a lit stage, never a CSS gradient, a blur or a glow. Surfaces are one flat colour.
+- Ready-made stage pictures are in the `stage` folder: `stage`, `stage-wide`, `mic`, `seats`, `drape` and five 4:5 placeholders. They are computer renderings of an empty stage, so never caption them as Leong Hall or as a past event.
 
 ## Logo
 

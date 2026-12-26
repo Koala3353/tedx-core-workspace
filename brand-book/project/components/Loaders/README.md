@@ -2,7 +2,7 @@
 
 Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space.
 
-The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **spotlight** is a small stage light that swings from side to side, and it is kept for large areas and event moments.
+The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **iris** (`tx-load--iris`) is a spotlight that opens and closes inside a thin ring, and it is kept for large areas and event moments.
 
 | Size | Class | Use |
 |---|---|---|

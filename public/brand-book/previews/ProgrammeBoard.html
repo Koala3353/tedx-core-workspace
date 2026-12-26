@@ -3,25 +3,30 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ProgrammeBoard</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
-<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
-<link rel="stylesheet" href="../preview.css?v=202612232042">
-<script src="../assets/stage.js?v=202612232042"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612270734">
+<link rel="stylesheet" href="../assets/stage.css?v=202612270734">
+<link rel="stylesheet" href="../preview.css?v=202612270734">
+<script src="../assets/stage.js?v=202612270734"></script></head>
 <body>
-<div class="tx-frame" style="max-width:560px">
-  <div class="tx-board">
-    <div><p class="tx-board__label">On stage now</p><div id="now">Session one: Beginnings</div></div>
-    <div><p class="tx-board__label">Next, at <span id="at">3:15 PM</span></p><div id="next">Break in the lobby</div></div>
+<div class="tx-frame" style="max-width:720px;width:100%;box-sizing:border-box">
+  <div class="tx-board" id="board">
+    <div class="tx-board__row tx-board__head"><span>Time</span><span>Leong Hall, 17 April</span></div>
+    <div class="tx-board__row" data-now><div data-t>1:00</div><div data-w>Doors open</div></div>
+    <div class="tx-board__row"><div data-t>2:00</div><div data-w>Session one</div></div>
+    <div class="tx-board__row"><div data-t>3:15</div><div data-w>Coffee break</div></div>
+    <div class="tx-board__row"><div data-t>3:35</div><div data-w>Session two</div></div>
   </div>
-  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Show the next session</button>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Move to the next item</button>
 </div>
 <script>
 var S = window.TEDxStage, i = 0;
-var day = [['2:00 PM', 'Session one: Beginnings'], ['3:15 PM', 'Break in the lobby'], ['3:35 PM', 'Session two: Turning points'], ['5:00 PM', 'Closing remarks'], ['5:15 PM', 'Doors close']];
-var now = S.board('#now', { cols: 20, lines: 2 }), next = S.board('#next', { cols: 20, lines: 2 });
+var day = [['1:00', 'Doors open'], ['2:00', 'Session one'], ['3:15', 'Coffee break'], ['3:35', 'Session two'], ['5:00', 'Closing remarks'], ['5:15', 'Doors close']];
+var rows = Array.prototype.map.call(document.querySelectorAll('.tx-board__row:not(.tx-board__head)'), function (r) {
+  return [S.board(r.querySelector('[data-t]'), { cols: 4, min: 8 }), S.board(r.querySelector('[data-w]'), { cols: 15, min: 8 })];
+});
 document.querySelector('[data-replay]').onclick = function () {
-  i = (i + 1) % (day.length - 1);
-  now.set(day[i][1]); next.set(day[i + 1][1]); document.getElementById('at').textContent = day[i + 1][0];
+  i = (i + 1) % day.length;
+  rows.forEach(function (r, n) { var d = day[(i + n) % day.length]; setTimeout(function () { r[0].set(d[0]); r[1].set(d[1]); }, S.reduced() ? 0 : n * 140); });
 };
 </script>
 </body>

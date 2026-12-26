@@ -1,40 +1,17 @@
-"""Draws the light strike for the confirmation email. Frame 1 is the finished picture, because
-Outlook on Windows shows only the first frame. Usage: python3 tools/email_art.py <frames dir>"""
+"""Makes the light strike for the confirmation email from the rendered stage pictures. Frame 1 is the finished
+picture, because Outlook on Windows shows only the first frame.
+Usage: python3 tools/email_art.py <folder with mic.png and mic-off.png> <frames folder>, then
+ffmpeg -framerate 14 -i <frames>/%03d.png -filter_complex "scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" -loop -1 project/email/light-strike.gif"""
 import sys, numpy as np
-from PIL import Image, ImageDraw, ImageFilter
-out = sys.argv[1]; W, H = 840, 330
-y, x = np.mgrid[0:H, 0:W].astype(float); cx = W / 2; floor = H * .80
-def ease(t): t = min(1, max(0, t)); return 1 - (1 - t) ** 4
-def pop(t):
-    t = min(1, max(0, t)); return 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2
-def frame(light, seal, tick):
-    img = np.zeros((H, W, 3))
-    half = 16 + y * .62; d = np.abs(x - cx) / half
-    beam = np.exp(-(d ** 2) * 2.2) * np.clip(1.05 - y / H * .75, 0, 1) * (y < floor + 40) * .34 * np.clip(y / 70, 0, 1) ** .8
-    beam *= np.clip((floor + 40 - y) / 70, 0, 1)
-    pool = np.exp(-(((x - cx) / 170) ** 2 + ((y - floor) / 20) ** 2)) * .3
-    carpet = np.exp(-(((x - cx) / 235) ** 2 + ((y - floor) / 36) ** 2)) * .5
-    img += (beam + pool)[..., None] * np.array([255, 247, 236]) * light
-    img += carpet[..., None] * np.array([215, 0, 38]) * min(1, light)
-    edge = np.clip(np.minimum(x, W - x) / 60, 0, 1) * np.clip((H - y) / 26, 0, 1)
-    img = Image.fromarray(np.clip(img * edge[..., None], 0, 255).astype('uint8'))
-    if seal > 0.02:
-        S = 4; r = 46 * seal; n = 150 * S; m = Image.new('RGBA', (n, n)); g = ImageDraw.Draw(m); c = n / 2
-        g.ellipse([c - r * S, c - r * S, c + r * S, c + r * S], fill=(114, 217, 139, 255))
-        p = [(-19, 1), (-6, 14), (20, -13)]; a = np.hypot(13, 13); b = np.hypot(26, 27); L = tick * (a + b)
-        pts = [p[0]]
-        if L > 0:
-            t = min(1, L / a); pts.append((p[0][0] + 13 * t, p[0][1] + 13 * t))
-            if L > a: t = (L - a) / b; pts.append((p[1][0] + 26 * t, p[1][1] - 27 * t))
-            pts = [(c + q[0] * S * seal, c + q[1] * S * seal) for q in pts]; w = 7 * S
-            g.line(pts, fill=(4, 32, 20, 255), width=w, joint='curve')
-            for q in pts: g.ellipse([q[0] - w / 2, q[1] - w / 2, q[0] + w / 2, q[1] + w / 2], fill=(4, 32, 20, 255))
-        m = m.resize((150, 150), Image.LANCZOS); img.paste(m, (int(cx - 75), int(H * .5 - 75)), m)
-    return img
-fs = [frame(1, 1, 1)] + [frame(0, 0, 0)] * 3
-flick = [.35, .1, .7, .3]
-fs += [frame(v, 0, 0) for v in flick]
-for i in range(1, 25):
-    t = i / 24; fs.append(frame(.3 + .7 * ease(t * 1.3), pop((t - .22) / .42) if t > .22 else 0, ease((t - .55) / .45) if t > .55 else 0))
-for i, f in enumerate(fs): f.save(f'{out}/{i:03d}.png')
-fs[0].save(f'{out}/still.png'); print(len(fs))
+from PIL import Image
+src, out = sys.argv[1], sys.argv[2]; W, H = 1000, 420
+def load(n):
+    im = Image.open(f'{src}/{n}.png').convert('RGB'); h = round(im.height * W / im.width); im = im.resize((W, h), Image.LANCZOS)
+    top = h - H - 24; return np.asarray(im.crop((0, top, W, top + H))).astype(float)
+off, lit = load('mic-off'), load('mic')
+y, x = np.mgrid[0:H, 0:W].astype(float)
+edge = np.clip(np.minimum(x, W - x) / 90, 0, 1) * np.clip(y / 70, 0, 1) * np.clip((H - y) / 40, 0, 1); edge = (edge * edge * (3 - 2 * edge))[..., None]
+def frame(v): return Image.fromarray(np.clip((off + (lit - off) * v) * edge, 0, 255).astype('uint8'))
+levels = [1] + [0] * 5 + [.7, .12, .12, .55, .3] + [.3 + .7 * (1 - (1 - i / 9) ** 2) for i in range(1, 10)]
+for i, v in enumerate(levels): frame(v).save(f'{out}/{i:03d}.png')
+print(len(levels), 'frames')

@@ -1,6 +1,6 @@
 # Loading logo
 
-The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, a red glow warms behind the x, and then a band of light passes over the artwork every few seconds until the content is ready.
+The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, and then a band of light passes over the artwork every few seconds until the content is ready.
 
 Use it wherever people wait for more than about half a second, such as the first load of the site, a section that fetches speakers, or the moment after someone submits the sign-up form. For waits that are shorter than that, use a skeleton instead, because a logo that flashes for a moment feels like a glitch.
 
@@ -13,7 +13,7 @@ Use it wherever people wait for more than about half a second, such as the first
 - Never hold content back to finish the animation. Call `done()` as soon as the data arrives, and the crossfade takes care of the rest.
 - On a stage, it sits on `--stage-black`; in a card or section, it sits on solid black, or on solid white in the light theme, because TED permits the logo on no other ground.
 
-**Reduced motion:** the lockup and label simply fade in, and nothing sweeps, glows or loops.
+**Reduced motion:** the lockup and label simply fade in, and nothing sweeps or loops.
 
 ## Working markup
 

@@ -31,15 +31,16 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 | Moment | What happens | Timing | Helper |
 |---|---|---|---|
-| Title sequence, full | shutter bars part, beam strikes with one flicker dip, floor pool grows, logo focuses from a 10px blur while a mask wipes it on, red bloom behind the x, then breathe, slow push and a glint every 4.8s | 1.7s to settle | `boot(el)` |
+| Title sequence, full | black bars part, the stage lights with one flicker and goes out, then the logo focuses from a 10px blur on plain black while a mask wipes it on; one band of light crosses it | 1.7s to settle | `boot(el)` |
 | Title sequence, short | no bars; 520ms focus | 0.8s | `boot(el, { mode: 'short' })` |
-| Loading logo | the portal's loader: the lockup focuses in behind a wipe, the red bloom warms behind the x, then a glint passes over it every 4.8s; `done()` crossfades it out while the lockup eases forward | 1.7s in, then loops | `loader(el, { label, short })` |
+| Loading logo | the logo focuses in behind a wipe, then a band of light passes over it every 4.8s; `done()` crossfades it out while it eases forward | 1.7s in, then loops | `loader(el, { label, short })` |
 | Welcome cinematic (portal only) | bars, swinging beam, carpet, x locks then flies onto the logo, logo opens outward from the x, title words rise, count-up | 8s | not exported: too long for a public page |
-| Stage light | beam, haze drifting up, pool, carpet | loops | `stageLight(el, opts)` |
-| Light breathe | beam widens and brightens | 7s alternate | `{ breathe: true }` |
-| Light swing | lamp searches side to side, pool follows | 6.5s alternate | `{ swing: true, rig: true }` |
-| Light dim | stepped flicker, settles at 55% | 2s once | `{ dim: true }` |
-| Light follow (new) | beam eases to the pointer | 900ms | `{ follow: true }` |
+| Stage light | a rendered stage, lit and still | none | `stageLight(el, opts)` |
+| Light strike | the lamp flickers once and the whole room lights | 1.1s once | `{ strike: true }` |
+| Light breathe | the light rises and falls slightly | 7s alternate | `{ breathe: true }` |
+| Light swing | the lamp searches from side to side | about 13s a cycle | `{ swing: true }` |
+| Light dim | stepped flicker, settles at 40% | 2s once | `{ dim: true }` |
+| Light follow | the lamp turns to the pointer | about 0.9s | `{ follow: true }` |
 
 ## Entrances
 
@@ -62,7 +63,7 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Name | Motion | Helper |
 |---|---|---|
 | Lit text | words brighten in turn from the moment the passage enters until it reaches the centre, and stay lit | `litText(el)` |
-| Curtain open | the picture opens from the centre to full width and settles from 1.1 to its true scale | `curtainOpen(el)` |
+| Curtain open | two velvet halves draw apart, and the picture settles from 1.08 to its true scale | `curtainOpen(el)` |
 | Session stack | cards stay in place, and a covered card dims and recedes to 0.97 | `sessionStack(el)` |
 | Section index | lines lengthen near the pointer in 220ms, and the current one is full | `sectionIndex(nav)` |
 
@@ -95,16 +96,16 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Ring | a tapered ring turns once every 900ms | the default for small areas |
 | Dots | three dots rise in turn, 1.2s a cycle | short waits beside text |
 | Voice | five bars move like a speaker's voice, 1.1s a cycle | audio, video and talks |
-| Spotlight | a small stage light swings from side to side, 2.4s each way | large areas and event moments |
+| Iris | a spotlight opens and closes inside a ring, 1.5s each way | large areas and event moments |
 | Loading line | a thin line runs to 92% across the top, then completes | `pageBar()`, for page changes |
 | Spinner | conic ring, 670ms a turn | inside buttons only; slows to 1.2s under reduced motion |
-| Draw-in art | line drawing strokes draw in 120ms apart, cone fades down, carpet settles | empty states |
+| Draw-in art | line drawing strokes draw in 120ms apart | your own line drawings |
 | Route progress (portal) | 2px red bar grows to 92% over 2.4s | page loads longer than 120ms |
 
 ## Reduced motion
 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
 - Reveals become a 160ms fade, the title sequence becomes a still frame that fades up.
-- The stage light stands still and its haze is hidden. Skeleton sweeps are hidden too, while confetti, nudges and the follow light are skipped.
+- The stage light is lit and still. Skeleton sweeps are hidden too, while confetti, nudges and the follow light are skipped.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.

@@ -1,15 +1,13 @@
-<!-- @dsCard group="Content" height=300 subtitle="Card, raised card and the hero card with its red corner light" -->
+<!-- @dsCard group="Content" height=560 subtitle="A picture card for the main announcement, a plain card and a raised card for links" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Card</title></head>
 <body>
-<div class="tx-frame" style="grid-template-columns:repeat(auto-fit,minmax(220px,1fr))">
+<div class="tx-frame" style="gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
+  <div class="tx-hero" style="grid-column:1/-1"><img class="tx-hero__pic" src="/_stage/stage-wide.webp" width="2000" height="900" alt="An empty stage with a microphone, a stool and the round red carpet"><h3 style="font-size:1.5rem">Saturday, 17 April 2027</h3><p>An afternoon programme of talks at Leong Hall.</p></div>
   <div class="tx-card"><h3>Doors open at 1:00 PM</h3><p>Registration takes place in the Leong Hall lobby, where your QR code will be scanned.</p></div>
-  <div class="tx-card tx-card--raised tx-card--lift" tabindex="0"><h3>Raised card</h3><p>Use this card for linked content, because it rises 3px under the pointer.</p></div>
-  <div class="tx-hero"><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>Registration open</span><h3 style="margin-top:12px">17 April 2027</h3><p>An afternoon programme of talks at Leong Hall.</p></div>
+  <a class="tx-card tx-card--raised tx-card--lift" href="#venue" style="color:inherit;text-decoration:none"><h3>Venue and directions</h3><p>This raised card is for linked content, because it rises slightly under the pointer.</p></a>
 </div>
-<script>
-
-</script>
+<script>document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) e.preventDefault(); }); /* preview only */</script>
 </body>
 </html>

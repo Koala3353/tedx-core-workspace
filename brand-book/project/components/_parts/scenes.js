@@ -139,7 +139,7 @@
       return out;
     }
     function build() {
-      var w = el.clientWidth || 320, c = Math.max(8, Math.min(max, Math.floor((w + 2) / 19)));
+      var w = el.clientWidth || 320, c = Math.max(Math.min(8, max), Math.min(max, Math.floor((w + 2) / ((o.min || 17) + 2))));
       /* a word longer than the row needs a row that fits it */
       c = Math.max(c, Math.min(max, Math.max.apply(null, text.split(/\s+/).map(function (x) { return x.length; }))));
       face.style.setProperty('--cell', Math.min(26, (w + 2) / c - 2).toFixed(2) + 'px');
@@ -167,8 +167,8 @@
       var old = c.ch, top = half('t', old), low = half('b', ch);
       c.el.children[0].textContent = ch; c.ch = ch;
       c.el.appendChild(top); c.el.appendChild(low);
-      top.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: ms / 2, easing: 'ease-in', fill: 'forwards' });
-      var a = low.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: ms / 2, delay: ms / 2, easing: 'ease-out', fill: 'both' });
+      top.animate([{ transform: 'rotateX(0)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(0.45)' }], { duration: ms / 2, easing: 'ease-in', fill: 'forwards' });
+      var a = low.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.7)' }, { transform: 'rotateX(0)', filter: 'brightness(1)' }], { duration: ms / 2, delay: ms / 2, easing: 'ease-out', fill: 'both' });
       return a.finished.then(function () { c.el.children[1].textContent = ch; top.remove(); low.remove(); }, function () {});
     }
     function clean() { cells.forEach(function (c) { while (c.el.children.length > 2) c.el.lastChild.remove(); put(c, c.ch); }); }

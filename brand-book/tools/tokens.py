@@ -37,8 +37,8 @@ C = [
  ('toast-bg', '#2a2a2f', '#1b1b1d', 'Toasts stay dark in both themes.'),
  ('toast-ink', '#f5f5f2', '#f5f5f2', 'Toast text.'),
  ('stage-black', '#000000', '#000000', 'The stage: the always-black ground of the title sequence, stage light, sign-up hero and 404. Does not change with theme.'),
- ('stage-light', '#fff4e8', '#fff4e8', 'Warm tungsten white of the spotlight beam, haze and glints. Used only at low alpha on `stage-black`.'),
- ('stage-carpet', '#16070a', '#16070a', 'The red carpet glow at the foot of a stage, mixed into `stage-black`.'),
+ ('stage-light', '#fff4e8', '#fff4e8', 'Warm tungsten white of the lamp, for bands of light that cross the logo.'),
+ ('stage-carpet', '#16070a', '#16070a', 'A very dark red, for the edge of a stage picture where it meets `stage-black`.'),
  ('logo-red', '#eb0028', '#eb0028', 'The x and TEDx in the lockup. Never re-tinted.'),
 ]
 S = [

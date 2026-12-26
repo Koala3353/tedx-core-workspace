@@ -30,12 +30,13 @@
     var h = el('h2', '', 'Your seat is reserved' + (first ? ', ' + first : '')); h.tabIndex = -1;
     var msg = el('p', 'tx-final__msg', d.email ? 'Your ticket and QR code have been sent to ' + d.email + '. Please present the code at registration.' : 'Your ticket and QR code have been sent by email.');
     var tk = el('div', 'tx-final__ticket'), t = el('div', 'tx-ticket'), m = el('div', 'tx-ticket__main'), stub = el('div', 'tx-ticket__stub');
-    [['tx-cap', d.reference ? 'Reference ' + d.reference : 'Admit one'], ['tx-ticket__name', d.name], ['tx-ticket__when', o.when], ['tx-ticket__where', o.where]].forEach(function (r, i) {
-      if (!r[1]) return; var x = el('span', r[0], r[1]); x.style.setProperty('--i', i); m.appendChild(x);
-    });
-    var st = el('span'); st.appendChild(el('small', '', d.seat ? 'SEAT' : 'ADMIT')); st.appendChild(el('b', '', d.seat || 'ONE')); stub.appendChild(st);
-    var glint = el('span', 'tx-final__glint'); glint.setAttribute('aria-hidden', 'true');
-    t.append(m, stub, glint); tk.appendChild(t);
+    var logo = el('div', 'tx-ticket__logo'); logo.setAttribute('role', 'img'); logo.setAttribute('aria-label', 'TEDxAteneodeManilaU'); m.appendChild(logo);
+    if (d.name) m.appendChild(el('strong', 'tx-ticket__name', d.name));
+    var dl = el('dl', 'tx-ticket__rows');
+    [['Date', o.when], ['Venue', o.where], ['Reference', d.reference]].forEach(function (r) { if (!r[1]) return; var x = el('div'); x.append(el('dt', '', r[0]), el('dd', '', r[1])); dl.appendChild(x); });
+    m.appendChild(dl); Array.prototype.forEach.call(m.children, function (x, i) { x.style.setProperty('--i', i); });
+    var st = el('span'); st.appendChild(el('small', '', d.seat ? 'Seat' : 'Admit')); st.appendChild(el('b', '', d.seat || 'One')); stub.appendChild(st);
+    t.append(m, stub); tk.appendChild(t);
     var acts = el('div', 'tx-final__acts');
     if (o.start) {
       var cal = el('button', 'tx-btn tx-btn--inverse', 'Add to calendar'); cal.type = 'button';
@@ -61,7 +62,7 @@
         var h0 = form.offsetHeight, b = build(d, o), p = b.panel;
         form.getAnimations && form.getAnimations().forEach(function (a) { a.cancel(); });
         form.style.display = 'none'; form.insertAdjacentElement('afterend', p);
-        var light = S.stageLight(p, { haze: 10 });
+        var light = S.stageLight(p, { veil: true });
         if (!S.reduced() && p.animate) p.animate([{ height: h0 + 'px', opacity: 0 }, { opacity: 1, offset: 0.35 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         function play() {
           timers.forEach(clearTimeout); p.classList.remove('is-on'); void p.offsetWidth; p.classList.add('is-on');
@@ -224,7 +225,7 @@
       return out;
     }
     function build() {
-      var w = el.clientWidth || 320, c = Math.max(8, Math.min(max, Math.floor((w + 2) / 19)));
+      var w = el.clientWidth || 320, c = Math.max(Math.min(8, max), Math.min(max, Math.floor((w + 2) / ((o.min || 17) + 2))));
       /* a word longer than the row needs a row that fits it */
       c = Math.max(c, Math.min(max, Math.max.apply(null, text.split(/\s+/).map(function (x) { return x.length; }))));
       face.style.setProperty('--cell', Math.min(26, (w + 2) / c - 2).toFixed(2) + 'px');
@@ -252,8 +253,8 @@
       var old = c.ch, top = half('t', old), low = half('b', ch);
       c.el.children[0].textContent = ch; c.ch = ch;
       c.el.appendChild(top); c.el.appendChild(low);
-      top.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: ms / 2, easing: 'ease-in', fill: 'forwards' });
-      var a = low.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: ms / 2, delay: ms / 2, easing: 'ease-out', fill: 'both' });
+      top.animate([{ transform: 'rotateX(0)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(0.45)' }], { duration: ms / 2, easing: 'ease-in', fill: 'forwards' });
+      var a = low.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.7)' }, { transform: 'rotateX(0)', filter: 'brightness(1)' }], { duration: ms / 2, delay: ms / 2, easing: 'ease-out', fill: 'both' });
       return a.finished.then(function () { c.el.children[1].textContent = ch; top.remove(); low.remove(); }, function () {});
     }
     function clean() { cells.forEach(function (c) { while (c.el.children.length > 2) c.el.lastChild.remove(); put(c, c.ch); }); }

@@ -2,6 +2,28 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 3.0.0 (27 December 2026)
+
+A redesign of how the components look. The helpers keep their names, and the animations remain.
+
+**Changed: please check your code**
+- **The stage light is now a rendered picture** instead of gradients. Copy the new `stage` folder next to `stage.css` and `stage.js`. The options `haze`, `rig` and `pool` no longer do anything, and `strike`, `veil` and `scene` are new.
+- **Ticket**: the card is white with black ink. Its markup now has `.tx-ticket__logo`, `.tx-ticket__name` and a ruled list in `.tx-ticket__rows`.
+- **Countdown**: the four figures share one size, so `.tx-roll__num--big` and `.tx-roll__num--sm` are gone.
+- **Programme board**: a full split-flap sign with several rows, built from `.tx-board__row`.
+- **Loaders**: `tx-load--iris` replaces `tx-load--beam`.
+- **Status and countdown line**: plain text with a small mark, with no filled shape behind it.
+
+**Improved**
+- **Title sequence** and **Loading logo**: the logo now sits on plain black at all times, with no red glow behind the x.
+- **Curtain open**: velvet halves now draw apart across the picture.
+- **Speaker card**, **Line-up**, **Talk video** and **Empty state**: placeholders are stage pictures instead of drawn figures.
+- **Agenda**, **Card**, **Skeleton** and **Reveal**: gradients, side stripes and tinted corners are gone.
+
+**Fixed**
+- The **Wipe** and **Curtain** entrances now play. Before this version, anything that used them stayed hidden.
+- Buttons made from links are now the same height as other buttons.
+
 ## 2.0.0 (23 December 2026)
 
 **Added**

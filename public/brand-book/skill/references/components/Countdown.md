@@ -1,6 +1,6 @@
 # Countdown
 
-The countdown comes in three sizes that all state the same fact. The **chip** (`.tx-chip`) is a small label with a 6px red dot that reads "117 days to go", for headers. The **hero number** (`.tx-count`) is Inter 700 up to 72px, tabular, over a 2px red rule. In the **rolling** version (`.tx-roll`), each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms). On load, every digit starts at 0 and they all roll up together, and then the seconds tick.
+The countdown comes in three forms that all state the same fact. The **running** form (`.tx-roll`) sets days, hours, minutes and seconds in four equal columns with fine rules between them. Each digit is a 0 to 9 column that rolls to its value in 460ms. The **single figure** (`.tx-count`) states only the days, in Inter 700 up to 72px. The **line** (`.tx-chip`) is one short sentence with a red dot, for a header.
 
 **What you provide:** the target time, which is doors open (`2027-04-17T13:00:00+08:00`), and elements marked `data-d`, `data-h`, `data-m` and `data-s`. Then call `TEDxStage.countdown(el, iso)`.
 
@@ -16,24 +16,22 @@ The countdown comes in three sizes that all state the same fact. The **chip** (`
 ## Working markup
 
 ```html
-<div class="tx-frame">
-  <div class="tx-row"><span class="tx-chip"><span class="tx-chip__dot"></span><span id="chip">117 days to go</span></span></div>
-  <div class="tx-count" style="max-width:20rem"><span class="tx-count__n" id="hero">117</span><span class="tx-count__cap">days until 17 April 2027</span></div>
-  <div class="tx-stage" style="border-radius:var(--r-xl);padding:24px;display:grid;gap:8px" id="cd">
+<div class="tx-frame" style="grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:40px;max-width:720px;width:100%;box-sizing:border-box">
+  <div id="cd" style="width:100%">
     <div class="tx-roll" role="timer" aria-label="Time until the event">
-      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--big" data-d></span><span class="tx-roll__lab">days</span></div>
-      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--sm" data-h></span><span class="tx-roll__lab">hours</span></div>
-      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--sm" data-m></span><span class="tx-roll__lab">min</span></div>
-      <div class="tx-roll__unit"><span class="tx-roll__num tx-roll__num--sm" data-s></span><span class="tx-roll__lab">sec</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num" data-d></span><span class="tx-roll__lab">days</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num" data-h></span><span class="tx-roll__lab">hours</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num" data-m></span><span class="tx-roll__lab">minutes</span></div>
+      <div class="tx-roll__unit"><span class="tx-roll__num" data-s></span><span class="tx-roll__lab">seconds</span></div>
     </div>
-    <span class="tx-roll__lab">until doors open, 1 PM Manila time</span>
+    <p class="tx-roll__lab" style="margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line)">Doors open at 1:00 PM on Saturday, 17 April 2027, Manila time.</p>
   </div>
+  <div class="tx-row" style="gap:24px 48px;justify-self:start"><div class="tx-count"><span class="tx-count__n" id="hero">0</span><span class="tx-count__cap">days until 17 April 2027</span></div><span class="tx-chip"><span class="tx-chip__dot"></span><span id="chip"></span></span></div>
 </div>
 <script>
 var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
 document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
 document.getElementById('hero').textContent = d;
-S.stageLight('#cd', { haze: 4, breathe: true });
 S.countdown('#cd', '2027-04-17T13:00:00+08:00');
 </script>
 ```

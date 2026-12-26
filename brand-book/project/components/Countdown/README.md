@@ -1,6 +1,6 @@
 # Countdown
 
-The countdown comes in three sizes that all state the same fact. The **chip** (`.tx-chip`) is a small label with a 6px red dot that reads "117 days to go", for headers. The **hero number** (`.tx-count`) is Inter 700 up to 72px, tabular, over a 2px red rule. In the **rolling** version (`.tx-roll`), each digit is a 0 to 9 column that rolls to its value on `spring-snappy` (460ms). On load, every digit starts at 0 and they all roll up together, and then the seconds tick.
+The countdown comes in three forms that all state the same fact. The **running** form (`.tx-roll`) sets days, hours, minutes and seconds in four equal columns with fine rules between them. Each digit is a 0 to 9 column that rolls to its value in 460ms. The **single figure** (`.tx-count`) states only the days, in Inter 700 up to 72px. The **line** (`.tx-chip`) is one short sentence with a red dot, for a header.
 
 **What you provide:** the target time, which is doors open (`2027-04-17T13:00:00+08:00`), and elements marked `data-d`, `data-h`, `data-m` and `data-s`. Then call `TEDxStage.countdown(el, iso)`.
 

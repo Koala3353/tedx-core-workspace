@@ -54,7 +54,7 @@ export interface TEDxStageApi {
   onReduced(run: (reduced: boolean) => void): () => void;
   reveal(root?: Target<Element>, options?: Record<string, unknown>): Handle;
   words(el: Target): void;
-  stageLight(host: Target, options?: { haze?: number; breathe?: boolean; swing?: boolean; rig?: boolean; dim?: boolean; follow?: boolean; pool?: boolean }): Handle & { el: HTMLElement };
+  stageLight(host: Target, options?: { strike?: boolean; breathe?: boolean; swing?: boolean; follow?: boolean; dim?: boolean; veil?: boolean; scene?: 'stage' | 'mic' }): Handle & { el: HTMLElement; strike(): void };
   boot(host: Target, options?: { mode?: 'full' | 'short'; logo?: string }): Handle & { replay(): void };
   spring(from: number, to: number, onFrame: (x: number) => void, options?: { k?: number; c?: number }): unknown;
   nudge(el: Target): void;

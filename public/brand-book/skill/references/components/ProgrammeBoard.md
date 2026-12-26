@@ -1,14 +1,14 @@
 # ProgrammeBoard
 
-The programme board shows what is on stage in letters that flip over, as they do on the boards in older railway stations. Only the letters that differ are turned, and they settle from left to right in about one second.
+The programme board is a split-flap sign, like the boards in older railway stations. Every tile is two flaps on a hinge: the upper flap falls, darkens as it turns away from the light, and the next letter lands below it. Only the letters that differ are turned, and a row settles from left to right in about one second. The first row is what is on stage now, and the rows after it are dimmer.
 
-**What you provide:** an element containing the first line of text, then `TEDxStage.board(el, { cols, lines })`. It returns `set(text)`, which turns the board to the new text. `cols` is the longest row, 20 by default, and `lines` reserves the height so that the page does not move when a longer title arrives.
+**What you provide:** a `.tx-board` with one `.tx-board__row` for each programme item, holding the time and the title, and `data-now` on the first. Call `TEDxStage.board(el, { cols, lines, min })` on each time and each title. It returns `set(text)`, which turns the tiles to the new text. `cols` is the longest row, 20 by default. `lines` reserves height for longer titles, and `min` is the narrowest tile in pixels, 17 by default.
 
 **Rules**
 - Call `set()` only when the programme moves on. A board that flips for decoration soon becomes tiring.
 - Place it on the event day page or on a lobby screen, together with the Agenda, which carries the full programme.
-- Keep titles under 40 characters. Long titles wrap between words, and narrow phones use shorter rows.
-- Write the text in its usual case, so that "TEDxAteneodeManilaU" keeps its correct form.
+- Keep titles within 15 characters, so that each one stays on a single row. Longer titles wrap between words.
+- Write the text in its usual case. The sign shows capitals, as real boards do, so never set the event name on it. "TEDxAteneodeManilaU" must keep its correct form.
 - Screen readers receive the plain text rather than the separate letters. If the change should be announced, place the board in an element with `aria-live="polite"`.
 
 **Reduced motion:** the new text fades in, and nothing flips.
@@ -18,20 +18,25 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 ## Working markup
 
 ```html
-<div class="tx-frame" style="max-width:560px">
-  <div class="tx-board">
-    <div><p class="tx-board__label">On stage now</p><div id="now">Session one: Beginnings</div></div>
-    <div><p class="tx-board__label">Next, at <span id="at">3:15 PM</span></p><div id="next">Break in the lobby</div></div>
+<div class="tx-frame" style="max-width:720px;width:100%;box-sizing:border-box">
+  <div class="tx-board" id="board">
+    <div class="tx-board__row tx-board__head"><span>Time</span><span>Leong Hall, 17 April</span></div>
+    <div class="tx-board__row" data-now><div data-t>1:00</div><div data-w>Doors open</div></div>
+    <div class="tx-board__row"><div data-t>2:00</div><div data-w>Session one</div></div>
+    <div class="tx-board__row"><div data-t>3:15</div><div data-w>Coffee break</div></div>
+    <div class="tx-board__row"><div data-t>3:35</div><div data-w>Session two</div></div>
   </div>
-  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Show the next session</button>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Move to the next item</button>
 </div>
 <script>
 var S = window.TEDxStage, i = 0;
-var day = [['2:00 PM', 'Session one: Beginnings'], ['3:15 PM', 'Break in the lobby'], ['3:35 PM', 'Session two: Turning points'], ['5:00 PM', 'Closing remarks'], ['5:15 PM', 'Doors close']];
-var now = S.board('#now', { cols: 20, lines: 2 }), next = S.board('#next', { cols: 20, lines: 2 });
+var day = [['1:00', 'Doors open'], ['2:00', 'Session one'], ['3:15', 'Coffee break'], ['3:35', 'Session two'], ['5:00', 'Closing remarks'], ['5:15', 'Doors close']];
+var rows = Array.prototype.map.call(document.querySelectorAll('.tx-board__row:not(.tx-board__head)'), function (r) {
+  return [S.board(r.querySelector('[data-t]'), { cols: 4, min: 8 }), S.board(r.querySelector('[data-w]'), { cols: 15, min: 8 })];
+});
 document.querySelector('[data-replay]').onclick = function () {
-  i = (i + 1) % (day.length - 1);
-  now.set(day[i][1]); next.set(day[i + 1][1]); document.getElementById('at').textContent = day[i + 1][0];
+  i = (i + 1) % day.length;
+  rows.forEach(function (r, n) { var d = day[(i + n) % day.length]; setTimeout(function () { r[0].set(d[0]); r[1].set(d[1]); }, S.reduced() ? 0 : n * 140); });
 };
 </script>
 ```

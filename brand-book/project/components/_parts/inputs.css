@@ -242,10 +242,10 @@ textarea.tx-tf__input { resize: none; overflow: hidden; min-height: 112px; paddi
 .tx-odo { display: inline-flex; align-items: flex-end; font-variant-numeric: tabular-nums; line-height: 1; }
 .tx-odo .tx-dg > span { transition: transform 900ms var(--ease-stage); transition-delay: calc(var(--i, 0) * 60ms); }
 .tx-odo__sep { display: inline-block; height: 1em; }
-.tx-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
-.tx-stat { display: grid; gap: 6px; padding: 14px 16px; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); }
+.tx-stats { display: grid; border-top: 1px solid var(--line-strong); }
+.tx-stat { display: grid; grid-template-columns: 4.5ch 1fr; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 2.125rem; }
 .tx-stat__n { font-family: var(--font-display); font-size: 2.125rem; font-weight: 700; letter-spacing: -0.02em; color: var(--ink); }
-.tx-stat__l { font-size: 0.875rem; color: var(--ink-2); }
+.tx-stat__l { font-size: 1rem; color: var(--ink-2); }
 
 @media (prefers-reduced-motion: reduce) {
   .tx-tf__label, .tx-rcard, .tx-seg__pill, .tx-step__btn, .tx-otp__box, .tx-otp__done, .tx-drop, .tx-drop__icon, .tx-share__item, .tx-wroll, .tx-wroll > span, .tx-odo .tx-dg > span, .tx-btn__arrow, .tx-slider__bubble { transition-property: opacity, color, background-color, border-color, box-shadow !important; animation: none !important; }

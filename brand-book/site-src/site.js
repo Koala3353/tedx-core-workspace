@@ -90,8 +90,8 @@
         '<div class="hero__copy"><p class="kicker">Brand book</p><h1 id="heroTitle">TEDxAteneodeManilaU Brand Standards</h1>' +
         '<p>This brand book sets the standard for how TEDxAteneodeManilaU appears in public. It defines the language, colour, typography, motion and components for the event website, and every part may be used directly or through an AI tool.</p>' +
         '<div class="hero__cta"><button class="tx-btn tx-btn--primary" type="button" data-open-install>Use with AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
-        '<ul class="hero__meta"><li><b>' + BOOK.components.length + '</b> live components</li><li><b>' + FOUND.length + '</b> foundations</li><li>Dark and light</li><li>No framework needed</li></ul></div>' +
-        '<div class="hero__stage tx-stage" aria-hidden="true"><div id="heroBoot"></div></div>' +
+        '<p class="hero__meta">' + BOOK.components.length + ' live components and ' + FOUND.length + ' foundations, in dark and light, with no framework needed.</p></div>' +
+        '<div class="hero__stage" id="heroStage" aria-hidden="true"></div>' +
       '</section>' +
       '<section class="sect"><div class="sect__head"><h2>Components</h2><span class="note" id="shown" role="status"></span></div><div class="filters" role="group" aria-label="Filter components">' + filters + '</div><div class="gallery">' + cards + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
@@ -100,8 +100,7 @@
         '<a class="tile" href="#/ai/kit"><b>Starter kit for a repository</b><span>One command gives Codex, Gemini CLI, Cursor, Copilot and other coding agents the same rules.</span></a>' +
         '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>The same standards are available within Claude, and access may be requested here.</span></a>' +
       '</div></section>';
-    var host = document.getElementById('heroBoot');
-    if (host && S) { host.style.position = 'absolute'; host.style.inset = '0'; S.boot(host, { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1'); }
+    var host = document.getElementById('heroStage'); if (host && S) S.stageLight(host, { strike: !sessionStorage.getItem('tx-book-seen') }); sessionStorage.setItem('tx-book-seen', '1');
     main.querySelector('.filters').addEventListener('click', function (e) {
       var b = e.target.closest('[data-filter]'); if (!b) return;
       var g = b.getAttribute('data-filter'), n = 0;

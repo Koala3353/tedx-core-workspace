@@ -10,7 +10,7 @@
     el = typeof el === 'string' ? document.querySelector(el) : el; o = o || {};
     if (!el.querySelector('.tx-loader__mark')) {
       var logo = el.querySelector('.tx-logo');
-      el.innerHTML = '<span class="tx-loader__mark" aria-hidden="true"><span class="tx-loader__bloom"></span><span class="tx-loader__glint"></span></span>' +
+      el.innerHTML = '<span class="tx-loader__mark" aria-hidden="true"><span class="tx-loader__glint"></span></span>' +
         (o.label === false ? '' : '<p class="tx-loader__label"></p>');
       var mark = el.querySelector('.tx-loader__mark');
       if (logo) mark.insertBefore(logo, mark.querySelector('.tx-loader__glint'));

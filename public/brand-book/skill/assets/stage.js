@@ -5,6 +5,8 @@
    to undo everything inside an element, for example when a React component unmounts. */
 (function () {
   var LOGO = document.currentScript && document.currentScript.src ? new URL('tedx-logo-on-dark.png', document.currentScript.src).href : 'tedx-logo-on-dark.png';
+  /* The stage pictures sit in a folder named stage, next to this script. */
+  var ME = document.currentScript && document.currentScript.src, ASSETS = ME ? new URL('stage/', ME).href : 'stage/';
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener: function () {} };
   function reduced() { return !!mq.matches; }
   /* onReduced(fn) calls fn when the setting changes, and returns a function that stops it. */
@@ -138,34 +140,41 @@
      inside a .tx-stage container, pauses it off screen, and keeps the pool's swing reach in step. */
   function stageLight(host, o) {
     host = $(host); o = o || {};
-    var b = bin(host, 'stageLight');
+    var b = bin(host, 'stageLight'), moving = o.swing || o.follow;
     var L = document.createElement('div');
-    L.className = 'tx-light' + (o.swing ? ' tx-light--swing' : '') + (o.dim ? ' tx-light--dim' : '') + (o.breathe ? ' tx-light--breathe' : '') + (o.follow ? ' tx-light--follow' : '');
+    L.className = 'tx-light' + (o.dim ? ' tx-light--dim' : '') + (o.breathe ? ' tx-light--breathe' : '') + (o.strike ? ' tx-light--strike' : '');
+    if (o.scene) L.dataset.scene = o.scene;
     L.setAttribute('aria-hidden', 'true');
-    var html = '<div class="tx-light__carpet"></div>' + (o.pool === false ? '' : '<div class="tx-light__pool"></div>') + '<div class="tx-light__beam"></div><div class="tx-light__haze">';
-    var seed = 7; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
-    for (var i = 0; i < (o.haze == null ? 8 : o.haze); i++) {
-      html += '<i style="left:' + (40 + rnd() * 20).toFixed(1) + '%;top:' + (18 + rnd() * 62).toFixed(1) + '%;--s:' + (2 + rnd() * 2.5).toFixed(1) + 'px;--d:' + (11 + rnd() * 9).toFixed(1) + 's;--dl:' + (-rnd() * 18).toFixed(1) + 's;--dx:' + (rnd() * 24 - 12).toFixed(1) + 'px;--o:' + (0.25 + rnd() * 0.35).toFixed(2) + '"></i>';
-    }
-    html += '</div><div class="tx-light__vig"></div>' + (o.rig ? '<div class="tx-light__rig"></div><div class="tx-light__lamp"></div>' : '');
-    L.innerHTML = html; host.insertBefore(L, host.firstChild);
-    function fit() { L.style.setProperty('--reach', (Math.tan(17 * Math.PI / 180) * L.offsetHeight * 0.86).toFixed(1) + 'px'); }
-    fit();
-    var ro = 'ResizeObserver' in window ? new ResizeObserver(fit) : null; if (ro) ro.observe(L);
-    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) { L.classList.toggle('is-paused', !e.some(function (x) { return x.isIntersecting; })); }) : null;
+    L.innerHTML = '<div class="tx-light__off"></div><div class="tx-light__lit"></div>' + (o.veil ? '<div class="tx-light__veil"></div>' : '');
+    host.insertBefore(L, host.firstChild);
+    var seen = true, raf = 0, wake = null;
+    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) {
+      seen = e[e.length - 1].isIntersecting; L.classList.toggle('is-paused', !seen); if (seen && wake) wake();
+    }) : null;
     if (io) io.observe(L);
-    var move = null;
-    if (o.follow) {
-      move = function (ev) {
-        if (reduced()) return;
-        var r = host.getBoundingClientRect();
-        var x = Math.max(15, Math.min(85, ((ev.clientX - r.left) / r.width) * 100));
-        L.style.setProperty('--x', x.toFixed(1) + '%');
+    /* The moving lamp is thirteen rendered pictures, from stage right to stage left, and the canvas mixes the two nearest. */
+    if (moving && !reduced()) {
+      var N = 13, img = new Image(), cv = document.createElement('canvas'), g = cv.getContext('2d'), at = 6, to = 6, t0 = performance.now(), last = t0;
+      cv.width = 960; cv.height = 540; img.src = ASSETS + 'beams.webp';
+      var draw = function () {
+        var i = Math.min(N - 2, Math.floor(at)), f = at - i;
+        g.globalAlpha = 1; g.drawImage(img, 0, i * 540, 960, 540, 0, 0, 960, 540);
+        g.globalAlpha = f; g.drawImage(img, 0, (i + 1) * 540, 960, 540, 0, 0, 960, 540);
       };
-      b.on(host, 'pointermove', move);
+      var frame = function (now) {
+        raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now;
+        if (o.swing) at = 6 + 5.2 * Math.sin((now - t0) / 2100); else at += (to - at) * (1 - Math.exp(-dt * 5));
+        draw();
+        if (seen && !document.hidden && (o.swing || Math.abs(to - at) > 0.004)) raf = requestAnimationFrame(frame);
+      };
+      wake = function () { if (!raf && img.complete && img.naturalWidth) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+      img.onload = function () { draw(); L.insertBefore(cv, L.querySelector('.tx-light__veil')); wake(); };
+      if (o.follow) b.on(host, 'pointermove', function (ev) { var r = host.getBoundingClientRect(); to = Math.max(0, Math.min(12, ((ev.clientX - r.left) / r.width) * 12)); wake(); });
+      b.on(document, 'visibilitychange', wake);
     }
-    b.add(function () { if (ro) ro.disconnect(); if (io) io.disconnect(); L.remove(); });
-    return { el: L, destroy: b.destroy };
+    b.add(function () { cancelAnimationFrame(raf); wake = null; if (io) io.disconnect(); L.remove(); });
+    return { el: L, destroy: b.destroy,
+      strike: function () { L.classList.remove('tx-light--strike'); void L.offsetWidth; L.classList.add('tx-light--strike'); } };
   }
 
   /* boot(host, {mode: 'full'|'short', logo}) plays the title sequence: shutter bars part,
@@ -174,9 +183,9 @@
     host = $(host); o = o || {};
     var b = bin(host, 'boot', true);
     host.classList.add('tx-boot'); if (o.mode === 'short') host.classList.add('tx-boot--short');
-    host.innerHTML = '<span class="tx-boot__beam"></span><span class="tx-boot__pool"></span><span class="tx-boot__vig"></span>' +
+    host.innerHTML = '<span class="tx-boot__stage"></span>' +
       '<span class="tx-boot__bar tx-boot__bar--top"></span><span class="tx-boot__bar tx-boot__bar--bottom"></span>' +
-      '<span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event"><span class="tx-boot__bloom"></span><img alt="" width="2087" height="322" src="' + (o.logo || LOGO) + '"><span class="tx-boot__glint"></span></span>';
+      '<span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event"><img alt="" width="2087" height="322" src="' + (o.logo || LOGO) + '"><span class="tx-boot__glint"></span></span>';
     var img = host.querySelector('img');
     function go() { host.classList.remove('is-on'); void host.offsetWidth; host.classList.add('is-on'); }
     (img.decode ? img.decode().catch(function () {}) : Promise.resolve()).then(go);
@@ -341,7 +350,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '2.0.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words, stageLight: stageLight, boot: boot,
+  window.TEDxStage = { version: '3.0.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words, stageLight: stageLight, boot: boot,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();
@@ -378,12 +387,13 @@
     var h = el('h2', '', 'Your seat is reserved' + (first ? ', ' + first : '')); h.tabIndex = -1;
     var msg = el('p', 'tx-final__msg', d.email ? 'Your ticket and QR code have been sent to ' + d.email + '. Please present the code at registration.' : 'Your ticket and QR code have been sent by email.');
     var tk = el('div', 'tx-final__ticket'), t = el('div', 'tx-ticket'), m = el('div', 'tx-ticket__main'), stub = el('div', 'tx-ticket__stub');
-    [['tx-cap', d.reference ? 'Reference ' + d.reference : 'Admit one'], ['tx-ticket__name', d.name], ['tx-ticket__when', o.when], ['tx-ticket__where', o.where]].forEach(function (r, i) {
-      if (!r[1]) return; var x = el('span', r[0], r[1]); x.style.setProperty('--i', i); m.appendChild(x);
-    });
-    var st = el('span'); st.appendChild(el('small', '', d.seat ? 'SEAT' : 'ADMIT')); st.appendChild(el('b', '', d.seat || 'ONE')); stub.appendChild(st);
-    var glint = el('span', 'tx-final__glint'); glint.setAttribute('aria-hidden', 'true');
-    t.append(m, stub, glint); tk.appendChild(t);
+    var logo = el('div', 'tx-ticket__logo'); logo.setAttribute('role', 'img'); logo.setAttribute('aria-label', 'TEDxAteneodeManilaU'); m.appendChild(logo);
+    if (d.name) m.appendChild(el('strong', 'tx-ticket__name', d.name));
+    var dl = el('dl', 'tx-ticket__rows');
+    [['Date', o.when], ['Venue', o.where], ['Reference', d.reference]].forEach(function (r) { if (!r[1]) return; var x = el('div'); x.append(el('dt', '', r[0]), el('dd', '', r[1])); dl.appendChild(x); });
+    m.appendChild(dl); Array.prototype.forEach.call(m.children, function (x, i) { x.style.setProperty('--i', i); });
+    var st = el('span'); st.appendChild(el('small', '', d.seat ? 'Seat' : 'Admit')); st.appendChild(el('b', '', d.seat || 'One')); stub.appendChild(st);
+    t.append(m, stub); tk.appendChild(t);
     var acts = el('div', 'tx-final__acts');
     if (o.start) {
       var cal = el('button', 'tx-btn tx-btn--inverse', 'Add to calendar'); cal.type = 'button';
@@ -409,7 +419,7 @@
         var h0 = form.offsetHeight, b = build(d, o), p = b.panel;
         form.getAnimations && form.getAnimations().forEach(function (a) { a.cancel(); });
         form.style.display = 'none'; form.insertAdjacentElement('afterend', p);
-        var light = S.stageLight(p, { haze: 10 });
+        var light = S.stageLight(p, { veil: true });
         if (!S.reduced() && p.animate) p.animate([{ height: h0 + 'px', opacity: 0 }, { opacity: 1, offset: 0.35 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         function play() {
           timers.forEach(clearTimeout); p.classList.remove('is-on'); void p.offsetWidth; p.classList.add('is-on');
@@ -1093,7 +1103,7 @@
     el = typeof el === 'string' ? document.querySelector(el) : el; o = o || {};
     if (!el.querySelector('.tx-loader__mark')) {
       var logo = el.querySelector('.tx-logo');
-      el.innerHTML = '<span class="tx-loader__mark" aria-hidden="true"><span class="tx-loader__bloom"></span><span class="tx-loader__glint"></span></span>' +
+      el.innerHTML = '<span class="tx-loader__mark" aria-hidden="true"><span class="tx-loader__glint"></span></span>' +
         (o.label === false ? '' : '<p class="tx-loader__label"></p>');
       var mark = el.querySelector('.tx-loader__mark');
       if (logo) mark.insertBefore(logo, mark.querySelector('.tx-loader__glint'));
@@ -2643,7 +2653,7 @@
       return out;
     }
     function build() {
-      var w = el.clientWidth || 320, c = Math.max(8, Math.min(max, Math.floor((w + 2) / 19)));
+      var w = el.clientWidth || 320, c = Math.max(Math.min(8, max), Math.min(max, Math.floor((w + 2) / ((o.min || 17) + 2))));
       /* a word longer than the row needs a row that fits it */
       c = Math.max(c, Math.min(max, Math.max.apply(null, text.split(/\s+/).map(function (x) { return x.length; }))));
       face.style.setProperty('--cell', Math.min(26, (w + 2) / c - 2).toFixed(2) + 'px');
@@ -2671,8 +2681,8 @@
       var old = c.ch, top = half('t', old), low = half('b', ch);
       c.el.children[0].textContent = ch; c.ch = ch;
       c.el.appendChild(top); c.el.appendChild(low);
-      top.animate([{ transform: 'rotateX(0)' }, { transform: 'rotateX(-90deg)' }], { duration: ms / 2, easing: 'ease-in', fill: 'forwards' });
-      var a = low.animate([{ transform: 'rotateX(90deg)' }, { transform: 'rotateX(0)' }], { duration: ms / 2, delay: ms / 2, easing: 'ease-out', fill: 'both' });
+      top.animate([{ transform: 'rotateX(0)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(0.45)' }], { duration: ms / 2, easing: 'ease-in', fill: 'forwards' });
+      var a = low.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.7)' }, { transform: 'rotateX(0)', filter: 'brightness(1)' }], { duration: ms / 2, delay: ms / 2, easing: 'ease-out', fill: 'both' });
       return a.finished.then(function () { c.el.children[1].textContent = ch; top.remove(); low.remove(); }, function () {});
     }
     function clean() { cells.forEach(function (c) { while (c.el.children.length > 2) c.el.lastChild.remove(); put(c, c.ch); }); }

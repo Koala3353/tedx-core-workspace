@@ -1,38 +1,43 @@
 # StageLight
 
-The stage light is the standard background of every principal moment: a black stage, one warm tungsten beam from above, drifting haze motes, a pool of light on the floor and the red carpet glow at the foot. It is the visual idea behind the whole brand, which is a single speaker, lit, with the audience in the dark.
+The stage light is the background for principal moments. It is a rendered picture of a real arrangement: one lamp, a black drape, dark boards and the round red carpet. There is a dark picture and a lit one, so when the light strikes, the whole room changes with it.
 
-**What you provide:** a positioned container with the `tx-stage` class and a height. Call `TEDxStage.stageLight(el, { haze, swing, rig, dim, pool, breathe, follow })`. Content sits on top, while the light sits at `z-index: -1` and is `aria-hidden`.
+**What you provide:** a positioned container with the `tx-stage` class and a height or an aspect ratio. Call `TEDxStage.stageLight(el, options)`. Your content sits on top, while the light sits behind it and is hidden from screen readers. The pictures are in the `stage` folder next to `stage.css`, so copy that folder with it.
 
 **Variations**
-- **Steady** (default): use it for the public-site hero, sign-up and ticket pages.
-- **Breathe**: the beam widens and brightens over 7s, which suits pages people sit on, such as a live-stream page or the countdown.
-- **Swing + rig**: the lamp hangs from a rig and searches side to side over 6.5s while the pool follows. Use it only for "not found".
-- **Dim**: the lamp flickers on a stepped curve and settles at 55%. Use it only for errors and offline.
-- **Follow** (new): the beam, pool and carpet ease toward the pointer over 900ms. Use it on one hero per site at most, and only on laptops.
+- **Steady** (no options): the lit stage, for a hero or a ticket page.
+- **Strike** (`strike: true`): the lamp flickers once and comes on. Call `strike()` on the returned object to play it again.
+- **Breathe** (`breathe: true`): the light changes slowly over 7 seconds, which suits pages that stay open, such as a livestream.
+- **Swing** (`swing: true`): the lamp searches from side to side. Use it only for a page that cannot be found.
+- **Follow** (`follow: true`): the lamp turns toward the pointer. Use it on one hero per site at most.
+- **Dim** (`dim: true`): the lamp falters and settles low. Use it only for errors and lost connections.
+- **Microphone** (`scene: 'mic'`): a closer view with a microphone and a stool, for empty states.
 
 **Rules**
-- The light always sits on `stage-black`, in both themes. Text on the stage uses `.tx-stage`'s own white ink.
-- Use one stage light per viewport, and never put one under body copy longer than three lines.
-- The light pauses itself when it is off screen.
+- Use one stage light in each view.
+- Keep text short, and pass `veil: true` when text or a card sits over the beam. The veil darkens the picture so that white text stays readable.
+- Never place the logo on it, because TED permits the logo only on solid black or white.
+- The carpet is the only red in the picture, so the primary button remains the only red control.
+- The light pauses when it is off screen or when the tab is hidden.
 
-**Reduced motion:** the beam and pool stand still and the haze is hidden.
+**Reduced motion:** the stage is shown lit and still. Follow and Swing do not move.
 
 ## Working markup
 
 ```html
-<div style="display:grid;gap:10px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="steady" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Steady: hero and sign-up ground</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="breathe" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Breathe: 7s, for long-lived pages</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="swing" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Swing with rig: searching (404)</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="dim" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Dim: a failing lamp (errors)</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px;grid-column:1/-1"><div class="tx-stage" data-v="follow" style="height:190px;border-radius:var(--r-lg);display:grid;place-items:center;cursor:crosshair"><p style="margin:0;font-family:var(--font-display);font-weight: 600;color:var(--ink-2)">Move the pointer across</p></div><figcaption class="tx-cap">Follow: the beam tracks the pointer on a spring (new)</figcaption></figure>
+<div class="tx-frame" style="grid-template-columns:minmax(0,1fr);gap:24px">
+  <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="follow" style="aspect-ratio:21/9;border-radius:var(--r-lg);cursor:crosshair"></div><figcaption class="tx-cap">Follow: move the pointer across, and the lamp turns with it</figcaption></figure>
+  <div style="display:grid;gap:20px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="strike" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Strike: the lamp comes on when the page opens</figcaption></figure>
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="breathe" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Breathe: a slow 7 second change, for pages that stay open</figcaption></figure>
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="swing" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Swing: the lamp searches, for a page that cannot be found</figcaption></figure>
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="dim" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Dim: a failing lamp, for errors</figcaption></figure>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Strike the light again</button>
 </div>
 <script>
-var S = window.TEDxStage;
-document.querySelectorAll('[data-v]').forEach(function (el) {
-  var v = el.dataset.v;
-  S.stageLight(el, { haze: 6, breathe: v === 'breathe', swing: v === 'swing', rig: v === 'swing', dim: v === 'dim', pool: v !== 'dim', follow: v === 'follow' });
-});
+var S = window.TEDxStage, on = {};
+document.querySelectorAll('[data-v]').forEach(function (el) { var o = {}; o[el.dataset.v] = true; on[el.dataset.v] = S.stageLight(el, o); });
+document.querySelector('[data-replay]').onclick = function () { on.strike.strike(); };
 </script>
 ```

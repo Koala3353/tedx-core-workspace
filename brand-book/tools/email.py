@@ -34,7 +34,7 @@ u + .body .gs{{background:#000;mix-blend-mode:screen}}
 u + .body .gd{{background:#000;mix-blend-mode:difference}}
 /* Outlook.com in dark mode: keep the designed colours. */
 [data-ogsc] .tx{{color:{INK}!important}}[data-ogsc] .t2{{color:{INK2}!important}}[data-ogsc] .mt{{color:{MUTED}!important}}
-[data-ogsb] .bg{{background-color:{PAGE}!important}}[data-ogsb] .card{{background-color:{CARD}!important}}[data-ogsb] .box{{background-color:{BOX}!important}}[data-ogsb] .btn{{background-color:{BTN}!important}}[data-ogsb] .stub{{background-color:{RED}!important}}
+[data-ogsb] .bg{{background-color:{PAGE}!important}}[data-ogsb] .card{{background-color:{CARD}!important}}[data-ogsb] .box{{background-color:{BOX}!important}}[data-ogsb] .btn{{background-color:{BTN}!important}}[data-ogsb] .tk{{background-color:#ffffff!important}}
 </style>
 </head>
 <body class="body bg" bgcolor="{PAGE}" style="margin:0;padding:0;{fill(PAGE)}">
@@ -51,16 +51,15 @@ u + .body .gd{{background:#000;mix-blend-mode:difference}}
 </td></tr>
 
 <tr><td class="px" style="padding:0 40px">
-<table {T} width="100%" class="box" bgcolor="{BOX}" style="{fill(BOX)};border-radius:14px;border-collapse:separate;overflow:hidden"><tr>
-<td valign="middle" style="padding:20px">{keep(f"""
-<div class="mt" style="{F}font-size:13px;line-height:18px;color:{MUTED}">Reference {{{{reference}}}}</div>
-<div class="tx" style="padding:4px 0 6px;{F}font-size:21px;line-height:27px;font-weight:700;letter-spacing:-0.2px;color:{INK};word-break:break-word">{{{{full_name}}}}</div>
-<div class="t2" style="{F}font-size:14px;line-height:21px;color:{INK2}">{{{{event_date}}}}, {{{{doors_time}}}}</div>
-<div class="mt" style="{F}font-size:13px;line-height:20px;color:{MUTED}">{{{{venue}}}}</div>""")}
+<table {T} width="100%" class="tk" bgcolor="#ffffff" style="background-color:#ffffff;border-radius:6px;border-collapse:separate;overflow:hidden"><tr>
+<td valign="top" style="padding:22px 20px 20px">
+<img src="{BASE}logo-on-white.png" width="150" alt="TEDxAteneodeManilaU" style="width:150px;max-width:100%;height:auto;margin:0 0 16px;{F}font-size:14px;color:#111112">
+<div style="{F}font-size:21px;line-height:27px;font-weight:600;letter-spacing:-0.3px;color:#111112;word-break:break-word">{{{{full_name}}}}</div>
+<div style="margin-top:12px;padding-top:12px;border-top:1px solid #dcdcde;{F}font-size:14px;line-height:21px;color:#3b3b3d">{{{{event_date}}}}<br>Doors open at {{{{doors_time}}}}<br>{{{{venue}}}}<br>Reference {{{{reference}}}}</div>
 </td>
-<td class="stub" align="center" valign="middle" width="108" bgcolor="{RED}" style="width:108px;{fill(RED)};border-left:2px dashed {CARD};border-radius:0 14px 14px 0;padding:20px 6px;color:#ffffff">
-<div style="{F}font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.4px;color:#ffffff">SEAT</div>
-<div class="seat" style="{F}font-size:32px;line-height:38px;font-weight:700;color:#ffffff">{{{{seat}}}}</div>
+<td class="stub" align="center" valign="middle" width="112" style="width:112px;border-left:2px dotted #a9a9ad;padding:20px 6px">
+<div style="{F}font-size:13px;line-height:18px;color:#67676a">Seat</div>
+<div class="seat" style="{F}font-size:36px;line-height:42px;font-weight:700;letter-spacing:-1px;color:#111112">{{{{seat}}}}</div>
 </td></tr></table>
 </td></tr>
 

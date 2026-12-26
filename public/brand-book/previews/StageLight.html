@@ -3,24 +3,25 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StageLight</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612232042">
-<link rel="stylesheet" href="../assets/stage.css?v=202612232042">
-<link rel="stylesheet" href="../preview.css?v=202612232042">
-<script src="../assets/stage.js?v=202612232042"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612270734">
+<link rel="stylesheet" href="../assets/stage.css?v=202612270734">
+<link rel="stylesheet" href="../preview.css?v=202612270734">
+<script src="../assets/stage.js?v=202612270734"></script></head>
 <body>
-<div style="display:grid;gap:10px;padding:16px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="steady" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Steady: hero and sign-up ground</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="breathe" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Breathe: 7s, for long-lived pages</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="swing" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Swing with rig: searching (404)</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px"><div class="tx-stage" data-v="dim" style="height:170px;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Dim: a failing lamp (errors)</figcaption></figure>
-  <figure style="margin:0;display:grid;gap:6px;grid-column:1/-1"><div class="tx-stage" data-v="follow" style="height:190px;border-radius:var(--r-lg);display:grid;place-items:center;cursor:crosshair"><p style="margin:0;font-family:var(--font-display);font-weight: 600;color:var(--ink-2)">Move the pointer across</p></div><figcaption class="tx-cap">Follow: the beam tracks the pointer on a spring (new)</figcaption></figure>
+<div class="tx-frame" style="grid-template-columns:minmax(0,1fr);gap:24px">
+  <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="follow" style="aspect-ratio:21/9;border-radius:var(--r-lg);cursor:crosshair"></div><figcaption class="tx-cap">Follow: move the pointer across, and the lamp turns with it</figcaption></figure>
+  <div style="display:grid;gap:20px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="strike" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Strike: the lamp comes on when the page opens</figcaption></figure>
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="breathe" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Breathe: a slow 7 second change, for pages that stay open</figcaption></figure>
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="swing" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Swing: the lamp searches, for a page that cannot be found</figcaption></figure>
+    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="dim" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Dim: a failing lamp, for errors</figcaption></figure>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Strike the light again</button>
 </div>
 <script>
-var S = window.TEDxStage;
-document.querySelectorAll('[data-v]').forEach(function (el) {
-  var v = el.dataset.v;
-  S.stageLight(el, { haze: 6, breathe: v === 'breathe', swing: v === 'swing', rig: v === 'swing', dim: v === 'dim', pool: v !== 'dim', follow: v === 'follow' });
-});
+var S = window.TEDxStage, on = {};
+document.querySelectorAll('[data-v]').forEach(function (el) { var o = {}; o[el.dataset.v] = true; on[el.dataset.v] = S.stageLight(el, o); });
+document.querySelector('[data-replay]').onclick = function () { on.strike.strike(); };
 </script>
 </body>
 </html>

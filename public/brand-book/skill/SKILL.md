@@ -54,15 +54,15 @@ Never open every component file at once.
 
 ## Hard rules
 
-- Exactly ONE red-filled thing per view (`.tx-btn--primary`, or a ticket stub). Everything else is secondary, quiet or inverse.
+- Exactly ONE red-filled thing per view (`.tx-btn--primary`). Everything else is secondary, quiet or inverse.
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
-- Status never relies on colour alone: icon or dot plus a word.
+- Status never relies on colour alone: icon or dot plus a word, set as plain text with no filled pill behind it.
 - Inter throughout, because TED's organiser guide names it as the standard: 700 for headings and large numbers, 600 for buttons and labels, 400 for reading text, tabular numbers. Never heavier than 700, and nothing under 12px.
 - Corners are softly rounded, never sharp and never a full pill: buttons and tabs use `--r-control` (12px), fields `--r-sm` (10px), cards `--r-lg` (14px), chips and labels `--r-xs` (6px); `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
-- Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`. One stage per viewport.
-- No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
+- Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`, which needs the `assets/stage/` pictures next to `stage.css`. One stage per viewport. Never imitate the light with a CSS gradient, blur or glow, never place the logo on it, and pass `veil: true` under text.
+- No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no glows or tinted corners, no clip art or drawn people, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
 ## Forms
@@ -88,7 +88,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 ## Page recipe
 
 0. `.tx-hd` at the top, with a skip link.
-1. Hero in `.tx-stage` with `stageLight(el, { haze: 10 })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
+1. Hero in `.tx-stage` with `stageLight(el, { strike: true, veil: true })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
 2. Ruled sections on `--app-bg`, spaced 48px (phones) to 64px (laptops), each opened by an `h2` and entered with `data-tx-reveal`.
 3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, and, once the team has confirmed the fields, a form that follows the SignUpForm pattern and ends with `TEDxStage.reserve()`.
 4. Footer: `.tx-foot`, exactly as in the SiteFooter component, because TED requires its wording.
@@ -101,7 +101,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Need | Use |
 |---|---|
 | Opening title sequence | `TEDxStage.boot(el, { mode: 'full' | 'short' })` |
-| Spotlight background | `.tx-stage` + `TEDxStage.stageLight(el, { haze, breathe, swing, rig, dim, follow })` |
+| Spotlight background | `.tx-stage` + `TEDxStage.stageLight(el, { strike, breathe, swing, follow, dim, veil, scene: 'mic' })` |
 | Scroll entrances | `data-tx-reveal="rise|focus|wipe|curtain|spot"` + `style="--i:N"`, then `TEDxStage.reveal(root)` |
 | Word-by-word headline | `TEDxStage.words(h1)` |
 | Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block` |
@@ -145,7 +145,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |
-| Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--beam`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
+| Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--iris`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
 | Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, then `.done()` when data arrives |
 
 ## Before you finish

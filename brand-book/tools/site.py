@@ -31,7 +31,7 @@ BLURB = {
     'Button': 'Buttons in four levels of emphasis, with a press response and a busy state that resolves to completed.',
     'Card': 'Surfaces that group related content, from a resting card up to the hero card.',
     'Countdown': 'The time remaining until the event, shown as a label, a large figure or rolling digits.',
-    'EmptyState': 'A line drawing and one explanatory sentence, for sections with no content yet.',
+    'EmptyState': 'An empty stage and one explanatory sentence, for sections with no content yet.',
     'Logo': 'The supplied lockup on dark and light grounds, with the rules for placing it.',
     'Reveal': 'Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.',
     'SignUpForm': 'A sample that shows the form components working together. Nothing on it is sent or stored.',
@@ -41,15 +41,15 @@ BLURB = {
     'ConfirmationEmail': 'The registration email in HTML, with the ticket, a QR code and the details for the day.',
     'Skeleton': 'Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft light while content loads.',
     'SpeakerCard': 'Speaker portraits that move from black and white to colour as the light reaches them.',
-    'StageLight': 'The spotlight background in five variations, for page openings and other principal moments.',
+    'StageLight': 'A rendered stage with one lamp, in five variations, for page openings and other principal moments.',
     'Status': 'Compact labels that pair a mark with a word, so that status never relies on colour alone.',
     'Tabs': 'A segmented control for switching views, and an underlined version for page sections.',
-    'Ticket': 'The confirmation ticket, presented once registration is complete.',
+    'Ticket': 'A printed white ticket with a perforated stub, presented once registration is complete.',
     'TitleSequence': 'The opening title, in which the bars part, the light rises and the logo comes into focus.',
     'LitText': 'A short passage whose words brighten one after another as the reader scrolls.',
     'LineUp': 'Speaker portraits side by side, in which the chosen one widens and gains its colour.',
     'TearTicket': 'The ticket with a stub that tears off along its perforation, for checking in at the door.',
-    'CurtainOpen': 'A wide picture that opens from the centre to full width as the reader scrolls.',
+    'CurtainOpen': 'Velvet curtains that draw apart across a wide picture as the reader scrolls.',
     'ProgrammeBoard': 'A board of flipping letters that shows what is on stage and what follows.',
     'SessionStack': 'Session cards that stay in place and stack, so that every title remains in view.',
     'SectionIndex': 'A numbered index for long pages, which follows the section being read.',
@@ -311,13 +311,14 @@ for f in ('tedx-logo-on-dark.png', 'tedx-logo-on-light.png'):
     shutil.copy(P / 'assets' / 'Logos' / f, OUT / 'assets' / f)
 
 shutil.copytree(P / 'email', OUT / 'assets' / 'email')
+shutil.copytree(P / 'assets' / 'stage', OUT / 'assets' / 'stage')
 
 theme_js = "document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));"
 for c in comps:
     raw = (P / 'components' / c['dir'] / 'preview.html').read_text().split('\n', 1)[1]
     raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Pickers', 'Overlays') else ''))
     raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<script>%s</script>\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<link rel="stylesheet" href="../preview.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (theme_js, VERSION, VERSION, VERSION, VERSION), 1)
-    raw = raw.replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
+    raw = raw.replace('/_stage/', '../assets/stage/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
     (OUT / 'previews' / (c['dir'] + '.html')).write_text(raw)
 
 # skill: raw files (so an AI can fetch them) and the zip

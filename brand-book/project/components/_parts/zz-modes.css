@@ -41,4 +41,4 @@
   .tx-index a::before, .tx-steps__item + .tx-steps__item::before { background: CanvasText; } .tx-index a[aria-current]::before { background: Highlight; }
   .tx-light { display: none; }
 }
-@media print { .tx-toaster, .tx-light, .tx-hd, .tx-notice { display: none; } [data-tx-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; clip-path: none !important; } }
+@media print { .tx-toaster, .tx-light, .tx-hd, .tx-notice { display: none; } [data-tx-reveal] { opacity: 1 !important; transform: none !important; filter: none !important; -webkit-mask: none !important; mask: none !important; } }

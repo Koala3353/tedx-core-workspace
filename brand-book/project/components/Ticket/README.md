@@ -1,10 +1,10 @@
 # Ticket
 
-The ticket is the confirmation that appears once a sign-up succeeds: a raised card with two punched notches and a perforated red stub carrying the seat. It drops in from 24px below with a slight tilt that straightens over 900ms on `ease-stage`.
+The ticket is the confirmation that appears once a registration succeeds. It looks like a printed one: white card with black ink in both themes, the event logo, the name, a short ruled list and a stub with the seat. The perforation is a row of real holes. It rises 24px into place with a slight tilt that straightens over 900ms on `ease-stage`.
 
-**What you provide:** the name, the date and time, the venue, and the seat or ticket code. If there is a QR code, put it on the main part at no less than 160px, with a "Save to phone" action under the ticket.
+**What you provide:** the name, the date, the time the doors open, the venue and the seat. A reference can run up the edge of the stub in `.tx-ticket__serial`. If there is a QR code, place it below the ticket at no less than 160px.
 
-**Rules:** the stub is the one red fill on this view, so the actions under it are secondary or quiet. Do not drop it in twice.
+**Rules:** the card stays pure white, because the logo sits on it. The ticket holds no red apart from the logo, so the page may still have one red button. Show the entrance once only.
 
 **Reduced motion:** the ticket fades in, with no drop or tilt.
 

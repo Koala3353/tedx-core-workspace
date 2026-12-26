@@ -43,6 +43,6 @@ document.querySelector('[data-replay]').onclick = function () {
   if (S.reduced()) { box.scrollTop = end; return; }
   (function go(now) { var p = Math.min(1, (now - from) / 3000); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
 };
-box.scrollTop = 150;
+
 </script>
 ```

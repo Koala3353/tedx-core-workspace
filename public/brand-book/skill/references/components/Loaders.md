@@ -2,7 +2,7 @@
 
 Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space.
 
-The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **spotlight** is a small stage light that swings from side to side, and it is kept for large areas and event moments.
+The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **iris** (`tx-load--iris`) is a spotlight that opens and closes inside a thin ring, and it is kept for large areas and event moments.
 
 | Size | Class | Use |
 |---|---|---|
@@ -48,7 +48,7 @@ _Intentional addition: the portal has the ring and the loading line, while the o
   <span class="demo-name">Ring</span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xl" aria-hidden="true"></span></span>
   <span class="demo-name">Dots</span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xs" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--sm" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--md" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--lg" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xl" aria-hidden="true"><i></i><i></i><i></i></span></span>
   <span class="demo-name">Voice</span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--md" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--lg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
-  <span class="demo-name">Spotlight</span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--beam tx-load--xl" aria-hidden="true"></span></span>
+  <span class="demo-name">Iris</span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--xl" aria-hidden="true"></span></span>
   </div>
   <div class="tx-row demo-two">
     <div class="tx-card">
@@ -61,7 +61,7 @@ _Intentional addition: the portal has the ring and the loading line, while the o
       <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="go">Load a page</button>
     </div>
   </div>
-  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--beam" style="color:var(--stage-light)" aria-hidden="true"></span>Loading the programme</div></div>
+  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--iris" aria-hidden="true"></span>Loading the programme</div></div>
 </div>
 <script>
 var bar = window.TEDxStage.pageBar('#page');

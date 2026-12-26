@@ -12,7 +12,5 @@ body:has(> .tx-foot) { padding: 0; }
 body > .tx-foot { width: 100%; box-sizing: border-box; }
 .tx-frame > .tx-share, .tx-frame > .tx-count { justify-self: center; }
 .tx-frame > .tx-count { text-align: center; }
-#cd { justify-items: center; }
-#cd .tx-roll { justify-content: center; }
 .tx-frame > .tx-field:only-child { width: 100%; margin-inline: auto; }
 @media (max-width: 480px) { body { padding: 8px 0; } }

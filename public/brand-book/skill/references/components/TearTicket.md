@@ -8,7 +8,6 @@ This is the Ticket with a stub that tears away along its perforation. The stub t
 - Always include the button, because dragging is not possible for everyone.
 - Use it for one meaningful moment, such as checking in at the door. Tearing is presented as final, so never use it for something that people may wish to undo.
 - If the check-in has to reach a server, wait for the reply before stating that it succeeded, and call `reset()` with an explanation if it fails.
-- The stub is the one red fill in the view, so the button beside it is secondary.
 
 **Keyboard:** Tab reaches the button, and Enter tears the stub, so dragging is never required. The button keeps the focus afterwards.
 
@@ -19,20 +18,20 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 ## Working markup
 
 ```html
-<div class="tx-frame" style="max-width:480px">
+<div class="tx-frame" style="max-width:520px;width:100%;box-sizing:border-box">
   <div class="tx-ticket" id="tk">
-    <div class="tx-ticket__main"><span class="tx-cap" id="cap">Admit one</span><strong style="font-family:var(--font-display);font-size:20px;letter-spacing:-0.02em">Juan dela Cruz</strong><span style="color:var(--ink-2);font-size:14px">Saturday, 17 April 2027, 1:00 PM</span><span style="color:var(--muted);font-size:13px">Leong Hall, Ateneo de Manila University</span></div>
-    <div class="tx-ticket__stub"><span><small>SEAT</small><b>B14</b></span></div>
+    <div class="tx-ticket__main"><div class="tx-ticket__logo" role="img" aria-label="TEDxAteneodeManilaU"></div><strong class="tx-ticket__name">Juan dela Cruz</strong><dl class="tx-ticket__rows"><div><dt>Date</dt><dd>Saturday, 17 April 2027</dd></div><div><dt>Doors</dt><dd>1:00 PM</dd></div><div><dt>Venue</dt><dd>Leong Hall, Ateneo de Manila University</dd></div></dl></div>
+    <div class="tx-ticket__stub"><span><small>Seat</small><b>B14</b></span><span class="tx-ticket__serial" aria-hidden="true">ADMU-2714</span></div>
   </div>
   <div class="tx-row" style="justify-content:center"><button class="tx-btn tx-btn--secondary" type="button" id="tear">Tear off the stub</button><button class="tx-btn tx-btn--quiet" type="button" id="again" hidden>Start again</button></div>
   <p class="tx-hint" id="said" role="status" style="margin:0;text-align:center">Drag the stub to the right, or use the button.</p>
 </div>
 <script>
-var said = document.getElementById('said'), again = document.getElementById('again'), cap = document.getElementById('cap');
+var said = document.getElementById('said'), again = document.getElementById('again');
 var ticket = TEDxStage.tearTicket('#tk', { button: '#tear', onTear: function () {
-  cap.textContent = 'Checked in'; again.hidden = false;
+  again.hidden = false;
   said.textContent = 'Seat B14 is checked in. Please keep the stub until the event ends.';
 } });
-again.onclick = function () { ticket.reset(); cap.textContent = 'Admit one'; again.hidden = true; document.getElementById('tear').focus(); said.textContent = 'Drag the stub to the right, or use the button.'; };
+again.onclick = function () { ticket.reset(); again.hidden = true; document.getElementById('tear').focus(); said.textContent = 'Drag the stub to the right, or use the button.'; };
 </script>
 ```
