@@ -20,11 +20,11 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 ```html
 <div class="tx-frame" id="sp" style="width:100%;max-width:800px;box-sizing:border-box;gap:20px">
  <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
-  <a class="tx-speaker" href="#speaker-3" data-profile="bio-3" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="stage/photo-3.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="plum" href="#speaker-3" data-profile="bio-3" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="stage/photo-3.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker one</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <a class="tx-speaker" href="#speaker-2" data-profile="bio-2" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="blue" href="#speaker-2" data-profile="bio-2" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker two</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <a class="tx-speaker" href="#speaker-5" data-profile="bio-5" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="teal" href="#speaker-5" data-profile="bio-5" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker three</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
  </div>
 </div>

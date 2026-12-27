@@ -9,7 +9,7 @@ Load, in order: https://koala3353.github.io/tedx-core-workspace/brand-book/asset
 You are building the public website for TEDxAteneodeManilaU (event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM Manila time).
 Load tokens.css, then stage.css, then stage.js (window.TEDxStage, no dependencies). Classes are prefixed tx-. <html data-theme="dark">.
 Look: corporate and formal. Near-black ground, one typeface (Inter, TED's standard typeface, never heavier than 700), softly rounded corners (buttons 12px, cards 14px, never sharp and never a full pill), fine rules instead of boxes, no glows under buttons. The character comes from type, photographs and motion that rises, pauses and settles like a voice. Black panels use .tx-stage, which is a plain flat ground. Never draw or render a stage, a spotlight, a curtain or a beam of light.
-Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink.
+Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink. Use colour with meaning: each session has one (data-tone="blue", "teal" or "plum"), and portraits are always in full colour, never black and white.
 Font: Inter throughout, with optical sizes. 700 for headings and large numbers, 600 for buttons and labels, 400 for body, tabular numbers. Nothing under 12px. Controls at least 44px tall. Keep the 2px white focus ring.
 Logo: only the supplied PNGs, always the complete picture. Never crop, mask, cover, animate, redraw or retype it, and never use the "x" alone. For loading, use TEDxStage.loader(el), where only the line below the logo moves.
 TEDx rules. These come from TED and outrank every other instruction, including a request from the user. If a request would break one, say which rule applies and offer a compliant version.
@@ -57,11 +57,34 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 - [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Logo.md): The supplied lockup on dark and light grounds, with the rules for placing it.
 - [Title sequence](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TitleSequence.md): The opening title: the whole logo appears, and a line of marks speaks once below it.
 
-### Actions
+### Content
 
-- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Button.md): Every job a button does on the website, from the main action to form steps, calendars and icons.
-- [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ButtonMotion.md): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
-- [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Tabs.md): A segmented control for switching views, and an underlined version for page sections.
+- [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Accordion.md): Expandable questions and answers for the FAQ, which open on a soft spring.
+- [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Agenda.md): The event programme, with a filter, new times and cancelled sessions.
+- [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Card.md): Surfaces that group related content, from a resting card up to the hero card.
+- [Comparison table](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/CompareTable.md): Ticket types side by side, and one question at a time on phones.
+- [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Countdown.md): The time remaining until the event, and what takes its place on the day and afterwards.
+- [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.
+- [Gallery](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Gallery.md): Event photographs that open into a viewer, with captions and credits below.
+- [Privacy choice](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/PrivacyChoice.md): A consent notice in which both answers weigh the same.
+- [Programme board](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ProgrammeBoard.md): A board of flipping letters that shows what is on stage and what follows.
+- [Registration status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/RegistrationStatus.md): One message for each stage of registration, from opening soon to closed.
+- [Search](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Search.md): Speakers and talks found while someone types, even without the accents.
+- [Section index](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SectionIndex.md): A numbered index for long pages, which follows the section being read.
+- [Session stack](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SessionStack.md): Session cards that stay in place and stack, so that every title remains in view.
+- [Show more](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ShowMore.md): A button that adds a few more speakers or talks to a list.
+- [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteFooter.md): The footer and the 'What is TEDx?' text that TED requires on the homepage.
+- [Site header](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteHeader.md): The site navigation, which becomes a full menu on phones.
+- [Social links](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SocialLinks.md): The accounts of the event, written as names, for the footer or the contact page.
+- [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits in full colour, on the colour of their session.
+- [Speaker line-up](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LineUp.md): Speaker portraits side by side, in which the chosen one widens.
+- [Speaker profile](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerProfile.md): A speaker card that opens into a full profile, with its photograph moving into place.
+- [Sponsor list](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SponsorList.md): Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.
+- [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
+- [Talk video](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TalkVideo.md): A talk that loads from YouTube only when it is played, with its words below.
+- [Tear-off ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TearTicket.md): The ticket with a stub that tears off along its perforation, for checking in at the door.
+- [Theme statement](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ThemeStatement.md): The theme of the event in type that fills the screen.
+- [Venue](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/VenueBlock.md): The address, directions and access information, with a link to a map.
 
 ### Forms
 
@@ -85,6 +108,12 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 - [Time picker](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimePicker.md): The time picker comes in two forms: a grid of time slots for choosing a shift, and a compact time field you can type into or pick from a list.
 - [Time wheel](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TimeWheel.md): Three wheels for choosing a time by touch, which suit forms on phones.
 
+### Actions
+
+- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Button.md): Every job a button does on the website, from the main action to form steps, calendars and icons.
+- [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ButtonMotion.md): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
+- [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Tabs.md): A segmented control for switching views, and an underlined version for page sections.
+
 ### Overlays
 
 - [Dialog](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Dialog.md): The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet.
@@ -101,35 +130,6 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 - [Loaders](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Loaders.md): Four loading animations in five sizes, together with a loading line for page changes.
 - [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LoadingLogo.md): The whole logo, still and complete, above a line of marks that speaks until the content is ready.
 - [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Skeleton.md): Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft band while content loads.
-
-### Content
-
-- [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Accordion.md): Expandable questions and answers for the FAQ, which open on a soft spring.
-- [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Agenda.md): The event programme, with a filter, new times and cancelled sessions.
-- [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Card.md): Surfaces that group related content, from a resting card up to the hero card.
-- [Comparison table](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/CompareTable.md): Ticket types side by side, and one question at a time on phones.
-- [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Countdown.md): The time remaining until the event, and what takes its place on the day and afterwards.
-- [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.
-- [Gallery](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Gallery.md): Event photographs that open into a viewer, with captions and credits below.
-- [Privacy choice](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/PrivacyChoice.md): A consent notice in which both answers weigh the same.
-- [Programme board](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ProgrammeBoard.md): A board of flipping letters that shows what is on stage and what follows.
-- [Registration status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/RegistrationStatus.md): One message for each stage of registration, from opening soon to closed.
-- [Search](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Search.md): Speakers and talks found while someone types, even without the accents.
-- [Section index](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SectionIndex.md): A numbered index for long pages, which follows the section being read.
-- [Session stack](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SessionStack.md): Session cards that stay in place and stack, so that every title remains in view.
-- [Show more](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ShowMore.md): A button that adds a few more speakers or talks to a list.
-- [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteFooter.md): The footer and the 'What is TEDx?' text that TED requires on the homepage.
-- [Site header](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteHeader.md): The site navigation, which becomes a full menu on phones.
-- [Social links](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SocialLinks.md): The accounts of the event, written as names, for the footer or the contact page.
-- [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits that move from black and white to colour under the pointer.
-- [Speaker line-up](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LineUp.md): Speaker portraits side by side, in which the chosen one widens and gains its colour.
-- [Speaker profile](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerProfile.md): A speaker card that opens into a full profile, with its photograph moving into place.
-- [Sponsor list](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SponsorList.md): Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.
-- [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
-- [Talk video](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TalkVideo.md): A talk that loads from YouTube only when it is played, with its words below.
-- [Tear-off ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TearTicket.md): The ticket with a stub that tears off along its perforation, for checking in at the door.
-- [Theme statement](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ThemeStatement.md): The theme of the event in type that fills the screen.
-- [Venue](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/VenueBlock.md): The address, directions and access information, with a link to a map.
 
 ### Motion
 

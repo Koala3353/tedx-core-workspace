@@ -40,13 +40,13 @@ BLURB = {
     'SiteFooter': "The footer and the 'What is TEDx?' text that TED requires on the homepage.",
     'ConfirmationEmail': 'The registration email in HTML, with the ticket, a QR code and the details for the day.',
     'Skeleton': 'Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft band while content loads.',
-    'SpeakerCard': 'Speaker portraits that move from black and white to colour under the pointer.',
+    'SpeakerCard': 'Speaker portraits in full colour, on the colour of their session.',
     'Status': 'Compact labels that pair a mark with a word, so that status never relies on colour alone.',
     'Tabs': 'A segmented control for switching views, and an underlined version for page sections.',
     'Ticket': 'A printed white ticket with an entry code, together with its waiting list, cancelled and printed forms.',
     'TitleSequence': 'The opening title: the whole logo appears, and a line of marks speaks once below it.',
     'LitText': 'A short passage whose words brighten one after another as the reader scrolls.',
-    'LineUp': 'Speaker portraits side by side, in which the chosen one widens and gains its colour.',
+    'LineUp': 'Speaker portraits side by side, in which the chosen one widens.',
     'TearTicket': 'The ticket with a stub that tears off along its perforation, for checking in at the door.',
     'WidePicture': 'A framed photograph that grows to the full width of the page as the reader scrolls.',
     'ProgrammeBoard': 'A board of flipping letters that shows what is on stage and what follows.',
@@ -74,7 +74,7 @@ BLURB = {
     'Toaster': 'Brief confirmations that appear at the foot of the screen, stack neatly and then dismiss themselves.',
 }
 
-GROUP_ORDER = ['Brand', 'Actions', 'Forms', 'Pickers', 'Overlays', 'Feedback', 'Loading', 'Content', 'Motion']
+GROUP_ORDER = ['Brand', 'Content', 'Forms', 'Pickers', 'Actions', 'Overlays', 'Feedback', 'Loading', 'Motion']
 
 
 # ---------- tiny markdown renderer (enough for this book) ----------

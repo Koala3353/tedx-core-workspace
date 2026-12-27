@@ -89,7 +89,15 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
 .copy.is-done { background: var(--ok); color: var(--on-ok); }
 
 /* ---------- home ---------- */
-.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 64px; border-radius: var(--r-xl); background: #000; color: #fff; overflow: hidden; isolation: isolate; }
+.starts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 16px 0 64px; }
+.starts a { display: grid; align-content: end; gap: 4px; min-height: 148px; box-sizing: border-box; padding: 20px; border-radius: var(--r-xl); background: var(--tone); color: var(--on-tone); text-decoration: none; transition: transform var(--d-soft) var(--spring-soft); }
+.starts b { font: 600 1.25rem/1.25 var(--font-display); letter-spacing: -0.015em; }
+.starts span { max-width: 32ch; font-size: 0.9375rem; line-height: 1.45; }
+.starts a:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) { .starts a:hover { transform: translateY(-3px); } .starts a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; } }
+@media (max-width: 60rem) { .starts { grid-template-columns: minmax(0, 1fr); gap: 12px; } .starts a { min-height: 104px; } }
+@media (prefers-reduced-motion: reduce) { .starts a { transition: none; } .starts a:hover { transform: none; } }
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); margin-bottom: 16px; border-radius: var(--r-xl); background: #000; color: #fff; overflow: hidden; isolation: isolate; }
 .hero__copy { position: relative; z-index: 2; display: flex; flex-direction: column; justify-content: center; width: min(100%, 500px); min-height: clamp(440px, 46vw, 560px); padding: clamp(24px, 4vw, 56px); box-sizing: border-box; }
 .hero__copy .kicker { margin-bottom: 16px; color: #a3a39e; }
 .hero h1 { margin: 0; font: 600 clamp(2.125rem, 3.7vw, 3.25rem)/1.06 var(--font-display); letter-spacing: -0.03em; text-wrap: balance; }

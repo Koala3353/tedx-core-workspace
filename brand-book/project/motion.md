@@ -85,8 +85,8 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count, into })`, where `into` keeps it behind the content of a panel, so that it never crosses the logo |
 | Registration finish | the form lifts away, a tick is drawn at 0.3s, the ticket rises, and the seat is stamped at 1.1s with confetti | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
-| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and gains its colour | `lineUp(el)` |
-| Portrait colour (new) | colour opens in a circle from the pointer over 1.1s | `speakerLight(root)` |
+| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and settles to its true scale | `lineUp(el)` |
+| Portrait (new) | the portrait moves closer towards the pointer over 900ms | `speakerLight(root)` |
 | Speaker profile (new) | the photograph travels from its card into the profile in 620ms, and back again | `speakerProfile(root)` |
 | Gallery (new) | a picture grows into the viewer in 620ms, and the next slides 40px into place | `gallery(el)` |
 | Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |

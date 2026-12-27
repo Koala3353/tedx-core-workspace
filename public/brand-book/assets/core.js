@@ -294,7 +294,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '4.0.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
+  window.TEDxStage = { version: '4.1.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();
@@ -1077,7 +1077,7 @@
 
 /* Photographs and page changes: the light that finds a portrait, a card that opens into a profile,
    a gallery with a viewer, and transitions between pages.
-   speakerLight(root)                 the light follows the pointer, and on touch it follows the scroll
+   speakerLight(root)                 a portrait moves closer towards the pointer, and on touch it follows the scroll
    speakerProfile(root)               a card with data-profile="id" opens that profile; its photograph moves into place
    gallery(el)                        pictures open in a viewer with previous, next and swipe
    pageTransition(update, {kind})        runs update() while the next page slides over the last, or fades in
@@ -1146,7 +1146,7 @@
       img.src = p.currentSrc || p.src; img.alt = p.alt;
       ['name', 'role', 'talk'].forEach(function (k) { var s = $('.tx-speaker__' + k, c); $('.tx-profile__' + k, d).textContent = s ? s.textContent : ''; });
       $('.tx-profile__text', d).innerHTML = more ? more.innerHTML : ''; /* your own markup, copied from the page */
-      body.scrollTop = 0; $('.tx-profile__panel', d).scrollTop = 0;
+      body.scrollTop = 0; $('.tx-profile__panel', d).scrollTop = 0; var tone = c.getAttribute('data-tone'), panel = $('.tx-profile__panel', d); if (tone) panel.setAttribute('data-tone', tone); else panel.removeAttribute('data-tone');
     }
     function open(i) {
       if (d.open) return; fill(i); var p = pic(i);

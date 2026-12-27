@@ -1,6 +1,6 @@
 # LineUp
 
-The line-up presents the speakers side by side as narrow, darkened portraits. The chosen portrait widens over 580ms on `ease-stage` and gains its colour and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
+The line-up presents the speakers side by side as narrow portraits in full colour. The chosen portrait widens over 580ms on `ease-stage` and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
 
 **What you provide:** a `.tx-lineup__strip` with `role="tablist"`, one `.tx-lineup__p` button with `role="tab"` for each speaker, and a matching panel in `.tx-lineup__info`. Then call `TEDxStage.lineUp(el, { onChange })`. Mark the first speaker to show with `aria-selected="true"`.
 
@@ -12,6 +12,6 @@ The line-up presents the speakers side by side as narrow, darkened portraits. Th
 
 **Keyboard:** the left and right arrow keys move between speakers, and Home and End go to the first and last.
 
-**Reduced motion:** the widths change at once, and only the colour fades.
+**Reduced motion:** the widths change at once, and the portraits stay still.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._

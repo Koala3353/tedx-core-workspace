@@ -22,6 +22,13 @@
   --on-accent: #ffffff;
   --accent-glow: rgba(235,0,40,0.55);
   --accent-soft: rgba(235,0,40,0.14);
+  --tone-blue: #1f4fd8;
+  --tone-teal: #0b7a6f;
+  --tone-plum: #8a2f74;
+  --tone-blue-ink: #93b2ff;
+  --tone-teal-ink: #4fd1c0;
+  --tone-plum-ink: #ef9fd6;
+  --on-tone: #ffffff;
   --ok: #3ddc84;
   --ok-ink: #5be39a;
   --ok-soft: rgba(61,220,132,0.13);
@@ -62,6 +69,9 @@
   --accent-ink: #c4001f;
   --accent-glow: rgba(235,0,40,0.35);
   --accent-soft: #fdeaed;
+  --tone-blue-ink: #1f4fd8;
+  --tone-teal-ink: #0b6e64;
+  --tone-plum-ink: #8a2f74;
   --ok: #15803d;
   --ok-ink: #166534;
   --ok-soft: #e2f4e8;

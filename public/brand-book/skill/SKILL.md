@@ -57,6 +57,8 @@ Never open every component file at once.
 ## Hard rules
 
 - Exactly ONE red-filled thing per view (`.tx-btn--primary`). Everything else is secondary, quiet or inverse.
+- Pages are colourful, not monochrome. Each session has one colour, set with `data-tone="blue"`, `"teal"` or `"plum"` on its speaker cards, session cards and programme rows. Keep the same colour for that session everywhere.
+- Show people in full colour. Never use a black and white filter or a darkened portrait.
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
 - Status never relies on colour alone: icon or dot plus a word, set as plain text with no filled pill behind it.
 - Inter throughout, because TED's organiser guide names it as the standard: 700 for headings and large numbers, 600 for buttons and labels, 400 for reading text, tabular numbers. Never heavier than 700, and nothing under 12px.

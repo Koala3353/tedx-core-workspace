@@ -25,7 +25,7 @@ _Intentional addition: the portal has no display type of this size, so we design
 <style>body { padding: 0 !important; } .tx-theme { min-height: 100vh; }
 </style>
 <section class="tx-theme" id="theme">
-  <h2 class="tx-theme__type"><span class="tx-theme__line">Your theme</span> <span class="tx-theme__line">set in two</span> <span class="tx-theme__line">or three lines</span></h2>
+  <h2 class="tx-theme__type"><span class="tx-theme__line">Your <em>theme</em></span> <span class="tx-theme__line">set in two</span> <span class="tx-theme__line">or three lines</span></h2>
   <p>One or two sentences explain what the theme asks of the audience.</p>
 </section>
 <script>

@@ -6,11 +6,11 @@ They come from Pexels, and the Pexels licence allows this use without a credit. 
 
 | File | Photographer | Source |
 |---|---|---|
-| `speaker-1.webp` | Noemí Jiménez | https://www.pexels.com/photo/16686153/ |
-| `speaker-2.webp` | Tony Zohari | https://www.pexels.com/photo/38197025/ |
-| `speaker-3.webp` | Augusto Carneiro Junior | https://www.pexels.com/photo/28446973/ |
-| `speaker-4.webp` | Jacqueline Goncalves | https://www.pexels.com/photo/34529440/ |
-| `speaker-5.webp` | Monirul Islam | https://www.pexels.com/photo/33261956/ |
+| `speaker-1.webp` | Joseph Okon | https://www.pexels.com/photo/18642554/ |
+| `speaker-2.webp` | fauxels | https://www.pexels.com/photo/3228887/ |
+| `speaker-3.webp` | Bakarii_photography | https://www.pexels.com/photo/37038761/ |
+| `speaker-4.webp` | Eric Moura | https://www.pexels.com/photo/22873252/ |
+| `speaker-5.webp` | ANTONI SHKRABA production | https://www.pexels.com/photo/8044115/ |
 | `hall-1.webp` | Hoàng Tiến Việt | https://www.pexels.com/photo/18238117/ |
 | `hall-2.webp` | BBSO | https://www.pexels.com/photo/20733081/ |
 | `hall-3.webp` | King of Concepts | https://www.pexels.com/photo/5182979/ |

@@ -21,7 +21,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 | `FileDrop.md` | A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with its state. |
 | `Gallery.md` | The gallery shows event photographs with the first one leading, and each opens into a full-screen viewer. |
 | `GuestRows.md` | Guest rows let one person register several people, and add or remove each of them without leaving the form. |
-| `LineUp.md` | The line-up presents the speakers side by side as narrow, darkened portraits. |
+| `LineUp.md` | The line-up presents the speakers side by side as narrow portraits in full colour. |
 | `LitText.md` | Lit text is a short passage whose words brighten one after another as the reader scrolls, as if a light were moving along the line. |
 | `Loaders.md` | Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space. |
 | `LoadingLogo.md` | The whole logo stays still, and a line of fine marks below it moves as a voice does: it speaks a phrase, pauses, and speaks again until the content is ready. |

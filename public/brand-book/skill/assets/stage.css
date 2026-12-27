@@ -232,7 +232,7 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 /* ── Speaker card ──────────────────────────────────────────────────── */
 .tx-speaker { position: relative; display: grid; border-radius: var(--r-lg); overflow: hidden; background: var(--s1); box-shadow: var(--e1); text-decoration: none; color: inherit; transition: transform var(--d-soft) var(--spring-soft), box-shadow var(--d-base) var(--ease-out); }
 .tx-speaker__photo { position: relative; aspect-ratio: 4 / 5; overflow: hidden; background: #050505; isolation: isolate; }
-.tx-speaker__photo img, .tx-speaker__photo svg { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1) contrast(1.05) brightness(0.82); transform: scale(1.02); transition: filter 600ms var(--ease-stage), transform 900ms var(--ease-stage); }
+.tx-speaker__photo img, .tx-speaker__photo svg { width: 100%; height: 100%; object-fit: cover; display: block; transform-origin: var(--mx, 50%) var(--my, 32%); transition: transform 900ms var(--ease-stage); }
 /* TED does not allow text on photographs, so the words always sit below the picture. */
 .tx-speaker__body { padding: 14px 16px 16px; color: var(--ink); }
 .tx-speaker__name { font-family: var(--font-display); font-weight: 700; font-size: 1.1875rem; letter-spacing: -0.02em; line-height: 1.15; margin: 0; }
@@ -241,11 +241,10 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 .tx-speaker:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 @media (hover: hover) and (pointer: fine) {
   .tx-speaker:hover { box-shadow: var(--e3); }
-  .tx-speaker:hover .tx-speaker__photo img, .tx-speaker:hover .tx-speaker__photo svg { filter: grayscale(0) contrast(1.05) brightness(1); transform: scale(1.03); }
+  .tx-speaker:hover .tx-speaker__photo img, .tx-speaker:hover .tx-speaker__photo svg { transform: scale(1.05); }
   .tx-speaker:hover   .tx-speaker:hover .tx-speaker__talk { color: var(--ink); }
 }
 .tx-speaker:focus-visible .tx-speaker__talk { color: var(--ink); }
-@media (hover: none) { .tx-speaker__photo img, .tx-speaker__photo svg { filter: grayscale(0.4) brightness(0.9); } }
 
 /* ── Agenda ────────────────────────────────────────────────────────── */
 .tx-agenda { list-style: none; margin: 0; padding: 0; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
@@ -1199,23 +1198,14 @@ dialog.tx-dlg--sheet[data-dragging] .tx-dlg__panel { transition: none; }
 
 /* ── Photographs and page changes ── */
 
-/* The light on a portrait: the picture is black and white, and its colour appears where the light falls. */
-@property --lr { syntax: '<percentage>'; inherits: true; initial-value: -40%; }
-.tx-speaker__photo { --lr: -40%; transition: --lr 1100ms var(--ease-stage); }
-.tx-speaker .tx-speaker__photo :is(img, svg) { filter: contrast(1.04); }
-.tx-speaker__photo::before, .tx-speaker__photo::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  -webkit-mask: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), transparent var(--lr), #000 calc(var(--lr) + 38%)); mask: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), transparent var(--lr), #000 calc(var(--lr) + 38%)); }
-.tx-speaker__photo::before { background: #000; mix-blend-mode: saturation; }
-.tx-speaker__photo::after { background: rgba(0,0,0,0.18); }
-.tx-speaker:focus-visible .tx-speaker__photo, .tx-speaker.is-lit .tx-speaker__photo { --lr: 120%; }
-@media (hover: hover) { .tx-speaker:hover .tx-speaker__photo { --lr: 120%; } }
-@media (forced-colors: active) { .tx-speaker__photo::before, .tx-speaker__photo::after { display: none; } }
+/* A portrait is always in full colour. It moves a little closer towards the pointer. */
+.tx-speaker.is-lit .tx-speaker__photo :is(img, svg), .tx-speaker:focus-visible .tx-speaker__photo :is(img, svg) { transform: scale(1.05); }
 
 /* Faces in a programme: small round portraits beside the names, never under them */
 .tx-faces { display: flex; margin: 12px 0 0; }
 .tx-faces > * { display: block; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px var(--s2); }
 .tx-faces > * + * { margin-left: -8px; }
-.tx-faces img { display: block; width: 100%; height: auto; transform: scale(1.65); transform-origin: 50% 32%; }
+.tx-faces img { display: block; width: 100%; height: auto; transform: scale(1.3); transform-origin: 50% 30%; }
 
 /* Profile */
 dialog.tx-profile, dialog.tx-viewer { box-sizing: border-box; border: 0; padding: 0; margin: 0; max-width: none; max-height: none; width: 100%; height: 100%; background: transparent; color: var(--ink); overflow: hidden; }
@@ -1521,9 +1511,9 @@ dialog.tx-viewer::backdrop { background: #000; }
 .tx-lineup__p { all: unset; box-sizing: border-box; position: relative; flex: 1 1 0; min-width: 48px; border-radius: var(--r-lg); overflow: hidden; background: #050505; cursor: pointer; transition: flex-grow var(--d-settle) var(--ease-stage), min-width var(--d-settle) var(--ease-stage); -webkit-tap-highlight-color: transparent; }
 .tx-lineup__p[aria-selected="true"] { flex-grow: 5; min-width: 180px; }
 .tx-lineup .tx-lineup__p:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.tx-lineup__p img, .tx-lineup__p svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; filter: grayscale(1) brightness(0.55); transform: scale(1.12); transition: filter 700ms var(--ease-stage), transform 1400ms var(--ease-stage); }
-.tx-lineup__p[aria-selected="true"] img, .tx-lineup__p[aria-selected="true"] svg { filter: none; transform: none; }
-@media (hover: hover) { .tx-lineup__p:hover:not([aria-selected="true"]) :is(img, svg) { filter: grayscale(1) brightness(0.85); } }
+.tx-lineup__p img, .tx-lineup__p svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; transform: scale(1.12); transition: transform 1400ms var(--ease-stage); }
+.tx-lineup__p[aria-selected="true"] img, .tx-lineup__p[aria-selected="true"] svg { transform: none; }
+@media (hover: hover) { .tx-lineup__p:hover:not([aria-selected="true"]) :is(img, svg) { transform: scale(1.06); } }
 .tx-lineup__info { display: grid; }
 .tx-lineup__info > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity var(--d-base) var(--ease-out); }
 .tx-lineup__info > .is-on { visibility: visible; opacity: 1; }
@@ -1646,8 +1636,8 @@ dialog.tx-viewer::backdrop { background: #000; }
 .tx-video { margin: 0; display: grid; gap: 14px; }
 .tx-video__frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-lg); background: #000; }
 .tx-video__frame img, .tx-video__frame svg, .tx-video__frame iframe, .tx-video__frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-.tx-video__frame img, .tx-video__frame svg { filter: brightness(0.82); transition: filter var(--d-stage, 700ms) var(--ease-stage), transform 900ms var(--ease-stage); }
-.tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { filter: none; transform: scale(1.02); }
+.tx-video__frame img, .tx-video__frame svg { transition: transform 900ms var(--ease-stage); }
+.tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { transform: scale(1.02); }
 .tx-video__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .tx-video__txt { flex: 1 1 220px; min-width: 0; }
 .tx-video__txt h3 { margin: 0; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }
@@ -1688,6 +1678,35 @@ dialog.tx-viewer::backdrop { background: #000; }
   .tx-hd.is-open .tx-hd__nav, .tx-hd.is-ready .tx-hd__nav { clip-path: none; transition: opacity 140ms linear, visibility 0s; } .tx-hd.is-open .tx-hd__nav li { animation: none; }
   .tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { transform: none; } .tx-sponsors li > a:hover { transform: none; }
 }
+
+/* ── Session colours: data-tone="blue", "teal" or "plum" on a card or a row ──
+   Each session keeps one colour wherever it appears, so the colour carries meaning. */
+[data-tone="blue"] { --tone: var(--tone-blue); --tone-ink: var(--tone-blue-ink); }
+[data-tone="teal"] { --tone: var(--tone-teal); --tone-ink: var(--tone-teal-ink); }
+[data-tone="plum"] { --tone: var(--tone-plum); --tone-ink: var(--tone-plum-ink); }
+
+/* Speaker cards and session cards are filled with the colour. */
+.tx-speaker[data-tone], .tx-stack > li[data-tone] { background: var(--tone); color: var(--on-tone); }
+.tx-speaker[data-tone] :is(.tx-speaker__name, .tx-speaker__role, .tx-speaker__talk), .tx-speaker[data-tone]:is(:hover, :focus-visible) .tx-speaker__talk { color: var(--on-tone); }
+.tx-stack > li[data-tone] .tx-stack__head { border-bottom-color: rgba(255,255,255,0.28); }
+.tx-stack > li[data-tone] :is(.tx-stack__time, .tx-stack__body) { color: var(--on-tone); }
+.tx-speaker--tba[data-tone] .tx-speaker__photo { background: var(--tone); }
+.tx-speaker--tba[data-tone] .tx-speaker__open { border-color: rgba(255,255,255,0.45); color: var(--on-tone); }
+.tx-speaker--tba[data-tone] .tx-speaker__open b { color: var(--on-tone); }
+
+/* In a list, the colour marks the time, and fills only the row that is on stage. */
+.tx-agenda li[data-tone]:not([data-past], [data-cancelled]) .tx-agenda__time { color: var(--tone-ink); }
+.tx-agenda li[data-tone][data-now] { background: var(--tone); }
+.tx-agenda li[data-tone][data-now] :is(.tx-agenda__time, .tx-agenda__time small, .tx-agenda__what, .tx-agenda__who, .tx-status) { color: var(--on-tone); }
+.tx-agenda li[data-tone][data-now] .tx-status__dot { background: var(--on-tone); }
+.tx-agenda li[data-tone][data-now] .tx-faces > * { box-shadow: 0 0 0 2px var(--tone); }
+.tx-filter button[data-tone][aria-pressed="true"] { color: var(--tone-ink); }
+.tx-lineup__info [data-tone] .tx-lineup__talk, .tx-profile__panel[data-tone] .tx-profile__talk { color: var(--tone-ink); font-weight: 600; }
+
+/* Red in type: one word of the theme, the days that remain and the seats that are left. */
+.tx-theme__type em { font-style: normal; color: var(--accent); }
+.tx-roll__unit:first-child .tx-roll__num, .tx-count__n, .tx-reg [data-left] { color: var(--accent-ink); }
+@media (forced-colors: active) { .tx-speaker[data-tone], .tx-stack > li[data-tone] { border: 1px solid CanvasText; } }
 
 /* ── Validation: a clear shake, amber outlines on every kind of control, and a summary ──
    Errors stay amber (--warn). The shake is what makes a wrong field obvious. */

@@ -93,6 +93,11 @@
         '<p class="hero__meta">' + BOOK.components.length + ' live components and ' + FOUND.length + ' foundations, in dark and light, with no framework needed.</p></div>' +
         '<div class="hero__logo"><div id="heroLogo"></div></div>' +
       '</section>' +
+      '<nav class="starts" aria-label="Common starting points">' +
+        '<a data-tone="blue" href="#/c/speakercard"><b>Present the speakers</b><span>Cards, a line-up and full profiles, always in colour.</span></a>' +
+        '<a data-tone="teal" href="#/c/agenda"><b>Show the programme</b><span>Sessions, new times and what is on stage now.</span></a>' +
+        '<a data-tone="plum" href="#/c/registrationstatus"><b>Open registration</b><span>Status, guests, a last check and the ticket.</span></a>' +
+      '</nav>' +
       '<section class="sect"><div class="sect__head"><h2>Components</h2><span class="note" id="shown" role="status"></span></div><div class="filters" role="group" aria-label="Filter components">' + filters + '</div><div class="gallery">' + cards + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Build with AI</h2><a href="#/ai">Full guide</a></div><div class="ai3">' +

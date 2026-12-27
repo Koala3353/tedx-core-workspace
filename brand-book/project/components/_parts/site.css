@@ -46,8 +46,8 @@
 .tx-video { margin: 0; display: grid; gap: 14px; }
 .tx-video__frame { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--r-lg); background: #000; }
 .tx-video__frame img, .tx-video__frame svg, .tx-video__frame iframe, .tx-video__frame > div { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
-.tx-video__frame img, .tx-video__frame svg { filter: brightness(0.82); transition: filter var(--d-stage, 700ms) var(--ease-stage), transform 900ms var(--ease-stage); }
-.tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { filter: none; transform: scale(1.02); }
+.tx-video__frame img, .tx-video__frame svg { transition: transform 900ms var(--ease-stage); }
+.tx-video:has(.tx-video__play:is(:hover, :focus-visible)) .tx-video__frame :is(img, svg) { transform: scale(1.02); }
 .tx-video__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 .tx-video__txt { flex: 1 1 220px; min-width: 0; }
 .tx-video__txt h3 { margin: 0; font-family: var(--font-display); font-size: 1.1875rem; font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; }

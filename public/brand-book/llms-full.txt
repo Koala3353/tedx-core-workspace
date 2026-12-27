@@ -57,6 +57,8 @@ Never open every component file at once.
 ## Hard rules
 
 - Exactly ONE red-filled thing per view (`.tx-btn--primary`). Everything else is secondary, quiet or inverse.
+- Pages are colourful, not monochrome. Each session has one colour, set with `data-tone="blue"`, `"teal"` or `"plum"` on its speaker cards, session cards and programme rows. Keep the same colour for that session everywhere.
+- Show people in full colour. Never use a black and white filter or a darkened portrait.
 - Errors are amber (`--warn`), never red. Red text uses `--accent-ink`, never `--accent`.
 - Status never relies on colour alone: icon or dot plus a word, set as plain text with no filled pill behind it.
 - Inter throughout, because TED's organiser guide names it as the standard: 700 for headings and large numbers, 600 for buttons and labels, 400 for reading text, tabular numbers. Never heavier than 700, and nothing under 12px.
@@ -380,6 +382,8 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 - The ground is `app-bg` (#0b0b0c), and surfaces step up in lightness from there: `s1` for cards and fields, `s2` for raised cards and sheets, `s3` for secondary buttons and `s4` for the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
 - Text uses `ink` for headings and body, `ink-2` for supporting copy and `muted` for captions. All three clear 4.5:1 on every surface in both themes.
 - **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot, the loading line and measured progress. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
+- **Each session has a colour.** `tone-blue`, `tone-teal` and `tone-plum` belong to one session each and stay with it everywhere: on its speakers' cards, its card in the programme and its times. Add `data-tone` and never pick a colour only for decoration. Text on a filled colour is `on-tone`, and small marks on a surface use the matching `-ink` colour. None of them ever fills a button.
+- **Red also appears in large type**: one word of the theme, the days that remain and the seats that are left.
 - **Errors are amber** (`warn`), never red, so red always means "the brand" or "do this".
 - Status never relies on hue alone, because `ok`, `warn` and `info` always come with an icon and a word.
 - **The black panel** (`stage-black` #000000) is always black in both themes. Wrap it in `.tx-stage`, which also resets the text colours to white. It is a plain, flat ground with nothing drawn on it.
@@ -426,7 +430,7 @@ Motion carries the character of the brand, so it is deliberate: things rise, com
 
 ## Imagery
 
-- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the visitor selects them (SpeakerCard). The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
+- Speakers appear in real portraits, head and shoulders, in full colour at all times, with colour in the clothes or the background. Never show a person in black and white or darken a portrait, because it reads as a memorial. The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
 - Event photos use available light and show the stage, the audience and real moments. Nothing is placed on top of a photograph, whether text, a label, a watermark or a logo, because TED does not permit it. Captions sit below the picture and credit the photographer.
 - Never draw or render a stage, a spotlight, a curtain or a beam of light, whether as a picture, a gradient or a glow. Surfaces are one flat colour.
 
@@ -456,7 +460,7 @@ These hold in every design, however new it is.
 - **The TEDx rules.** They come from TED, and no idea is a reason to break one.
 - **The facts.** Never invent a speaker, a biography, a quotation, a price, a capacity or a statistic. Use a visible placeholder instead.
 - **The logo and the name.** Use the supplied files, always as the complete picture and never cropped or in parts, on solid black or white, and write "TEDxAteneodeManilaU" in full.
-- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view.
+- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view, and each session keeps its own colour.
 - **The SVG library.** Icons come from the library, and each meaning keeps its one icon.
 - **Access for everyone.** Text contrast is at least 4.5 to 1, controls are at least 44px tall, everything works with a keyboard, and `prefers-reduced-motion` removes the movement.
 - **The registration path.** Forms use the form components, because their checking, error and submission behaviour has been tested. The surroundings of the form are open.
@@ -1006,8 +1010,8 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count, into })`, where `into` keeps it behind the content of a panel, so that it never crosses the logo |
 | Registration finish | the form lifts away, a tick is drawn at 0.3s, the ticket rises, and the seat is stamped at 1.1s with confetti | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
-| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and gains its colour | `lineUp(el)` |
-| Portrait colour (new) | colour opens in a circle from the pointer over 1.1s | `speakerLight(root)` |
+| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and settles to its true scale | `lineUp(el)` |
+| Portrait (new) | the portrait moves closer towards the pointer over 900ms | `speakerLight(root)` |
 | Speaker profile (new) | the photograph travels from its card into the profile in 620ms, and back again | `speakerProfile(root)` |
 | Gallery (new) | a picture grows into the viewer in 620ms, and the next slides 40px into place | `gallery(el)` |
 | Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
@@ -1079,6 +1083,8 @@ The agenda shows the programme as one list on `s1`. Times are set in Inter 600 w
 
 **Rules:** use 12-hour times ("2:00 PM"), never 24-hour, and mark one `data-now` at most. On phones, the status moves under the title.
 
+**Colour:** add `data-tone` to the rows and the filter button of a session. The colour marks the time, and it fills the row that is on stage now.
+
 **Changes to the programme**
 - **A new time:** add `data-moved`, keep the old time in an `s` element above the new one, and explain the change in `.tx-agenda__note`. Leave the note in place until the event is over, because people return to a time they remember.
 - **A cancelled session:** add `data-cancelled` instead of deleting the row, so that nobody waits for it. Say whether the sessions around it are affected.
@@ -1092,14 +1098,14 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 
 ```html
 <div class="tx-frame">
-  <div class="tx-filter" id="filter" role="group" aria-label="Filter the programme"><button type="button">Everything</button><button type="button" data-show="one">Session one</button><button type="button" data-show="two">Session two</button></div>
+  <div class="tx-filter" id="filter" role="group" aria-label="Filter the programme"><button type="button">Everything</button><button type="button" data-show="one" data-tone="blue">Session one</button><button type="button" data-show="two" data-tone="teal">Session two</button></div>
   <ol class="tx-agenda" id="list" aria-label="Programme">
     <li data-past><span class="tx-agenda__time">1:00<small>PM</small></span><div><p class="tx-agenda__what">Doors open</p><p class="tx-agenda__who">Registration at the Leong Hall lobby</p></div><span class="tx-status tx-status--line">Done</span></li>
-    <li data-now data-session="one"><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-1.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
+    <li data-now data-session="one" data-tone="blue"><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-1.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
     <li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee in the lobby</p></div><span class="tx-status">20 minutes</span></li>
-    <li data-session="two"><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-5.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status">Up next</span></li>
-    <li data-session="two" data-moved><span class="tx-agenda__time"><s><span class="tx-sr">Previously </span>4:10</s>4:30<small>PM</small></span><div><p class="tx-agenda__what">Performance</p><p class="tx-agenda__who">Performer to be announced</p><p class="tx-agenda__note">This now begins 20 minutes later.</p></div><span class="tx-status">New time</span></li>
-    <li data-session="two" data-cancelled><span class="tx-agenda__time">5:00<small>PM</small></span><div><p class="tx-agenda__what">Workshop</p><p class="tx-agenda__note">This will not take place. The sessions before it are not affected.</p></div><span class="tx-status">Cancelled</span></li>
+    <li data-session="two" data-tone="teal"><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-5.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status">Up next</span></li>
+    <li data-session="two" data-tone="teal" data-moved><span class="tx-agenda__time"><s><span class="tx-sr">Previously </span>4:10</s>4:30<small>PM</small></span><div><p class="tx-agenda__what">Performance</p><p class="tx-agenda__who">Performer to be announced</p><p class="tx-agenda__note">This now begins 20 minutes later.</p></div><span class="tx-status">New time</span></li>
+    <li data-session="two" data-tone="teal" data-cancelled><span class="tx-agenda__time">5:00<small>PM</small></span><div><p class="tx-agenda__what">Workshop</p><p class="tx-agenda__note">This will not take place. The sessions before it are not affected.</p></div><span class="tx-status">Cancelled</span></li>
   </ol>
 </div>
 <script>
@@ -1974,7 +1980,7 @@ TEDxStage.guestRows('#guests', { max: 3, start: 1 });
 
 # LineUp
 
-The line-up presents the speakers side by side as narrow, darkened portraits. The chosen portrait widens over 580ms on `ease-stage` and gains its colour and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
+The line-up presents the speakers side by side as narrow portraits in full colour. The chosen portrait widens over 580ms on `ease-stage` and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
 
 **What you provide:** a `.tx-lineup__strip` with `role="tablist"`, one `.tx-lineup__p` button with `role="tab"` for each speaker, and a matching panel in `.tx-lineup__info`. Then call `TEDxStage.lineUp(el, { onChange })`. Mark the first speaker to show with `aria-selected="true"`.
 
@@ -1986,7 +1992,7 @@ The line-up presents the speakers side by side as narrow, darkened portraits. Th
 
 **Keyboard:** the left and right arrow keys move between speakers, and Home and End go to the first and last.
 
-**Reduced motion:** the widths change at once, and only the colour fades.
+**Reduced motion:** the widths change at once, and the portraits stay still.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
@@ -2003,11 +2009,11 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
       <button class="tx-lineup__p" role="tab" id="lt4" aria-controls="lp4" aria-selected="false" aria-label="Speaker five"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
     </div>
     <div class="tx-lineup__info">
-      <div role="tabpanel" id="lp0" aria-labelledby="lt0"><p class="tx-lineup__name">Speaker one</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the first talk</p></div>
-      <div role="tabpanel" id="lp1" aria-labelledby="lt1"><p class="tx-lineup__name">Speaker two</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the second talk</p></div>
-      <div role="tabpanel" id="lp2" aria-labelledby="lt2"><p class="tx-lineup__name">Speaker three</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the third talk</p></div>
-      <div role="tabpanel" id="lp3" aria-labelledby="lt3"><p class="tx-lineup__name">Speaker four</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fourth talk</p></div>
-      <div role="tabpanel" id="lp4" aria-labelledby="lt4"><p class="tx-lineup__name">Speaker five</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fifth talk</p></div>
+      <div role="tabpanel" id="lp0" data-tone="blue" aria-labelledby="lt0"><p class="tx-lineup__name">Speaker one</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the first talk</p></div>
+      <div role="tabpanel" id="lp1" data-tone="blue" aria-labelledby="lt1"><p class="tx-lineup__name">Speaker two</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the second talk</p></div>
+      <div role="tabpanel" id="lp2" data-tone="teal" aria-labelledby="lt2"><p class="tx-lineup__name">Speaker three</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the third talk</p></div>
+      <div role="tabpanel" id="lp3" data-tone="plum" aria-labelledby="lt3"><p class="tx-lineup__name">Speaker four</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fourth talk</p></div>
+      <div role="tabpanel" id="lp4" data-tone="plum" aria-labelledby="lt4"><p class="tx-lineup__name">Speaker five</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fifth talk</p></div>
     </div>
   </div>
 </div>
@@ -2984,6 +2990,8 @@ The session stack presents each session as a card that stays in place while the 
 
 **What you provide:** an ordered list with the class `.tx-stack`. Each item has a `.tx-stack__head`, with the time and title, and a `.tx-stack__body`. Then call `TEDxStage.sessionStack(el)`. Set `--from` to the height of a fixed page header plus 16px.
 
+**Colour:** give each card the colour of its session with `data-tone="blue"`, `"teal"` or `"plum"`, and use the same colour on the cards of its speakers.
+
 **Rules**
 - Use it for three to five sessions. For individual talks, use the Agenda.
 - Keep each title to one line on a phone, because only the first 58px of a covered card is shown.
@@ -3006,9 +3014,9 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 <div class="tx-frame" style="max-width:620px">
   <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
     <ol class="tx-stack" id="st">
-      <li><div class="tx-stack__head"><span class="tx-stack__time">2:00 PM</span><h3 class="tx-stack__title">Session one: Beginnings</h3></div><div class="tx-stack__body"><p>Three talks on how an idea is first noticed, and on the people who chose to follow it.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-1.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span></div><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
-      <li><div class="tx-stack__head"><span class="tx-stack__time">3:35 PM</span><h3 class="tx-stack__title">Session two: Turning points</h3></div><div class="tx-stack__body"><p>Four talks and a performance about the moment at which a plan changes direction.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-5.webp" width="36" height="36" alt="[Describe the photograph]"></span></div><p style="font-size:14px;color:var(--muted)">Four talks, 80 minutes</p></div></li>
-      <li><div class="tx-stack__head"><span class="tx-stack__time">5:15 PM</span><h3 class="tx-stack__title">Session three: What follows</h3></div><div class="tx-stack__body"><p>Three talks on carrying an idea out of the hall and into the week after the event.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span></div><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
+      <li data-tone="blue"><div class="tx-stack__head"><span class="tx-stack__time">2:00 PM</span><h3 class="tx-stack__title">Session one: Beginnings</h3></div><div class="tx-stack__body"><p>Three talks on how an idea is first noticed, and on the people who chose to follow it.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-1.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span></div><p style="font-size:14px">Three talks, 55 minutes</p></div></li>
+      <li data-tone="teal"><div class="tx-stack__head"><span class="tx-stack__time">3:35 PM</span><h3 class="tx-stack__title">Session two: Turning points</h3></div><div class="tx-stack__body"><p>Four talks and a performance about the moment at which a plan changes direction.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-5.webp" width="36" height="36" alt="[Describe the photograph]"></span></div><p style="font-size:14px">Four talks, 80 minutes</p></div></li>
+      <li data-tone="plum"><div class="tx-stack__head"><span class="tx-stack__time">5:15 PM</span><h3 class="tx-stack__title">Session three: What follows</h3></div><div class="tx-stack__body"><p>Three talks on carrying an idea out of the hall and into the week after the event.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span></div><p style="font-size:14px">Three talks, 55 minutes</p></div></li>
     </ol>
   </div>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
@@ -3417,21 +3425,21 @@ document.addEventListener('click', function (e) { if (e.target.closest('a')) e.p
 
 # SpeakerCard
 
-The speaker card is a 4:5 portrait with the name, role and talk below it. At rest, the photograph is black and white and slightly dark. When the pointer enters, colour opens from it in a circle over 1.1s on `ease-stage` and brings the colour back wherever it falls. On a phone, the light comes up as the card reaches the middle of the screen.
+The speaker card is a 4:5 portrait with the name, role and talk below it. The photograph is always in full colour, and the panel below it takes the colour of the speaker's session. When the pointer enters, the portrait moves a little closer over 900ms on `ease-stage`. On a phone, this happens as the card reaches the middle of the screen.
 
-Call `TEDxStage.speakerLight(root)` once so that the colour begins at the pointer. Without it, the colour opens from the centre of the face. To open a biography in place, use **SpeakerProfile**.
+Add `data-tone="blue"`, `"teal"` or `"plum"` for the session. Call `TEDxStage.speakerLight(root)` once so that the portrait moves towards the pointer. Without it, the portrait moves towards the face. To open a biography in place, use **SpeakerProfile**.
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
 When a speaker is confirmed but not yet public, or a portrait has not arrived, use the open place described below. Never fill the space with a drawing, a silhouette or a stock photograph.
 
-**Rules:** nothing is placed on the photograph, because TED does not permit text, labels or logos on photos. The name is Inter 700 19px below the picture, and it stays the person's name as they write it. Never publish stock photos or AI faces; the portraits in this preview are models and stand in for real speakers. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
+**Rules:** never show a speaker in black and white, darken the portrait or use a black ground with black clothes, because the result reads as a memorial. Ask for portraits with colour in the clothes or the background. Nothing is placed on the photograph, because TED does not permit text, labels or logos on photos. The name is Inter 700 19px below the picture, and it stays the person's name as they write it. Never publish stock photos or AI faces; the portraits in this preview are models and stand in for real speakers. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
 
-**Keyboard:** Tab reaches each linked card, which lights up as it does on hover, and Enter opens the speaker.
+**Keyboard:** Tab reaches each linked card, which moves closer as it does on hover, and Enter opens the speaker.
 
 **To be announced:** add `tx-speaker--tba` to a `div` and place a short line in `.tx-speaker__open`. The place stays plain, with no silhouette and no stock photograph, because either would suggest a person who has not been named. It is not a link, since there is nothing to open. Use at most three at once, and give a date for the announcement when your team has confirmed one.
 
-**Reduced motion:** there is no change of scale, but the colour change still happens.
+**Reduced motion:** the portrait stays still.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
@@ -3440,13 +3448,13 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 ```html
 <div class="tx-frame" style="width:100%;max-width:800px;box-sizing:border-box;gap:20px">
  <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
-  <a class="tx-speaker" href="#speaker-2" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="blue" href="#speaker-2" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker one</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <a class="tx-speaker" href="#speaker-1" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="stage/photo-1.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="teal" href="#speaker-1" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="stage/photo-1.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker two</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <a class="tx-speaker" href="#speaker-4" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-4.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="plum" href="#speaker-4" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-4.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker three</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <div class="tx-speaker tx-speaker--tba" data-tx-reveal="rise" style="--i:3"><div class="tx-speaker__photo"><p class="tx-speaker__open"><span><b>Speaker four</b>This place is reserved.</span></p></div>
+  <div class="tx-speaker tx-speaker--tba" data-tone="blue" data-tx-reveal="rise" style="--i:3"><div class="tx-speaker__photo"><p class="tx-speaker__open"><span><b>Speaker four</b>This place is reserved.</span></p></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">To be announced</p><p class="tx-speaker__role">Date to be confirmed</p></div></div>
  </div>
 </div>
@@ -3480,11 +3488,11 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 ```html
 <div class="tx-frame" id="sp" style="width:100%;max-width:800px;box-sizing:border-box;gap:20px">
  <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
-  <a class="tx-speaker" href="#speaker-3" data-profile="bio-3" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="stage/photo-3.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="plum" href="#speaker-3" data-profile="bio-3" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="stage/photo-3.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker one</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <a class="tx-speaker" href="#speaker-2" data-profile="bio-2" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="blue" href="#speaker-2" data-profile="bio-2" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker two</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
-  <a class="tx-speaker" href="#speaker-5" data-profile="bio-5" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
+  <a class="tx-speaker" data-tone="teal" href="#speaker-5" data-profile="bio-5" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker three</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
  </div>
 </div>
@@ -3867,7 +3875,7 @@ _Intentional addition: the portal has no display type of this size, so we design
 <style>body { padding: 0 !important; } .tx-theme { min-height: 100vh; }
 </style>
 <section class="tx-theme" id="theme">
-  <h2 class="tx-theme__type"><span class="tx-theme__line">Your theme</span> <span class="tx-theme__line">set in two</span> <span class="tx-theme__line">or three lines</span></h2>
+  <h2 class="tx-theme__type"><span class="tx-theme__line">Your <em>theme</em></span> <span class="tx-theme__line">set in two</span> <span class="tx-theme__line">or three lines</span></h2>
   <p>One or two sentences explain what the theme asks of the audience.</p>
 </section>
 <script>
@@ -4359,7 +4367,7 @@ box.scrollTop = 80;
      "dark": "#eb0028",
      "light": "#eb0028"
     },
-    "usage": "TED red. Exactly ONE filled red thing per view: the primary action. Also the logo red, countdown dot and progress hairlines. Never a text colour on dark (use `accent-ink`)."
+    "usage": "TED red. Exactly ONE filled red thing per view: the primary action. Also the logo red, countdown dot and progress hairlines. As text it is only for very large type on black; smaller red text uses `accent-ink`."
    },
    {
     "name": "accent-hover",
@@ -4400,6 +4408,62 @@ box.scrollTop = 80;
      "light": "#fdeaed"
     },
     "usage": "Red tint ground for a selected or \"live\" chip. Pair with `accent-ink` text."
+   },
+   {
+    "name": "tone-blue",
+    "value": {
+     "dark": "#1f4fd8",
+     "light": "#1f4fd8"
+    },
+    "usage": "Session colour 1. Fills a speaker card or a session card, with `on-tone` text (6.6:1)."
+   },
+   {
+    "name": "tone-teal",
+    "value": {
+     "dark": "#0b7a6f",
+     "light": "#0b7a6f"
+    },
+    "usage": "Session colour 2, used in the same way (5.3:1)."
+   },
+   {
+    "name": "tone-plum",
+    "value": {
+     "dark": "#8a2f74",
+     "light": "#8a2f74"
+    },
+    "usage": "Session colour 3, used in the same way (7.4:1)."
+   },
+   {
+    "name": "tone-blue-ink",
+    "value": {
+     "dark": "#93b2ff",
+     "light": "#1f4fd8"
+    },
+    "usage": "Session colour 1 as text or a mark on a surface."
+   },
+   {
+    "name": "tone-teal-ink",
+    "value": {
+     "dark": "#4fd1c0",
+     "light": "#0b6e64"
+    },
+    "usage": "Session colour 2 as text or a mark on a surface."
+   },
+   {
+    "name": "tone-plum-ink",
+    "value": {
+     "dark": "#ef9fd6",
+     "light": "#8a2f74"
+    },
+    "usage": "Session colour 3 as text or a mark on a surface."
+   },
+   {
+    "name": "on-tone",
+    "value": {
+     "dark": "#ffffff",
+     "light": "#ffffff"
+    },
+    "usage": "Text on a session colour."
    },
    {
     "name": "ok",

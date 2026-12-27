@@ -1,22 +1,13 @@
 /* ── Photographs and page changes ── */
 
-/* The light on a portrait: the picture is black and white, and its colour appears where the light falls. */
-@property --lr { syntax: '<percentage>'; inherits: true; initial-value: -40%; }
-.tx-speaker__photo { --lr: -40%; transition: --lr 1100ms var(--ease-stage); }
-.tx-speaker .tx-speaker__photo :is(img, svg) { filter: contrast(1.04); }
-.tx-speaker__photo::before, .tx-speaker__photo::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
-  -webkit-mask: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), transparent var(--lr), #000 calc(var(--lr) + 38%)); mask: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), transparent var(--lr), #000 calc(var(--lr) + 38%)); }
-.tx-speaker__photo::before { background: #000; mix-blend-mode: saturation; }
-.tx-speaker__photo::after { background: rgba(0,0,0,0.18); }
-.tx-speaker:focus-visible .tx-speaker__photo, .tx-speaker.is-lit .tx-speaker__photo { --lr: 120%; }
-@media (hover: hover) { .tx-speaker:hover .tx-speaker__photo { --lr: 120%; } }
-@media (forced-colors: active) { .tx-speaker__photo::before, .tx-speaker__photo::after { display: none; } }
+/* A portrait is always in full colour. It moves a little closer towards the pointer. */
+.tx-speaker.is-lit .tx-speaker__photo :is(img, svg), .tx-speaker:focus-visible .tx-speaker__photo :is(img, svg) { transform: scale(1.05); }
 
 /* Faces in a programme: small round portraits beside the names, never under them */
 .tx-faces { display: flex; margin: 12px 0 0; }
 .tx-faces > * { display: block; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px var(--s2); }
 .tx-faces > * + * { margin-left: -8px; }
-.tx-faces img { display: block; width: 100%; height: auto; transform: scale(1.65); transform-origin: 50% 32%; }
+.tx-faces img { display: block; width: 100%; height: auto; transform: scale(1.3); transform-origin: 50% 30%; }
 
 /* Profile */
 dialog.tx-profile, dialog.tx-viewer { box-sizing: border-box; border: 0; padding: 0; margin: 0; max-width: none; max-height: none; width: 100%; height: 100%; background: transparent; color: var(--ink); overflow: hidden; }

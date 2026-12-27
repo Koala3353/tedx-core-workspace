@@ -9,7 +9,7 @@ These hold in every design, however new it is.
 - **The TEDx rules.** They come from TED, and no idea is a reason to break one.
 - **The facts.** Never invent a speaker, a biography, a quotation, a price, a capacity or a statistic. Use a visible placeholder instead.
 - **The logo and the name.** Use the supplied files, always as the complete picture and never cropped or in parts, on solid black or white, and write "TEDxAteneodeManilaU" in full.
-- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view.
+- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view, and each session keeps its own colour.
 - **The SVG library.** Icons come from the library, and each meaning keeps its one icon.
 - **Access for everyone.** Text contrast is at least 4.5 to 1, controls are at least 44px tall, everything works with a keyboard, and `prefers-reduced-motion` removes the movement.
 - **The registration path.** Forms use the form components, because their checking, error and submission behaviour has been tested. The surroundings of the form are open.

@@ -28,7 +28,7 @@ If the tool can open links, send it [llms.txt](https://koala3353.github.io/tedx-
 You are building the public website for TEDxAteneodeManilaU (event: Saturday, 17 April 2027, Leong Hall, Ateneo de Manila University, doors 1:00 PM Manila time).
 Load tokens.css, then stage.css, then stage.js (window.TEDxStage, no dependencies). Classes are prefixed tx-. <html data-theme="dark">.
 Look: corporate and formal. Near-black ground, one typeface (Inter, TED's standard typeface, never heavier than 700), softly rounded corners (buttons 12px, cards 14px, never sharp and never a full pill), fine rules instead of boxes, no glows under buttons. The character comes from type, photographs and motion that rises, pauses and settles like a voice. Black panels use .tx-stage, which is a plain flat ground. Never draw or render a stage, a spotlight, a curtain or a beam of light.
-Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink.
+Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink. Use colour with meaning: each session has one (data-tone="blue", "teal" or "plum"), and portraits are always in full colour, never black and white.
 Font: Inter throughout, with optical sizes. 700 for headings and large numbers, 600 for buttons and labels, 400 for body, tabular numbers. Nothing under 12px. Controls at least 44px tall. Keep the 2px white focus ring.
 Logo: only the supplied PNGs, always the complete picture. Never crop, mask, cover, animate, redraw or retype it, and never use the "x" alone. For loading, use TEDxStage.loader(el), where only the line below the logo moves.
 {{TEDX_RULES}}

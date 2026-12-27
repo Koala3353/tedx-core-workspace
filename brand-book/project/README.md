@@ -28,6 +28,8 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 - The ground is `app-bg` (#0b0b0c), and surfaces step up in lightness from there: `s1` for cards and fields, `s2` for raised cards and sheets, `s3` for secondary buttons and `s4` for the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
 - Text uses `ink` for headings and body, `ink-2` for supporting copy and `muted` for captions. All three clear 4.5:1 on every surface in both themes.
 - **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot, the loading line and measured progress. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
+- **Each session has a colour.** `tone-blue`, `tone-teal` and `tone-plum` belong to one session each and stay with it everywhere: on its speakers' cards, its card in the programme and its times. Add `data-tone` and never pick a colour only for decoration. Text on a filled colour is `on-tone`, and small marks on a surface use the matching `-ink` colour. None of them ever fills a button.
+- **Red also appears in large type**: one word of the theme, the days that remain and the seats that are left.
 - **Errors are amber** (`warn`), never red, so red always means "the brand" or "do this".
 - Status never relies on hue alone, because `ok`, `warn` and `info` always come with an icon and a word.
 - **The black panel** (`stage-black` #000000) is always black in both themes. Wrap it in `.tx-stage`, which also resets the text colours to white. It is a plain, flat ground with nothing drawn on it.
@@ -74,7 +76,7 @@ Motion carries the character of the brand, so it is deliberate: things rise, com
 
 ## Imagery
 
-- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the visitor selects them (SpeakerCard). The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
+- Speakers appear in real portraits, head and shoulders, in full colour at all times, with colour in the clothes or the background. Never show a person in black and white or darken a portrait, because it reads as a memorial. The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
 - Event photos use available light and show the stage, the audience and real moments. Nothing is placed on top of a photograph, whether text, a label, a watermark or a logo, because TED does not permit it. Captions sit below the picture and credit the photographer.
 - Never draw or render a stage, a spotlight, a curtain or a beam of light, whether as a picture, a gradient or a glow. Surfaces are one flat colour.
 

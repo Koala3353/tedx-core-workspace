@@ -1,6 +1,6 @@
 # LineUp
 
-The line-up presents the speakers side by side as narrow, darkened portraits. The chosen portrait widens over 580ms on `ease-stage` and gains its colour and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
+The line-up presents the speakers side by side as narrow portraits in full colour. The chosen portrait widens over 580ms on `ease-stage` and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
 
 **What you provide:** a `.tx-lineup__strip` with `role="tablist"`, one `.tx-lineup__p` button with `role="tab"` for each speaker, and a matching panel in `.tx-lineup__info`. Then call `TEDxStage.lineUp(el, { onChange })`. Mark the first speaker to show with `aria-selected="true"`.
 
@@ -12,7 +12,7 @@ The line-up presents the speakers side by side as narrow, darkened portraits. Th
 
 **Keyboard:** the left and right arrow keys move between speakers, and Home and End go to the first and last.
 
-**Reduced motion:** the widths change at once, and only the colour fades.
+**Reduced motion:** the widths change at once, and the portraits stay still.
 
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
@@ -29,11 +29,11 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
       <button class="tx-lineup__p" role="tab" id="lt4" aria-controls="lp4" aria-selected="false" aria-label="Speaker five"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
     </div>
     <div class="tx-lineup__info">
-      <div role="tabpanel" id="lp0" aria-labelledby="lt0"><p class="tx-lineup__name">Speaker one</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the first talk</p></div>
-      <div role="tabpanel" id="lp1" aria-labelledby="lt1"><p class="tx-lineup__name">Speaker two</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the second talk</p></div>
-      <div role="tabpanel" id="lp2" aria-labelledby="lt2"><p class="tx-lineup__name">Speaker three</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the third talk</p></div>
-      <div role="tabpanel" id="lp3" aria-labelledby="lt3"><p class="tx-lineup__name">Speaker four</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fourth talk</p></div>
-      <div role="tabpanel" id="lp4" aria-labelledby="lt4"><p class="tx-lineup__name">Speaker five</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fifth talk</p></div>
+      <div role="tabpanel" id="lp0" data-tone="blue" aria-labelledby="lt0"><p class="tx-lineup__name">Speaker one</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the first talk</p></div>
+      <div role="tabpanel" id="lp1" data-tone="blue" aria-labelledby="lt1"><p class="tx-lineup__name">Speaker two</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the second talk</p></div>
+      <div role="tabpanel" id="lp2" data-tone="teal" aria-labelledby="lt2"><p class="tx-lineup__name">Speaker three</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the third talk</p></div>
+      <div role="tabpanel" id="lp3" data-tone="plum" aria-labelledby="lt3"><p class="tx-lineup__name">Speaker four</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fourth talk</p></div>
+      <div role="tabpanel" id="lp4" data-tone="plum" aria-labelledby="lt4"><p class="tx-lineup__name">Speaker five</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the fifth talk</p></div>
     </div>
   </div>
 </div>

@@ -2,6 +2,16 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 4.1.0 (27 December 2026)
+
+**Added**
+- **Session colours**: blue, teal and plum, set with `data-tone` on speaker cards, session cards, programme rows and filters. A session keeps its colour everywhere.
+
+**Changed**
+- **Portraits are always in full colour.** The black and white effect is gone from **Speaker card**, **Speaker profile** and **Speaker line-up**, and videos are no longer darkened. `speakerLight()` now moves the portrait towards the pointer.
+- **Red in type**: one word of the theme, the days that remain and the seats that are left.
+- The sample portraits are brighter.
+
 ## 4.0.0 (27 December 2026)
 
 **Removed: please check your code**
