@@ -458,7 +458,7 @@ verify_jwt = true
 [functions.telegram-webhook]
 verify_jwt = false
 
-# Scheduled workers are called by .github/workflows/reminders.yml. Each one rejects any request
+# Scheduled workers are called every 15 minutes by runReminders in apps-script/Code.gs. Each one rejects any request
 # without its own constant-time-compared shared-secret header (x-notification-dispatch-secret,
 # x-email-dispatch-secret, x-telegram-dispatch-secret), so the platform JWT gate is off:
 # sb_secret_ API keys are not JWTs and would be refused before reaching that check.

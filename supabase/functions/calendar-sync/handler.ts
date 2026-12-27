@@ -15,18 +15,28 @@ export interface CalendarBackend {
   job(term:string,action:JobAction,fields:{ generation:string; work?:string; lease?:string; version?:number; outcome?:Outcome; etag?:string|null }):Promise<Job|null>
   workerTargets():Promise<{term:string;subject:string}[]>
 }
-export type CalendarOptions = { portal:string; dispatchSecret?:string }
+/** relaySecret: the key shared with the Apps Script project (APPS_SCRIPT_HMAC_SECRET), which starts the scheduled runs. */
+export type CalendarOptions = { portal:string; relaySecret?:string }
 
 const codes = {invalid:400,denied:403,reconnect:409,file_unavailable:404,unavailable:503,stale:409}
 const consentErrors = ['access_denied','admin_policy_enforced','org_internal','invalid_scope']
 // One scheduled run stops claiming new entries after this long, so it ends well inside the function limit.
-const workerBudgetMs = 100_000
+// Apps Script waits at most 60 seconds for a reply; whatever is left goes out on the next run.
+const workerBudgetMs = 40_000
 
-function sameSecret(given:string,expected:string) {
-  const a=new TextEncoder().encode(given), b=new TextEncoder().encode(expected)
-  let diff=a.length^b.length
-  for (let i=0;i<Math.max(a.length,b.length);i++) diff|=(a[i]??0)^(b[i]??0)
-  return diff===0
+/**
+ * Scheduled runs are signed like the calls to ops-report: ?ts=<unix seconds>&sig=hex(HMAC-SHA256(secret, ts+'.'+body)).
+ * Repeating a signed call within its 5 minutes only starts another run, and entries are claimed with leases.
+ */
+export async function signedRun(url:URL,raw:string,secret:string,now=Date.now()) {
+  const ts=url.searchParams.get('ts')??'', sig=(url.searchParams.get('sig')??'').toLowerCase()
+  if(!/^\d{10}$/.test(ts)||!/^[0-9a-f]{64}$/.test(sig)||!raw||raw.length>1024) return false
+  if(Math.abs(Math.floor(now/1000)-Number(ts))>300) return false
+  const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['verify'])
+  const bytes=new Uint8Array(sig.match(/../g)!.map(pair=>parseInt(pair,16)))
+  if(!await crypto.subtle.verify('HMAC',key,bytes,new TextEncoder().encode(ts+'.'+raw))) return false
+  // The same key signs other calls, so the body must ask for exactly this job.
+  try { const body=JSON.parse(raw) as Record<string,unknown>; return body?.v===1&&body.kind==='calendar-sync'&&String(body.ts)===ts } catch { return false }
 }
 
 export function calendarSyncHandler(backend:CalendarBackend,consent:ReturnType<typeof schoolGoogleConsent>,
@@ -106,10 +116,11 @@ export function calendarSyncHandler(backend:CalendarBackend,consent:ReturnType<t
     }
     const reply=(value:unknown,status=200)=>Response.json(value,{status,headers})
 
-    // Scheduled run (GitHub Actions): no browser origin, authenticated by the shared dispatch secret.
-    const dispatch=request.headers.get('x-calendar-dispatch-secret')
-    if(dispatch!==null) {
-      if(request.method!=='POST'||!options.dispatchSecret||!sameSecret(dispatch,options.dispatchSecret)) return reply({error:{code:'denied'}},403)
+    // Scheduled run (runReminders in apps-script/Code.gs): no browser origin, authenticated by its signature.
+    const url=new URL(request.url)
+    if(url.searchParams.has('sig')) {
+      const raw=request.method==='POST'?await request.text().catch(()=>''):''
+      if(!options.relaySecret||!await signedRun(url,raw,options.relaySecret)) return reply({error:{code:'denied'}},403)
       try { return reply({ok:true,terms:await runWorker()}) }
       catch { return reply({error:{code:'unavailable'}},503) }
     }

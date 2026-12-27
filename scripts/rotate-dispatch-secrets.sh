@@ -1,18 +1,15 @@
 #!/usr/bin/env bash
 # Makes fresh reminder dispatch secrets and stores them everywhere they're needed:
 #   - Supabase function secrets (dispatch-notifications, email-adapter read them on the next call)
-#   - GitHub Actions secrets (the "Reminders" workflow, kept as a backup)
 #   - printed ONCE here, for you to paste into Apps Script > Project Settings > Script properties
 # Run it yourself from the app folder:  bash scripts/rotate-dispatch-secrets.sh
-# Needs: openssl, gh (logged in, admin on the repo), and `pnpm exec supabase login` done.
+# Needs: openssl and `pnpm exec supabase login` done.
 set -euo pipefail
-REPO="Koala3353/tedx-core-workspace"
 PROJECT_REF="wyurosneoxfqqrrvstke"
 cd "$(dirname "$0")/.."
-for tool in openssl gh pnpm; do
+for tool in openssl pnpm; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
-gh auth status >/dev/null 2>&1 || { echo "Run 'gh auth login' first." >&2; exit 1; }
 
 NOTIFICATION_DISPATCH_SECRET="$(openssl rand -hex 32)"
 EMAIL_DISPATCH_SECRET="$(openssl rand -hex 32)"
@@ -24,9 +21,6 @@ printf 'NOTIFICATION_DISPATCH_SECRET=%s\nEMAIL_DISPATCH_SECRET=%s\n' "$NOTIFICAT
 
 echo "Saving to Supabase function secrets..."
 pnpm exec supabase secrets set --project-ref "$PROJECT_REF" --env-file "$ENV_FILE" >/dev/null
-echo "Saving to GitHub Actions secrets..."
-printf '%s' "$NOTIFICATION_DISPATCH_SECRET" | gh secret set NOTIFICATION_DISPATCH_SECRET -R "$REPO" >/dev/null
-printf '%s' "$EMAIL_DISPATCH_SECRET" | gh secret set EMAIL_DISPATCH_SECRET -R "$REPO" >/dev/null
 
 cat <<EOF
 

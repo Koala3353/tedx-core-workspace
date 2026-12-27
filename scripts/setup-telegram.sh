@@ -8,15 +8,13 @@
 #   3. sets the bot's commands and description,
 #   4. registers the webhook,
 #   5. runs the Telegram sender once (this makes "Connect Telegram" appear in the app),
-#   6. saves the dispatch secret to the GitHub backup workflow (if gh is signed in),
-#   7. puts the dispatch secret on your clipboard for the Apps Script property TELEGRAM_DISPATCH_SECRET.
+#   6. puts the dispatch secret on your clipboard for the Apps Script property TELEGRAM_DISPATCH_SECRET.
 #
 # Usage (from the app folder):  bash scripts/setup-telegram.sh
 set -euo pipefail
 
 PROJECT_REF="wyurosneoxfqqrrvstke"
 FUNCTIONS="https://${PROJECT_REF}.supabase.co/functions/v1"
-REPO="Koala3353/tedx-core-workspace"
 HERE="$(cd "$(dirname "$0")/.." && pwd)"
 SB="$HERE/node_modules/.bin/supabase"
 [ -x "$SB" ] || SB="npx --yes supabase"
@@ -27,7 +25,7 @@ fail() { printf '\n\033[31m%s\033[0m\n' "$1" >&2; exit 1; }
 command -v openssl >/dev/null || fail "openssl is needed."
 command -v curl >/dev/null || fail "curl is needed."
 
-say "Step 1 of 7: the bot token"
+say "Step 1 of 6: the bot token"
 TG_TOKEN=""
 if command -v pbpaste >/dev/null; then
   CLIP="$(pbpaste 2>/dev/null | tr -d '[:space:]' || true)"
@@ -46,7 +44,7 @@ echo "$ME" | grep -q '"ok":true' || fail "Telegram rejected the token. Copy it a
 BOT_USERNAME="$(echo "$ME" | sed -n 's/.*"username":"\([^"]*\)".*/\1/p')"
 echo "Token works for @${BOT_USERNAME}."
 
-say "Step 2 of 7: Supabase secrets"
+say "Step 2 of 6: Supabase secrets"
 TG_WEBHOOK="$(openssl rand -hex 32)"
 TG_DISPATCH="$(openssl rand -hex 32)"
 TG_KEY="$(openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n')"
@@ -64,7 +62,7 @@ $SB secrets set --project-ref "$PROJECT_REF" --env-file "$ENV_FILE" >/dev/null
 rm -f "$ENV_FILE"
 echo "Six Telegram secrets saved in Supabase."
 
-say "Step 3 of 7: bot commands and description"
+say "Step 3 of 6: bot commands and description"
 curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setMyCommands" \
   --data-urlencode 'commands=[{"command":"start","description":"Connect this chat or get help"},{"command":"help","description":"What this bot does and how to use it"},{"command":"stop","description":"Stop workspace alerts in this chat"}]' >/dev/null
 curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setMyDescription" \
@@ -73,7 +71,7 @@ curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setMyShortDescription" \
   --data-urlencode "short_description=Alerts from the TEDx Core Workspace" >/dev/null
 echo "Done."
 
-say "Step 4 of 7: webhook"
+say "Step 4 of 6: webhook"
 sleep 3  # give the new secrets a moment to reach the functions
 HOOK="$(curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setWebhook" \
   --data-urlencode "url=${FUNCTIONS}/telegram-webhook" \
@@ -83,19 +81,12 @@ HOOK="$(curl -sS "https://api.telegram.org/bot${TG_TOKEN}/setWebhook" \
 echo "$HOOK" | grep -q '"ok":true' || fail "setWebhook failed: $HOOK"
 echo "Webhook registered."
 
-say "Step 5 of 7: first run of the Telegram sender"
+say "Step 5 of 6: first run of the Telegram sender"
 RUN="$(curl -sS -X POST -H "x-telegram-dispatch-secret: ${TG_DISPATCH}" "${FUNCTIONS}/dispatch-telegram")"
 echo "$RUN" | grep -q '"bot":"ok"' && echo "Sender works. Connect Telegram now shows in Settings." \
   || echo "Sender answered: $RUN  (if it says token_rejected_or_unreachable, wait a minute and run step 5 again)"
 
-say "Step 6 of 7: GitHub backup workflow secret"
-if command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
-  printf '%s' "$TG_DISPATCH" | gh secret set TELEGRAM_DISPATCH_SECRET -R "$REPO" && echo "Saved to GitHub."
-else
-  echo "gh isn't signed in; skipped. (Optional backup.)"
-fi
-
-say "Step 7 of 7: Apps Script property"
+say "Step 6 of 6: Apps Script property"
 if command -v pbcopy >/dev/null; then
   printf '%s' "$TG_DISPATCH" | pbcopy
   echo "The dispatch secret is on your clipboard now."

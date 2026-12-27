@@ -2,27 +2,25 @@
 # One-time (and re-runnable) setup for scheduled reminders and Apps Script email delivery.
 # Run it yourself from the app folder:  bash scripts/setup-reminders.sh
 #
-# Needs: openssl, gh (logged in, with admin access to the repository), pnpm install done,
+# Needs: openssl, pnpm install done,
 # and `pnpm exec supabase login` done. It will:
 #   1. optionally apply pending migrations (supabase db push)
 #   2. generate fresh dispatch and HMAC secrets locally
-#   3. store them as GitHub Actions secrets and Supabase function secrets
+#   3. store them as Supabase function secrets
 #   4. deploy dispatch-notifications, email-adapter and dispatch-telegram
-#   5. print the Apps Script HMAC secret once, for Script properties
-# Secrets are never passed on a command line or echoed, except the single HMAC print at the end.
+#   5. print the three Apps Script values once, for Script properties
+# Secrets are never passed on a command line or echoed, except that one print at the end.
 set -euo pipefail
 
-REPO="Koala3353/tedx-core-workspace"
 PROJECT_REF="wyurosneoxfqqrrvstke"
 DEFAULT_ORIGIN="https://koala3353.github.io"
 DEFAULT_BASE_PATH="/tedx-core-workspace/"
 
 cd "$(dirname "$0")/.."
 
-for tool in openssl gh pnpm; do
+for tool in openssl pnpm; do
   command -v "$tool" >/dev/null 2>&1 || { echo "Missing required tool: $tool" >&2; exit 1; }
 done
-gh auth status >/dev/null 2>&1 || { echo "Run 'gh auth login' first." >&2; exit 1; }
 
 ask() { # ask VAR "Prompt" [default]
   local answer
@@ -30,7 +28,7 @@ ask() { # ask VAR "Prompt" [default]
   printf -v "$1" '%s' "$answer"
 }
 
-echo "Reminder setup for $REPO / Supabase project $PROJECT_REF"
+echo "Reminder setup for Supabase project $PROJECT_REF"
 echo
 
 ask APPS_SCRIPT_URL "Apps Script web app URL (ends in /exec)"
@@ -95,10 +93,6 @@ echo
 echo "Setting Supabase function secrets..."
 pnpm exec supabase secrets set --project-ref "$PROJECT_REF" --env-file "$ENV_FILE" >/dev/null
 
-echo "Setting GitHub Actions secrets..."
-printf '%s' "$NOTIFICATION_DISPATCH_SECRET" | gh secret set NOTIFICATION_DISPATCH_SECRET -R "$REPO" >/dev/null
-printf '%s' "$EMAIL_DISPATCH_SECRET" | gh secret set EMAIL_DISPATCH_SECRET -R "$REPO" >/dev/null
-
 echo "Deploying functions..."
 for fn in dispatch-notifications email-adapter dispatch-telegram; do
   pnpm exec supabase functions deploy "$fn" --project-ref "$PROJECT_REF" --use-api
@@ -113,11 +107,13 @@ Sender binding for supabase/snippets/approve-email-sender.sql (not secret):
   domain_id = $EMAIL_PROVIDER_DOMAIN_ID
   term_id   = $EMAIL_TERM_ID
 
-Paste this into Apps Script -> Project Settings -> Script properties as HMAC_SECRET.
-It is shown only once; re-run this script to rotate it.
+Paste these into Apps Script -> Project Settings -> Script properties.
+They are shown only once; re-run this script to rotate them.
 
-  HMAC_SECRET = $APPS_SCRIPT_HMAC_SECRET
+  HMAC_SECRET                  = $APPS_SCRIPT_HMAC_SECRET
+  NOTIFICATION_DISPATCH_SECRET = $NOTIFICATION_DISPATCH_SECRET
+  EMAIL_DISPATCH_SECRET        = $EMAIL_DISPATCH_SECRET
 
-Then run supabase/snippets/approve-email-sender.sql (two different admins) and trigger the
-"Reminders" workflow once from the GitHub Actions tab.
+Then run supabase/snippets/approve-email-sender.sql (two different admins), and run
+installReminderTrigger once from the Apps Script editor.
 EOF

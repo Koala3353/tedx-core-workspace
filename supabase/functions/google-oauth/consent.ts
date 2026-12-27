@@ -4,7 +4,8 @@ import {schoolAddress} from './protocol.ts'
 export type GoogleConsentConfig = {origin:string;clientId:string;clientSecret:string}
 export type GoogleConsentErrorCode = 'invalid' | 'denied' | 'reconnect' | 'file_unavailable' | 'unavailable' | 'stale'
 export class GoogleConsentError extends Error {
-  constructor(readonly code:GoogleConsentErrorCode){super(code)}
+  readonly code:GoogleConsentErrorCode
+  constructor(code:GoogleConsentErrorCode){super(code);this.code=code}
 }
 
 // anyAccount: the Google account may differ from the portal sign-in (e.g. the account that owns a shared calendar).

@@ -15,7 +15,7 @@
 # Needs: openssl, gh (logged in with admin access to the repository), pnpm install done,
 # and `pnpm exec supabase login` done. It will:
 #   1. store the OAuth client and fresh secrets as Supabase function secrets
-#   2. store the worker secret in GitHub Actions and turn on the settings card in the next site build
+#   2. turn on the settings card in the next site build
 #   3. deploy the calendar-sync function
 #   4. register the Core calendar as the approved target for the active term
 # The client secret is read without echo and never placed on a command line.
@@ -61,7 +61,6 @@ ask NOTE "Approval note (e.g. 'Core heads meeting 2026-12-10')" "Approved by the
 [[ "$NOTE" =~ ^[A-Za-z0-9\ .,:/()-]{1,200}$ ]] || { echo "Keep the note to letters, numbers and simple punctuation." >&2; exit 1; }
 
 ENCRYPTION_KEY="$(openssl rand 32 | openssl base64 -A | tr '+/' '-_' | tr -d '=')"
-DISPATCH_SECRET="$(openssl rand -hex 32)"
 
 umask 077
 ENV_FILE="$(mktemp)"; SQL_FILE="$(mktemp)"
@@ -71,15 +70,13 @@ trap 'rm -f "$ENV_FILE" "$SQL_FILE"' EXIT
   printf 'CALENDAR_OAUTH_CLIENT_ID=%s\n' "$CLIENT_ID"
   printf 'CALENDAR_OAUTH_CLIENT_SECRET=%s\n' "$CLIENT_SECRET"
   printf 'CALENDAR_OAUTH_ENCRYPTION_KEY=%s\n' "$ENCRYPTION_KEY"
-  printf 'CALENDAR_DISPATCH_SECRET=%s\n' "$DISPATCH_SECRET"
 } >"$ENV_FILE"
 
 echo
 echo "Setting Supabase function secrets..."
 pnpm exec supabase secrets set --project-ref "$PROJECT_REF" --env-file "$ENV_FILE" >/dev/null
 
-echo "Setting GitHub Actions secret and build variable..."
-printf '%s' "$DISPATCH_SECRET" | gh secret set CALENDAR_DISPATCH_SECRET -R "$REPO" >/dev/null
+echo "Setting the site build variable..."
 gh variable set VITE_CALENDAR_SYNC_ENABLED -R "$REPO" --body true >/dev/null
 
 echo "Deploying calendar-sync..."
@@ -111,6 +108,7 @@ Next:
   1. Re-run the "Deploy to GitHub Pages" workflow (or push any commit) so the settings card appears.
   2. $CUSTODIAN signs in to the portal, opens Event -> Schedule, and presses "Connect Google Calendar",
      choosing the Google account that owns the Core calendar.
-  3. Pick committee colours on the same card. Entries appear within about 15 minutes
+  3. Pick committee colours on the same card. Entries appear within about 15 minutes,
+     because runReminders in Apps Script starts the sync (it needs HMAC_SECRET from scripts/setup-reminders.sh)
      (or press "Send next pending change" to publish one now).
 EOF

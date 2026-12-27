@@ -12,7 +12,7 @@ const service=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
 const clientId=Deno.env.get('CALENDAR_OAUTH_CLIENT_ID')
 const clientSecret=Deno.env.get('CALENDAR_OAUTH_CLIENT_SECRET')
 const secret=Deno.env.get('CALENDAR_OAUTH_ENCRYPTION_KEY')
-const dispatchSecret=Deno.env.get('CALENDAR_DISPATCH_SECRET')
+const relaySecret=Deno.env.get('APPS_SCRIPT_HMAC_SECRET')
 const basePath=(Deno.env.get('APP_BASE_PATH')||'/').replace(/\/$/,'')
 
 if(Deno.env.get('CALENDAR_SYNC_ENABLED')!=='true'||!origin||!url||!anon||!service||!clientId||!clientSecret||!secret) {
@@ -63,5 +63,5 @@ if(Deno.env.get('CALENDAR_SYNC_ENABLED')!=='true'||!origin||!url||!anon||!servic
       return Array.isArray(list)?list:[]
     },
   }
-  Deno.serve(calendarSyncHandler(backend,consent,googleCalendar(),key,origin,{portal:origin+basePath,dispatchSecret}))
+  Deno.serve(calendarSyncHandler(backend,consent,googleCalendar(),key,origin,{portal:origin+basePath,relaySecret}))
 }

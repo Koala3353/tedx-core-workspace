@@ -17,10 +17,9 @@
  *                optional, the same value as the Supabase secret of that name; runReminders() also sends
  *                Telegram alerts once it is set (see email-previews/round10/NOTIFICATIONS-SETUP.md)
  *
- * Reminders: runReminders() calls the dispatch-notifications and email-adapter functions, like the GitHub
- * "Reminders" workflow, but from a time-driven trigger that actually fires every 15 minutes (GitHub's
- * scheduler was firing every 6-9 hours). Run installReminderTrigger() once from the editor to set it up.
- * Running both this trigger and the GitHub workflow is safe: jobs are claimed with leases.
+ * Reminders: runReminders() calls the dispatch-notifications, email-adapter and dispatch-telegram functions,
+ * then updates the shared Google Calendar (calendar-sync, signed with HMAC_SECRET), from a time-driven trigger
+ * every 15 minutes. Run installReminderTrigger() once from the editor to set it up.
  */
 
 var SENDER_NAME = 'TEDxAteneodeManilaU Core Workspace';
@@ -233,6 +232,23 @@ function runReminders() {
       console.error(step.fn + ' failed: ' + error);
     }
   });
+  syncCalendar_();
+}
+
+/** Publishes new and changed meetings, tasks and deliverables to the shared Google Calendar. */
+function syncCalendar_() {
+  var secret = PropertiesService.getScriptProperties().getProperty('HMAC_SECRET');
+  if (!secret || secret.length < 32) { console.warn('HMAC_SECRET is not set; skipping calendar-sync'); return; }
+  var ts = String(Math.floor(Date.now() / 1000));
+  var body = JSON.stringify({ v: 1, kind: 'calendar-sync', ts: ts });
+  var sig = hex_(Utilities.computeHmacSha256Signature(ts + '.' + body, secret, Utilities.Charset.UTF_8));
+  try {
+    var response = UrlFetchApp.fetch(FUNCTIONS_URL + '/calendar-sync?ts=' + ts + '&sig=' + sig,
+      { method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true });
+    console.log('calendar-sync HTTP ' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 300));
+  } catch (error) {
+    console.error('calendar-sync failed: ' + error);
+  }
 }
 
 /** Run once from the editor (Run > installReminderTrigger). Replaces any earlier reminder trigger. */
