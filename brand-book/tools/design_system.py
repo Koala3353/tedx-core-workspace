@@ -30,7 +30,7 @@ short = (P / 'tedx-rules-short.md').read_text().strip().replace('\n\n', '\n').re
 put('use-with-ai.md', (P / 'use-with-ai.md').read_text().replace('{{TEDX_RULES}}', 'TEDx rules. ' + short))
 
 # Frames that need more room here than on the site, measured at 1000px wide.
-HEIGHTS = {'Accordion': 400, 'Agenda': 440, 'ConfirmationEmail': 1800, 'Countdown': 460, 'EmptyState': 430, 'Loaders': 970, 'SpeakerCard': 520, 'Ticket': 280, 'TitleSequence': 440}
+HEIGHTS = {'Accordion': 400, 'Agenda': 500, 'ConfirmationEmail': 1800, 'Countdown': 460, 'EmptyState': 430, 'Loaders': 970, 'SpeakerCard': 520, 'Ticket': 280, 'TitleSequence': 440}
 centre = re.sub(r'^/\*.*?\*/\n', '', (ROOT / 'site-src' / 'preview.css').read_text(), flags=re.S)
 centre += 'body > .tx-frame { width: 100%; box-sizing: border-box; }\n'  # claude.ai adds its own element first, so :first-child does not match there
 for d in sorted((P / 'components').iterdir()):
