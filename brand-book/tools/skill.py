@@ -41,6 +41,8 @@ This file is enough to start. Open the others only when the task calls for them,
 | Any component | `references/components/INDEX.md`, then only the file for that component |
 | Two components seem to fit | `references/choosing.md` |
 | Any form | `references/forms.md` |
+| Any icon, divider or line graphic, or a certificate | `references/svg.md` |
+| A new section, component or effect that is not in the book, or a request for something original | `references/innovating.md` |
 | Any wording | `references/language.md` |
 | Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
 | Animation or timing | `references/motion.md` |
@@ -68,6 +70,21 @@ Never open every component file at once.
 - No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no glows or tinted corners, no clip art or drawn people, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
+## Go beyond the components
+
+The components are the minimum standard, not the limit. You are encouraged to invent sections, layouts, interactions, graphics and motion that are not in this book, when they help the visitor and come from this event. Never refuse an idea, and never flatten it into cards, only because no component exists for it.
+
+- **Fixed in every design:** the TEDx rules, true facts, the logo and name, the tokens (colour, type, spacing, corners, easing), one red-filled element per view, the SVG library, accessibility, and the form components for registration.
+- **Open:** composition, scale, new sections and components, new motion (including canvas and WebGL when the page is complete without them), new line graphics and interactions. The page recipe below is a starting point, so reorder, merge or replace its sections when there is a reason.
+- For a page or a principal section, first propose two or three directions, from safe to bold, unless the user asked for something exact. Prefix new classes with `ev-`, and never edit `stage.css` or `stage.js`.
+- Provide a still version for reduced motion, a 360px layout and a plain fallback. At the end, list what you added and why.
+
+Read `references/innovating.md` before you design anything new.
+
+## Icons and SVG (required)
+
+Take every icon and line graphic from `assets/svg/`, by the meaning given in `references/svg.md`. Never add another icon set, an icon font or an icon drawn from memory. If one is missing, take it from Lucide with a 1.75 line, and tell the user that you added it.
+
 ## Forms
 
 This is a component library, so it contains no registration form, server or storage. `SignUpForm` is a sample pattern. Build the real form from the components, with the fields that the organising team confirms, and connect it to the project's own server.
@@ -88,7 +105,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 - Turn questions used as openers into "If" sentences: "If you require assistance, please contact the organising team."
 - Dates read "Saturday, 17 April 2027" and times "2:00 PM", in Manila time. The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
 
-## Page recipe
+## Page recipe (a starting point)
 
 0. `.tx-hd` at the top, with a skip link.
 1. Hero in `.tx-stage` with `stageLight(el, {{ strike: true, veil: true }})`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
@@ -99,7 +116,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 
 ## Components and helpers
 
-Each row below has its own file in `references/components/`, with the guidelines and working markup. Copy that markup rather than writing it again.
+Each row below has its own file in `references/components/`, with the guidelines and working markup. When you use one, copy its markup rather than writing it again. When none fits, design a new one, as "Go beyond the components" explains.
 
 | Need | Use |
 |---|---|
@@ -159,7 +176,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 1. Where Node is available, run `node scripts/check-tedx.mjs <your pages folder> --home <your homepage.html>` from this skill, and fix everything it lists. It finds wrong names, a missing licence line, missing homepage items, sponsors on the homepage, emoji and dashes.
 2. The script cannot see images. Therefore, check by eye that the logo is on solid black or white, that nothing sits on a photograph, and that each photographer is credited.
 3. Confirm that each view has one red button, that errors are amber, and that nothing was invented.
-4. Tell the user which TEDx rules applied, and list any placeholder that still needs real information.
+4. Tell the user which TEDx rules applied, name anything new that you designed and any icon you added, and list any placeholder that still needs real information.
 '''
 for d in ('assets', 'references', 'scripts'): (K/d).mkdir(parents=True, exist_ok=True)
 (K/'SKILL.md').write_text(skill)
@@ -169,7 +186,16 @@ shutil.copytree(P/'fonts', K/'assets'/'fonts', dirs_exist_ok=True)
 shutil.copytree(P/'assets'/'stage', K/'assets'/'stage', dirs_exist_ok=True)
 (K/'assets'/'stage.js').write_text(bundle('js').replace("'/_blob/abc10a5df8b03ed8197d6ffad0e1e175'",'LOGO').replace('(function () {', "(function () {\n  var LOGO = document.currentScript && document.currentScript.src ? new URL('tedx-logo-on-dark.png', document.currentScript.src).href : 'tedx-logo-on-dark.png';", 1))
 shutil.copy(P/'tokens.json', K/'references'/'tokens.json')
-for n in ('choosing.md', 'forms.md', 'CHANGELOG.md'): shutil.copy(P/n, K/'references'/n)
+import json
+ix = json.loads((P/'svg'/'index.json').read_text())
+shutil.rmtree(K/'assets'/'svg', ignore_errors=True); shutil.copytree(P/'svg', K/'assets'/'svg')
+guide = (P/'svg.md').read_text().replace('{{ICONS}}', str(len(ix['icons']))).replace('{{GRAPHICS}}', str(len(ix['graphics'])))
+guide += '\n## Index\n\nThe files are in `assets/svg/icons/`, `assets/svg/graphics/` and `assets/svg/sprite.svg`.\n'
+for g in dict.fromkeys(i['group'] for i in ix['icons']):
+    guide += '\n### %s\n\n' % g + '\n'.join('- `%s`: %s' % (i['name'], i['use']) for i in ix['icons'] if i['group'] == g) + '\n'
+guide += '\n### Graphics\n\n' + '\n'.join('- `%s`: %s' % (x['name'], x['use']) for x in ix['graphics']) + '\n'
+(K/'references'/'svg.md').write_text(guide)
+for n in ('innovating.md', 'choosing.md', 'forms.md', 'CHANGELOG.md'): shutil.copy(P/n, K/'references'/n)
 shutil.copy(P/'stage.d.ts', K/'assets'/'stage.d.ts')
 shutil.copy(P/'motion.md', K/'references'/'motion.md')
 shutil.copy(P/'language.md', K/'references'/'language.md')

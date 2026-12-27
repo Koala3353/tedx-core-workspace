@@ -2,6 +2,15 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 3.2.0 (27 December 2026)
+
+**Added**
+- **SVG library**: the required icons, each with one meaning, together with line graphics, a sprite and an A4 certificate.
+- **Designing beyond the book**: what stays fixed, what is open, and how to add something new safely. The skill and the brief now tell AI tools that the components are the minimum standard, not the limit.
+- The rule checker reports other icon sets.
+
+Nothing in the components changed, so no page needs an edit.
+
 ## 3.1.0 (27 December 2026)
 
 **Added**

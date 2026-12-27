@@ -38,6 +38,8 @@ This file is enough to start. Open the others only when the task calls for them,
 | Any component | `references/components/INDEX.md`, then only the file for that component |
 | Two components seem to fit | `references/choosing.md` |
 | Any form | `references/forms.md` |
+| Any icon, divider or line graphic, or a certificate | `references/svg.md` |
+| A new section, component or effect that is not in the book, or a request for something original | `references/innovating.md` |
 | Any wording | `references/language.md` |
 | Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
 | Animation or timing | `references/motion.md` |
@@ -65,6 +67,21 @@ Never open every component file at once.
 - No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no glows or tinted corners, no clip art or drawn people, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
+## Go beyond the components
+
+The components are the minimum standard, not the limit. You are encouraged to invent sections, layouts, interactions, graphics and motion that are not in this book, when they help the visitor and come from this event. Never refuse an idea, and never flatten it into cards, only because no component exists for it.
+
+- **Fixed in every design:** the TEDx rules, true facts, the logo and name, the tokens (colour, type, spacing, corners, easing), one red-filled element per view, the SVG library, accessibility, and the form components for registration.
+- **Open:** composition, scale, new sections and components, new motion (including canvas and WebGL when the page is complete without them), new line graphics and interactions. The page recipe below is a starting point, so reorder, merge or replace its sections when there is a reason.
+- For a page or a principal section, first propose two or three directions, from safe to bold, unless the user asked for something exact. Prefix new classes with `ev-`, and never edit `stage.css` or `stage.js`.
+- Provide a still version for reduced motion, a 360px layout and a plain fallback. At the end, list what you added and why.
+
+Read `references/innovating.md` before you design anything new.
+
+## Icons and SVG (required)
+
+Take every icon and line graphic from `assets/svg/`, by the meaning given in `references/svg.md`. Never add another icon set, an icon font or an icon drawn from memory. If one is missing, take it from Lucide with a 1.75 line, and tell the user that you added it.
+
 ## Forms
 
 This is a component library, so it contains no registration form, server or storage. `SignUpForm` is a sample pattern. Build the real form from the components, with the fields that the organising team confirms, and connect it to the project's own server.
@@ -85,7 +102,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 - Turn questions used as openers into "If" sentences: "If you require assistance, please contact the organising team."
 - Dates read "Saturday, 17 April 2027" and times "2:00 PM", in Manila time. The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM (UTC+8). Write the name as "TEDxAteneodeManilaU".
 
-## Page recipe
+## Page recipe (a starting point)
 
 0. `.tx-hd` at the top, with a skip link.
 1. Hero in `.tx-stage` with `stageLight(el, { strike: true, veil: true })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
@@ -96,7 +113,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 
 ## Components and helpers
 
-Each row below has its own file in `references/components/`, with the guidelines and working markup. Copy that markup rather than writing it again.
+Each row below has its own file in `references/components/`, with the guidelines and working markup. When you use one, copy its markup rather than writing it again. When none fits, design a new one, as "Go beyond the components" explains.
 
 | Need | Use |
 |---|---|
@@ -156,7 +173,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 1. Where Node is available, run `node scripts/check-tedx.mjs <your pages folder> --home <your homepage.html>` from this skill, and fix everything it lists. It finds wrong names, a missing licence line, missing homepage items, sponsors on the homepage, emoji and dashes.
 2. The script cannot see images. Therefore, check by eye that the logo is on solid black or white, that nothing sits on a photograph, and that each photographer is credited.
 3. Confirm that each view has one red button, that errors are amber, and that nothing was invented.
-4. Tell the user which TEDx rules applied, and list any placeholder that still needs real information.
+4. Tell the user which TEDx rules applied, name anything new that you designed and any icon you added, and list any placeholder that still needs real information.
 
 
 ---
@@ -292,6 +309,7 @@ The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila Univers
 - Load `tokens.css`, then `components/bundle.css`, then `components/bundle.js`. The script defines `window.TEDxStage` and needs no dependencies or framework, and every class is prefixed `tx-`.
 - Pages that need less can load `core`, `forms` and `scenes` instead, in that order, and each has a minified copy. `stage.d.ts` holds the types, and `TEDxStage.version` returns the version in use.
 - In React, Vue or Svelte, start a helper once its element is on the page, and call `destroy()` when it leaves. `TEDxStage.destroy(root)` undoes everything inside an element.
+- **Designing beyond the book** explains how to add something new. The components are the minimum standard, not the limit.
 - **Choosing a component** says which one to use when several fit, and **Forms** explains what each control submits. This is a component library, so the real registration form, its fields and its server belong to the event site.
 - Fonts are self-hosted as `fonts/inter-latin-opsz-normal.woff2` (Inter Variable with optical sizes, 100 to 900). In a Vite or Next project, install `@fontsource-variable/inter` and import `@fontsource-variable/inter/opsz.css` instead.
 - Set `data-theme="dark"` on `<html>` by default. The light theme exists and is complete, but the public site is dark-first.
@@ -351,10 +369,10 @@ Motion carries the character of the brand, so it is deliberate: light rises, sub
 
 ## Iconography
 
-- The portal uses **Lucide** icons (MIT) on a 24px grid, with `stroke-width` 1.75 in navigation and 2.2 in status labels, round caps and joins, and `currentColor`. Use the same set (`lucide` or `lucide-react`) on the public site, while the previews here draw the few they need inline in that style.
+- Every icon comes from the **SVG library** (`svg/`, explained in svg.md), which holds **Lucide** icons and a few stage icons drawn for this event. They use a 24px grid, a 1.75 line, round caps and joins, and `currentColor`. Each meaning has one icon.
 - Icons sit at 18px in buttons and rows, 14px in status labels and 23px in tab bars.
 - Never use emoji anywhere, whether as icons or as decoration, and avoid icon-in-a-circle feature grids.
-- There are no illustrations. The stage pictures (see StageLight) are the only drawn material, and everything else is a real photograph.
+- There are no illustrations of people or objects. The stage pictures (see StageLight) and the line graphics in the SVG library are the only drawn material, and everything else is a real photograph.
 
 ## Imagery
 
@@ -374,6 +392,256 @@ TED sets rules for every TEDx website, and they are listed on the **TEDx rules**
 ## Intentional additions
 
 The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, the **wipe**, **curtain** and **spotlight** reveals, and the eight scenes: **LitText**, **LineUp**, **TearTicket**, **CurtainOpen**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**. Version 2 added five more for the event site: **SiteHeader**, **NoticeBanner**, **TalkVideo**, **SponsorList** and **VenueBlock**. Version 3.1 added three that work with photographs and page changes: **SpeakerProfile**, **Gallery** and **PageTransition**.
+
+
+---
+
+# Designing beyond the book
+
+The components are the minimum standard, not the limit. The event website should have ideas that nobody has drawn yet, so an AI tool or a designer may invent new sections, layouts, interactions and motion. A small set of things stays fixed, and everything else is open.
+
+## What stays fixed
+
+These hold in every design, however new it is.
+
+- **The TEDx rules.** They come from TED, and no idea is a reason to break one.
+- **The facts.** Never invent a speaker, a biography, a quotation, a price, a capacity or a statistic. Use a visible placeholder instead.
+- **The logo and the name.** Use the supplied files on solid black or white, and write "TEDxAteneodeManilaU" in full.
+- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view.
+- **The SVG library.** Icons come from the library, and each meaning keeps its one icon.
+- **Access for everyone.** Text contrast is at least 4.5 to 1, controls are at least 44px tall, everything works with a keyboard, and `prefers-reduced-motion` removes the movement.
+- **The registration path.** Forms use the form components, because their checking, error and submission behaviour has been tested. The surroundings of the form are open.
+
+## What is open
+
+- **Composition.** Use asymmetry, very large type, overlapping planes, horizontal movement or one idea on a full screen. No page has to follow the page recipe section by section.
+- **New sections.** A section that is not in the book is welcome when it helps the visitor to understand, decide or prepare.
+- **New components.** Build one when nothing here fits, or when something here fits only by force.
+- **New motion.** Begin with things that happen in a theatre: light finding a person, a curtain, a scene change, a pause before speaking. New movement may use canvas, WebGL or scroll, provided that the page is complete without it.
+- **New graphics.** Draw with thin lines, type, ticks, seats, tickets and light. Data about the programme may become a drawing too.
+- **Interaction.** A visitor may choose, arrange, collect or compare something, as long as the main information never depends on it.
+
+## How to invent something
+
+1. **Name the purpose.** Complete this sentence first: "This helps the visitor to ...". If it cannot be completed, leave the idea out.
+2. **Look in the book.** If a component already does the work well, use it, and spend the effort elsewhere.
+3. **Propose before building.** For a page or a principal section, describe two or three different directions in a few lines each. Include one that is safe and one that is bold, and then build the one that is chosen. If nobody is available to choose, build the one that serves the purpose best.
+4. **Take the idea from this event.** The theme, the hall, the programme and the speakers are better sources than current design trends.
+5. **Build it as an addition.** Prefix new classes with `ev-`, use the variables from `tokens.css`, and never edit `stage.css` or `stage.js`. The library can then be updated without losing the work.
+6. **Give it a quiet version.** Provide a still state for reduced motion, a layout for a 360px phone, and plain content for a browser that lacks the feature.
+
+## Before it is accepted
+
+- **The name test.** Replace our name with that of another conference. If the design suits it equally well, it is not specific enough yet.
+- **The still test.** Stop all movement. The page must remain well composed and complete.
+- **The phone test.** Use it with one thumb at 360px wide, on an ordinary phone, without stutter. Animate `transform` and `opacity` only.
+- **The first ten seconds.** A new visitor can still find the date, the venue and the way to register.
+- **The family test.** Place it beside the Sample page. It should look new, but it should look like the same event.
+
+## What still counts as a mistake
+
+Freedom is not a return to the usual habits of AI design. Purple or blue gradients, glows, glass panels, floating blobs, pill-shaped buttons, icons in circles above three equal cards, clip art, emoji and generated faces remain out, because they say nothing about this event.
+
+## Reporting an addition
+
+At the end of the work, list each thing you invented, the purpose it serves, and what you checked. If the team keeps it, it may join the book as a new component.
+
+## A prompt that invites new ideas
+
+```text
+Build [page or section] for TEDxAteneodeManilaU with the TEDx Stage system. Treat its components as the minimum standard, not as the limit. Keep everything under "What stays fixed" in innovating.md, and invent freely in the rest. First propose three directions in two lines each: one that uses existing components, one that adds a new idea, and one that is bold. Wait for my choice, then build it and list what you added.
+```
+
+
+---
+
+# SVG library
+
+Every icon and line graphic on the event website comes from this library, so that the whole site looks as if one person drew it. There are 83 icons, 6 graphics and a certificate.
+
+## Rules
+
+- **Use the library first.** Do not add another icon set, an icon font, emoji or an icon drawn from memory.
+- **One meaning, one icon.** The index says what each icon stands for. For example, `calendar` always means a date, and `triangle-alert` always means a warning or an error.
+- **Pair icons with words.** An icon may stand alone only on a familiar control such as close or search, and that control then needs an `aria-label`.
+- **Leave the drawing as it is.** Icons use a 24px grid, a 1.75 line, round ends and `currentColor`. Change the size and the text colour, never the shape or the line style.
+- **Sizes.** Use 18px in buttons and rows, 14px in status labels, 24px in navigation and 48px at most. An icon is never the main picture of a section.
+- **Colour.** Icons take the colour of their text. Red is used only through `--accent-ink`, and errors use `--warn`.
+- **Graphics stay quiet.** Use one in a section, behind or between content, with `aria-hidden="true"`. Never place one over a photograph or behind the logo.
+
+The library components already contain the icons they need, so leave those as they are.
+
+## Using an icon
+
+Copy the SVG into the page, or place `sprite.svg` on the event website and refer to one icon at a time. The sprite must be served from the same website as the page.
+
+```html
+<button class="tx-btn tx-btn--secondary" type="button">
+  <svg width="18" height="18" aria-hidden="true"><use href="/svg/sprite.svg#calendar-plus"/></svg>
+  <span class="tx-btn__label">Add to calendar</span>
+</button>
+
+<!-- without words, the control needs a name -->
+<button type="button" aria-label="Close"><svg width="18" height="18" aria-hidden="true"><use href="/svg/sprite.svg#x"/></svg></button>
+```
+
+In React, `lucide-react` provides the same icons under the same names, for example `<CalendarPlus size={18} strokeWidth={1.75} aria-hidden />`. The icons in the group "The stage" were drawn for this event, so take those from the library.
+
+## When an icon is missing
+
+1. Look for a near meaning in the index, because the same idea may have another name.
+2. If there is none, take the icon from [Lucide](https://lucide.dev), which is the source of this library, and set the line to 1.75.
+3. If Lucide has none either, draw it on the same grid: a 24px canvas with 2px of clear space, a 1.75 line, round ends, no fill, and as few lines as possible. Check it at 18px before you use it.
+
+List any icon you added at the end of the work, so that the team can add it to the library.
+
+## The certificate
+
+`certificate.svg` is an A4 landscape page for speakers, volunteers and participants. The logo and the stage picture are inside the file, so it can be sent or printed on its own. Replace the placeholders by their ids, and never issue one with an unconfirmed name or signature.
+
+| Id | Content |
+|---|---|
+| `cert-kind` | The type, for example "Certificate of appreciation" |
+| `cert-name` | The full name, as the person writes it |
+| `cert-line-1`, `cert-line-2` | The reason, the date and the venue |
+| `cert-sign-1`, `cert-post-1` | The first signatory and position |
+| `cert-sign-2`, `cert-post-2` | The second signatory and position |
+
+```html
+<div id="certificate"></div>
+<script>
+fetch('/svg/certificate.svg').then(function (r) { return r.text(); }).then(function (svg) {
+  document.getElementById('certificate').innerHTML = svg;
+  function put(id, text) { document.getElementById(id).textContent = text; }
+  put('cert-kind', 'Certificate of appreciation');
+  put('cert-name', '[Full name]');
+  put('cert-line-1', 'in recognition of their contribution as [role] at TEDxAteneodeManilaU,');
+  /* A long name becomes smaller, so it stays inside the line. */
+  var n = document.getElementById('cert-name');
+  if (n.getBBox().width > 655) n.setAttribute('font-size', Math.floor(46 * 655 / n.getBBox().width));
+});
+</script>
+```
+
+To make a PDF, print that page on A4 landscape without margins. Load `tokens.css` first, so that the text is set in Inter.
+
+## Licence
+
+The stage icons, the graphics and the certificate were made for this event. All other icons are from Lucide and may be used freely under the ISC licence, which is included as `LICENSE.txt`.
+
+## Index
+
+The files are in `assets/svg/icons/`, `assets/svg/graphics/` and `assets/svg/sprite.svg`.
+
+### The stage
+
+- `stage-light`: The stage, or a principal moment
+- `curtain-open`: The event begins
+- `curtain-closed`: Not yet open, or ended
+- `stand-mic`: A talk in progress
+- `hall-seat`: A seat, or the seating plan
+- `torn-ticket`: Admitted, or a used ticket
+- `cue-cards`: Speaker notes or resources
+- `clicker`: Slides or a presentation
+
+### The event
+
+- `calendar`: A date
+- `calendar-plus`: Add to calendar
+- `clock`: A time
+- `map-pin`: The venue or an address
+- `ticket`: A ticket or registration
+- `qr-code`: The code on a ticket
+- `scan-qr-code`: Check-in at the door
+- `mic-vocal`: A speaker or a talk
+- `theater`: A performance
+- `list-ordered`: The programme
+- `coffee`: A break
+- `id-card-lanyard`: A badge or a volunteer
+- `users`: The audience or a team
+- `user-round`: One person
+- `lightbulb`: An idea or the theme
+- `quote`: A confirmed quotation
+
+### Getting there
+
+- `navigation`: Directions
+- `bus-front`: A bus or a jeepney
+- `train-front`: A train
+- `square-parking`: Parking
+- `accessibility`: Accessible entry or seating
+- `door-open`: An entrance
+- `map`: A map
+- `phone`: Telephone
+- `luggage`: Bag storage
+
+### Actions
+
+- `arrow-right`: Continue, or a link onward
+- `arrow-left`: Back
+- `arrow-up-right`: A link that leaves the site
+- `download`: Download
+- `upload`: Upload
+- `copy`: Copy
+- `share-2`: Share
+- `link`: A link
+- `search`: Search
+- `sliders-horizontal`: Filters
+- `printer`: Print
+- `pencil`: Edit
+- `trash-2`: Delete
+- `plus`: Add
+- `minus`: Remove one
+- `x`: Close
+- `menu`: Open the menu
+- `ellipsis`: More options
+- `bookmark`: Save
+- `heart`: Favourite
+- `rotate-ccw`: Try again
+- `eye`: Show
+- `eye-off`: Hide
+
+### Controls
+
+- `check`: Selected or completed
+- `chevron-down`: Opens below
+- `chevron-up`: Closes upward
+- `chevron-left`: Previous
+- `chevron-right`: Next
+- `play`: Play
+- `pause`: Pause
+- `volume-2`: Sound on
+- `volume-x`: Sound off
+- `captions`: Captions
+- `maximize`: Full screen
+- `sun`: Light theme
+- `moon`: Dark theme
+- `globe`: Language
+
+### Messages
+
+- `circle-check`: Success
+- `triangle-alert`: A warning or an error, in amber
+- `info`: Information
+- `circle-question-mark`: Help
+- `bell`: A notice
+- `mail`: Email
+- `message-circle`: A message
+- `lock`: Private or secure
+- `shield-check`: Privacy and consent
+- `file-text`: A document
+- `image`: A photograph
+- `award`: A certificate
+- `wifi-off`: No connection
+
+### Graphics
+
+- `rule-ticks`: A divider between major sections, marked like a stage ruler
+- `perforation`: The tear line of a ticket or a pass
+- `light-rings`: Pools of light behind a number or a short heading
+- `curtain-folds`: A quiet curtain at the edge of a section
+- `hall-rows`: Rows of seats with one lit. It is decorative, so it is not the plan of the venue
+- `corner-marks`: Marks around one photograph or figure
 
 
 ---

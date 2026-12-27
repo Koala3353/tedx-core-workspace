@@ -350,7 +350,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '3.1.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words, stageLight: stageLight, boot: boot,
+  window.TEDxStage = { version: '3.2.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words, stageLight: stageLight, boot: boot,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();

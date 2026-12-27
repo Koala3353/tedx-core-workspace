@@ -134,7 +134,7 @@ def md(src, shift=0):
 
 def code_block(code, lang=''):
     return ('<div class="code"><div class="code__bar"><span>%s</span><button class="copy" type="button" data-copy>Copy</button></div>'
-            '<pre><code>%s</code></pre></div>') % (html.escape(lang or 'text'), html.escape(code))
+            '<pre tabindex="0"><code>%s</code></pre></div>') % (html.escape(lang or 'text'), html.escape(code))
 
 
 def slug(t):
@@ -284,12 +284,34 @@ pages = [
      'lead': 'Motion carries the character of the brand and is modelled on stage lighting. This page lists every animation with its timing.',
      'html': md(re.sub(r'^# .*\n', '', motion_md), 0) + '<h2 id="durations">Duration tokens</h2>' + token_table('duration') + '<h2 id="easing">Easing tokens</h2>' + token_table('easing')},
     {'id': 'imagery', 'title': 'Logo, icons and imagery', 'kicker': 'Foundations',
-     'lead': 'Only the supplied logo artwork and Lucide icons may be used, and photographs always show real people.',
+     'lead': 'Only the supplied logo artwork and the icons in the SVG library may be used, and photographs always show real people.',
      'html': md('## Logo\n' + top['Logo'] + '\n## Iconography\n' + top['Iconography'] + '\n## Imagery\n' + top['Imagery'])
              + '<div class="logos"><figure class="logos__dark"><img src="assets/tedx-logo-on-dark.png" alt="TEDxAteneodeManilaU logo, white name"><figcaption>tedx-logo-on-dark.png</figcaption></figure>'
                '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo, near-black name"><figcaption>tedx-logo-on-light.png</figcaption></figure></div>'},
 ]
 
+SVG = json.loads((P / 'svg' / 'index.json').read_text())
+svg_md = (P / 'svg.md').read_text().replace('{{ICONS}}', str(len(SVG['icons']))).replace('{{GRAPHICS}}', str(len(SVG['graphics'])))
+def svg_page():
+    h = '<div class="svgs"><div class="svgs__find"><label for="svgq">Search the icons</label><input class="tx-input" id="svgq" type="search" autocomplete="off" placeholder="For example, date or parking"><p id="svgn" role="status"></p></div><div class="svgs__cols"><div class="svgs__list">'
+    for g in dict.fromkeys(i['group'] for i in SVG['icons']):
+        h += '<section data-svgs><h3>%s</h3><ul>' % html.escape(g)
+        for i in [x for x in SVG['icons'] if x['group'] == g]:
+            art = (P / 'svg' / 'icons' / (i['name'] + '.svg')).read_text().strip().replace('<svg ', '<svg aria-hidden="true" ', 1)
+            h += '<li><button type="button" data-svg="%s" data-use="%s" aria-pressed="false">%s<span>%s</span></button></li>' % (i['name'], html.escape(i['use'], quote=True), art, i['name'])
+        h += '</ul></section>'
+    h += '</div><aside class="svgs__one" id="svgone" aria-live="polite"></aside></div></div><h2 id="graphics">Graphics</h2><ul class="gfx">'
+    for x in SVG['graphics']:
+        art = (P / 'svg' / 'graphics' / (x['name'] + '.svg')).read_text().strip().replace('<svg ', '<svg aria-hidden="true" ', 1)
+        h += '<li><div class="gfx__art">%s</div><b>%s</b><p>%s.</p><a class="tx-btn tx-btn--secondary tx-btn--sm" href="assets/svg/graphics/%s.svg" download>Download</a></li>' % (art, x['name'], html.escape(x['use']), x['name'])
+    h += '</ul><h2 id="certificate">Certificate</h2><div class="cert"><img src="assets/svg/certificate.svg" width="1123" height="794" loading="lazy" alt="Certificate of participation with the logo, a space for the name, two signatures and a picture of the lit stage"></div><div class="dl"><a class="tx-btn tx-btn--secondary" href="assets/svg/certificate.svg" download>Download the certificate</a><a class="tx-btn tx-btn--secondary" href="tedx-svg-library.zip" download>Download every SVG (.zip)</a></div>'
+    return h
+pages.insert(1, {'id': 'svg', 'title': 'SVG library', 'kicker': 'Foundations',
+     'lead': 'Every icon and line graphic on the event website comes from this library. Select an icon to copy or download it.',
+     'html': svg_page() + md(re.sub(r'^# .*\n\n[^\n]*\n', '', svg_md), 0)})
+pages.insert(1, {'id': 'innovating', 'title': 'Designing beyond the book', 'kicker': 'Foundations',
+     'lead': 'The components are the minimum standard, not the limit. This page says what stays fixed, what is open, and how to add something new safely.',
+     'html': md(re.sub(r'^# .*\n\n[^\n]*\n', '', (P / 'innovating.md').read_text()), 0)})
 pages.insert(1, {'id': 'sample', 'title': 'Sample page', 'kicker': 'Foundations',
      'lead': 'This is a complete event page made only from the components in this book, so you can see how they work together.',
      'html': '<div class="device device--laptop"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at laptop size" loading="lazy"></iframe></div></div>'
@@ -334,6 +356,11 @@ for f in ('tedx-logo-on-dark.png', 'tedx-logo-on-light.png'):
 shutil.copytree(P / 'email', OUT / 'assets' / 'email')
 shutil.copytree(P / 'assets' / 'stage', OUT / 'assets' / 'stage')
 shutil.copytree(P / 'assets' / 'samples', OUT / 'assets' / 'samples')
+shutil.copytree(P / 'svg', OUT / 'assets' / 'svg')
+with zipfile.ZipFile(OUT / 'tedx-svg-library.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    z.writestr('tedx-svg-library/README.md', svg_md)
+    for f in sorted((P / 'svg').rglob('*')):
+        if f.is_file() and f.name != '.DS_Store': z.write(f, 'tedx-svg-library/' + str(f.relative_to(P / 'svg')))
 
 theme_js = "document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));"
 for c in comps:
@@ -402,6 +429,8 @@ llms = ['# TEDxAteneodeManilaU Stage', '',
         '- [Skill and page recipe](%sskill/SKILL.md): set-up, hard rules, page recipe and every helper in one table' % SITE,
         '- [TEDx rules in full](%stedx-rules.md): homepage, sponsors, photographs, video, social media, press, speakers' % REF,
         '- [Language and tone](%slanguage.md): read before writing any wording' % REF,
+        '- [Designing beyond the book](%sinnovating.md): what stays fixed, what is open, and how to add something new' % REF,
+        '- [SVG library](%ssvg.md): the required icons and graphics, by meaning' % REF,
         '- [Choosing a component](%schoosing.md): which of several similar components to use' % REF,
         '- [Forms](%sforms.md): what each control submits, options, checking, React and other frameworks' % REF,
         '- [Changes](%sCHANGELOG.md): the current version and what changed' % REF,
@@ -417,7 +446,7 @@ llms += ['## Optional', '',
          '- [Starter kit](%stedx-stage-starter.zip): for a repository' % SITE]
 (OUT / 'llms.txt').write_text('\n'.join(llms) + '\n')
 comp_files = [f.read_text() for f in sorted((K / 'references' / 'components').glob('*.md')) if f.name != 'INDEX.md']
-full = [skill_md, '\n---\n', tedx_md, '\n---\n', readme, '\n---\n', language_md, '\n---\n', (P / 'choosing.md').read_text(), '\n---\n', (P / 'forms.md').read_text(), '\n---\n', motion_md, '\n---\n', '\n\n'.join(comp_files),
+full = [skill_md, '\n---\n', tedx_md, '\n---\n', readme, '\n---\n', (P / 'innovating.md').read_text(), '\n---\n', (K / 'references' / 'svg.md').read_text(), '\n---\n', language_md, '\n---\n', (P / 'choosing.md').read_text(), '\n---\n', (P / 'forms.md').read_text(), '\n---\n', motion_md, '\n---\n', '\n\n'.join(comp_files),
         '\n---\n# Tokens (JSON)\n\n```json\n' + json.dumps(tokens, indent=1) + '\n```\n']
 (OUT / 'llms-full.txt').write_text('\n'.join(full))
 

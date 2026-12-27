@@ -333,3 +333,30 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
 .device--phone .device__screen { aspect-ratio: 390 / 800; border-radius: 35px; }
 .device--phone iframe { width: 390px; height: 800px; transform: scale(var(--fit, 0.72)); }
 .device-note { flex: 1 1 280px; } .device-note h2 { margin-top: 0; }
+
+/* SVG library */
+.svgs { margin-bottom: 48px; }
+.svgs__find { max-width: 420px; margin-bottom: 8px; }
+.svgs__find label { display: block; margin-bottom: 8px; font: 600 14px/1.2 var(--font-display); }
+.svgs__find p { min-height: 22px; margin: 8px 0 0; font-size: 14px; }
+.svgs__cols { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 40px; align-items: start; }
+.prose .svgs h3 { margin: 24px 0 12px; font-size: 15px; }
+.prose .svgs ul, .prose .gfx { margin: 0; padding: 0; list-style: none; }
+.svgs ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 4px; }
+.prose .svgs li, .prose .gfx li { margin: 0; padding: 0; }
+.svgs li button { display: grid; justify-items: center; align-content: center; gap: 12px; width: 100%; min-height: 92px; padding: 12px 6px; border: 0; border-radius: var(--r-control); background: none; color: var(--ink); font: 500 12px/1.3 var(--font-display); cursor: pointer; }
+.svgs li button span { color: var(--muted); overflow-wrap: anywhere; text-align: center; }
+@media (hover: hover) { .svgs li button:hover { background: var(--s1); } }
+.svgs li button[aria-pressed="true"] { background: var(--s2); }
+.svgs li button[aria-pressed="true"] span { color: var(--ink); }
+.svgs__one { position: sticky; top: 96px; display: grid; gap: 16px; padding: 24px; border-radius: var(--r-lg); background: var(--s1); }
+.svgs__big { display: grid; place-items: center; height: 148px; border-bottom: 1px solid var(--line); color: var(--ink); }
+.svgs__big svg { width: 88px; height: 88px; }
+.svgs__txt b { font: 600 17px/1.3 var(--font-display); color: var(--ink); } .svgs__txt p { margin: 4px 0 0; font-size: 14px; }
+.svgs__acts { display: grid; gap: 8px; }
+.gfx { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 40px 24px; }
+.gfx li { display: grid; justify-items: start; align-content: start; gap: 4px; }
+.gfx__art { display: grid; place-items: center; width: 100%; height: 190px; margin-bottom: 12px; padding: 20px; box-sizing: border-box; border-radius: var(--r-lg); background: #000; color: #f5f5f2; }
+.gfx__art svg { width: 100%; height: 100%; max-height: 150px; } .gfx b { color: var(--ink); } .prose .gfx p { margin: 0 0 12px; font-size: 14px; }
+.cert { margin: 8px 0 20px; } .cert img { display: block; width: 100%; max-width: 900px; height: auto; border-radius: 4px; }
+@media (max-width: 60rem) { .svgs__cols { grid-template-columns: minmax(0, 1fr); gap: 0; } .svgs__one { order: -1; top: 72px; z-index: 3; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px; box-shadow: 0 0 0 1px var(--line-strong); } .svgs__big { height: 56px; border: 0; } .svgs__big svg { width: 36px; height: 36px; } .svgs__acts { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); } .svgs__acts .tx-btn { padding-inline: 6px; font-size: 13px; } }

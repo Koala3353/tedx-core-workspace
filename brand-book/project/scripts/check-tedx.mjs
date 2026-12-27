@@ -23,6 +23,7 @@ const LINES = [
   [/\b(our|a|the) TED (event|conference)\b(?!\.? ?(The|provides))/i, 'This is a TEDx event, not a TED event.', /independently organized/i],
   [/\b(crowdfund\w*|kickstarter|indiegogo|gofundme)\b/i, 'TED does not allow crowdfunding.'],
   [/\p{Extended_Pictographic}/u, 'Remove the emoji.', /[©®™]/],
+  [/font-?awesome|heroicons|material-(icons|symbols)|bootstrap-icons|react-icons|@tabler\/icons|phosphor-icons|@phosphor|ionicons|class(Name)?=["'][^"']*\b(fa[srb]?|fa-(solid|regular|light|brands)) fa-/i, 'Use the SVG library in place of another icon set.'],
   [/[\u2013\u2014]/, 'Replace the dash with a comma, a colon or a new sentence.'],
 ];
 const text = (s) => s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');

@@ -7,6 +7,7 @@ The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila Univers
 - Load `tokens.css`, then `components/bundle.css`, then `components/bundle.js`. The script defines `window.TEDxStage` and needs no dependencies or framework, and every class is prefixed `tx-`.
 - Pages that need less can load `core`, `forms` and `scenes` instead, in that order, and each has a minified copy. `stage.d.ts` holds the types, and `TEDxStage.version` returns the version in use.
 - In React, Vue or Svelte, start a helper once its element is on the page, and call `destroy()` when it leaves. `TEDxStage.destroy(root)` undoes everything inside an element.
+- **Designing beyond the book** explains how to add something new. The components are the minimum standard, not the limit.
 - **Choosing a component** says which one to use when several fit, and **Forms** explains what each control submits. This is a component library, so the real registration form, its fields and its server belong to the event site.
 - Fonts are self-hosted as `fonts/inter-latin-opsz-normal.woff2` (Inter Variable with optical sizes, 100 to 900). In a Vite or Next project, install `@fontsource-variable/inter` and import `@fontsource-variable/inter/opsz.css` instead.
 - Set `data-theme="dark"` on `<html>` by default. The light theme exists and is complete, but the public site is dark-first.
@@ -66,10 +67,10 @@ Motion carries the character of the brand, so it is deliberate: light rises, sub
 
 ## Iconography
 
-- The portal uses **Lucide** icons (MIT) on a 24px grid, with `stroke-width` 1.75 in navigation and 2.2 in status labels, round caps and joins, and `currentColor`. Use the same set (`lucide` or `lucide-react`) on the public site, while the previews here draw the few they need inline in that style.
+- Every icon comes from the **SVG library** (`svg/`, explained in svg.md), which holds **Lucide** icons and a few stage icons drawn for this event. They use a 24px grid, a 1.75 line, round caps and joins, and `currentColor`. Each meaning has one icon.
 - Icons sit at 18px in buttons and rows, 14px in status labels and 23px in tab bars.
 - Never use emoji anywhere, whether as icons or as decoration, and avoid icon-in-a-circle feature grids.
-- There are no illustrations. The stage pictures (see StageLight) are the only drawn material, and everything else is a real photograph.
+- There are no illustrations of people or objects. The stage pictures (see StageLight) and the line graphics in the SVG library are the only drawn material, and everything else is a real photograph.
 
 ## Imagery
 

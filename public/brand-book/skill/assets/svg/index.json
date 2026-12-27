@@ -1,0 +1,465 @@
+{
+ "icons": [
+  {
+   "name": "stage-light",
+   "use": "The stage, or a principal moment",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "curtain-open",
+   "use": "The event begins",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "curtain-closed",
+   "use": "Not yet open, or ended",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "stand-mic",
+   "use": "A talk in progress",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "hall-seat",
+   "use": "A seat, or the seating plan",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "torn-ticket",
+   "use": "Admitted, or a used ticket",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "cue-cards",
+   "use": "Speaker notes or resources",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "clicker",
+   "use": "Slides or a presentation",
+   "group": "The stage",
+   "own": true
+  },
+  {
+   "name": "calendar",
+   "use": "A date",
+   "group": "The event"
+  },
+  {
+   "name": "calendar-plus",
+   "use": "Add to calendar",
+   "group": "The event"
+  },
+  {
+   "name": "clock",
+   "use": "A time",
+   "group": "The event"
+  },
+  {
+   "name": "map-pin",
+   "use": "The venue or an address",
+   "group": "The event"
+  },
+  {
+   "name": "ticket",
+   "use": "A ticket or registration",
+   "group": "The event"
+  },
+  {
+   "name": "qr-code",
+   "use": "The code on a ticket",
+   "group": "The event"
+  },
+  {
+   "name": "scan-qr-code",
+   "use": "Check-in at the door",
+   "group": "The event"
+  },
+  {
+   "name": "mic-vocal",
+   "use": "A speaker or a talk",
+   "group": "The event"
+  },
+  {
+   "name": "theater",
+   "use": "A performance",
+   "group": "The event"
+  },
+  {
+   "name": "list-ordered",
+   "use": "The programme",
+   "group": "The event"
+  },
+  {
+   "name": "coffee",
+   "use": "A break",
+   "group": "The event"
+  },
+  {
+   "name": "id-card-lanyard",
+   "use": "A badge or a volunteer",
+   "group": "The event"
+  },
+  {
+   "name": "users",
+   "use": "The audience or a team",
+   "group": "The event"
+  },
+  {
+   "name": "user-round",
+   "use": "One person",
+   "group": "The event"
+  },
+  {
+   "name": "lightbulb",
+   "use": "An idea or the theme",
+   "group": "The event"
+  },
+  {
+   "name": "quote",
+   "use": "A confirmed quotation",
+   "group": "The event"
+  },
+  {
+   "name": "navigation",
+   "use": "Directions",
+   "group": "Getting there"
+  },
+  {
+   "name": "bus-front",
+   "use": "A bus or a jeepney",
+   "group": "Getting there"
+  },
+  {
+   "name": "train-front",
+   "use": "A train",
+   "group": "Getting there"
+  },
+  {
+   "name": "square-parking",
+   "use": "Parking",
+   "group": "Getting there"
+  },
+  {
+   "name": "accessibility",
+   "use": "Accessible entry or seating",
+   "group": "Getting there"
+  },
+  {
+   "name": "door-open",
+   "use": "An entrance",
+   "group": "Getting there"
+  },
+  {
+   "name": "map",
+   "use": "A map",
+   "group": "Getting there"
+  },
+  {
+   "name": "phone",
+   "use": "Telephone",
+   "group": "Getting there"
+  },
+  {
+   "name": "luggage",
+   "use": "Bag storage",
+   "group": "Getting there"
+  },
+  {
+   "name": "arrow-right",
+   "use": "Continue, or a link onward",
+   "group": "Actions"
+  },
+  {
+   "name": "arrow-left",
+   "use": "Back",
+   "group": "Actions"
+  },
+  {
+   "name": "arrow-up-right",
+   "use": "A link that leaves the site",
+   "group": "Actions"
+  },
+  {
+   "name": "download",
+   "use": "Download",
+   "group": "Actions"
+  },
+  {
+   "name": "upload",
+   "use": "Upload",
+   "group": "Actions"
+  },
+  {
+   "name": "copy",
+   "use": "Copy",
+   "group": "Actions"
+  },
+  {
+   "name": "share-2",
+   "use": "Share",
+   "group": "Actions"
+  },
+  {
+   "name": "link",
+   "use": "A link",
+   "group": "Actions"
+  },
+  {
+   "name": "search",
+   "use": "Search",
+   "group": "Actions"
+  },
+  {
+   "name": "sliders-horizontal",
+   "use": "Filters",
+   "group": "Actions"
+  },
+  {
+   "name": "printer",
+   "use": "Print",
+   "group": "Actions"
+  },
+  {
+   "name": "pencil",
+   "use": "Edit",
+   "group": "Actions"
+  },
+  {
+   "name": "trash-2",
+   "use": "Delete",
+   "group": "Actions"
+  },
+  {
+   "name": "plus",
+   "use": "Add",
+   "group": "Actions"
+  },
+  {
+   "name": "minus",
+   "use": "Remove one",
+   "group": "Actions"
+  },
+  {
+   "name": "x",
+   "use": "Close",
+   "group": "Actions"
+  },
+  {
+   "name": "menu",
+   "use": "Open the menu",
+   "group": "Actions"
+  },
+  {
+   "name": "ellipsis",
+   "use": "More options",
+   "group": "Actions"
+  },
+  {
+   "name": "bookmark",
+   "use": "Save",
+   "group": "Actions"
+  },
+  {
+   "name": "heart",
+   "use": "Favourite",
+   "group": "Actions"
+  },
+  {
+   "name": "rotate-ccw",
+   "use": "Try again",
+   "group": "Actions"
+  },
+  {
+   "name": "eye",
+   "use": "Show",
+   "group": "Actions"
+  },
+  {
+   "name": "eye-off",
+   "use": "Hide",
+   "group": "Actions"
+  },
+  {
+   "name": "check",
+   "use": "Selected or completed",
+   "group": "Controls"
+  },
+  {
+   "name": "chevron-down",
+   "use": "Opens below",
+   "group": "Controls"
+  },
+  {
+   "name": "chevron-up",
+   "use": "Closes upward",
+   "group": "Controls"
+  },
+  {
+   "name": "chevron-left",
+   "use": "Previous",
+   "group": "Controls"
+  },
+  {
+   "name": "chevron-right",
+   "use": "Next",
+   "group": "Controls"
+  },
+  {
+   "name": "play",
+   "use": "Play",
+   "group": "Controls"
+  },
+  {
+   "name": "pause",
+   "use": "Pause",
+   "group": "Controls"
+  },
+  {
+   "name": "volume-2",
+   "use": "Sound on",
+   "group": "Controls"
+  },
+  {
+   "name": "volume-x",
+   "use": "Sound off",
+   "group": "Controls"
+  },
+  {
+   "name": "captions",
+   "use": "Captions",
+   "group": "Controls"
+  },
+  {
+   "name": "maximize",
+   "use": "Full screen",
+   "group": "Controls"
+  },
+  {
+   "name": "sun",
+   "use": "Light theme",
+   "group": "Controls"
+  },
+  {
+   "name": "moon",
+   "use": "Dark theme",
+   "group": "Controls"
+  },
+  {
+   "name": "globe",
+   "use": "Language",
+   "group": "Controls"
+  },
+  {
+   "name": "circle-check",
+   "use": "Success",
+   "group": "Messages"
+  },
+  {
+   "name": "triangle-alert",
+   "use": "A warning or an error, in amber",
+   "group": "Messages"
+  },
+  {
+   "name": "info",
+   "use": "Information",
+   "group": "Messages"
+  },
+  {
+   "name": "circle-question-mark",
+   "use": "Help",
+   "group": "Messages"
+  },
+  {
+   "name": "bell",
+   "use": "A notice",
+   "group": "Messages"
+  },
+  {
+   "name": "mail",
+   "use": "Email",
+   "group": "Messages"
+  },
+  {
+   "name": "message-circle",
+   "use": "A message",
+   "group": "Messages"
+  },
+  {
+   "name": "lock",
+   "use": "Private or secure",
+   "group": "Messages"
+  },
+  {
+   "name": "shield-check",
+   "use": "Privacy and consent",
+   "group": "Messages"
+  },
+  {
+   "name": "file-text",
+   "use": "A document",
+   "group": "Messages"
+  },
+  {
+   "name": "image",
+   "use": "A photograph",
+   "group": "Messages"
+  },
+  {
+   "name": "award",
+   "use": "A certificate",
+   "group": "Messages"
+  },
+  {
+   "name": "wifi-off",
+   "use": "No connection",
+   "group": "Messages"
+  }
+ ],
+ "graphics": [
+  {
+   "name": "rule-ticks",
+   "use": "A divider between major sections, marked like a stage ruler",
+   "w": 1200,
+   "h": 24
+  },
+  {
+   "name": "perforation",
+   "use": "The tear line of a ticket or a pass",
+   "w": 1200,
+   "h": 24
+  },
+  {
+   "name": "light-rings",
+   "use": "Pools of light behind a number or a short heading",
+   "w": 1200,
+   "h": 480
+  },
+  {
+   "name": "curtain-folds",
+   "use": "A quiet curtain at the edge of a section",
+   "w": 1200,
+   "h": 480
+  },
+  {
+   "name": "hall-rows",
+   "use": "Rows of seats with one lit. It is decorative, so it is not the plan of the venue",
+   "w": 1200,
+   "h": 660
+  },
+  {
+   "name": "corner-marks",
+   "use": "Marks around one photograph or figure",
+   "w": 1200,
+   "h": 800
+  }
+ ]
+}

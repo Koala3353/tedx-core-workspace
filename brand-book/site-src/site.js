@@ -14,7 +14,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function code(text, lang) {
     var wrap = /bash|powershell|url|brief/.test(lang || '');
-    return '<div class="code' + (wrap ? ' code--wrap' : '') + '"><div class="code__bar"><span>' + esc(lang || 'text') + '</span><button class="copy" type="button" data-copy>Copy</button></div><pre><code>' + esc(text) + '</code></pre></div>';
+    return '<div class="code' + (wrap ? ' code--wrap' : '') + '"><div class="code__bar"><span>' + esc(lang || 'text') + '</span><button class="copy" type="button" data-copy>Copy</button></div><pre tabindex="0"><code>' + esc(text) + '</code></pre></div>';
   }
   function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
 
@@ -138,7 +138,7 @@
 
   function page(p) {
     setCrumbs([['Library', '#/'], [p.id === 'start' ? 'Overview' : 'Foundations', p.id === 'start' ? '#/' : '#/f/colour'], [p.title, '']]);
-    var wide = /colour|type|space|imagery|sample/.test(p.id);
+    var wide = /colour|type|space|imagery|sample|svg/.test(p.id);
     main.innerHTML = '<header class="ph"><p class="kicker">' + esc(p.kicker) + '</p><h1>' + esc(p.title) + '</h1><p class="lead">' + esc(p.lead) + '</p></header>' +
       '<div class="doc' + (wide ? ' doc--wide' : '') + '"><article class="prose' + (wide ? ' wide' : '') + '">' + p.html + '</article></div>' + pager('#/' + (p.id === 'start' ? 'start' : 'f/' + p.id));
     main.querySelectorAll('.device').forEach(function (d) { /* the page keeps its real width, and the frame scales it to fit */
@@ -146,6 +146,7 @@
       var fit = function () { d.style.setProperty('--fit', s.clientWidth / w); }; fit();
       if (window.ResizeObserver) new ResizeObserver(fit).observe(s);
     });
+    if (p.id === 'svg') svgLibrary();
     var heads = main.querySelectorAll('.prose h2');
     if (!wide && heads.length > 3) {
       var toc = document.createElement('nav'); toc.className = 'toc'; toc.setAttribute('aria-label', 'On this page');
@@ -163,6 +164,28 @@
         heads.forEach(function (h) { io.observe(h); });
       }
     }
+  }
+
+  function svgLibrary() {
+    var one = document.getElementById('svgone'), q = document.getElementById('svgq'), all = main.querySelectorAll('[data-svg]');
+    function show(b) {
+      all.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      var n = b.dataset.svg, art = b.querySelector('svg').cloneNode(true); art.removeAttribute('aria-hidden');
+      var src = art.outerHTML.replace(/><\/(path|circle|rect|ellipse|line|polyline|polygon)>/g, '/>');
+      one.innerHTML = '<div class="svgs__big">' + b.querySelector('svg').outerHTML + '</div><div class="svgs__txt"><b>' + n + '</b><p>' + esc(b.dataset.use) + '.</p></div><div class="svgs__acts">' +
+        '<button class="tx-btn tx-btn--inverse tx-btn--sm" type="button" data-one="svg">Copy SVG</button><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-one="use">Sprite code</button>' +
+        '<a class="tx-btn tx-btn--secondary tx-btn--sm" href="assets/svg/icons/' + n + '.svg" download>Download</a></div>';
+      one.querySelector('[data-one="svg"]').onclick = function (e) { copyText(src.replace('<svg ', '<svg aria-hidden="true" '), e.currentTarget); };
+      one.querySelector('[data-one="use"]').onclick = function (e) { copyText('<svg width="18" height="18" aria-hidden="true"><use href="/svg/sprite.svg#' + n + '"/></svg>', e.currentTarget); };
+    }
+    all.forEach(function (b) { b.addEventListener('click', function () { show(b); }); });
+    q.addEventListener('input', function () {
+      var v = q.value.trim().toLowerCase(), n = 0;
+      all.forEach(function (b) { var on = (b.dataset.svg + ' ' + b.dataset.use).toLowerCase().indexOf(v) >= 0; b.parentNode.hidden = !on; if (on) n++; });
+      main.querySelectorAll('[data-svgs]').forEach(function (x) { x.hidden = !x.querySelector('li:not([hidden])'); });
+      document.getElementById('svgn').textContent = !v ? '' : n ? n + (n === 1 ? ' icon' : ' icons') : 'No icon matches. Please try another word, or see "When an icon is missing" below.';
+    });
+    show(all[0]);
   }
 
   var ORDER = [['#/start', 'Get started']].concat(FOUND.map(function (p) { return ['#/f/' + p.id, p.title]; }), BOOK.components.map(function (c) { return ['#/c/' + c.id, c.name]; }));
@@ -216,7 +239,7 @@
     main.querySelector('[data-copy-ai]').addEventListener('click', function (e) {
       var b = e.currentTarget;
       fetch('skill/references/components/' + c.dir + '.md').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (md) {
-        copyText('Use this component from the TEDxAteneodeManilaU Stage brand system, and keep its markup and classes. The rules that always apply are at ' + SITE + 'llms.txt\n\n' + md, b);
+        copyText('Use this component from the TEDxAteneodeManilaU Stage brand system, and keep its markup and classes. It is the minimum standard, so the page around it may be original. The rules that always apply are at ' + SITE + 'llms.txt\n\n' + md, b);
       }).catch(function () { toast('This could not be copied. Please open the Code tab instead.'); });
     });
     main.querySelector('[data-replay]').addEventListener('click', function () { frame.contentWindow.location.reload(); });
@@ -388,6 +411,7 @@
       ['assets/scenes.min.js', 'scenes.min.js', 'The helpers for those scenes.'],
       ['assets/stage.d.ts', 'stage.d.ts', 'Types for every helper and its options, for TypeScript projects.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
+      ['tedx-svg-library.zip', 'SVG library', 'Every icon and line graphic, the sprite and the certificate, with a guide to their meanings.'],
       ['assets/fonts/inter-latin-opsz-normal.woff2', 'Inter Variable', 'The typeface TED names as its standard, used for all text under the Open Font License.'],
       ['llms.txt', 'llms.txt', 'The rules and a map of the book, for AI tools that open links.'],
       ['llms-full.txt', 'llms-full.txt', 'The complete brand book as plain text, for tools that search an uploaded file.'],
@@ -405,7 +429,7 @@
       '</ul></section>';
   }
 
-  function ask0() { return 'Read ' + SITE + 'llms.txt and follow every rule in it. Then open only the component files that this task needs, and copy their markup.\n\nTask: '; }
+  function ask0() { return 'Read ' + SITE + 'llms.txt and follow every rule in it. Then open only the files that this task needs. The components are the minimum standard, so you may also design something new, as innovating.md explains.\n\nTask: '; }
   function aiPage(sub) {
     setCrumbs([['Library', '#/'], ['Overview', '#/'], ['Use with AI', '']]);
     var g = guides();
