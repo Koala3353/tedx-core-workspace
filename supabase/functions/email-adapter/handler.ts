@@ -23,9 +23,9 @@ export function emailDispatch(rpc:Rpc,provider:MailProvider,config:{term:string;
       p_term_id:config.term,p_action:action,p_sender:provider.binding.sender,p_domain_id:provider.binding.domainId,...fields,
     })
     try {
-      const gate=await run('gate') as {allowed?:boolean;reason?:string}|null
+      // The relay check takes about a second, so it runs while the database answers.
+      const [gate,verified]=await Promise.all([run('gate') as Promise<{allowed?:boolean;reason?:string}|null>,provider.verify()])
       if(gate?.allowed!==true)return reply({state:'blocked',reason:gate?.reason==='quota'?'quota':'sender'},503)
-      const verified=await provider.verify()
       const domain=await run('domain',{p_outcome:verified?'verified':'failed'}) as Receipt|null
       if(domain?.recorded!==true)return reply({state:'blocked',reason:'sender'},503)
       if(!verified)return reply({state:'blocked',reason:'domain'},503)

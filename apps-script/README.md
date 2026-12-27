@@ -47,9 +47,9 @@ The manifest asks for four permissions: send email, see your email address, conn
 "You do not have permission to call UrlFetchApp.fetch"; paste the current manifest and run it once to
 approve the new permissions.
 
-`runReminders` calls `dispatch-notifications`, then `email-adapter`, then `dispatch-telegram` (only once the
-Script property `TELEGRAM_DISPATCH_SECRET` exists), then `calendar-sync`, signed with `HMAC_SECRET`. The time
-trigger runs the saved code, so a change there only needs saving, not a new version. Full ordered setup, including Telegram:
+`runReminders` works in two rounds: `dispatch-notifications` with `calendar-sync` (signed with `HMAC_SECRET`), then
+`email-adapter` with `dispatch-telegram` (only once the Script property `TELEGRAM_DISPATCH_SECRET` exists). From 21:00
+to 08:00 the second round runs every 30 minutes, because nothing is sent then. The time trigger runs the saved code, so a change there only needs saving, not a new version. Full ordered setup, including Telegram:
 `email-previews/round10/NOTIFICATIONS-SETUP.md`.
 
 To change the code later, use **Deploy -> Manage deployments -> Edit -> Version: New version** so the

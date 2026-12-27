@@ -206,49 +206,70 @@ function sameText_(a, b) {
 }
 
 var FUNCTIONS_URL = 'https://wyurosneoxfqqrrvstke.supabase.co/functions/v1';
-// Order matters: dispatch-notifications makes the in-app notifications and queues email; the other two send.
+// Steps in the same round run at the same time. Email and Telegram wait for dispatch-notifications, which queues
+// what they send; the calendar does not depend on it. Email and Telegram send nothing overnight, so then they
+// only check in every 30 minutes (the reminders_stalled alert in ops-report warns after 45).
 // TELEGRAM_DISPATCH_SECRET is optional: until it is set (no bot yet), the Telegram step is skipped quietly.
-var REMINDER_STEPS = [
-  { fn: 'dispatch-notifications', header: 'x-notification-dispatch-secret', property: 'NOTIFICATION_DISPATCH_SECRET' },
-  { fn: 'email-adapter', header: 'x-email-dispatch-secret', property: 'EMAIL_DISPATCH_SECRET' },
-  { fn: 'dispatch-telegram', header: 'x-telegram-dispatch-secret', property: 'TELEGRAM_DISPATCH_SECRET', optional: true }
+var REMINDER_ROUNDS = [
+  [
+    { fn: 'dispatch-notifications', header: 'x-notification-dispatch-secret', property: 'NOTIFICATION_DISPATCH_SECRET' },
+    { fn: 'calendar-sync', signed: true, property: 'HMAC_SECRET' }
+  ],
+  [
+    { fn: 'email-adapter', header: 'x-email-dispatch-secret', property: 'EMAIL_DISPATCH_SECRET', restsAtNight: true },
+    { fn: 'dispatch-telegram', header: 'x-telegram-dispatch-secret', property: 'TELEGRAM_DISPATCH_SECRET', optional: true, restsAtNight: true }
+  ]
 ];
 
-/** One reminder run: in-app reminders, then queued email, then Telegram alerts. Called by the time trigger. */
+/** One reminder run, called by the time trigger every 15 minutes. */
 function runReminders() {
-  var props = PropertiesService.getScriptProperties();
-  REMINDER_STEPS.forEach(function (step) {
-    var secret = props.getProperty(step.property);
-    if (!secret) {
+  var secrets = PropertiesService.getScriptProperties().getProperties();
+  var resting = restingNow_(new Date());
+  REMINDER_ROUNDS.forEach(function (round) {
+    var steps = round.filter(function (step) {
+      if (step.restsAtNight && resting) return false;
+      if (secrets[step.property]) return true;
       if (!step.optional) console.warn(step.property + ' is not set in Script properties; skipping ' + step.fn);
-      return;
-    }
-    var headers = {};
-    headers[step.header] = secret;
+      return false;
+    });
+    if (!steps.length) return;
     try {
-      var response = UrlFetchApp.fetch(FUNCTIONS_URL + '/' + step.fn, { method: 'post', headers: headers, muteHttpExceptions: true });
-      console.log(step.fn + ' HTTP ' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 300));
+      var started = Date.now();
+      var responses = UrlFetchApp.fetchAll(steps.map(function (step) { return stepRequest_(step, secrets[step.property]); }));
+      var took = Date.now() - started;
+      responses.forEach(function (response, i) {
+        var line = steps[i].fn + ' HTTP ' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 300);
+        if (response.getResponseCode() === 200) console.log(line); else console.error(line);
+      });
+      console.log('Round took ' + took + ' ms');
     } catch (error) {
-      console.error(step.fn + ' failed: ' + error);
+      // One unreachable address fails the whole round, but every function claims its work, so the next run catches up.
+      console.error(steps.map(function (step) { return step.fn; }).join(', ') + ' failed: ' + error);
     }
   });
-  syncCalendar_();
 }
 
-/** Publishes new and changed meetings, tasks and deliverables to the shared Google Calendar. */
-function syncCalendar_() {
-  var secret = PropertiesService.getScriptProperties().getProperty('HMAC_SECRET');
-  if (!secret || secret.length < 32) { console.warn('HMAC_SECRET is not set; skipping calendar-sync'); return; }
+/** 21:00 to 08:00 Manila, except the first run of each half hour. */
+function restingNow_(now) {
+  var clock = Utilities.formatDate(now, 'Asia/Manila', 'H:m').split(':').map(Number);
+  return (clock[0] >= 21 || clock[0] < 8) && clock[1] % 30 >= 15;
+}
+
+function stepRequest_(step, secret) {
+  if (step.signed) return signedRequest_(step.fn, secret, { kind: step.fn });
+  var headers = {};
+  headers[step.header] = secret;
+  return { url: FUNCTIONS_URL + '/' + step.fn, method: 'post', headers: headers, muteHttpExceptions: true };
+}
+
+/** A request signed with HMAC_SECRET: ?ts=<unix seconds>&sig=hex(HMAC-SHA256(secret, ts + '.' + body)). */
+function signedRequest_(fn, secret, fields) {
   var ts = String(Math.floor(Date.now() / 1000));
-  var body = JSON.stringify({ v: 1, kind: 'calendar-sync', ts: ts });
+  fields.v = 1;
+  fields.ts = ts;
+  var body = JSON.stringify(fields);
   var sig = hex_(Utilities.computeHmacSha256Signature(ts + '.' + body, secret, Utilities.Charset.UTF_8));
-  try {
-    var response = UrlFetchApp.fetch(FUNCTIONS_URL + '/calendar-sync?ts=' + ts + '&sig=' + sig,
-      { method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true });
-    console.log('calendar-sync HTTP ' + response.getResponseCode() + ': ' + response.getContentText().slice(0, 300));
-  } catch (error) {
-    console.error('calendar-sync failed: ' + error);
-  }
+  return { url: FUNCTIONS_URL + '/' + fn + '?ts=' + ts + '&sig=' + sig, method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true };
 }
 
 /** Run once from the editor (Run > installReminderTrigger). Replaces any earlier reminder trigger. */
@@ -269,7 +290,6 @@ function installReminderTrigger() {
  * Run installReportTriggers() once from the editor (daily at 7-8 AM Manila, urgent check every 15 minutes).
  */
 var REPORT_TO = 'brigadokeene@gmail.com';
-var REPORT_URL = FUNCTIONS_URL + '/ops-report';
 var URGENT_REPEAT_MS = 6 * 3600 * 1000; // an alert that stays open is emailed again after 6 hours
 var URGENT_STATE_PROPERTY = 'REPORT_URGENT_STATE';
 var REPORT_FAILURES_PROPERTY = 'REPORT_FAILURES';
@@ -352,13 +372,10 @@ function installReportTriggers() {
 function requestReport_(kind) {
   var secret = PropertiesService.getScriptProperties().getProperty('HMAC_SECRET');
   if (!secret || secret.length < 32) return { ok: false, error: 'HMAC_SECRET not set' };
-  var ts = String(Math.floor(Date.now() / 1000));
-  var body = JSON.stringify({ v: 1, kind: kind, ts: ts, nonce: Utilities.getUuid(), mailQuota: MailApp.getRemainingDailyQuota(), pictures: true });
-  var sig = hex_(Utilities.computeHmacSha256Signature(ts + '.' + body, secret, Utilities.Charset.UTF_8));
   var response;
   try {
-    response = UrlFetchApp.fetch(REPORT_URL + '?ts=' + ts + '&sig=' + sig,
-      { method: 'post', contentType: 'application/json', payload: body, muteHttpExceptions: true });
+    var request = signedRequest_('ops-report', secret, { kind: kind, nonce: Utilities.getUuid(), mailQuota: MailApp.getRemainingDailyQuota(), pictures: true });
+    response = UrlFetchApp.fetch(request.url, request);
   } catch (err) {
     return { ok: false, error: 'network: ' + String((err && err.message) || err).slice(0, 120) };
   }

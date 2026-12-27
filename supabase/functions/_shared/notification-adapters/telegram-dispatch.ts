@@ -69,12 +69,14 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
     if(request.body&&(await request.text()).length)return reply({error:'empty_body_required'},400)
     try {
       // Record the bot's username (the app builds its t.me link from it) and that this sender ran.
-      let botState='unavailable'
-      try {
-        const name=await bot.me()
-        if(name&&await rpc('telegram_bot_seen',{p_username:name})===true)botState='ok'
-        else if(!name)botState='token_rejected_or_unreachable'
-      } catch {botState='unavailable'}
+      // It runs beside the queue, which does not depend on it.
+      const botCheck=(async()=>{
+        try {
+          const name=await bot.me()
+          if(!name)return 'token_rejected_or_unreachable'
+          return await rpc('telegram_bot_seen',{p_username:name})===true?'ok':'unavailable'
+        } catch {return 'unavailable'}
+      })()
       // Drain the queue within a time budget (the scheduler calls every 15 minutes; a fixed 6 per run
       // fell hours behind once 60 people had alerts). Sends are sequential, far under Telegram's limits.
       const started=Date.now(),alertBudget=45_000,dailyBudget=75_000
@@ -169,7 +171,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(result)tests++
         else deferred++
       }
-      return reply({bot:botState,checked,sent,deferred,daily,weekly,tests})
+      return reply({bot:await botCheck,checked,sent,deferred,daily,weekly,tests})
     } catch {
       return reply({error:'dispatch_unavailable'},503)
     }
