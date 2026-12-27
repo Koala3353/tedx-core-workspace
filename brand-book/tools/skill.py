@@ -139,30 +139,17 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{{{placeholders}}}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
 | Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
-| Speaker biography that opens from the card | `data-profile="id"` on `.tx-speaker` + `TEDxStage.speakerProfile(root)`; add `TEDxStage.speakerLight(root)` so that colour opens from the pointer |
-| Event photographs | `.tx-gallery` + `TEDxStage.gallery(el)`; captions and credits stay below |
-| Change of page | `TEDxStage.pageTransition(update, {{ kind: 'cover' \| 'fade' }})`, one kind for the whole site |
-| Wide picture that grows on scroll | `.tx-wide` + `TEDxStage.widePicture(el)`; the title stays above the photograph |
 | What is on stage now | `TEDxStage.board(el, {{ cols, lines }})`, then `.set(text)` when the programme moves on |
 | Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |
 | Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
 | Check-in at the door | `TEDxStage.tearTicket(ticket, {{ button, onTear }})`; always include the button |
 | Site navigation | `.tx-hd` + `TEDxStage.siteHeader(el)` |
-| Whether people can register | `.tx-reg` + `TEDxStage.registrationStatus(el, {{ opens, closes, left }})`, with real seat numbers only |
-| Several people in one registration | `.tx-guests` + `TEDxStage.guestRows(el, {{ max }})`, passed to `validateForm()` in `fields` |
-| A last look before the final step | `.tx-review` + `TEDxStage.review(el, {{ form, items }})`, then `.update()` when the step opens |
-| Drafts of a long form | `TEDxStage.savedLine(el, {{ form, save }})`; "Saved" appears only after `save` succeeds |
+| A portrait that answers the pointer | `TEDxStage.speakerLight(root)` |
 | Ticket states | `.tx-ticket--qr`, `--wait`, `--void`, and `TEDxStage.printTicket(ticket)` |
-| Theme that fills the screen | `.tx-theme` + `TEDxStage.themeStatement(el)`, once on the website |
 | Speaker not yet announced | `.tx-speaker.tx-speaker--tba`, with no silhouette and no stock photograph |
 | Programme filter and changes | `.tx-filter` + `TEDxStage.agendaFilter(filter, list)`; `data-moved` and `data-cancelled` on a row |
 | During and after the event | `.tx-phase` + `TEDxStage.eventPhase(el, {{ opens, ends }})` |
-| Social accounts | `.tx-social`, names and never company logos |
-| Long lists | `TEDxStage.showMore(list, button, {{ step, noun, note }})` |
-| Search | `.tx-search` + `TEDxStage.search(el, {{ items }})`, for more than about 20 entries |
-| Ticket types compared | `.tx-compare`, with `data-label` on every cell |
 | Words of a talk | `details.tx-transcript` below the video, from the approved captions |
-| Consent for tracking | `.tx-consent` + `TEDxStage.privacyChoice(el, {{ id, onAccept }})`, only when the website tracks visitors; both buttons stay equal |
 | News for every visitor | `.tx-notice` + `TEDxStage.notice(el, {{ id }})` |
 | A talk video | `.tx-video` + `TEDxStage.talkVideo(el, {{ id, title }})`; nothing loads from YouTube until it is played |
 | Sponsors, never on the homepage | `.tx-sponsors` |

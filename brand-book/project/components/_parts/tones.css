@@ -20,9 +20,8 @@
 .tx-agenda li[data-tone][data-now] .tx-status__dot { background: var(--on-tone); }
 .tx-agenda li[data-tone][data-now] .tx-faces > * { box-shadow: 0 0 0 2px var(--tone); }
 .tx-filter button[data-tone][aria-pressed="true"] { color: var(--tone-ink); }
-.tx-lineup__info [data-tone] .tx-lineup__talk, .tx-profile__panel[data-tone] .tx-profile__talk { color: var(--tone-ink); font-weight: 600; }
+.tx-lineup__info [data-tone] .tx-lineup__talk { color: var(--tone-ink); font-weight: 600; }
 
-/* Red in type: one word of the theme, the days that remain and the seats that are left. */
-.tx-theme__type em { font-style: normal; color: var(--accent); }
-.tx-roll__unit:first-child .tx-roll__num, .tx-count__n, .tx-reg [data-left] { color: var(--accent-ink); }
+/* Red in type: the days that remain. */
+.tx-roll__unit:first-child .tx-roll__num, .tx-count__n { color: var(--accent-ink); }
 @media (forced-colors: active) { .tx-speaker[data-tone], .tx-stack > li[data-tone] { border: 1px solid CanvasText; } }

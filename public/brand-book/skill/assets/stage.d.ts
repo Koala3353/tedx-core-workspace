@@ -45,8 +45,6 @@ interface Toaster {
 interface Dialog extends Handle { el: HTMLElement; open(from?: Element): void; close(value?: string): unknown; toggle(from?: Element): unknown; isOpen(): boolean }
 interface TimeLeft { d: number; h: number; m: number; s: number }
 interface CalendarEvent { title: string; start: string | Date; end?: string | Date; where?: string; note?: string }
-type RegistrationState = 'soon' | 'open' | 'few' | 'waitlist' | 'closed';
-interface SearchItem { title: string; href?: string; note?: string; group?: string; words?: string[] }
 interface Ticket { [detail: string]: unknown }
 
 export interface TEDxStageApi {
@@ -76,14 +74,9 @@ export interface TEDxStageApi {
   siteHeader(el: Target): Handle & Popup;
   notice(el: Target, options?: { id?: string; onClose?(): void }): Handle & { close(): void; show(): void };
   /** Chooses one of five messages from the dates and the seats that remain. */
-  registrationStatus(el: Target, options?: { opens?: string | Date; closes?: string | Date; left?: number; few?: number; waitlist?: boolean; state?: RegistrationState; onChange?(state: RegistrationState): void }): Handle & { readonly state: RegistrationState; update(options: { left?: number; state?: RegistrationState | null; opens?: string | Date; closes?: string | Date }): void };
-  themeStatement(el: Target): Handle & { fit(): void; replay(): void };
   agendaFilter(filter: Target, list: Target): Handle & { show(session?: string): void };
   eventPhase(el: Target, options: { opens: string | Date; ends: string | Date; onChange?(phase: 'before' | 'during' | 'after'): void }): Handle & { readonly phase: 'before' | 'during' | 'after'; preview(phase?: 'before' | 'during' | 'after' | null): void };
-  showMore(list: Target, button: Target, options?: { step?: number; start?: number; total?: number; noun?: string; note?: Target; load?(count: number): Promise<HTMLElement[]> }): Handle & { more(): void };
-  search(el: Target, options: { items: SearchItem[]; empty?: string; onSelect?(item: SearchItem): boolean | void }): Handle & { set(items: SearchItem[]): void; find(words: string): void };
   /** Start tracking only inside onAccept. It also runs on later visits by someone who accepted. */
-  privacyChoice(el: Target, options?: { id?: string; onAccept?(): void; onDecline?(): void }): Handle & { readonly value: 'yes' | 'no' | null; open(): void };
   printTicket(ticket: Target): void;
   talkVideo(el: Target, options: { id?: string; title: string; start?: number; embed?: string; stopLabel?: string; onPlay?(): void }): Handle & { play(): void; stop(): void };
 
@@ -107,10 +100,7 @@ export interface TEDxStageApi {
   /* Form fields */
   field(wrapper: Target, options?: { validate?(value: string): string | null | undefined; required?: boolean; label?: string; emptyMessage?: string }): Handle & { el: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement; set(value: string): void; setError(message?: string): void; disable(off?: boolean): void; validate(): boolean; reset(): void };
   /** Pass the result to validateForm() in `fields`. */
-  guestRows(el: Target, options?: { min?: number; max?: number; start?: number; title?: string; onChange?(count: number): void }): Handle & { readonly el: HTMLElement; readonly count: number; rows(): unknown[]; add(): void; reset(): void; validate(): boolean };
-  review(el: Target, options: { form?: Target<HTMLFormElement>; values?: Record<string, unknown> | (() => Record<string, unknown>); items: ({ part: string } | { name: string; label: string; format?(value: any, all: Record<string, any>): string; empty?: string })[]; onEdit?(name: string): boolean | void }): Handle & { update(): void };
   /** "Saved" is shown only after the promise from save() succeeds. */
-  savedLine(el: Target, options: { form: Target<HTMLFormElement>; save(data: FormData): Promise<unknown>; wait?: number; savedAt?: string | Date; idle?: string; failed?: string }): Handle & { save(): Promise<boolean>; readonly unsaved: boolean };
   counter(textarea: Target, options?: { max?: number }): Handle & { over(): boolean };
   phone(input: Target, options?: { text?: Record<string, string> }): Handle & { full(): string; [method: string]: any };
   segmented(fieldset: Target): Handle & { place(): void };
@@ -157,16 +147,12 @@ export interface TEDxStageApi {
   litText(el: Target): (() => void) & Handle;
   lineUp(el: Target, options?: { onChange?(index: number): void }): Handle & { show(index: number, focus?: boolean): void };
   tearTicket(el: Target, options?: { button?: Target; onTear?(): void }): Handle & { tear(): void; reset(): void };
-  widePicture(el: Target): (() => void) & Handle;
   board(el: Target, options?: { cols?: number; lines?: number }): Handle & { set(text: string): void };
   sessionStack(el: Target): (() => void) & Handle;
   sectionIndex(nav: Target): (() => void) & Handle;
 
   /* Photographs and page changes */
   speakerLight(root?: Target): Handle;
-  speakerProfile(root: Target): Handle & { open(index: number): Promise<void> | undefined; close(): Promise<void> | undefined };
-  gallery(el: Target): Handle & { open(index: number): Promise<void> | undefined; close(): Promise<void> | undefined };
-  pageTransition(update: () => unknown, options?: { kind?: 'cover' | 'fade' }): Promise<unknown>;
 
   /* The ending shown after your own request succeeds. It sends nothing by itself. */
   reserve(form: Target<HTMLFormElement>, work: Promise<Ticket>, options?: Record<string, any>): Promise<Handle & { panel: HTMLElement; replay(): void; reset(): void }>;

@@ -48,11 +48,7 @@ BLURB = {
     'LitText': 'A short passage whose words brighten one after another as the reader scrolls.',
     'LineUp': 'Speaker portraits side by side, in which the chosen one widens.',
     'TearTicket': 'The ticket with a stub that tears off along its perforation, for checking in at the door.',
-    'WidePicture': 'A framed photograph that grows to the full width of the page as the reader scrolls.',
     'ProgrammeBoard': 'A board of flipping letters that shows what is on stage and what follows.',
-    'SpeakerProfile': 'A speaker card that opens into a full profile, with its photograph moving into place.',
-    'Gallery': 'Event photographs that open into a viewer, with captions and credits below.',
-    'PageTransition': 'A cover or a fade that carries the reader from one page to the next.',
     'SessionStack': 'Session cards that stay in place and stack, so that every title remains in view.',
     'SectionIndex': 'A numbered index for long pages, which follows the section being read.',
     'TimeWheel': 'Three wheels for choosing a time by touch, which suit forms on phones.',
@@ -61,16 +57,6 @@ BLURB = {
     'TalkVideo': 'A talk that loads from YouTube only when it is played, with its words below.',
     'SponsorList': 'Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.',
     'VenueBlock': 'The address, directions and access information, with a link to a map.',
-    'GuestRows': 'People added to and removed from one registration, each with a name and an email address.',
-    'CheckAnswers': 'Every answer in one list before the last step, with a way back to each question.',
-    'RegistrationStatus': 'One message for each stage of registration, from opening soon to closed.',
-    'SavedLine': 'A quiet line beside a long form that says when the answers were saved.',
-    'ThemeStatement': 'The theme of the event in type that fills the screen.',
-    'SocialLinks': 'The accounts of the event, written as names, for the footer or the contact page.',
-    'ShowMore': 'A button that adds a few more speakers or talks to a list.',
-    'Search': 'Speakers and talks found while someone types, even without the accents.',
-    'CompareTable': 'Ticket types side by side, and one question at a time on phones.',
-    'PrivacyChoice': 'A consent notice in which both answers weigh the same.',
     'Toaster': 'Brief confirmations that appear at the foot of the screen, stack neatly and then dismiss themselves.',
 }
 
@@ -203,7 +189,7 @@ for d in sorted((P / 'components').iterdir()):
     summary = re.split(r'(?<=\.)\s', rtext.split('\n')[0], 1)[0]
     added = 'Intentional addition' in rtext
     comps.append({
-        'id': d.name.lower(), 'name': {'LineUp': 'Speaker line-up', 'TearTicket': 'Tear-off ticket', 'OtpCode': 'One-time code', 'FileDrop': 'File upload', 'ConfirmationEmail': 'Confirmation email', 'VenueBlock': 'Venue', 'CheckAnswers': 'Check your answers', 'CompareTable': 'Comparison table'}.get(d.name, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', d.name).capitalize()), 'dir': d.name,
+        'id': d.name.lower(), 'name': {'LineUp': 'Speaker line-up', 'TearTicket': 'Tear-off ticket', 'OtpCode': 'One-time code', 'FileDrop': 'File upload', 'ConfirmationEmail': 'Confirmation email', 'VenueBlock': 'Venue'}.get(d.name, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', d.name).capitalize()), 'dir': d.name,
         'group': meta.get('group', 'Content'), 'height': int(meta.get('height', 320)),
         'subtitle': meta.get('subtitle', ''), 'summary': BLURB.get(d.name, summary), 'added': added,
         'guide': md(rtext, 1), 'code': shipped(snippet),

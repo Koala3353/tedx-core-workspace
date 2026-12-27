@@ -44,31 +44,23 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 |---|---|---|
 | Rise | opacity 0, 18px down, 800ms `ease-stage` | cards and list items |
 | Focus | 10px blur and 1.04 scale to sharp | photos and big numbers, never the logo |
-| Wipe (new) | uncovered left to right | headlines, quotes |
-| Down (new) | uncovered top down while rising | section openers |
-| Brighten (new) | brightness and opacity come up | the one subject of a section |
+| Wipe | uncovered left to right | headlines, quotes |
+| Down | uncovered top down while rising | section openers |
+| Brighten | brightness and opacity come up | the one subject of a section |
 | Words | each word rises from behind a mask, 75ms apart | one hero headline per page |
 | View enter (portal) | 6px rise, 200ms | swapping panels, tab content |
 | List stagger (portal) | 8px rise, 30ms apart, first six items | lists appearing |
-| Ticket drop (new) | 24px rise with a 2 degree tilt that straightens, 900ms | sign-up confirmation |
+| Ticket drop | 24px rise with a 2 degree tilt that straightens, 900ms | sign-up confirmation |
 
-## Scroll scenes (new)
+## Scroll scenes
 
 Use at most two of these on one page, because each one asks for the reader's full attention.
 
 | Name | Motion | Helper |
 |---|---|---|
 | Lit text | words brighten in turn from the moment the passage enters until it reaches the centre, and stay lit | `litText(el)` |
-| Wide picture | a framed photograph grows to full width and settles from 1.1 to its true scale | `widePicture(el)` |
 | Session stack | cards stay in place, and a covered card dims and recedes to 0.97 | `sessionStack(el)` |
 | Section index | lines lengthen near the pointer in 220ms, and the current one is full | `sectionIndex(nav)` |
-
-## Between pages (new)
-
-| Name | Motion | Helper |
-|---|---|---|
-| Cover | the next page slides up over the last, which moves back and dims, 620ms | `pageTransition(fn)` |
-| Fade | one page crosses into the other in 420ms | `pageTransition(fn, { kind: 'fade' })` |
 
 ## Feedback
 
@@ -85,13 +77,11 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count, into })`, where `into` keeps it behind the content of a panel, so that it never crosses the logo |
 | Registration finish | the form lifts away, a tick is drawn at 0.3s, the ticket rises, and the seat is stamped at 1.1s with confetti | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
-| Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and settles to its true scale | `lineUp(el)` |
-| Portrait (new) | the portrait moves closer towards the pointer over 900ms | `speakerLight(root)` |
-| Speaker profile (new) | the photograph travels from its card into the profile in 620ms, and back again | `speakerProfile(root)` |
-| Gallery (new) | a picture grows into the viewer in 620ms, and the next slides 40px into place | `gallery(el)` |
-| Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
-| Programme board (new) | letters flip through three to six others in 80ms each, 28ms apart, and only where the text differs | `board(el).set(text)` |
-| Time wheel (new) | the wheel turns with the finger and settles on a value | `timeWheel(el)` |
+| Line-up | the chosen portrait widens over 580ms on `ease-stage` and settles to its true scale | `lineUp(el)` |
+| Portrait | the portrait moves closer towards the pointer over 900ms | `speakerLight(root)` |
+| Tear-off stub | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
+| Programme board | letters flip through three to six others in 80ms each, 28ms apart, and only where the text differs | `board(el).set(text)` |
+| Time wheel | the wheel turns with the finger and settles on a value | `timeWheel(el)` |
 | Live dot | a red ring pulses out every 1.8s | `.tx-status--live` |
 
 ## Loading

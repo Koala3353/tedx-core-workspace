@@ -294,7 +294,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '4.1.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
+  window.TEDxStage = { version: '5.0.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();
@@ -311,119 +311,6 @@
     var d = document.getElementById('tx-live');
     if (!d) { d = document.createElement('div'); d.id = 'tx-live'; d.className = 'tx-sr'; d.setAttribute('aria-live', 'polite'); document.body.appendChild(d); }
     d.textContent = ''; setTimeout(function () { d.textContent = text; }, 40);
-  }
-
-  /* The row comes from a <template> in the page, in which {n} stands for the number of the person.
-     Rows are renumbered after a removal, so the server always receives guest_1, guest_2 and so on. */
-  function guestRows(el, o) {
-    el = $(el); o = o || {};
-    var bin = S.bin(el, 'guestRows'), tpl = el.querySelector('template'), list = el.querySelector('.tx-guests__list'), add = el.querySelector('.tx-guests__add'), note = el.querySelector('.tx-guests__note');
-    var min = o.min || 0, max = o.max || 5, rows = [], word = o.title || 'Guest';
-    function number() {
-      rows.forEach(function (r, i) {
-        r.attrs.forEach(function (a) { a.node.setAttribute(a.name, a.raw.replace(/\{n\}/g, i + 1)); });
-        r.texts.forEach(function (t) { t.node.nodeValue = t.raw.replace(/\{n\}/g, i + 1); });
-        r.remove.hidden = rows.length <= min;
-      });
-      /* The fields point at their hints by id, so those are linked again after a new number. */
-      add.disabled = rows.length >= max;
-      if (note) note.textContent = rows.length >= max ? 'You have added the most people that one registration can hold.' : '';
-    }
-    function make(values) {
-      var li = tpl.content.firstElementChild.cloneNode(true), r = { el: li, attrs: [], texts: [], fields: [] };
-      [li].concat($$('*', li)).forEach(function (n) {
-        Array.prototype.slice.call(n.attributes).forEach(function (a) { if (a.value.indexOf('{n}') > -1) r.attrs.push({ node: n, name: a.name, raw: a.value }); });
-        Array.prototype.slice.call(n.childNodes).forEach(function (c) { if (c.nodeType === 3 && c.nodeValue.indexOf('{n}') > -1) r.texts.push({ node: c, raw: c.nodeValue }); });
-      });
-      r.remove = li.querySelector('.tx-guests__remove'); rows.push(r); number(); list.appendChild(li);
-      r.fields = $$('.tx-tf', li).map(function (w) { var i = w.querySelector('.tx-tf__input'), m = i.getAttribute('data-empty'); return S.field(w, { emptyMessage: m || undefined }); });
-      if (values) r.fields.forEach(function (f, i) { f.set(values[i] || ''); });
-      r.remove.onclick = function () { remove(r, true); };
-      return r;
-    }
-    function remove(r, person) {
-      var at = rows.indexOf(r), had = r.fields.map(function (f) { return f.input.value; }), focus = person && r.el.contains(document.activeElement);
-      rows.splice(at, 1); S.destroy(r.el); r.el.remove(); number();
-      if (focus) { var to = rows[at] || rows[at - 1]; if (to && !to.remove.hidden) to.remove.focus(); else add.focus(); }
-      if (person) {
-        changed();
-        if (had.some(function (v) { return v.trim(); })) S.toaster(word + ' ' + (at + 1) + ' has been removed.', { action: 'Undo', onAction: function () { if (rows.length >= max || !el.isConnected) return; make(had).fields[0].input.focus(); changed(); } });
-        else say(word + ' ' + (at + 1) + ' has been removed.');
-      }
-    }
-    function changed() { el.dispatchEvent(new Event('change', { bubbles: true })); if (o.onChange) o.onChange(rows.length); }
-    function start() { rows.slice().forEach(function (r) { remove(r, false); }); while (rows.length < (o.start || min)) make(); }
-    bin.on(add, 'click', function () {
-      if (rows.length >= max) return; var r = make(); r.el.classList.add('is-new'); changed();
-      if (r.fields[0]) r.fields[0].input.focus(); say(word + ' ' + rows.length + ' has been added.');
-    });
-    bin.onReset(el, start); bin.add(function () { rows.slice().forEach(function (r) { remove(r, false); }); });
-    start(); number();
-    return {
-      el: el, get count() { return rows.length; },
-      /* validateForm() reads this list each time, so people added later are checked as well. */
-      rows: function () { return rows.reduce(function (a, r) { return a.concat(r.fields); }, []); },
-      validate: function () { var ok = true; rows.forEach(function (r) { r.fields.forEach(function (f) { if (!f.validate()) ok = false; }); }); return ok; },
-      add: function () { if (rows.length < max) make(); }, reset: start, destroy: bin.destroy
-    };
-  }
-
-  /* items: [{ part: 'Your details' }, { name, label, format(value, all), empty }]
-     The answers are read from the form each time update() runs, so they never fall behind. */
-  function review(el, o) {
-    el = $(el); o = o || {}; var bin = S.bin(el, 'review', true), form = o.form ? $(o.form) : null, last = {};
-    function read() {
-      if (!form) return typeof o.values === 'function' ? o.values() : (o.values || {});
-      var all = {}; new FormData(form).forEach(function (v, k) { if (v instanceof File) v = v.name; if (v === '') return; all[k] = k in all ? [].concat(all[k], v) : v; }); return all;
-    }
-    function edit(item) {
-      if (o.onEdit && o.onEdit(item.name) === false) return; if (!form) return;
-      var c = form.elements[item.name]; if (c && c.length && !c.tagName) c = Array.prototype.filter.call(c, function (x) { return x.checked; })[0] || c[0];
-      if (c && c.type === 'hidden') { var h = c.parentElement; while (h && !h._txEntry) h = h.parentElement; c = h ? h._txEntry.focus() : null; }
-      if (!c) $$('[data-name]', form).some(function (n) { if (n.getAttribute('data-name') === item.name && n._txEntry) { c = n._txEntry.focus(); return true; } });
-      if (c) { c.scrollIntoView({ block: 'center', behavior: S.reduced() ? 'auto' : 'smooth' }); c.focus({ preventScroll: true }); }
-    }
-    function update() {
-      var all = read(), first = !el.firstChild, list = null; el.textContent = '';
-      o.items.forEach(function (item) {
-        if (item.part) { var h = document.createElement('h3'); h.className = 'tx-review__part'; h.textContent = item.part; el.appendChild(h); list = null; return; }
-        if (!list) list = el.appendChild(document.createElement('dl'));
-        var raw = all[item.name], none = raw == null || raw === '' || (Array.isArray(raw) && !raw.length), text = none ? (item.empty || 'Not given') : item.format ? item.format(raw, all) : [].concat(raw).join(', ');
-        var row = document.createElement('div'); row.className = 'tx-review__row';
-        row.innerHTML = '<dt></dt><dd></dd><dd class="tx-review__act"><button type="button" class="tx-review__edit">Change<span class="tx-sr"></span></button></dd>';
-        row.children[0].textContent = item.label; row.children[1].textContent = text; if (none) row.children[1].className = 'tx-review__none';
-        row.querySelector('.tx-sr').textContent = ' ' + item.label.toLowerCase(); row.querySelector('button').onclick = function () { edit(item); };
-        if (!first && last[item.name] !== undefined && last[item.name] !== text) row.classList.add('is-changed');
-        last[item.name] = text; list.appendChild(row);
-      });
-    }
-    update();
-    return { update: update, destroy: bin.destroy };
-  }
-
-  /* save(data) must return a promise. The line says "Saved" only after that promise succeeds. */
-  function savedLine(el, o) {
-    el = $(el); o = o || {}; var form = $(o.form), bin = S.bin(el, 'savedLine', true), timer = null, run = 0, dirty = false;
-    if (typeof o.save !== 'function') throw new Error('savedLine: please pass save(data), which returns a promise.');
-    el.classList.add('tx-saved');
-    el.innerHTML = '<span class="tx-saved__mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d=""/></svg></span><span role="status"></span><button type="button" class="tx-saved__retry" hidden>Try again</button>';
-    var text = el.querySelector('[role="status"]'), retry = el.querySelector('button'), path = el.querySelector('path');
-    function set(state, words) { el.setAttribute('data-state', state); path.setAttribute('d', state === 'failed' ? 'M12 6v7M12 17.5v.1' : 'M5 12.5l4.5 4.5L19 7.5'); path.setAttribute('pathLength', '18'); if (state !== 'saved') path.removeAttribute('pathLength'); text.textContent = words; retry.hidden = state !== 'failed'; }
-    function clock(d) { return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
-    function save() {
-      clearTimeout(timer); timer = null; dirty = false; var mine = ++run; set('saving', 'Saving your answers');
-      return Promise.resolve().then(function () { return o.save(new FormData(form)); }).then(function () { if (mine === run) set('saved', 'Saved at ' + clock(new Date())); return true; },
-        function () { if (mine === run) { dirty = true; set('failed', o.failed || 'Your latest answers have not been saved.'); } return false; });
-    }
-    function later() { dirty = true; clearTimeout(timer); timer = setTimeout(save, o.wait == null ? 900 : o.wait); }
-    bin.on(form, 'input', later); bin.on(form, 'change', later);
-    bin.on(retry, 'click', function () { var inside = document.activeElement === retry; save(); if (inside) { el.tabIndex = -1; el.focus(); } });
-    bin.on(window, 'online', function () { if (el.getAttribute('data-state') === 'failed') save(); });
-    bin.on(window, 'beforeunload', function (e) { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
-    bin.add(function () { clearTimeout(timer); run++; });
-    set('idle', o.idle || 'Your answers are saved as you go.');
-    if (o.savedAt) set('saved', 'Saved at ' + clock(new Date(o.savedAt)));
-    return { save: save, get unsaved() { return dirty; }, destroy: bin.destroy };
   }
 
   /* For dates that people know by heart, such as a birthday. A calendar would take dozens of presses. */
@@ -467,16 +354,11 @@
     return E.join({ get value() { return wrong() ? null : make(); }, set: function (v) { put(v); E.write(); } });
   }
 
-  Object.assign(S, { guestRows: guestRows, review: review, savedLine: savedLine, typedDate: typedDate });
+  Object.assign(S, { typedDate: typedDate });
 })();
 
-/* registrationStatus(el, {opens, closes, left, few, waitlist, state, onChange})
-   themeStatement(el)                       the theme in type that fills the screen
-   agendaFilter(filter, list)               the programme, one session at a time
+/* agendaFilter(filter, list)               the programme, one session at a time
    eventPhase(el, {opens, ends, onChange})  before, during and after the event
-   showMore(list, button, {step, load})     more speakers or talks, a few at a time
-   search(el, {items, onSelect, empty})     speakers and talks as someone types
-   privacyChoice(el, {id, onAccept, onDecline})   consent, asked once
    printTicket(ticket)                      prints the ticket on a page of its own */
 (function () {
   var S = window.TEDxStage;
@@ -489,44 +371,6 @@
   }
   function time(x) { return x == null ? null : new Date(x).getTime(); }
   function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
-
-  /* The state follows from the dates and the seats, so the page never contradicts the server. */
-  function registrationStatus(el, o) {
-    el = $(el); o = Object.assign({ few: 10 }, o); var bin = S.bin(el, 'registrationStatus'), now = null, was = el.getAttribute('data-state');
-    function decide() {
-      if (o.state) return o.state; var t = Date.now();
-      if (o.opens && t < time(o.opens)) return 'soon'; if (o.closes && t >= time(o.closes)) return 'closed';
-      if (o.left != null && o.left <= 0) return o.waitlist === false ? 'closed' : 'waitlist';
-      return o.left != null && o.left <= o.few ? 'few' : 'open';
-    }
-    function paint() {
-      if (o.left != null) $$('[data-left]', el).forEach(function (n) { n.textContent = Math.max(0, o.left) + (o.left === 1 ? ' seat' : ' seats'); });
-      var s = decide(); if (s === now) return; var first = now === null; now = s; el.setAttribute('data-state', s);
-      if (!first) { replay(el, 'is-changed'); var h = el.querySelector('[data-when="' + s + '"] h3'); if (h) say(h.textContent); if (o.onChange) o.onChange(s); }
-    }
-    var timer = setInterval(paint, 1000); bin.add(function () { clearInterval(timer); el.classList.remove('is-changed'); if (was) el.setAttribute('data-state', was); else el.removeAttribute('data-state'); }); paint();
-    return { get state() { return now; }, update: function (n) { Object.assign(o, n); paint(); }, destroy: bin.destroy };
-  }
-
-  /* Without the helper the type is already large. With it, the longest line reaches the edge. */
-  function themeStatement(el) {
-    el = $(el); var bin = S.bin(el, 'themeStatement'), type = el.querySelector('.tx-theme__type'), lines = $$('.tx-theme__line', el), ro, io;
-    lines.forEach(function (l, i) { l.style.setProperty('--i', i); }); el.style.setProperty('--n', lines.length);
-    function fit() {
-      var cs = getComputedStyle(el), w = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight); if (w <= 0) return;
-      var others = $$('p', el).reduce(function (a, p) { return a + p.offsetHeight + parseFloat(cs.rowGap || 0); }, 0), h = Math.max(window.innerHeight, 320) - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - others;
-      el.classList.add('is-fit'); type.style.fontSize = '100px';
-      var widest = Math.max.apply(null, lines.map(function (l) { return l.getBoundingClientRect().width; }));
-      var size = Math.min(100 * w / widest, h / (lines.length * 0.96)); if (size < 32) { el.classList.remove('is-fit'); size = 32; }
-      type.style.fontSize = Math.floor(size) + 'px';
-    }
-    fit(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (type.isConnected) fit(); });
-    if (window.ResizeObserver) { var width = 0; ro = new ResizeObserver(function () { if (el.clientWidth !== width) { width = el.clientWidth; fit(); } }); ro.observe(el); }
-    function show() { el.classList.add('is-in'); }
-    if (!S.reduced() && window.IntersectionObserver) { el.classList.add('is-ready'); io = new IntersectionObserver(function (es) { if (es[0].isIntersecting) { requestAnimationFrame(show); io.disconnect(); } }, { threshold: 0.2 }); io.observe(el); }
-    bin.add(function () { if (ro) ro.disconnect(); if (io) io.disconnect(); el.classList.remove('is-fit', 'is-ready', 'is-in'); type.style.fontSize = ''; });
-    return { fit: fit, replay: function () { if (S.reduced()) return; el.classList.add('is-ready'); el.classList.remove('is-in'); void el.offsetWidth; requestAnimationFrame(show); }, destroy: bin.destroy };
-  }
 
   function agendaFilter(bar, list) {
     bar = $(bar); list = $(list); var bin = S.bin(bar, 'agendaFilter'), btns = $$('button', bar), rows = $$('li', list);
@@ -551,89 +395,6 @@
     return { get phase() { return now; }, preview: function (p) { fixed = p || null; paint(); }, destroy: bin.destroy };
   }
 
-  /* Items already on the page are revealed. With load(count), which returns a promise of new
-     elements, they are fetched instead, and an empty or short answer ends the list. */
-  function showMore(list, btn, o) {
-    list = $(list); btn = $(btn); o = Object.assign({ step: 6 }, o); var bin = S.bin(btn, 'showMore'), note = o.note ? $(o.note) : null, busy = false, noun = o.noun || 'items';
-    function kids() { return Array.prototype.slice.call(list.children); }
-    function hidden() { return kids().filter(function (k) { return k.hidden; }); }
-    function total() { return o.total || (o.load ? null : kids().length); }
-    function paint(end) {
-      var shown = kids().length - hidden().length, all = total(); if (note) note.textContent = end ? 'All ' + shown + ' ' + noun + ' are shown.' : all ? shown + ' of ' + all + ' ' + noun + ' are shown.' : '';
-      btn.hidden = !!end;
-    }
-    function reveal(items, end) {
-      items.forEach(function (n, i) { n.hidden = false; n.style.setProperty('--i', i); replay(n, 'is-more'); });
-      var f = items[0] && (items[0].matches('a[href], button') ? items[0] : items[0].querySelector('a[href], button'));
-      if (items[0]) { if (!f) { f = items[0]; f.tabIndex = -1; } f.focus({ preventScroll: true }); }
-      paint(end); say(items.length + ' more ' + noun + ' are shown.');
-    }
-    function fail() { if (note) note.textContent = 'The next ' + noun + ' could not be loaded. Please try again.'; }
-    function more() {
-      if (busy) return; var next = hidden();
-      if (next.length || !o.load) { var last = next.length <= o.step; reveal(next.slice(0, o.step), last && !o.load); return; }
-      busy = true; btn.setAttribute('aria-busy', 'true');
-      Promise.resolve().then(function () { return o.load(kids().length); }).then(function (items) { items = items || []; items.forEach(function (n) { list.appendChild(n); }); reveal(items, items.length < o.step || (o.total && kids().length >= o.total)); }, fail).then(function () { busy = false; btn.removeAttribute('aria-busy'); });
-    }
-    var before = kids().filter(function (k) { return k.hidden; });
-    if (!o.load) kids().forEach(function (k, i) { k.hidden = i >= (o.start || o.step); });
-    bin.on(btn, 'click', more); bin.add(function () { btn.hidden = false; kids().forEach(function (k) { k.hidden = before.indexOf(k) > -1; k.classList.remove('is-more'); }); });
-    paint(!o.load && !hidden().length);
-    return { more: more, destroy: bin.destroy };
-  }
-
-  /* Accents are ignored, so "Pena" also finds "Peña". Every word must appear somewhere in the entry. */
-  function plain(t) { return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); }
-  function marked(text, words) {
-    var out = document.createDocumentFragment(), chars = Array.from(String(text)), flat = '', at = [];
-    chars.forEach(function (c, i) { plain(c).split('').forEach(function (x) { flat += x; at.push(i); }); });
-    var hit = []; words.forEach(function (w) { var i = -1; while ((i = flat.indexOf(w, i + 1)) > -1) for (var j = i; j < i + w.length; j++) hit[at[j]] = true; });
-    for (var i = 0; i < chars.length;) { var on = !!hit[i], s = ''; while (i < chars.length && !!hit[i] === on) s += chars[i++]; var n = on ? document.createElement('mark') : null; if (n) { n.textContent = s; out.appendChild(n); } else out.appendChild(document.createTextNode(s)); }
-    return out;
-  }
-  function search(el, o) {
-    el = $(el); o = o || {}; var bin = S.bin(el, 'search'), input = el.querySelector('input'), clear = el.querySelector('.tx-search__clear'), count = el.querySelector('.tx-search__count'), out = el.querySelector('.tx-search__out'), items = o.items || [], timer, start = count.textContent;
-    function links() { return $$('a', out); }
-    function paint() {
-      var q = plain(input.value).trim(), words = q ? q.split(/\s+/) : []; clear.hidden = !input.value; out.textContent = '';
-      if (!words.length) { count.textContent = start; return; }
-      var found = items.filter(function (x) { var t = plain([x.title, x.note, x.group].concat(x.words || []).join(' ')); return words.every(function (w) { return t.indexOf(w) > -1; }); }), groups = [];
-      found.forEach(function (x) { var g = groups.filter(function (y) { return y.name === (x.group || ''); })[0]; if (!g) groups.push(g = { name: x.group || '', list: [] }); g.list.push(x); });
-      groups.forEach(function (g) {
-        if (g.name) { var h = document.createElement('h3'); h.textContent = g.name; out.appendChild(h); }
-        var ul = document.createElement('ul'); g.list.forEach(function (x) {
-          var li = document.createElement('li'), a = document.createElement('a'), b = document.createElement('b'), s = document.createElement('span'); a.href = x.href || '#';
-          b.appendChild(marked(x.title, words)); a.appendChild(b); if (x.note) { s.appendChild(marked(x.note, words)); a.appendChild(s); }
-          a.onclick = function (e) { if (o.onSelect && o.onSelect(x) === false) e.preventDefault(); }; li.appendChild(a); ul.appendChild(li);
-        }); out.appendChild(ul);
-      });
-      count.textContent = found.length ? found.length + (found.length === 1 ? ' result' : ' results') + ' for "' + input.value.trim() + '"' : (o.empty || 'Nothing matches "{q}". Please check the spelling or try a shorter word.').replace('{q}', input.value.trim());
-    }
-    count.setAttribute('role', 'status');
-    bin.on(input, 'input', function () { clear.hidden = !input.value; clearTimeout(timer); timer = setTimeout(paint, 120); });
-    bin.on(clear, 'click', function () { input.value = ''; paint(); input.focus(); });
-    bin.on(el, 'keydown', function (e) {
-      var l = links(), i = l.indexOf(document.activeElement);
-      if (e.key === 'ArrowDown' && l.length) { e.preventDefault(); l[Math.min(i + 1, l.length - 1)].focus(); }
-      else if (e.key === 'ArrowUp' && i > -1) { e.preventDefault(); (i ? l[i - 1] : input).focus(); }
-      else if (e.key === 'Escape' && input.value) { e.preventDefault(); input.value = ''; paint(); input.focus(); }
-    });
-    if (input.form) bin.on(input.form, 'submit', function (e) { e.preventDefault(); clearTimeout(timer); paint(); });
-    bin.add(function () { clearTimeout(timer); out.textContent = ''; count.textContent = start; }); paint();
-    return { set: function (list) { items = list; paint(); }, find: function (q) { input.value = q; paint(); }, destroy: bin.destroy };
-  }
-
-  /* Tracking must wait for onAccept. Change the id when the purpose changes, so that people are asked again. */
-  function privacyChoice(el, o) {
-    el = $(el); o = o || {}; var bin = S.bin(el, 'privacyChoice'), key = 'tx-privacy-' + (o.id || 'choice'), value = null, from = null;
-    try { value = localStorage.getItem(key); } catch (e) { /* private browsing: the question returns on the next visit */ }
-    function tell(v) { if (v === 'yes') { if (o.onAccept) o.onAccept(); } else if (o.onDecline) o.onDecline(); }
-    function choose(v) { value = v; try { localStorage.setItem(key, v); } catch (e) { /* see above */ } var inside = el.contains(document.activeElement); el.hidden = true; if (inside && from && from.isConnected) from.focus(); tell(v); say('Your choice has been saved.'); }
-    bin.on(el, 'click', function (e) { var b = e.target.closest('[data-choice]'); if (b) choose(b.getAttribute('data-choice')); });
-    el.hidden = value === 'yes' || value === 'no'; if (el.hidden) tell(value);
-    return { get value() { return value; }, open: function () { from = document.activeElement; el.hidden = false; var b = el.querySelector('[data-choice]'); if (b) b.focus(); }, destroy: bin.destroy };
-  }
-
   /* A copy is printed by itself, in black on white, and removed when the print window closes. */
   function printTicket(t) {
     t = $(t); var page = document.createElement('div'), root = document.documentElement; page.className = 'tx-printout'; page.setAttribute('aria-hidden', 'true');
@@ -642,7 +403,7 @@
     window.addEventListener('afterprint', done); window.print();
   }
 
-  Object.assign(S, { registrationStatus: registrationStatus, themeStatement: themeStatement, agendaFilter: agendaFilter, eventPhase: eventPhase, showMore: showMore, search: search, privacyChoice: privacyChoice, printTicket: printTicket });
+  Object.assign(S, { agendaFilter: agendaFilter, eventPhase: eventPhase, printTicket: printTicket });
 })();
 
 /* reserve(form, work, opts): the whole ending of a registration.
@@ -2008,38 +1769,11 @@
   Object.assign(S, { toaster: toaster, toast: toast, dialog: dialog, sheet: sheet, popover: popover, tooltip: tooltip, menu: menu, place: place, progress: progress, steps: steps });
 })();
 
-/* Photographs and page changes: the light that finds a portrait, a card that opens into a profile,
-   a gallery with a viewer, and transitions between pages.
-   speakerLight(root)                 a portrait moves closer towards the pointer, and on touch it follows the scroll
-   speakerProfile(root)               a card with data-profile="id" opens that profile; its photograph moves into place
-   gallery(el)                        pictures open in a viewer with previous, next and swipe
-   pageTransition(update, {kind})        runs update() while the next page slides over the last, or fades in
-   Where the browser has no View Transitions, the same things open with a short fade. */
+/* speakerLight(root)   a portrait moves closer towards the pointer, and on touch it follows the scroll */
 (function () {
   var S = window.TEDxStage;
   function $(q, r) { return typeof q === 'string' ? (r || document).querySelector(q) : q; }
   function $$(q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }
-  function svg(d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>'; }
-  var X = 'M6 6l12 12M18 6 6 18', PREV = 'M15 5l-7 7 7 7', NEXT = 'M9 5l7 7-7 7';
-  var root = document.documentElement, busy = null;
-
-  /* Runs change() as a view transition of the given kind, or at once where that is not possible. */
-  function change(kind, fn) {
-    if (S.reduced() || !document.startViewTransition || document.hidden) { fn(); return Promise.resolve(); }
-    if (busy) busy.skipTransition();
-    root.setAttribute('data-tx-vt', kind);
-    var t = busy = document.startViewTransition(fn);
-    t.ready.catch(function () {}); /* a skipped transition still made its change */
-    return t.finished.catch(function () {}).then(function () { if (busy === t) { busy = null; root.removeAttribute('data-tx-vt'); } });
-  }
-  /* Moves one picture from a to b while fn() swaps what is on the page. */
-  function morph(a, b, fn) {
-    if (a) a.style.viewTransitionName = 'tx-photo';
-    return change('photo', function () {
-      if (a) a.style.viewTransitionName = '';
-      fn(); var to = b(); if (to) to.style.viewTransitionName = 'tx-photo';
-    }).then(function () { var to = b(); if (to) to.style.viewTransitionName = ''; });
-  }
 
   function speakerLight(el) {
     el = $(el) || document; var host = el === document ? document.body : el, bin = S.bin(host, 'speakerLight');
@@ -2058,95 +1792,7 @@
     return { destroy: bin.destroy };
   }
 
-  /* A modal that closes with Escape, its button or a press outside. leave() plays the way out. */
-  function modal(d, bin, leave) {
-    bin.on(d, 'cancel', function (e) { e.preventDefault(); leave(); });
-    bin.on(d, 'click', function (e) { if (e.target === d || e.target.closest('[data-close]')) leave(); });
-    bin.add(function () { if (d.open) d.close(); d.remove(); });
-    document.body.appendChild(d);
-  }
-
-  function speakerProfile(el) {
-    el = $(el) || document.body; var bin = S.bin(el, 'speakerProfile'), cards = $$('.tx-speaker[data-profile]', el), at = 0;
-    var d = document.createElement('dialog'); d.className = 'tx-profile'; d.setAttribute('aria-labelledby', 'tx-profile-n');
-    d.innerHTML = '<div class="tx-profile__panel"><div class="tx-profile__photo"><img alt=""></div><div class="tx-profile__body"><h2 class="tx-profile__name" id="tx-profile-n" tabindex="-1"></h2><p class="tx-profile__role"></p><p class="tx-profile__talk"></p><div class="tx-profile__text"></div>' +
-      '<div class="tx-profile__nav"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-go="-1">' + svg(PREV) + 'Previous</button><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-go="1">Next' + svg(NEXT) + '</button></div></div>' +
-      '<button class="tx-dlg__x" type="button" data-close aria-label="Close">' + svg(X) + '</button></div>';
-    var img = $('img', d), body = $('.tx-profile__body', d);
-    function pic(i) { return $('.tx-speaker__photo img', cards[i]); }
-    function fill(i) {
-      at = i; var c = cards[i], p = pic(i), more = document.getElementById(c.getAttribute('data-profile'));
-      img.src = p.currentSrc || p.src; img.alt = p.alt;
-      ['name', 'role', 'talk'].forEach(function (k) { var s = $('.tx-speaker__' + k, c); $('.tx-profile__' + k, d).textContent = s ? s.textContent : ''; });
-      $('.tx-profile__text', d).innerHTML = more ? more.innerHTML : ''; /* your own markup, copied from the page */
-      body.scrollTop = 0; $('.tx-profile__panel', d).scrollTop = 0; var tone = c.getAttribute('data-tone'), panel = $('.tx-profile__panel', d); if (tone) panel.setAttribute('data-tone', tone); else panel.removeAttribute('data-tone');
-    }
-    function open(i) {
-      if (d.open) return; fill(i); var p = pic(i);
-      var show = function () { p.style.visibility = 'hidden'; d.showModal(); d.setAttribute('data-shown', ''); $('.tx-profile__name', d).focus({ preventScroll: true }); };
-      return (img.decode ? img.decode().catch(function () {}) : Promise.resolve()).then(function () { if (!d.open) return morph(p, function () { return img; }, show); });
-    }
-    function close() {
-      if (!d.open) return; var p = pic(at), card = cards[at], r = p.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight;
-      return morph(img, function () { return seen ? p : null; }, function () { img.style.viewTransitionName = ''; cards.forEach(function (c, i) { pic(i).style.visibility = ''; }); d.removeAttribute('data-shown'); d.close(); card.focus({ preventScroll: true }); });
-    }
-    function go(n) {
-      var i = (at + n + cards.length) % cards.length;
-      return change('step', function () { pic(at).style.visibility = ''; fill(i); pic(i).style.visibility = 'hidden'; $('.tx-profile__name', d).focus({ preventScroll: true }); });
-    }
-    modal(d, bin, close);
-    bin.on(d, 'click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(+b.getAttribute('data-go')); });
-    bin.on(d, 'keydown', function (e) { var n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n) { e.preventDefault(); go(n); } });
-    cards.forEach(function (c, i) {
-      c.setAttribute('aria-haspopup', 'dialog');
-      bin.on(c, 'click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(i); });
-      bin.add(function () { pic(i).style.visibility = ''; });
-    });
-    if (cards.length < 2) $('.tx-profile__nav', d).remove();
-    return { open: open, close: close, destroy: bin.destroy };
-  }
-
-  function gallery(el) {
-    el = $(el); var bin = S.bin(el, 'gallery'), links = $$('.tx-gallery__open', el), at = 0, x0 = null;
-    var d = document.createElement('dialog'); d.className = 'tx-viewer'; d.setAttribute('aria-label', 'Photograph viewer');
-    d.innerHTML = '<div class="tx-viewer__bar"><span class="tx-viewer__n" aria-live="polite"></span><button class="tx-dlg__x" type="button" data-close aria-label="Close">' + svg(X) + '</button></div><div class="tx-viewer__pic"><img alt="" draggable="false"></div>' +
-      '<div class="tx-viewer__foot"><button class="tx-dlg__x" type="button" data-go="-1" aria-label="Previous photograph">' + svg(PREV) + '</button><p></p><button class="tx-dlg__x" type="button" data-go="1" aria-label="Next photograph">' + svg(NEXT) + '</button></div>';
-    var img = $('img', d);
-    function thumb(i) { return $('img', links[i]); }
-    function fill(i) {
-      at = i; var f = links[i].closest('figure'), cap = f && $('figcaption', f);
-      img.src = links[i].href; img.alt = thumb(i).alt; $('.tx-viewer__foot p', d).textContent = cap ? cap.textContent : '';
-      $('.tx-viewer__n', d).textContent = (i + 1) + ' of ' + links.length;
-    }
-    function ready() { return img.decode ? img.decode().catch(function () {}) : Promise.resolve(); }
-    function open(i) { if (d.open) return; fill(i); return ready().then(function () { if (!d.open) return morph(thumb(i), function () { return img; }, function () { thumb(i).style.visibility = 'hidden'; d.showModal(); $('[data-close]', d).focus({ preventScroll: true }); }); }); }
-    function close() {
-      if (!d.open) return; var i = at, t = thumb(i), r = t.getBoundingClientRect(), seen = r.bottom > 0 && r.top < innerHeight;
-      return morph(img, function () { return seen ? t : null; }, function () { img.style.viewTransitionName = ''; links.forEach(function (l, n) { thumb(n).style.visibility = ''; }); d.close(); links[i].focus({ preventScroll: true }); });
-    }
-    function go(n) {
-      var i = (at + n + links.length) % links.length, pre = new Image(); pre.src = links[i].href;
-      root.style.setProperty('--tx-dir', n);
-      return (pre.decode ? pre.decode().catch(function () {}) : Promise.resolve()).then(function () {
-        img.style.viewTransitionName = 'tx-slide';
-        return change('slide', function () { thumb(at).style.visibility = ''; fill(i); thumb(i).style.visibility = 'hidden'; }).then(function () { img.style.viewTransitionName = ''; });
-      });
-    }
-    modal(d, bin, close);
-    bin.on(d, 'click', function (e) { var b = e.target.closest('[data-go]'); if (b) go(+b.getAttribute('data-go')); });
-    bin.on(d, 'keydown', function (e) { var n = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (n) { e.preventDefault(); go(n); } });
-    bin.on($('.tx-viewer__pic', d), 'pointerdown', function (e) { x0 = e.clientX; });
-    bin.on(d, 'pointerup', function (e) { if (x0 == null) return; var dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 48) go(dx < 0 ? 1 : -1); });
-    links.forEach(function (l, i) { bin.on(l, 'click', function (e) { if (e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); open(i); }); });
-    return { open: open, close: close, destroy: bin.destroy };
-  }
-
-  function pageTransition(update, o) {
-    if (S.reduced()) return Promise.resolve(update());
-    return change(o && o.kind === 'fade' ? 'fade' : 'cover', update);
-  }
-
-  Object.assign(S, { speakerLight: speakerLight, speakerProfile: speakerProfile, gallery: gallery, pageTransition: pageTransition });
+  Object.assign(S, { speakerLight: speakerLight });
 })();
 
 /* Pickers. Every one takes { name, required, disabled, emptyMessage, validate, onChange } and returns
@@ -3000,7 +2646,6 @@
    litText(el)                       words brighten as the passage is scrolled through
    lineUp(el, {onChange})            portraits as tabs, the chosen one widens
    tearTicket(el, {button, onTear})  returns { tear(), reset() }
-   widePicture(el)                   a photograph grows to full width on scroll
    board(el, {cols, lines})          split-flap text, returns { set(text) }
    sessionStack(el)                  session cards pin and stack
    sectionIndex(nav)                 numbered page index that follows the reader
@@ -3108,15 +2753,6 @@
     ['pointerup', 'pointercancel'].forEach(function (n) { bin.on(stub, n, function () { if (x0 != null) { let_go(); put(0); } }); });
     if (btn) bin.on(btn, 'click', tear);
     return { tear: tear, reset: function () { el.removeAttribute('data-torn'); put(0); if (btn) btn.removeAttribute('aria-disabled'); }, destroy: bin.destroy };
-  }
-
-  function widePicture(el) {
-    el = $(el); var ph = $('.tx-wide__photo', el);
-    return stopper(S.bin(el, 'widePicture'), follow(ph, function (v) {
-      var r = ph.getBoundingClientRect(), a = v.top + v.height * 0.95, b = v.top + Math.max(v.height * 0.12, (v.height - r.height) / 2);
-      var p = S.reduced() || v.end ? 1 : clamp((a - r.top) / (a - b));
-      ph.style.setProperty('--c', (1 - Math.pow(1 - p, 2)).toFixed(4));
-    }));
   }
 
   var FLAPS = 'abcdefghijklmnoprstuvwyz0123456789';
@@ -3242,7 +2878,7 @@
     return stopper(bin, stop);
   }
 
-  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, widePicture: widePicture, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
+  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
 })();
 
 /* The site frame: header, notice and talk video.

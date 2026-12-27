@@ -2,6 +2,16 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 5.0.0 (27 December 2026)
+
+The library is smaller. It keeps the standard pieces, and the core team designs the rest.
+
+**Removed: please check your code**
+- **Guest rows**, **Check your answers**, **Registration status**, **Saved line**, **Theme statement**, **Social links**, **Show more**, **Search**, **Comparison table**, **Privacy choice**, **Speaker profile**, **Gallery**, **Page transition** and **Wide picture**, together with their helpers.
+
+**Kept**
+- Every improvement to the older components: the button for each job, calendars, ticket states, programme changes, the typed date, transcripts, session colours and the new loader.
+
 ## 4.1.0 (27 December 2026)
 
 **Added**

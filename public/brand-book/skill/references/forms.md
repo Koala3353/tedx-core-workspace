@@ -44,7 +44,7 @@ form.addEventListener('submit', function (e) {
 });
 ```
 
-- Text fields go in `fields`, and so does the result of `guestRows()`. Pickers with `required` are found by themselves.
+- Text fields go in `fields`. Pickers with `required` are found by themselves.
 - Plain radio groups, checkboxes and native fields go in `groups`, as `{ el, message }`.
 - `fetch` succeeds even when the server answers with an error, so check `response.ok` before you show a confirmation.
 

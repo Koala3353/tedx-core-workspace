@@ -113,7 +113,6 @@
    litText(el)                       words brighten as the passage is scrolled through
    lineUp(el, {onChange})            portraits as tabs, the chosen one widens
    tearTicket(el, {button, onTear})  returns { tear(), reset() }
-   widePicture(el)                   a photograph grows to full width on scroll
    board(el, {cols, lines})          split-flap text, returns { set(text) }
    sessionStack(el)                  session cards pin and stack
    sectionIndex(nav)                 numbered page index that follows the reader
@@ -221,15 +220,6 @@
     ['pointerup', 'pointercancel'].forEach(function (n) { bin.on(stub, n, function () { if (x0 != null) { let_go(); put(0); } }); });
     if (btn) bin.on(btn, 'click', tear);
     return { tear: tear, reset: function () { el.removeAttribute('data-torn'); put(0); if (btn) btn.removeAttribute('aria-disabled'); }, destroy: bin.destroy };
-  }
-
-  function widePicture(el) {
-    el = $(el); var ph = $('.tx-wide__photo', el);
-    return stopper(S.bin(el, 'widePicture'), follow(ph, function (v) {
-      var r = ph.getBoundingClientRect(), a = v.top + v.height * 0.95, b = v.top + Math.max(v.height * 0.12, (v.height - r.height) / 2);
-      var p = S.reduced() || v.end ? 1 : clamp((a - r.top) / (a - b));
-      ph.style.setProperty('--c', (1 - Math.pow(1 - p, 2)).toFixed(4));
-    }));
   }
 
   var FLAPS = 'abcdefghijklmnoprstuvwyz0123456789';
@@ -355,5 +345,5 @@
     return stopper(bin, stop);
   }
 
-  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, widePicture: widePicture, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
+  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
 })();

@@ -10,7 +10,7 @@ The site footer carries the wording and links that TED requires on the homepage 
 
 **What you provide:** the links in the navigation. "About" must lead to the page with TED's "About TED" and "About TEDx" text, and "Sponsors" must lead to a separate page.
 
-**Social links:** place the **Social links** list in the bar beside the footer navigation when the event has accounts to show.
+**Social links:** when the event has accounts to show, write their names as links in the bar beside the footer navigation. Company logos are not used.
 
 **Rules**
 - Do not rewrite TED's text, even where its spelling or style differs from ours.

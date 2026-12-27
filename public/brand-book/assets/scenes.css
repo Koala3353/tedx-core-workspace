@@ -28,7 +28,7 @@
 @keyframes tx-final-ticket { 0% { opacity: 0; transform: translateY(70px) rotateX(-28deg) scale(0.94); } 45% { opacity: 1; } 100% { opacity: 1; transform: none; } }
 @keyframes tx-final-stamp { from { opacity: 0; transform: scale(1.7); } }
 
-/* ── Scenes: lit text, line-up, tear-off stub, wide picture, programme board, session stack, section index, time wheel ── */
+/* ── Scenes: lit text, line-up, tear-off stub, programme board, session stack, section index, time wheel ── */
 .tx-sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .tx-btn[hidden] { display: none; }
@@ -66,14 +66,6 @@
 .tx-ticket--tear > .tx-ticket__stub:not(.is-held) { transition: transform var(--d-settle) var(--spring-settle); }
 .tx-ticket--tear > .tx-ticket__stub.is-held { cursor: grabbing; }
 .tx-ticket--tear[data-torn] > .tx-ticket__stub { cursor: default; transform: translate(14px, 5px) rotate(2.5deg); }
-
-/* Wide picture: a photograph grows from a framed picture to the full width as the reader scrolls. Without the script it is simply full width. */
-.tx-wide { display: grid; gap: 28px; justify-items: center; }
-.tx-wide__head { text-align: center; max-width: 34em; padding-inline: var(--sp-5); }
-.tx-wide figure { margin: 0; width: 100%; }
-.tx-wide__photo { overflow: hidden; aspect-ratio: 16 / 9; clip-path: inset(calc((1 - var(--c, 1)) * 9%) calc((1 - var(--c, 1)) * 17%) round calc((1 - var(--c, 1)) * 18px)); }
-.tx-wide__photo > * { display: block; width: 100%; height: 100%; object-fit: cover; transform: scale(calc(1.1 - 0.1 * var(--c, 1))); }
-.tx-wide figcaption { padding: 10px var(--sp-5) 0; font-size: 0.8125rem; color: var(--muted); text-align: center; }
 
 /* Programme board: a split-flap sign. Each tile is two flaps on a hinge, and the upper flap falls. */
 .tx-board { display: grid; padding: clamp(14px, 3vw, 24px); border-radius: var(--r-lg); background: #050506; color: #f5f5f2; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.1); }

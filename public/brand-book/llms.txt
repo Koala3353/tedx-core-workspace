@@ -62,40 +62,28 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 - [Accordion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Accordion.md): Expandable questions and answers for the FAQ, which open on a soft spring.
 - [Agenda](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Agenda.md): The event programme, with a filter, new times and cancelled sessions.
 - [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Card.md): Surfaces that group related content, from a resting card up to the hero card.
-- [Comparison table](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/CompareTable.md): Ticket types side by side, and one question at a time on phones.
 - [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Countdown.md): The time remaining until the event, and what takes its place on the day and afterwards.
 - [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.
-- [Gallery](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Gallery.md): Event photographs that open into a viewer, with captions and credits below.
-- [Privacy choice](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/PrivacyChoice.md): A consent notice in which both answers weigh the same.
 - [Programme board](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ProgrammeBoard.md): A board of flipping letters that shows what is on stage and what follows.
-- [Registration status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/RegistrationStatus.md): One message for each stage of registration, from opening soon to closed.
-- [Search](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Search.md): Speakers and talks found while someone types, even without the accents.
 - [Section index](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SectionIndex.md): A numbered index for long pages, which follows the section being read.
 - [Session stack](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SessionStack.md): Session cards that stay in place and stack, so that every title remains in view.
-- [Show more](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ShowMore.md): A button that adds a few more speakers or talks to a list.
 - [Site footer](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteFooter.md): The footer and the 'What is TEDx?' text that TED requires on the homepage.
 - [Site header](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteHeader.md): The site navigation, which becomes a full menu on phones.
-- [Social links](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SocialLinks.md): The accounts of the event, written as names, for the footer or the contact page.
 - [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits in full colour, on the colour of their session.
 - [Speaker line-up](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LineUp.md): Speaker portraits side by side, in which the chosen one widens.
-- [Speaker profile](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerProfile.md): A speaker card that opens into a full profile, with its photograph moving into place.
 - [Sponsor list](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SponsorList.md): Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.
 - [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
 - [Talk video](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TalkVideo.md): A talk that loads from YouTube only when it is played, with its words below.
 - [Tear-off ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TearTicket.md): The ticket with a stub that tears off along its perforation, for checking in at the door.
-- [Theme statement](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ThemeStatement.md): The theme of the event in type that fills the screen.
 - [Venue](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/VenueBlock.md): The address, directions and access information, with a link to a map.
 
 ### Forms
 
-- [Check your answers](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/CheckAnswers.md): Every answer in one list before the last step, with a way back to each question.
 - [Choices](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Choices.md): Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
 - [Confirmation email](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ConfirmationEmail.md): The registration email in HTML, with the ticket, a QR code and the details for the day.
 - [File upload](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/FileDrop.md): A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with its state.
-- [Guest rows](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/GuestRows.md): People added to and removed from one registration, each with a name and an email address.
 - [Number input](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/NumberInput.md): A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores.
 - [One-time code](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/OtpCode.md): A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right.
-- [Saved line](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SavedLine.md): A quiet line beside a long form that says when the answers were saved.
 - [Sign up form](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SignUpForm.md): A sample that shows the form components working together. Nothing on it is sent or stored.
 - [Text field](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextField.md): A text field with a label that sits inside the box and rises out of the way when you type, so the form stays calm and compact.
 - [Ticket](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Ticket.md): A printed white ticket with an entry code, together with its waiting list, cancelled and printed forms.
@@ -134,10 +122,8 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 ### Motion
 
 - [Lit text](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LitText.md): A short passage whose words brighten one after another as the reader scrolls.
-- [Page transition](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/PageTransition.md): A cover or a fade that carries the reader from one page to the next.
 - [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Reveal.md): Five scroll entrances (rise, focus, wipe, down and brighten), together with a word-by-word title.
 - [Text effects](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextEffects.md): Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
-- [Wide picture](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/WidePicture.md): A framed photograph that grows to the full width of the page as the reader scrolls.
 
 ## Optional
 
