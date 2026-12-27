@@ -51,6 +51,9 @@ BLURB = {
     'TearTicket': 'The ticket with a stub that tears off along its perforation, for checking in at the door.',
     'CurtainOpen': 'Velvet curtains that draw apart across a wide picture as the reader scrolls.',
     'ProgrammeBoard': 'A board of flipping letters that shows what is on stage and what follows.',
+    'SpeakerProfile': 'A speaker card that opens into a full profile, with its photograph moving into place.',
+    'Gallery': 'Event photographs that open into a viewer, with captions and credits below.',
+    'PageTransition': 'A light, a curtain or a fade that carries the reader from one page to the next.',
     'SessionStack': 'Session cards that stay in place and stack, so that every title remains in view.',
     'SectionIndex': 'A numbered index for long pages, which follows the section being read.',
     'TimeWheel': 'Three wheels for choosing a time by touch, which suit forms on phones.',
@@ -152,6 +155,15 @@ def sections(src, level='## '):
     return parts
 
 
+def shipped(t):
+    """Markup that people copy uses the stage pictures, because the stock photographs stay on this site."""
+    t = re.sub(r'<img src="/_sample/(speaker|hall)-(\d)\.webp"([^>]*?) alt="[^"]*"', lambda m: '<img src="stage/%s.webp"%s alt="[Describe the photograph]"' % ('photo-' + m.group(2) if m.group(1) == 'speaker' else 'seats', m.group(3)), t)
+    t = re.sub(r'/_sample/hall-\d', 'stage/seats', t); t = re.sub(r'/_sample/speaker-(\d)', r'stage/photo-\1', t)
+    t = re.sub(r' *<p class="tx-cap"[^>]*>[^<]*(?:stock photograph|models in)[^<]*</p>\n?', '', t)
+    t = t.replace('This is a stock photograph of another hall, so replace it with a picture of the venue. ', '').replace('This is a stock photograph of another hall. ', '')
+    return t.replace('/_stage/', 'stage/')
+
+
 # ---------- read the system ----------
 readme = (P / 'README.md').read_text()
 top = dict(sections(readme, '## '))
@@ -184,7 +196,7 @@ for d in sorted((P / 'components').iterdir()):
         'id': d.name.lower(), 'name': {'LineUp': 'Speaker line-up', 'TearTicket': 'Tear-off ticket', 'OtpCode': 'One-time code', 'FileDrop': 'File upload', 'ConfirmationEmail': 'Confirmation email', 'VenueBlock': 'Venue'}.get(d.name, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', d.name).capitalize()), 'dir': d.name,
         'group': meta.get('group', 'Content'), 'height': int(meta.get('height', 320)),
         'subtitle': meta.get('subtitle', ''), 'summary': BLURB.get(d.name, summary), 'added': added,
-        'guide': md(rtext, 1), 'code': snippet,
+        'guide': md(rtext, 1), 'code': shipped(snippet),
     })
 comps.sort(key=lambda c: (GROUP_ORDER.index(c['group']) if c['group'] in GROUP_ORDER else 99, c['name']))
 
@@ -278,6 +290,15 @@ pages = [
                '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo, near-black name"><figcaption>tedx-logo-on-light.png</figcaption></figure></div>'},
 ]
 
+pages.insert(1, {'id': 'sample', 'title': 'Sample page', 'kicker': 'Foundations',
+     'lead': 'This is a complete event page made only from the components in this book, so you can see how they work together.',
+     'html': '<div class="device device--laptop"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at laptop size" loading="lazy"></iframe></div></div>'
+             '<div class="device-row"><div class="device device--phone"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at phone size" loading="lazy"></iframe></div></div>'
+             '<div class="device-note"><h2 id="scroll">Scroll inside either screen</h2><p>Both screens show the same live page. The theme lights word by word, the portraits open into profiles, the sessions stack and the curtain parts.</p>'
+             '<p>The page uses stock photographs so that you can judge the design with real faces. The people are models, so none of them may appear on the event website.</p>'
+             '<p><a class="tx-btn tx-btn--secondary" href="mockups/event.html" target="_blank" rel="noopener">Open the page on its own</a></p></div></div>'
+             + md((P / 'assets' / 'samples' / 'README.md').read_text().split('\n', 2)[2].split('They come from', 1)[1].join(['## Where the photographs come from\n\nThey come from', '']))})
+
 pages.append({'id': 'changes', 'title': 'Version and changes', 'kicker': 'Foundations',
               'lead': 'The current version is %s. This page lists what changed, and what to check before you update.' % (P / 'VERSION').read_text().strip(),
               'html': md(re.sub(r'^# .*\n', '', (P / 'CHANGELOG.md').read_text()), 0)})
@@ -312,14 +333,21 @@ for f in ('tedx-logo-on-dark.png', 'tedx-logo-on-light.png'):
 
 shutil.copytree(P / 'email', OUT / 'assets' / 'email')
 shutil.copytree(P / 'assets' / 'stage', OUT / 'assets' / 'stage')
+shutil.copytree(P / 'assets' / 'samples', OUT / 'assets' / 'samples')
 
 theme_js = "document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));"
 for c in comps:
     raw = (P / 'components' / c['dir'] / 'preview.html').read_text().split('\n', 1)[1]
     raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Pickers', 'Overlays') else ''))
     raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<script>%s</script>\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<link rel="stylesheet" href="../preview.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (theme_js, VERSION, VERSION, VERSION, VERSION), 1)
-    raw = raw.replace('/_stage/', '../assets/stage/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
+    raw = raw.replace('/_stage/', '../assets/stage/').replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
     (OUT / 'previews' / (c['dir'] + '.html')).write_text(raw)
+
+(OUT / 'mockups').mkdir()
+raw = (P / 'mockups' / 'event.html').read_text().replace('<html lang="en">', '<html lang="en" data-theme="dark">')
+raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (VERSION, VERSION, VERSION), 1)
+raw = raw.replace('/_stage/', '../assets/stage/').replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png')
+(OUT / 'mockups' / 'event.html').write_text(raw)
 
 # skill: raw files (so an AI can fetch them) and the zip
 for f in K.rglob('*'):

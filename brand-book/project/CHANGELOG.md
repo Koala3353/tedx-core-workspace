@@ -2,6 +2,20 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 3.1.0 (27 December 2026)
+
+**Added**
+- **Speaker profile**: a card opens into a biography, and its photograph moves into place.
+- **Gallery**: event photographs that open into a full-screen viewer.
+- **Page transition**: a light, a curtain or a fade between pages.
+- **Sample page**: a complete event page in this book, shown at laptop and phone size.
+- `TEDxStage.speakerLight()`, and `.tx-faces` for small portraits in the programme.
+
+**Improved**
+- **Speaker card**: colour returns in a circle of light that follows the pointer.
+- **Speaker line-up**: the chosen portrait settles as it widens, and its details rise in turn.
+- Previews use stock photographs of people and halls. The downloads leave them out, so they never reach the event website by accident.
+
 ## 3.0.0 (27 December 2026)
 
 A redesign of how the components look. The helpers keep their names, and the animations remain.

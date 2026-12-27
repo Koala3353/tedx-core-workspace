@@ -73,7 +73,7 @@ Motion carries the character of the brand, so it is deliberate: light rises, sub
 
 ## Imagery
 
-- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the light finds them (SpeakerCard), and we never use stock photos or AI-generated faces.
+- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the light finds them (SpeakerCard). The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
 - Event photos use available light and show the stage, the audience and real moments. Nothing is placed on top of a photograph, whether text, a label, a watermark or a logo, because TED does not permit it. Captions sit below the picture and credit the photographer.
 - The light is always a picture of a lit stage, never a CSS gradient, a blur or a glow. Surfaces are one flat colour.
 - Ready-made stage pictures are in the `stage` folder: `stage`, `stage-wide`, `mic`, `seats`, `drape` and five 4:5 placeholders. They are computer renderings of an empty stage, so never caption them as Leong Hall or as a past event.
@@ -88,4 +88,4 @@ TED sets rules for every TEDx website, and they are listed on the **TEDx rules**
 
 ## Intentional additions
 
-The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, the **wipe**, **curtain** and **spotlight** reveals, and the eight scenes: **LitText**, **LineUp**, **TearTicket**, **CurtainOpen**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**. Version 2 added five more for the event site: **SiteHeader**, **NoticeBanner**, **TalkVideo**, **SponsorList** and **VenueBlock**.
+The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, the **wipe**, **curtain** and **spotlight** reveals, and the eight scenes: **LitText**, **LineUp**, **TearTicket**, **CurtainOpen**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**. Version 2 added five more for the event site: **SiteHeader**, **NoticeBanner**, **TalkVideo**, **SponsorList** and **VenueBlock**. Version 3.1 added three that work with photographs and page changes: **SpeakerProfile**, **Gallery** and **PageTransition**.

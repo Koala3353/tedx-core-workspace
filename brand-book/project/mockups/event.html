@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sample event page, TEDxAteneodeManilaU</title>
+<style>
+html { scroll-behavior: smooth; background: var(--bg); }
+body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: clamp(72px, 11vw, 136px) clamp(16px, 4vw, 40px) 0; box-sizing: border-box; }
+.wrap h2 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; letter-spacing: -0.035em; }
+.wrap .intro { margin: 14px 0 0; max-width: 54ch; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.6; }
+.opening { position: relative; min-height: min(86vh, 820px); display: grid; align-items: end; padding: 0; border-radius: 0; }
+.opening__in { width: 100%; max-width: 1120px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 40px) clamp(32px, 5vw, 56px); box-sizing: border-box; }
+.opening h1 { margin: 0; max-width: 11ch; font-family: var(--font-display); font-weight: 700; font-size: clamp(2.75rem, 9vw, 6.5rem); line-height: 0.96; letter-spacing: -0.05em; }
+.opening p { margin: 20px 0 0; max-width: 42ch; font-size: 1.125rem; line-height: 1.55; color: #d6d6d2; }
+.opening__acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.cast { display: grid; gap: 16px; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 40px; }
+.two { display: grid; gap: 40px clamp(32px, 6vw, 88px); grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: start; }
+.two > :first-child { position: sticky; top: 104px; }
+.gap { margin-top: 40px; }
+footer { margin-top: clamp(72px, 11vw, 136px); }
+@media (max-width: 60rem) { .cast { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); padding: 4px clamp(16px, 4vw, 40px); } .cast .tx-speaker { flex: 0 0 min(68vw, 240px); scroll-snap-align: center; } .two { grid-template-columns: 1fr; } .two > :first-child { position: static; } .opening { min-height: 78vh; } }
+</style>
+</head>
+<body>
+<div class="tx-notice" role="region" aria-label="About this sample"><div class="tx-notice__in"><p>This is a sample page. The people are models in stock photographs, and the speakers, talks and halls are not ours.</p></div></div>
+<header class="tx-hd tx-hd--sticky" id="hd"><div class="tx-hd__in">
+  <a class="tx-hd__logo" href="#top"><img src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, home"></a>
+  <button class="tx-hd__btn" type="button" aria-label="Menu"><i></i><i></i></button>
+  <nav class="tx-hd__nav" aria-label="Main"><ul><li><a href="#speakers">Speakers</a></li><li><a href="#programme">Programme</a></li><li><a href="#venue">Venue</a></li><li><a href="#questions">Questions</a></li></ul></nav>
+</div></header>
+<main id="top">
+  <section class="tx-stage opening" id="opening" aria-labelledby="h"><div class="opening__in">
+    <h1 id="h">The theme goes here</h1>
+    <p>An afternoon of talks at Leong Hall, Ateneo de Manila University, on Saturday, 17 April 2027.</p>
+    <div class="opening__acts"><a class="tx-btn tx-btn--primary tx-btn--lg" href="#programme">Register to attend</a><a class="tx-btn tx-btn--secondary tx-btn--lg" href="#speakers">Meet the speakers</a></div>
+  </div></section>
+  <section class="wrap" aria-label="About the theme"><p class="tx-lit" id="lit">Two or three sentences explain the theme here. Each word brightens as the reader reaches it, so the statement is read at the pace of a talk.</p></section>
+  <section class="wrap" id="speakers" aria-labelledby="s"><h2 class="tx-h" id="s">Speakers</h2><p class="intro">Select a portrait to read about the speaker and the talk.</p>
+    <div class="cast">
+      <a class="tx-speaker" href="#speaker-2" data-profile="bio" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="/_sample/speaker-2.webp" width="800" height="1000" loading="lazy" alt="Sample portrait of a speaker"></div><div class="tx-speaker__body"><p class="tx-speaker__name">Speaker one</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+      <a class="tx-speaker" href="#speaker-1" data-profile="bio" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="/_sample/speaker-1.webp" width="800" height="1000" loading="lazy" alt="Sample portrait of a speaker"></div><div class="tx-speaker__body"><p class="tx-speaker__name">Speaker two</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+      <a class="tx-speaker" href="#speaker-4" data-profile="bio" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="/_sample/speaker-4.webp" width="800" height="1000" loading="lazy" alt="Sample portrait of a speaker"></div><div class="tx-speaker__body"><p class="tx-speaker__name">Speaker three</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+      <a class="tx-speaker" href="#speaker-3" data-profile="bio" data-tx-reveal="rise" style="--i:3"><div class="tx-speaker__photo"><img src="/_sample/speaker-3.webp" width="800" height="1000" loading="lazy" alt="Sample portrait of a speaker"></div><div class="tx-speaker__body"><p class="tx-speaker__name">Speaker four</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+      <a class="tx-speaker" href="#speaker-5" data-profile="bio" data-tx-reveal="rise" style="--i:4"><div class="tx-speaker__photo"><img src="/_sample/speaker-5.webp" width="800" height="1000" loading="lazy" alt="Sample portrait of a speaker"></div><div class="tx-speaker__body"><p class="tx-speaker__name">Speaker five</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+    </div><div id="bio" hidden><p>Two or three sentences introduce the speaker here. They say what the speaker works on, why it matters, and what the talk will ask of the audience.</p></div></section>
+  <section class="wrap" id="programme" aria-labelledby="p"><div class="two"><div><h2 class="tx-h" id="p">Programme</h2><p class="intro">Doors open at 1:00 PM. The three sessions are separated by two breaks, and coffee is served in the lobby.</p></div>
+    <ol class="tx-stack" id="st">
+      <li><div class="tx-stack__head"><span class="tx-stack__time">2:00 PM</span><h3 class="tx-stack__title">Session one: Beginnings</h3></div><div class="tx-stack__body"><p>Three talks on how an idea is first noticed, and on the people who chose to follow it.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="/_sample/speaker-2.webp" width="36" height="36" alt="Speaker two"></span><span><img src="/_sample/speaker-1.webp" width="36" height="36" alt="Speaker one"></span><span><img src="/_sample/speaker-3.webp" width="36" height="36" alt="Speaker three"></span></div><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
+      <li><div class="tx-stack__head"><span class="tx-stack__time">3:35 PM</span><h3 class="tx-stack__title">Session two: Turning points</h3></div><div class="tx-stack__body"><p>Four talks and a performance about the moment at which a plan changes direction.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="/_sample/speaker-4.webp" width="36" height="36" alt="Speaker four"></span><span><img src="/_sample/speaker-5.webp" width="36" height="36" alt="Speaker five"></span></div><p style="font-size:14px;color:var(--muted)">Four talks, 80 minutes</p></div></li>
+      <li><div class="tx-stack__head"><span class="tx-stack__time">5:15 PM</span><h3 class="tx-stack__title">Session three: What follows</h3></div><div class="tx-stack__body"><p>Three talks on carrying an idea out of the hall and into the week after the event.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="/_sample/speaker-3.webp" width="36" height="36" alt="Speaker three"></span><span><img src="/_sample/speaker-2.webp" width="36" height="36" alt="Speaker two"></span><span><img src="/_sample/speaker-4.webp" width="36" height="36" alt="Speaker four"></span></div><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
+    </ol></div></section>
+  <section class="wrap" aria-label="The hall" style="max-width:none;padding-inline:0"><div class="tx-curtain" id="cu"><figure><div class="tx-curtain__photo" style="aspect-ratio:21/9"><img src="/_sample/hall-1.webp" width="1600" height="900" loading="lazy" alt="Sample photograph of an audience in red seats beside a wooden stage"></div><figcaption>This is a stock photograph of another hall. Photograph: [Name]</figcaption></figure></div></section>
+  <section class="wrap" id="venue" aria-label="Venue"><section class="tx-venue" aria-labelledby="vn">
+    <div>
+      <h3 id="vn">Leong Hall</h3>
+      <address>Ateneo de Manila University<br>Katipunan Avenue, Loyola Heights<br>Quezon City, Philippines</address>
+      <div class="tx-venue__acts">
+        <a class="tx-btn tx-btn--inverse" href="https://www.google.com/maps/search/?api=1&amp;query=Leong%20Hall%20Ateneo%20de%20Manila%20University" target="_blank" rel="noopener">Open in Maps</a>
+        <button class="tx-btn tx-btn--secondary" type="button" id="cp"><span class="tx-swap" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A1.5 1.5 0 0 1 6.5 5H15"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span class="tx-swap-label"><span>Copy address</span><span>Copied</span></span></button>
+      </div>
+    </div>
+    <dl>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><dt>Arrival</dt><dd>Doors open at 1:00 PM on Saturday, 17 April 2027, and the first talk begins at 2:00 PM.</dd></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="13" rx="3"/><path d="M5 11h14M8.5 21l1.5-4M15.5 21L14 17"/></svg><dt>Public transport</dt><dd><span class="tx-tbc">To be confirmed</span> Name the nearest station and the walking time from the gate.</dd></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 16v-4l2-5h12l2 5v4zM4 12h16"/><circle cx="8" cy="16.5" r="1.5"/><circle cx="16" cy="16.5" r="1.5"/></svg><dt>Parking</dt><dd><span class="tx-tbc">To be confirmed</span> State which gate to use and whether a pass is required.</dd></div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="4.5" r="1.8"/><path d="M11 8v6h5l2.5 5M11 10.5h4M8.5 11.5a5 5 0 1 0 6 7"/></svg><dt>Access</dt><dd><span class="tx-tbc">To be confirmed</span> Describe step-free entry, seating for wheelchair users and sign language interpretation.</dd></div>
+    </dl>
+  </section></section>
+  <section class="wrap" id="questions" aria-labelledby="q"><div class="two"><div><h2 class="tx-h" id="q">Questions</h2></div><div class="tx-acc" id="acc"><div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="true"><span class="tx-acc__q">Who can attend?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>The event is open to everyone who holds a ticket, including guests from outside the university.</div></div></div></div><div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="false"><span class="tx-acc__q">Will the talks be recorded?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>The talks are recorded, and they are published on the TEDx YouTube channel after the event.</div></div></div></div><div class="tx-acc__item"><button class="tx-acc__btn" aria-expanded="false"><span class="tx-acc__q">What should I bring?</span><svg class="tx-acc__chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button><div class="tx-acc__body"><div class="tx-acc__inner"><div>Please bring the QR code from your confirmation email, because it is scanned at the door.</div></div></div></div></div></div></section>
+</main>
+<footer class="tx-foot"><div class="tx-foot__in">
+  <section class="tx-foot__about" aria-labelledby="what-tedx">
+    <h2 id="what-tedx">What is TEDx?</h2>
+    <div style="display:grid;gap:14px">
+      <p>In the spirit of ideas worth spreading, TED has created a program called TEDx. TEDx is a program of local, self-organized events that bring people together to share a TED-like experience. Our event is called TEDxAteneodeManilaU, where x = independently organized TED event. At our TEDxAteneodeManilaU event, TEDTalks video and live speakers will combine to spark deep discussion and connection in a small group. The TED Conference provides general guidance for the TEDx program, but individual TEDx events, including ours, are self-organized.</p>
+      <p><a href="https://www.ted.com/tedx" target="_blank" rel="noopener">Visit the TEDx program</a></p>
+    </div>
+  </section>
+  <div class="tx-foot__bar">
+    <img class="tx-foot__logo" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event">
+    <nav aria-label="Footer"><a href="#">Speakers</a><a href="#">Programme</a><a href="#">Venue</a><a href="#">About</a><a href="#">Sponsors</a><a href="#">Privacy</a></nav>
+    <p class="tx-foot__line">This independent TEDx event is operated under license from TED.</p>
+  </div>
+</div></footer>
+<script>
+var S = window.TEDxStage;
+S.stageLight('#opening', { strike: true, veil: true });
+S.words('#h'); S.siteHeader('#hd'); S.litText('#lit'); S.reveal(document.body); S.sessionStack('#st'); S.curtainOpen('#cu'); S.accordion('#acc', { single: true });
+S.speakerLight('#speakers'); S.speakerProfile('#speakers');
+S.copyButton('#cp', 'Leong Hall, Ateneo de Manila University, Katipunan Avenue, Loyola Heights, Quezon City, Philippines', { said: 'The address has been copied.' });
+document.addEventListener('click', function (e) { if (e.target.closest('footer a[href="#"]')) e.preventDefault(); });
+</script>
+</body>
+</html>

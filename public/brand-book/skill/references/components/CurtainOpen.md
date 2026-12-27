@@ -24,8 +24,8 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 <div class="tx-frame" style="max-width:660px">
   <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
     <section class="tx-curtain" id="cu">
-      <div class="tx-curtain__head"><h2 class="h1" style="margin:0">The stage at Leong Hall</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The curtain opens as the reader scrolls, and it is fully open when the picture reaches the centre of the screen.</p></div>
-      <figure><div class="tx-curtain__photo"><img src="stage/seats.webp" width="1600" height="900" alt="Placeholder picture of an empty stage with a microphone and a stool, seen from the seats"></div><figcaption>A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
+      <div class="tx-curtain__head"><h2 class="h1" style="margin:0">A hall that fills with ideas</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The curtain opens as the reader scrolls, and it is fully open when the picture reaches the centre of the screen.</p></div>
+      <figure><div class="tx-curtain__photo"><img src="stage/seats.webp" width="1600" height="900" alt="[Describe the photograph]"></div><figcaption>A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
     </section>
   </div>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>

@@ -138,9 +138,14 @@
 
   function page(p) {
     setCrumbs([['Library', '#/'], [p.id === 'start' ? 'Overview' : 'Foundations', p.id === 'start' ? '#/' : '#/f/colour'], [p.title, '']]);
-    var wide = /colour|type|space|imagery/.test(p.id);
+    var wide = /colour|type|space|imagery|sample/.test(p.id);
     main.innerHTML = '<header class="ph"><p class="kicker">' + esc(p.kicker) + '</p><h1>' + esc(p.title) + '</h1><p class="lead">' + esc(p.lead) + '</p></header>' +
       '<div class="doc' + (wide ? ' doc--wide' : '') + '"><article class="prose' + (wide ? ' wide' : '') + '">' + p.html + '</article></div>' + pager('#/' + (p.id === 'start' ? 'start' : 'f/' + p.id));
+    main.querySelectorAll('.device').forEach(function (d) { /* the page keeps its real width, and the frame scales it to fit */
+      var s = d.querySelector('.device__screen'), w = d.classList.contains('device--phone') ? 390 : 1280;
+      var fit = function () { d.style.setProperty('--fit', s.clientWidth / w); }; fit();
+      if (window.ResizeObserver) new ResizeObserver(fit).observe(s);
+    });
     var heads = main.querySelectorAll('.prose h2');
     if (!wide && heads.length > 3) {
       var toc = document.createElement('nav'); toc.className = 'toc'; toc.setAttribute('aria-label', 'On this page');

@@ -116,6 +116,9 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
 | Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
+| Speaker biography that opens from the card | `data-profile="id"` on `.tx-speaker` + `TEDxStage.speakerProfile(root)`; add `TEDxStage.speakerLight(root)` for the light |
+| Event photographs | `.tx-gallery` + `TEDxStage.gallery(el)`; captions and credits stay below |
+| Change of page | `TEDxStage.pageTransition(update, { kind: 'light' \| 'curtain' \| 'fade', from: event })`, one kind for the whole site |
 | Wide picture that opens on scroll | `.tx-curtain` + `TEDxStage.curtainOpen(el)`; the title stays above the photograph |
 | What is on stage now | `TEDxStage.board(el, { cols, lines })`, then `.set(text)` when the programme moves on |
 | Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |

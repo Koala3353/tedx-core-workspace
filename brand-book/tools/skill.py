@@ -2,6 +2,14 @@ import pathlib, shutil, re, subprocess
 B = pathlib.Path(__file__).resolve().parent.parent
 P = B/'project'; K = B/'ai-kit'/'tedx-stage'
 
+def shipped(t):
+    """Markup that people copy uses the stage pictures, because the stock photographs stay on this site."""
+    t = re.sub(r'<img src="/_sample/(speaker|hall)-(\d)\.webp"([^>]*?) alt="[^"]*"', lambda m: '<img src="stage/%s.webp"%s alt="[Describe the photograph]"' % ('photo-' + m.group(2) if m.group(1) == 'speaker' else 'seats', m.group(3)), t)
+    t = re.sub(r'/_sample/hall-\d', 'stage/seats', t); t = re.sub(r'/_sample/speaker-(\d)', r'stage/photo-\1', t)
+    t = re.sub(r' *<p class="tx-cap"[^>]*>[^<]*(?:stock photograph|models in)[^<]*</p>\n?', '', t)
+    t = t.replace('This is a stock photograph of another hall, so replace it with a picture of the venue. ', '').replace('This is a stock photograph of another hall. ', '')
+    return t.replace('/_stage/', 'stage/')
+
 def bundle(ext):
     """bundle.css/js plus every fragment in components/_parts, in name order."""
     base = (P / 'components' / ('bundle.' + ext)).read_text()
@@ -111,6 +119,9 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{{{placeholders}}}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
 | Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
+| Speaker biography that opens from the card | `data-profile="id"` on `.tx-speaker` + `TEDxStage.speakerProfile(root)`; add `TEDxStage.speakerLight(root)` for the light |
+| Event photographs | `.tx-gallery` + `TEDxStage.gallery(el)`; captions and credits stay below |
+| Change of page | `TEDxStage.pageTransition(update, {{ kind: 'light' \| 'curtain' \| 'fade', from: event }})`, one kind for the whole site |
 | Wide picture that opens on scroll | `.tx-curtain` + `TEDxStage.curtainOpen(el)`; the title stays above the photograph |
 | What is on stage now | `TEDxStage.board(el, {{ cols, lines }})`, then `.set(text)` when the programme moves on |
 | Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |
@@ -172,7 +183,7 @@ index = ['# Components\n\nOpen only the file you need. Each one holds the guidel
 for d in sorted((P/'components').iterdir()):
     r = d/'README.md'; h = d/'preview.html'
     if not r.exists(): continue
-    html = h.read_text().replace('/_stage/','stage/').replace('/_blob/abc10a5df8b03ed8197d6ffad0e1e175','tedx-logo-on-dark.png').replace('/_blob/8f463a03ca04e691ae53379b7fe9a8f3','tedx-logo-on-light.png')
+    html = shipped(h.read_text()).replace('/_blob/abc10a5df8b03ed8197d6ffad0e1e175','tedx-logo-on-dark.png').replace('/_blob/8f463a03ca04e691ae53379b7fe9a8f3','tedx-logo-on-light.png')
     m = re.search(r'<body>\n(.*)</body>', html, re.S)
     st = re.search(r'<style>(.*?)</style>', html, re.S)
     snip = (d/'code.html').read_text().strip() if (d/'code.html').exists() else (('<style>' + st.group(1).rstrip() + '\n</style>\n') if st and st.group(1).strip() else '') + (m.group(1).strip() if m else '')

@@ -144,6 +144,12 @@ export interface TEDxStageApi {
   sessionStack(el: Target): (() => void) & Handle;
   sectionIndex(nav: Target): (() => void) & Handle;
 
+  /* Photographs and page changes */
+  speakerLight(root?: Target): Handle;
+  speakerProfile(root: Target): Handle & { open(index: number): Promise<void> | undefined; close(): Promise<void> | undefined };
+  gallery(el: Target): Handle & { open(index: number): Promise<void> | undefined; close(): Promise<void> | undefined };
+  pageTransition(update: () => unknown, options?: { kind?: 'light' | 'curtain' | 'fade'; from?: Event | Element }): Promise<unknown>;
+
   /* The ending shown after your own request succeeds. It sends nothing by itself. */
   reserve(form: Target<HTMLFormElement>, work: Promise<Ticket>, options?: Record<string, any>): Promise<Handle & { panel: HTMLElement; replay(): void; reset(): void }>;
   calendarFile(event: { title: string; start: string | Date; where?: string; note?: string }): void;

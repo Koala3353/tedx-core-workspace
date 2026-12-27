@@ -67,6 +67,14 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Session stack | cards stay in place, and a covered card dims and recedes to 0.97 | `sessionStack(el)` |
 | Section index | lines lengthen near the pointer in 220ms, and the current one is full | `sectionIndex(nav)` |
 
+## Between pages (new)
+
+| Name | Motion | Helper |
+|---|---|---|
+| Light | the next page opens as a circle from the point pressed while the old one darkens, 760ms | `pageTransition(fn, { kind: 'light', from: event })` |
+| Curtain | velvet halves close in 600ms, the page changes, and they open in 780ms | `pageTransition(fn, { kind: 'curtain' })` |
+| Fade | one page crosses into the other in 420ms | `pageTransition(fn, { kind: 'fade' })` |
+
 ## Feedback
 
 | Name | Motion | Helper |
@@ -83,6 +91,9 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Registration finish | the form lifts away, the light strikes at 0.2s, the ticket rises at 0.9s, the seat is stamped at 1.7s with confetti, and a glint crosses at 2.05s | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
 | Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and gains its colour | `lineUp(el)` |
+| Portrait light (new) | a circle of light opens from the pointer over 1.1s and brings back the colour | `speakerLight(root)` |
+| Speaker profile (new) | the photograph travels from its card into the profile in 620ms, and back again | `speakerProfile(root)` |
+| Gallery (new) | a picture grows into the viewer in 620ms, and the next slides 40px into place | `gallery(el)` |
 | Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
 | Programme board (new) | letters flip through three to six others in 80ms each, 28ms apart, and only where the text differs | `board(el).set(text)` |
 | Time wheel (new) | the wheel turns with the finger and settles on a value | `timeWheel(el)` |

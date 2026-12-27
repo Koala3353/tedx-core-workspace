@@ -23,6 +23,7 @@ _Intentional addition: the portal has no venue page, so we designed this for the
 ```html
 <div class="tx-frame" style="width:100%;max-width:940px;box-sizing:border-box">
   <section class="tx-venue" aria-labelledby="vn">
+    <figure class="tx-venue__pic"><img src="stage/seats.webp" width="1600" height="900" alt="[Describe the photograph]"><figcaption>Photograph: [Name]</figcaption></figure>
     <div>
       <h3 id="vn">Leong Hall</h3>
       <address>Ateneo de Manila University<br>Katipunan Avenue, Loyola Heights<br>Quezon City, Philippines</address>

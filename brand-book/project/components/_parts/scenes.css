@@ -14,12 +14,17 @@
 .tx-lineup__p { all: unset; box-sizing: border-box; position: relative; flex: 1 1 0; min-width: 48px; border-radius: var(--r-lg); overflow: hidden; background: #050505; cursor: pointer; transition: flex-grow var(--d-settle) var(--ease-stage), min-width var(--d-settle) var(--ease-stage); -webkit-tap-highlight-color: transparent; }
 .tx-lineup__p[aria-selected="true"] { flex-grow: 5; min-width: 180px; }
 .tx-lineup .tx-lineup__p:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.tx-lineup__p img, .tx-lineup__p svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; filter: brightness(0.5); transition: filter 600ms var(--ease-stage); }
-.tx-lineup__p[aria-selected="true"] img, .tx-lineup__p[aria-selected="true"] svg { filter: none; }
-@media (hover: hover) { .tx-lineup__p:hover:not([aria-selected="true"]) :is(img, svg) { filter: brightness(0.8); } }
+.tx-lineup__p img, .tx-lineup__p svg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; filter: grayscale(1) brightness(0.55); transform: scale(1.12); transition: filter 700ms var(--ease-stage), transform 1400ms var(--ease-stage); }
+.tx-lineup__p[aria-selected="true"] img, .tx-lineup__p[aria-selected="true"] svg { filter: none; transform: none; }
+@media (hover: hover) { .tx-lineup__p:hover:not([aria-selected="true"]) :is(img, svg) { filter: grayscale(1) brightness(0.85); } }
 .tx-lineup__info { display: grid; }
 .tx-lineup__info > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity var(--d-base) var(--ease-out); }
 .tx-lineup__info > .is-on { visibility: visible; opacity: 1; }
+.tx-lineup__info > * > * { transform: translateY(12px); opacity: 0; }
+.tx-lineup__info > .is-on > * { transform: none; opacity: 1; transition: transform 700ms var(--ease-stage) 120ms, opacity 400ms var(--ease-out) 120ms; }
+.tx-lineup__info > .is-on > :nth-child(2) { transition-delay: 180ms; }
+.tx-lineup__info > .is-on > :nth-child(3) { transition-delay: 240ms; }
+@media (prefers-reduced-motion: reduce) { .tx-lineup__p img, .tx-lineup__p svg { transform: none; transition: none; } .tx-lineup__info > * > * { transform: none; transition: none !important; } }
 .tx-lineup__name { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.375rem; letter-spacing: -0.015em; line-height: 1.15; }
 .tx-lineup__role { margin: 4px 0 0; font-size: 0.875rem; color: var(--ink-2); }
 .tx-lineup__talk { margin: 10px 0 0; font-size: 1rem; color: var(--ink-2); }

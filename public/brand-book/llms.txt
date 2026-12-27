@@ -103,6 +103,7 @@ Never: pill-shaped buttons, filled pills for status, glows, tinted corners, draw
 - [Card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Card.md): Surfaces that group related content, from a resting card up to the hero card.
 - [Countdown](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Countdown.md): The time remaining until the event, shown as a label, a large figure or rolling digits.
 - [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): An empty stage and one explanatory sentence, for sections with no content yet.
+- [Gallery](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Gallery.md): Event photographs that open into a viewer, with captions and credits below.
 - [Programme board](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ProgrammeBoard.md): A board of flipping letters that shows what is on stage and what follows.
 - [Section index](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SectionIndex.md): A numbered index for long pages, which follows the section being read.
 - [Session stack](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SessionStack.md): Session cards that stay in place and stack, so that every title remains in view.
@@ -110,6 +111,7 @@ Never: pill-shaped buttons, filled pills for status, glows, tinted corners, draw
 - [Site header](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SiteHeader.md): The site navigation, which becomes a full menu on phones.
 - [Speaker card](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerCard.md): Speaker portraits that move from black and white to colour as the light reaches them.
 - [Speaker line-up](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LineUp.md): Speaker portraits side by side, in which the chosen one widens and gains its colour.
+- [Speaker profile](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SpeakerProfile.md): A speaker card that opens into a full profile, with its photograph moving into place.
 - [Sponsor list](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SponsorList.md): Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.
 - [Status](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Status.md): Compact labels that pair a mark with a word, so that status never relies on colour alone.
 - [Talk video](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TalkVideo.md): A talk that loads from YouTube only once the visitor chooses to play it.
@@ -120,6 +122,7 @@ Never: pill-shaped buttons, filled pills for status, glows, tinted corners, draw
 
 - [Curtain open](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/CurtainOpen.md): Velvet curtains that draw apart across a wide picture as the reader scrolls.
 - [Lit text](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LitText.md): A short passage whose words brighten one after another as the reader scrolls.
+- [Page transition](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/PageTransition.md): A light, a curtain or a fade that carries the reader from one page to the next.
 - [Reveal](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Reveal.md): Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.
 - [Text effects](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/TextEffects.md): Three text animations for headlines and numbers: a scramble that resolves into a headline, a word that rolls in place inside a sentence, and an odometer for stats.
 

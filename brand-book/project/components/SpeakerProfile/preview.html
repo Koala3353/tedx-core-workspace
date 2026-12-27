@@ -1,0 +1,26 @@
+<!-- @dsCard group="Content" height=620 subtitle="Select a portrait, and it moves into a full profile" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SpeakerProfile</title></head>
+<body>
+<div class="tx-frame" id="sp" style="width:100%;max-width:800px;box-sizing:border-box;gap:20px">
+ <div style="display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(148px,1fr))">
+  <a class="tx-speaker" href="#speaker-3" data-profile="bio-3" data-tx-reveal="rise" style="--i:0"><div class="tx-speaker__photo"><img src="/_sample/speaker-3.webp" width="800" height="1000" alt="Sample portrait of a speaker"></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker one</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+  <a class="tx-speaker" href="#speaker-2" data-profile="bio-2" data-tx-reveal="rise" style="--i:1"><div class="tx-speaker__photo"><img src="/_sample/speaker-2.webp" width="800" height="1000" alt="Sample portrait of a speaker"></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker two</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+  <a class="tx-speaker" href="#speaker-5" data-profile="bio-5" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="/_sample/speaker-5.webp" width="800" height="1000" alt="Sample portrait of a speaker"></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker three</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+ </div>
+  <p class="tx-cap">Select a card to open the profile. The people shown are models in stock photographs.</p>
+</div>
+<div id="bio-3" hidden><p>Two or three sentences introduce the speaker here. They say what the speaker works on, why it matters, and what the talk will ask of the audience.</p><p>The biography comes from the speaker, and they approve it before it is published.</p></div>
+<div id="bio-2" hidden><p>Two or three sentences introduce the speaker here. They say what the speaker works on, why it matters, and what the talk will ask of the audience.</p><p>The biography comes from the speaker, and they approve it before it is published.</p></div>
+<div id="bio-5" hidden><p>Two or three sentences introduce the speaker here. They say what the speaker works on, why it matters, and what the talk will ask of the audience.</p><p>The biography comes from the speaker, and they approve it before it is published.</p></div>
+<script>
+TEDxStage.reveal(document.body);
+TEDxStage.speakerLight('#sp');
+TEDxStage.speakerProfile('#sp');
+</script>
+</body>
+</html>

@@ -69,7 +69,7 @@ main.is-entering > *:nth-child(3) { animation-delay: 80ms; }
 .prose ul, .prose ol { margin: 0 0 16px; padding-left: 22px; }
 .prose li { margin: 6px 0; padding-left: 2px; }
 .prose li::marker { color: var(--muted); }
-.prose a { color: var(--accent-ink); text-underline-offset: 3px; }
+.prose a:not(.tx-btn) { color: var(--accent-ink); text-underline-offset: 3px; }
 .wide { max-width: none; }
 .note { color: var(--muted); font-size: 14px; }
 .table { margin: 12px 0 24px; overflow-x: auto; border-top: 1px solid var(--ink-2); border-bottom: 1px solid var(--line-strong); }
@@ -320,3 +320,16 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
 .sect__head + .prose, .sect__head + .gh { margin-top: 18px; }
 .sect .table { margin: 18px 0; }
 .dlg .steps { padding-left: 0; }
+
+/* Sample page: the same live page in a laptop and a phone */
+.device { container-type: inline-size; position: relative; border: 1px solid var(--line-strong); background: #0b0b0c; }
+.device--laptop { width: 100%; padding: 10px; border-radius: 16px; box-sizing: border-box; }
+.device__screen { position: relative; overflow: hidden; background: #000; }
+.device--laptop .device__screen { aspect-ratio: 16 / 10; border-radius: 8px; }
+.device iframe { position: absolute; top: 0; left: 0; border: 0; transform-origin: 0 0; }
+.device--laptop iframe { width: 1280px; height: 800px; transform: scale(var(--fit, 0.6)); }
+.device-row { display: flex; flex-wrap: wrap; gap: 32px clamp(32px, 6vw, 72px); align-items: center; margin: 40px 0 16px; }
+.device--phone { flex: none; width: 300px; padding: 9px; border-radius: 44px; box-sizing: border-box; }
+.device--phone .device__screen { aspect-ratio: 390 / 800; border-radius: 35px; }
+.device--phone iframe { width: 390px; height: 800px; transform: scale(var(--fit, 0.72)); }
+.device-note { flex: 1 1 280px; } .device-note h2 { margin-top: 0; }

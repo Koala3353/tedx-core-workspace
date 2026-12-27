@@ -22,6 +22,7 @@ for ext in ('css', 'js'):
     text = text.replace("url('stage/", "url('../assets/stage/").replace("new URL('stage/', ME)", "new URL('../assets/stage/', ME)")
     put('components/bundle.' + ext, text)
 for f in (P / 'assets' / 'stage').glob('*.webp'): copy('assets/stage/' + f.name)
+for f in (P / 'assets' / 'samples').iterdir(): copy('assets/samples/' + f.name)
 for f in (P / 'fonts').glob('*.woff2'): copy('fonts/' + f.name)
 for f in (P / 'email').iterdir():
     if not f.name.startswith('.'): copy('email/' + f.name)
@@ -35,7 +36,7 @@ centre += 'body > .tx-frame { width: 100%; box-sizing: border-box; }\n'  # claud
 for d in sorted((P / 'components').iterdir()):
     pv = d / 'preview.html'
     if not pv.exists(): continue
-    html = pv.read_text().replace('/_stage/', '../../assets/stage/')
+    html = pv.read_text().replace('/_stage/', '../../assets/stage/').replace('/_sample/', '../../assets/samples/')
     if d.name in HEIGHTS: html = re.sub(r'height=\d+', 'height=%d' % HEIGHTS[d.name], html, count=1)
     if d.name != 'Cover':
         css = centre.replace('html[data-align="top"] body', 'body') if re.search(r'group="(Pickers|Overlays)"', html) else re.sub(r'html\[data-align.*?\n', '', centre)

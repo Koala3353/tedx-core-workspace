@@ -41,6 +41,8 @@ Several components do similar work, so this page says which one suits each situa
 | Situation | Use |
 |---|---|
 | All speakers, with links to their pages | **Speaker card** in a grid |
+| All speakers, with a biography that opens in place | **Speaker profile** |
+| Photographs of an event | **Gallery** |
 | Four to seven speakers as a feature | **Speaker line-up** |
 | The full programme | **Agenda** |
 | The programme told session by session | **Session stack** |

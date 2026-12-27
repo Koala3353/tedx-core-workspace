@@ -18,6 +18,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 | `Dialog.md` | The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet. |
 | `EmptyState.md` | The empty state appears when a list has nothing in it yet. |
 | `FileDrop.md` | A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with its state. |
+| `Gallery.md` | The gallery shows event photographs with the first one leading, and each opens into a full-screen viewer. |
 | `LineUp.md` | The line-up presents the speakers side by side as narrow, darkened portraits. |
 | `LitText.md` | Lit text is a short passage whose words brighten one after another as the reader scrolls, as if a light were moving along the line. |
 | `Loaders.md` | Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space. |
@@ -26,6 +27,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 | `NoticeBanner.md` | The notice banner is a single line above the page for something that every visitor must know, such as a change of time. |
 | `NumberInput.md` | A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores. |
 | `OtpCode.md` | A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right. |
+| `PageTransition.md` | Three transitions carry the reader from one page to the next. |
 | `Popover.md` | Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu. |
 | `ProgrammeBoard.md` | The programme board is a split-flap sign, like the boards in older railway stations. |
 | `Progress.md` | Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen. |
@@ -38,6 +40,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 | `SiteHeader.md` | The site header holds the event logo, the main links and one button, and on phones the links open from a menu button. |
 | `Skeleton.md` | A skeleton shows placeholders in the shape of the content that is on its way, while a soft spotlight sweeps across them every 1.7s. |
 | `SpeakerCard.md` | The speaker card is a 4:5 portrait with the name, role and talk below it. |
+| `SpeakerProfile.md` | A speaker card opens into a full profile, and its photograph travels from the card into its new place over 620ms on `ease-stage`. |
 | `SponsorList.md` | The sponsor list shows sponsors' logos in even white cells, and it belongs on the sponsors page only. |
 | `StageLight.md` | The stage light is the background for principal moments. |
 | `Status.md` | A status states where something stands, as a word with a small mark beside it. |

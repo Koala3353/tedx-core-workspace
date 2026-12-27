@@ -1,0 +1,99 @@
+/* ── Photographs and page changes ── */
+
+/* The light on a portrait: the picture is black and white, and its colour appears where the light falls. */
+@property --lr { syntax: '<percentage>'; inherits: true; initial-value: -40%; }
+.tx-speaker__photo { --lr: -40%; transition: --lr 1100ms var(--ease-stage); }
+.tx-speaker .tx-speaker__photo :is(img, svg) { filter: contrast(1.04); }
+.tx-speaker__photo::before, .tx-speaker__photo::after { content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  -webkit-mask: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), transparent var(--lr), #000 calc(var(--lr) + 38%)); mask: radial-gradient(circle at var(--mx, 50%) var(--my, 32%), transparent var(--lr), #000 calc(var(--lr) + 38%)); }
+.tx-speaker__photo::before { background: #000; mix-blend-mode: saturation; }
+.tx-speaker__photo::after { background: rgba(0,0,0,0.18); }
+.tx-speaker:focus-visible .tx-speaker__photo, .tx-speaker.is-lit .tx-speaker__photo { --lr: 120%; }
+@media (hover: hover) { .tx-speaker:hover .tx-speaker__photo { --lr: 120%; } }
+@media (forced-colors: active) { .tx-speaker__photo::before, .tx-speaker__photo::after { display: none; } }
+
+/* Faces in a programme: small round portraits beside the names, never under them */
+.tx-faces { display: flex; margin: 12px 0 0; }
+.tx-faces > * { display: block; width: 40px; height: 40px; overflow: hidden; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px var(--s2); }
+.tx-faces > * + * { margin-left: -8px; }
+.tx-faces img { display: block; width: 100%; height: auto; transform: scale(1.65); transform-origin: 50% 32%; }
+
+/* Profile */
+dialog.tx-profile, dialog.tx-viewer { box-sizing: border-box; border: 0; padding: 0; margin: 0; max-width: none; max-height: none; width: 100%; height: 100%; background: transparent; color: var(--ink); overflow: hidden; }
+dialog.tx-profile[open] { display: grid; place-items: center; padding: 16px; }
+dialog.tx-profile::backdrop { background: rgba(0,0,0,0.78); }
+.tx-profile__panel { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); width: min(100%, 880px); max-height: 100%; border-radius: var(--r-xl); overflow: hidden; background: var(--s2); box-shadow: var(--e4); }
+.tx-profile__photo { position: relative; background: #000; min-height: 0; }
+.tx-profile__photo img { display: block; width: 100%; height: 100%; aspect-ratio: 4 / 5; object-fit: cover; }
+.tx-profile__body { display: flex; flex-direction: column; padding: clamp(20px, 4vw, 36px); overflow: auto; min-height: 0; }
+.tx-profile__name { margin: 0 44px 0 0; font-family: var(--font-display); font-size: clamp(1.5rem, 3.4vw, 2.125rem); font-weight: 700; letter-spacing: -0.025em; line-height: 1.1; outline: none; text-wrap: balance; }
+.tx-profile__role { margin: 6px 0 0; color: var(--ink-2); }
+.tx-profile__talk { margin: 20px 0 0; padding-top: 20px; border-top: 1px solid var(--line-strong); font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; line-height: 1.3; letter-spacing: -0.01em; }
+.tx-profile__text { color: var(--ink-2); font-size: 0.9375rem; line-height: 1.6; }
+.tx-profile__text p { margin: 12px 0 0; }
+.tx-profile__nav { display: flex; gap: 8px; margin-top: auto; padding-top: 24px; }
+.tx-profile__nav svg, .tx-viewer .tx-dlg__x svg { width: 20px; height: 20px; }
+.tx-profile__nav .tx-btn { gap: 6px; }
+@media (max-width: 40rem) {
+  dialog.tx-profile[open] { padding: 0; place-items: end center; }
+  .tx-profile__panel { grid-template-columns: 1fr; max-height: 94%; overflow: auto; border-radius: var(--r-xl) var(--r-xl) 0 0; }
+  .tx-profile__photo img { aspect-ratio: 1; object-position: 50% 20%; }
+  .tx-profile__body { overflow: visible; padding-bottom: calc(20px + env(safe-area-inset-bottom)); }
+  .tx-profile__name { margin-right: 0; }
+  .tx-profile__panel > .tx-dlg__x { background: #000; color: #fff; }
+}
+
+/* Gallery: the first picture leads, and the rest follow in an even row */
+.tx-gallery { display: grid; gap: 20px 12px; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 0; }
+.tx-gallery figure { margin: 0; grid-column: span 2; }
+.tx-gallery figure:first-child { grid-column: 1 / -1; }
+.tx-gallery__open { display: block; overflow: hidden; border-radius: var(--r-md); background: #000; aspect-ratio: 3 / 2; }
+.tx-gallery figure:first-child .tx-gallery__open { aspect-ratio: 21 / 9; border-radius: var(--r-lg); }
+.tx-gallery__open img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 1100ms var(--ease-stage); }
+@media (hover: hover) { .tx-gallery__open:hover img { transform: scale(1.035); } }
+.tx-gallery__open:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.tx-gallery figcaption { margin-top: 8px; font-size: 0.8125rem; line-height: 1.45; color: var(--muted); }
+@media (max-width: 40rem) { .tx-gallery figure { grid-column: span 3; } .tx-gallery figure:first-child .tx-gallery__open { aspect-ratio: 16 / 10; } .tx-gallery figure:last-child:nth-child(even) { grid-column: 1 / -1; } }
+dialog.tx-viewer { background: #000; color: #f5f5f2; --ink: #f5f5f2; --muted: #c9c9c4; --fill-2: rgba(255,255,255,0.12); --focus: #fff; }
+dialog.tx-viewer[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+dialog.tx-viewer::backdrop { background: #000; }
+.tx-viewer .tx-dlg__x { position: static; flex: none; }
+.tx-viewer .tx-dlg__x:focus-visible { outline: 2px solid #fff; outline-offset: -2px; }
+.tx-viewer__bar, .tx-viewer__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px clamp(8px, 2vw, 20px); }
+.tx-viewer__bar { padding-left: clamp(16px, 2.6vw, 28px); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.tx-viewer__foot { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.tx-viewer__foot p { margin: 0; max-width: 60ch; text-align: center; font-size: 0.875rem; line-height: 1.5; color: #d6d6d2; }
+.tx-viewer__pic { display: grid; place-items: center; min-height: 0; padding-inline: clamp(0px, 2vw, 20px); touch-action: pan-y; }
+.tx-viewer__pic img { display: block; max-width: 100%; max-height: 100%; min-height: 0; border-radius: var(--r-sm, 6px); user-select: none; -webkit-user-select: none; }
+
+/* A photograph at the head of the venue */
+.tx-venue__pic { margin: 0; grid-column: 1 / -1; }
+.tx-venue__pic img { display: block; width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; border-radius: var(--r-lg); background: #000; }
+.tx-venue__pic figcaption { margin-top: 8px; font-size: 0.8125rem; color: var(--muted); }
+
+/* Curtain that closes over the page while it changes */
+.tx-drapes { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: auto; }
+.tx-drapes i { position: absolute; top: -2%; bottom: -2%; width: 50.5%; background: #14060a url('stage/drape.webp') 0 50% / cover no-repeat; transition: transform 780ms var(--ease-stage); }
+.tx-drapes i:first-child { left: 0; transform-origin: 0 50%; transform: translateX(-102%) scaleX(0.7); }
+.tx-drapes i:last-child { right: 0; background-position: 100% 50%; transform-origin: 100% 50%; transform: translateX(102%) scaleX(0.7); }
+.tx-drapes.is-shut i { transform: none; transition: transform 600ms cubic-bezier(0.5, 0, 0.2, 1); }
+
+/* View transitions. Each rule applies only while a TEDxStage helper is running one. */
+[data-tx-vt]::view-transition-group(root) { animation-duration: 420ms; }
+[data-tx-vt="photo"]::view-transition-group(tx-photo) { animation-duration: 620ms; animation-timing-function: var(--ease-stage); z-index: 2; }
+[data-tx-vt="photo"]::view-transition-old(tx-photo), [data-tx-vt="photo"]::view-transition-new(tx-photo) { width: 100%; height: 100%; object-fit: cover; animation-duration: 260ms; }
+[data-tx-vt="photo"]::view-transition-old(root), [data-tx-vt="photo"]::view-transition-new(root) { animation-duration: 320ms; }
+[data-tx-vt="step"]::view-transition-old(root), [data-tx-vt="step"]::view-transition-new(root) { animation-duration: 280ms; }
+[data-tx-vt="slide"]::view-transition-old(tx-slide) { animation: tx-slide-out 220ms cubic-bezier(0.4, 0, 1, 1) both; }
+[data-tx-vt="slide"]::view-transition-new(tx-slide) { animation: tx-slide-in 460ms var(--ease-stage) 140ms both; }
+[data-tx-vt="light"]::view-transition-old(root) { animation: tx-vt-dim 760ms var(--ease-stage) both; mix-blend-mode: normal; }
+[data-tx-vt="light"]::view-transition-new(root) { animation: tx-vt-light 760ms cubic-bezier(0.3, 0, 0.15, 1) both; mix-blend-mode: normal; }
+@keyframes tx-slide-out { to { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * -40px)); } }
+@keyframes tx-slide-in { from { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * 40px)); } }
+@keyframes tx-vt-dim { to { filter: brightness(0.25); } }
+@keyframes tx-vt-light { from { clip-path: circle(0 at var(--tx-x, 50%) var(--tx-y, 50%)); } to { clip-path: circle(var(--tx-r, 150vmax) at var(--tx-x, 50%) var(--tx-y, 50%)); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-speaker__photo, .tx-gallery__open img { transition-duration: 1ms !important; transition-delay: 0ms !important; }
+  .tx-gallery__open:hover img { transform: none; }
+}

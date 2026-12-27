@@ -1,6 +1,6 @@
 # LineUp
 
-The line-up presents the speakers side by side as narrow, darkened portraits. The chosen portrait widens over 580ms on `ease-stage` and becomes fully lit, while the name, role and talk appear below it.
+The line-up presents the speakers side by side as narrow, darkened portraits. The chosen portrait widens over 580ms on `ease-stage` and gains its colour and settles from 1.12 to its true scale, while the name, role and talk rise into place below it, one after another.
 
 **What you provide:** a `.tx-lineup__strip` with `role="tablist"`, one `.tx-lineup__p` button with `role="tab"` for each speaker, and a matching panel in `.tx-lineup__info`. Then call `TEDxStage.lineUp(el, { onChange })`. Mark the first speaker to show with `aria-selected="true"`.
 
@@ -22,11 +22,11 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 <div class="tx-frame">
   <div class="tx-lineup" id="lu">
     <div class="tx-lineup__strip" role="tablist" aria-label="Speakers">
-      <button class="tx-lineup__p" role="tab" id="lt0" aria-controls="lp0" aria-selected="false" aria-label="Speaker one"><img src="stage/photo-1.webp" width="720" height="900" alt=""></button>
-      <button class="tx-lineup__p" role="tab" id="lt1" aria-controls="lp1" aria-selected="false" aria-label="Speaker two"><img src="stage/photo-2.webp" width="720" height="900" alt=""></button>
-      <button class="tx-lineup__p" role="tab" id="lt2" aria-controls="lp2" aria-selected="true" aria-label="Speaker three"><img src="stage/photo-5.webp" width="720" height="900" alt=""></button>
-      <button class="tx-lineup__p" role="tab" id="lt3" aria-controls="lp3" aria-selected="false" aria-label="Speaker four"><img src="stage/photo-4.webp" width="720" height="900" alt=""></button>
-      <button class="tx-lineup__p" role="tab" id="lt4" aria-controls="lp4" aria-selected="false" aria-label="Speaker five"><img src="stage/photo-3.webp" width="720" height="900" alt=""></button>
+      <button class="tx-lineup__p" role="tab" id="lt0" aria-controls="lp0" aria-selected="false" aria-label="Speaker one"><img src="stage/photo-1.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
+      <button class="tx-lineup__p" role="tab" id="lt1" aria-controls="lp1" aria-selected="false" aria-label="Speaker two"><img src="stage/photo-2.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
+      <button class="tx-lineup__p" role="tab" id="lt2" aria-controls="lp2" aria-selected="true" aria-label="Speaker three"><img src="stage/photo-3.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
+      <button class="tx-lineup__p" role="tab" id="lt3" aria-controls="lp3" aria-selected="false" aria-label="Speaker four"><img src="stage/photo-4.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
+      <button class="tx-lineup__p" role="tab" id="lt4" aria-controls="lp4" aria-selected="false" aria-label="Speaker five"><img src="stage/photo-5.webp" width="800" height="1000" alt="[Describe the photograph]"></button>
     </div>
     <div class="tx-lineup__info">
       <div role="tabpanel" id="lp0" aria-labelledby="lt0"><p class="tx-lineup__name">Speaker one</p><p class="tx-lineup__role">Role, organisation</p><p class="tx-lineup__talk">Title of the first talk</p></div>
