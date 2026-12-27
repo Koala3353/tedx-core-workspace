@@ -32,7 +32,8 @@ function eventDates(e:CalendarEvent){return e.allDay?(addDays(e.endOn!,-1)===e.s
 const MAX_CHIPS=3
 const anchor=(e:CalendarEvent)=>'calendar-'+e.key.replace(':','-')
 const sourceLabel=(e:CalendarEvent)=>e.source==='booking'?'Room booking, confirmed by Logistics':e.source==='local'?'Event':e.source==='deadline'?'Deadline':'Planned start'
-const visibilityLabel=(v:CalendarEvent['visibility'])=>v==='core'?'All core members':v==='unit'?'Committee':'People with access to the linked work'
+/** Work shows only to the people on it, their committee's heads, PMs and admins (migration 20261229110000). */
+const visibilityLabel=(e:CalendarEvent)=>e.source==='deadline'||e.source==='start'?'People on it, their heads and PMs':e.visibility==='core'?'All core members':e.visibility==='unit'?'Committee':'People with access to the linked work'
 /** True when the server left this detail out for the viewer (visibility settings). */
 const hides=(e:CalendarEvent,f:'title'|'location'|'description')=>!!e.redacted?.includes(f)
 function onDay(e:CalendarEvent,date:string){return eventDay(e)<=date&&lastDay(e)>=date}
@@ -272,7 +273,7 @@ function EventCard({event:e,day,todayKey,onOpen}:{event:CalendarEvent;day:string
     <span className="mcal-ev__ttl">{cancelled?<span className="mcal-tag">Cancelled</span>:null}<span className={cancelled?'mcal-struck':undefined}>{e.title}</span></span>
     {going?<span className="mcal-ev__now">{going}</span>:null}
     {e.location?<span className="mcal-where"><MapPin aria-hidden="true"/>{e.location}</span>:hides(e,'location')&&e.detail!=='busy'?<span className="mcal-where"><MapPin aria-hidden="true"/><HiddenField by={e.hiddenBy} label="Location" compact/></span>:null}
-    <span className="mcal-ev__meta">{e.detail==='busy'?'Another committee is busy':`${sourceLabel(e)} · ${visibilityLabel(e.visibility)}`}</span>
+    <span className="mcal-ev__meta">{e.detail==='busy'?'Another committee is busy':`${sourceLabel(e)} · ${visibilityLabel(e)}`}</span>
    </span>
   </button>
  </li>
@@ -301,7 +302,7 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose,onDeleted}:{a
    <Facts label="Event details" items={[
     {label:'When',value:eventDates(shown)},
     shown.location?{label:'Where',value:<>{shown.location}{shown.source==='booking'?'':<span className="mcal-muted"> (not a room booking)</span>}</>}:hides(shown,'location')&&shown.detail!=='busy'?{label:'Where',value:<HiddenField by={shown.hiddenBy} label="Location"/>}:null,
-    {label:'For',value:visibilityLabel(shown.visibility)},
+    {label:'For',value:visibilityLabel(shown)},
     {label:'Type',value:sourceLabel(shown)},
    ]}/>
    {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">This is another committee's event. Only the title and time are shared with you.</p>:null}

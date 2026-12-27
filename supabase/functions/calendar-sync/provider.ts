@@ -2,19 +2,22 @@ import { bounded } from '../files/validation.ts'
 
 export type CalendarFaultCode = 'retry' | 'reconnect' | 'conflict'
 export class CalendarFault extends Error {
-  constructor(readonly code: CalendarFaultCode) { super(code) }
+  readonly code: CalendarFaultCode
+  constructor(code: CalendarFaultCode) { super(code); this.code = code }
 }
 
 // One mirrored entry, as calendar_sync_desired() builds it. Dates are all-day; endOn is exclusive.
 export type CoreEvent = {
   title:string;startOn:string;endOn:string;description:string;path:string;colorId:string|null;guests:string[]
+  /** Tasks and deliverables: Google shows details to the invited people only, and "busy" to other readers. */
+  private?:boolean
 }
 export type CalendarChange = {id:string;version:number;tombstone:boolean;etag:string|null;event:CoreEvent|null}
 type RemoteDate = {date?:string;dateTime?:string}
 type RemoteEvent = {
   id?:string;status?:string;etag?:string;summary?:string;start?:RemoteDate;end?:RemoteDate;colorId?:string
   extendedProperties?:{private?:Record<string,string>;shared?:Record<string,string>}
-  description?:string;attendees?:{email?:string}[];recurrence?:unknown[];recurringEventId?:string
+  description?:string;visibility?:string;attendees?:{email?:string}[];recurrence?:unknown[];recurringEventId?:string
 }
 
 const root='https://www.googleapis.com/calendar/v3'
@@ -31,9 +34,11 @@ export function validEvent(value:unknown):value is CoreEvent {
     && typeof e.description==='string' && e.description.length<=4000
     && typeof e.path==='string' && /^\/[a-z]+(\/[0-9a-f-]{36})?$/.test(e.path)
     && (e.colorId===null || /^([1-9]|1[01])$/.test(e.colorId))
+    && (e.private===undefined || typeof e.private==='boolean')
     && Array.isArray(e.guests) && e.guests.length<=50 && e.guests.every(g=>typeof g==='string'&&email.test(g))
 }
 
+const audience=(event:CoreEvent)=>event.private?'private':'default'
 const guestSet=(list:string[])=>[...new Set(list.map(g=>g.toLowerCase()))].sort().join('\n')
 export function describe(event:CoreEvent,portal:string) {
   return [event.description.trim(),'Open in the TEDx portal: '+portal+event.path].filter(Boolean).join('\n\n')
@@ -87,7 +92,7 @@ export function googleCalendar(fetcher: typeof fetch=fetch) {
   function matches(remote:RemoteEvent,event:CoreEvent,portal:string) {
     return remote.status==='confirmed' && remote.summary===event.title && (remote.description??'')===describe(event,portal)
       && (remote.colorId??null)===event.colorId && remote.start?.date===event.startOn && remote.end?.date===event.endOn
-      && remoteGuests(remote)===guestSet(event.guests)
+      && remoteGuests(remote)===guestSet(event.guests) && (remote.visibility??'default')===audience(event)
   }
 
   async function apply(access:string,calendar:string,change:CalendarChange,portal:string,verify:()=>Promise<void>=async()=>{}) {
@@ -113,7 +118,7 @@ export function googleCalendar(fetcher: typeof fetch=fetch) {
     if (!event || !validEvent(event)) throw new CalendarFault('conflict')
     if (remote && matches(remote,event,portal)) return {etag:remote.etag!}
     const body:Record<string,unknown>={id:change.id,status:'confirmed',summary:event.title,description:describe(event,portal),
-      start:{date:event.startOn},end:{date:event.endOn},transparency:'transparent',
+      start:{date:event.startOn},end:{date:event.endOn},transparency:'transparent',visibility:audience(event),
       attendees:event.guests.map(address=>({email:address})),guestsCanModify:false,guestsCanInviteOthers:false,
       extendedProperties:{private:{workspaceEvent:change.id}},
     }
