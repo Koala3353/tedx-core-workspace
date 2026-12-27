@@ -6,7 +6,6 @@
 (function () {
   var LOGO = document.currentScript && document.currentScript.src ? new URL('tedx-logo-on-dark.png', document.currentScript.src).href : 'tedx-logo-on-dark.png';
   /* The stage pictures sit in a folder named stage, next to this script. */
-  var ME = document.currentScript && document.currentScript.src, ASSETS = ME ? new URL('stage/', ME).href : 'stage/';
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener: function () {} };
   function reduced() { return !!mq.matches; }
   /* onReduced(fn) calls fn when the setting changes, and returns a function that stops it. */
@@ -103,7 +102,7 @@
     return api;
   }
 
-  /* reveal(root): elements with data-tx-reveal="rise|focus|wipe|curtain|spot" get .is-in
+  /* reveal(root): elements with data-tx-reveal="rise|focus|wipe|down|brighten" get .is-in
      when 15% visible. Set style="--i:N" for a stagger. once=false replays on re-entry. */
   function reveal(root, opts) {
     opts = opts || {}; revealed = true;
@@ -134,63 +133,6 @@
     });
     el.classList.add('tx-words'); el.dataset.txSplit = '1';
     return el;
-  }
-
-  /* stageLight(container, {haze, swing, dim, breathe, rig, pool, follow}) builds the light
-     inside a .tx-stage container, pauses it off screen, and keeps the pool's swing reach in step. */
-  function stageLight(host, o) {
-    host = $(host); o = o || {};
-    var b = bin(host, 'stageLight'), moving = o.swing || o.follow;
-    var L = document.createElement('div');
-    L.className = 'tx-light' + (o.dim ? ' tx-light--dim' : '') + (o.breathe ? ' tx-light--breathe' : '') + (o.strike ? ' tx-light--strike' : '');
-    if (o.scene) L.dataset.scene = o.scene;
-    L.setAttribute('aria-hidden', 'true');
-    L.innerHTML = '<div class="tx-light__off"></div><div class="tx-light__lit"></div>' + (o.veil ? '<div class="tx-light__veil"></div>' : '');
-    host.insertBefore(L, host.firstChild);
-    var seen = true, raf = 0, wake = null;
-    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) {
-      seen = e[e.length - 1].isIntersecting; L.classList.toggle('is-paused', !seen); if (seen && wake) wake();
-    }) : null;
-    if (io) io.observe(L);
-    /* The moving lamp is thirteen rendered pictures, from stage right to stage left, and the canvas mixes the two nearest. */
-    if (moving && !reduced()) {
-      var N = 13, img = new Image(), cv = document.createElement('canvas'), g = cv.getContext('2d'), at = 6, to = 6, t0 = performance.now(), last = t0;
-      cv.width = 960; cv.height = 540; img.src = ASSETS + 'beams.webp';
-      var draw = function () {
-        var i = Math.min(N - 2, Math.floor(at)), f = at - i;
-        g.globalAlpha = 1; g.drawImage(img, 0, i * 540, 960, 540, 0, 0, 960, 540);
-        g.globalAlpha = f; g.drawImage(img, 0, (i + 1) * 540, 960, 540, 0, 0, 960, 540);
-      };
-      var frame = function (now) {
-        raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (o.swing) at = 6 + 5.2 * Math.sin((now - t0) / 2100); else at += (to - at) * (1 - Math.exp(-dt * 5));
-        draw();
-        if (seen && !document.hidden && (o.swing || Math.abs(to - at) > 0.004)) raf = requestAnimationFrame(frame);
-      };
-      wake = function () { if (!raf && img.complete && img.naturalWidth) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-      img.onload = function () { draw(); L.insertBefore(cv, L.querySelector('.tx-light__veil')); wake(); };
-      if (o.follow) b.on(host, 'pointermove', function (ev) { var r = host.getBoundingClientRect(); to = Math.max(0, Math.min(12, ((ev.clientX - r.left) / r.width) * 12)); wake(); });
-      b.on(document, 'visibilitychange', wake);
-    }
-    b.add(function () { cancelAnimationFrame(raf); wake = null; if (io) io.disconnect(); L.remove(); });
-    return { el: L, destroy: b.destroy,
-      strike: function () { L.classList.remove('tx-light--strike'); void L.offsetWidth; L.classList.add('tx-light--strike'); } };
-  }
-
-  /* boot(host, {mode: 'full'|'short', logo}) plays the title sequence: shutter bars part,
-     the light strikes, the logo focuses and wipes on, the bloom breathes behind the x. */
-  function boot(host, o) {
-    host = $(host); o = o || {};
-    var b = bin(host, 'boot', true);
-    host.classList.add('tx-boot'); if (o.mode === 'short') host.classList.add('tx-boot--short');
-    host.innerHTML = '<span class="tx-boot__stage"></span>' +
-      '<span class="tx-boot__bar tx-boot__bar--top"></span><span class="tx-boot__bar tx-boot__bar--bottom"></span>' +
-      '<span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event"><img alt="" width="2087" height="322" src="' + (o.logo || LOGO) + '"><span class="tx-boot__glint"></span></span>';
-    var img = host.querySelector('img');
-    function go() { host.classList.remove('is-on'); void host.offsetWidth; host.classList.add('is-on'); }
-    (img.decode ? img.decode().catch(function () {}) : Promise.resolve()).then(go);
-    b.on(document, 'visibilitychange', function () { host.classList.toggle('is-paused', document.hidden); });
-    return { replay: go, destroy: b.destroy };
   }
 
   /* rollDigits(el, value, pad): each digit rolls to its new value, and the whole number is read out as one. */
@@ -301,15 +243,17 @@
   }
   function nudge(el) { el = $(el); el.classList.remove('tx-nudge'); void el.offsetWidth; el.classList.add('tx-nudge'); }
 
-  /* celebrate(fromEl, {count}): red, white and grey confetti from an element. Skipped under reduced motion. */
+  /* celebrate(fromEl, {count, into}): red, white and grey confetti from an element. Skipped under reduced motion.
+     Give `into` (a positioned panel) to keep it inside that panel and behind its content, so that it never crosses the logo. */
   function celebrate(from, o) {
     o = o || {}; if (reduced()) return;
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     var pal = light ? ['#eb0028', '#eb0028', '#eb0028', '#111111', '#5f605c', '#b8b9b4'] : ['#eb0028', '#eb0028', '#eb0028', '#ffffff', '#d8dad3', '#8a8b86'];
-    var c = document.createElement('canvas'); c.className = 'tx-confetti'; document.body.appendChild(c);
-    var dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.width = W * dpr; c.height = H * dpr;
+    var c = document.createElement('canvas'); c.className = 'tx-confetti'; var box = o.into && $(o.into); if (box) { c.classList.add('tx-confetti--in'); box.prepend(c); } else document.body.appendChild(c);
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = box ? box.clientWidth : innerWidth, H = box ? box.clientHeight : innerHeight; c.width = W * dpr; c.height = H * dpr;
     var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
     var r = (from ? $(from).getBoundingClientRect() : { left: W / 2, top: H / 2, width: 0, height: 0 }), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+    if (box) { var br = box.getBoundingClientRect(); ox -= br.left; oy -= br.top; }
     var N = Math.min(160, o.count || 56), spread = (o.spread || 75) * Math.PI / 180, P = [];
     for (var i = 0; i < N; i++) { var ang = -Math.PI / 2 + (Math.random() - 0.5) * spread * 2, sp = 520 + Math.random() * 520; P.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, s: 6 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, round: Math.random() < 0.25, c: pal[(Math.random() * pal.length) | 0] }); }
     var last = performance.now(), t0 = last;
@@ -350,7 +294,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '3.2.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words, stageLight: stageLight, boot: boot,
+  window.TEDxStage = { version: '4.0.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();
@@ -419,18 +363,17 @@
         var h0 = form.offsetHeight, b = build(d, o), p = b.panel;
         form.getAnimations && form.getAnimations().forEach(function (a) { a.cancel(); });
         form.style.display = 'none'; form.insertAdjacentElement('afterend', p);
-        var light = S.stageLight(p, { veil: true });
         if (!S.reduced() && p.animate) p.animate([{ height: h0 + 'px', opacity: 0 }, { opacity: 1, offset: 0.35 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         function play() {
           timers.forEach(clearTimeout); p.classList.remove('is-on'); void p.offsetWidth; p.classList.add('is-on');
-          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 110, spread: 80 }); }, 1780)];
+          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 130, spread: 80, into: p }); }, 1130)];
         }
         play();
         b.heading.focus({ preventScroll: true });
         if (!o.preview) setTimeout(function () { p.scrollIntoView({ block: 'center', behavior: S.reduced() ? 'auto' : 'smooth' }); }, 60);
         return {
           panel: p, replay: play, destroy: function () { this.reset(); },
-          reset: function () { timers.forEach(clearTimeout); if (light && light.destroy) light.destroy(); p.remove(); form.style.display = display; }
+          reset: function () { timers.forEach(clearTimeout); p.remove(); form.style.display = display; }
         };
       });
     }, function (err) {
@@ -1091,42 +1034,70 @@
     scramble: scramble, wordRoll: wordRoll, odometer: odometer });
 })();
 
-/* loader(el, {label, short}): builds the loading logo inside el and starts it.
-   Returns { replay(), done() }. done() crossfades the loader out while the lockup
-   eases toward the viewer, then removes it, as the Core Workspace does when data arrives. */
+/* loader(el, { label, short }): the loading logo. The whole logo stays still while the voice line moves below it.
+   Returns { replay(), progress(0 to 1), done(), destroy() }. Call progress() only with a real figure.
+   boot(host, { mode: 'full' | 'short', logo }): the title sequence, which plays once. */
 (function () {
   var S = window.TEDxStage;
   /* The logo file sits next to stage.js (see Get started), so resolve it from this script's own URL. */
   var me = document.currentScript && document.currentScript.src;
   var LOGO_SRC = me ? new URL('tedx-logo-on-dark.png', me).href : 'tedx-logo-on-dark.png';
-  function loader(el, o) {
-    el = typeof el === 'string' ? document.querySelector(el) : el; o = o || {};
-    if (!el.querySelector('.tx-loader__mark')) {
-      var logo = el.querySelector('.tx-logo');
-      el.innerHTML = '<span class="tx-loader__mark" aria-hidden="true"><span class="tx-loader__glint"></span></span>' +
-        (o.label === false ? '' : '<p class="tx-loader__label"></p>');
-      var mark = el.querySelector('.tx-loader__mark');
-      if (logo) mark.insertBefore(logo, mark.querySelector('.tx-loader__glint'));
-      else { var img = new Image(); img.src = LOGO_SRC; img.alt = ''; img.width = 2087; img.height = 322; img.draggable = false; mark.insertBefore(img, mark.querySelector('.tx-loader__glint')); }
-      var lab = el.querySelector('.tx-loader__label'); if (lab) lab.textContent = o.label || 'Loading';
+  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
+  function picture(src) { return '<img alt="" width="2087" height="322" draggable="false" src="' + src + '">'; }
+  /* The heights follow the rhythm of a sentence, so they are the same each time. */
+  function voice(n) {
+    var h = '';
+    for (var i = 0; i < n; i++) {
+      var x = i / (n - 1), v = 0.2 + 0.8 * Math.abs(Math.sin(i * 0.83 + 0.6) * Math.cos(i * 0.31)) * (0.6 + 0.4 * Math.sin(Math.PI * x));
+      h += '<i style="--i:' + i + ';--c:' + Math.round(Math.abs(i - (n - 1) / 2)) + ';--h:' + Math.min(1, v * 1.15).toFixed(2) + '"></i>';
     }
-    el.classList.add('tx-loader'); if (o.short) el.classList.add('tx-loader--short');
-    el.setAttribute('role', 'status'); el.setAttribute('aria-label', o.label || 'Loading');
-    function replay() { el.classList.remove('is-on'); void el.offsetWidth; el.classList.add('is-on'); }
-    function done() {
-      el.dataset.leaving = ''; el.removeAttribute('role');
-      if (S.reduced() || !el.animate) { el.remove(); return Promise.resolve(); }
-      var mark = el.querySelector('.tx-loader__mark');
-      if (mark) mark.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], { duration: 420, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' });
-      var a = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' });
-      return a.finished.then(function () { el.remove(); });
-    }
-    var img0 = el.querySelector('img');
-    if (img0 && img0.decode) img0.decode().then(replay, replay); else replay();
-    var bin = S.bin(el, 'loader'); bin.add(function () { el.classList.remove('is-on'); el.textContent = ''; });
-    return { replay: replay, done: done, destroy: bin.destroy };
+    return '<span class="tx-voice" aria-hidden="true">' + h + '</span>';
   }
-  S.loader = loader;
+  function shown(img, fn) { if (img && img.decode) img.decode().then(fn, fn); else fn(); }
+
+  function loader(el, o) {
+    el = $(el); o = o || {};
+    var said = o.label || 'Loading';
+    if (!el.querySelector('.tx-loader__set')) {
+      var own = el.querySelector('.tx-logo'), n = el.classList.contains('tx-loader--sm') ? 31 : el.classList.contains('tx-loader--lg') ? 61 : 45;
+      el.innerHTML = '<span class="tx-loader__set"><span class="tx-loader__mark" aria-hidden="true">' + (own ? '' : picture(LOGO_SRC)) + '</span>' + voice(n) + (o.label === false ? '' : '<span class="tx-loader__label"></span>') + '</span>';
+      if (own) el.querySelector('.tx-loader__mark').appendChild(own);
+    }
+    var lab = el.querySelector('.tx-loader__label'), ticks = [].slice.call(el.querySelectorAll('.tx-voice i')), leaving;
+    if (lab) lab.textContent = said;
+    el.classList.add('tx-loader'); if (o.short) el.classList.add('tx-loader--short');
+    el.setAttribute('role', 'status'); el.setAttribute('aria-label', said);
+    function replay() { el.classList.remove('is-on'); void el.offsetWidth; el.classList.add('is-on'); }
+    function progress(p) {
+      p = Math.max(0, Math.min(1, +p || 0)); var pct = Math.round(p * 100);
+      el.setAttribute('role', 'progressbar'); el.setAttribute('aria-valuemin', 0); el.setAttribute('aria-valuemax', 100); el.setAttribute('aria-valuenow', pct);
+      ticks.forEach(function (t, i) { t.classList.toggle('is-past', i < Math.round(p * ticks.length)); });
+      if (lab) lab.textContent = said + ', ' + pct + '%';
+    }
+    function done() {
+      if (leaving) return leaving;
+      el.dataset.leaving = ''; el.removeAttribute('role');
+      if (S.reduced() || !el.animate) { el.remove(); return (leaving = Promise.resolve()); }
+      /* The voice comes to rest, and only then does the loader give way to the content. */
+      ticks.forEach(function (t) { t.animate([{ transform: getComputedStyle(t).transform }, { transform: 'scaleY(0.07)' }], { duration: 220, easing: 'cubic-bezier(0.23, 1, 0.32, 1)', fill: 'forwards' }); });
+      return (leaving = el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 180, easing: 'ease-out', fill: 'forwards' }).finished.then(function () { el.remove(); }));
+    }
+    shown(el.querySelector('img'), replay);
+    var bin = S.bin(el, 'loader'); bin.add(function () { el.classList.remove('is-on'); el.textContent = ''; });
+    return { replay: replay, progress: progress, done: done, destroy: bin.destroy };
+  }
+
+  function boot(host, o) {
+    host = $(host); o = o || {};
+    var b = S.bin(host, 'boot', true);
+    host.classList.add('tx-boot'); host.classList.toggle('tx-boot--short', o.mode === 'short');
+    host.innerHTML = '<div class="tx-boot__in"><span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event">' + picture(o.logo || LOGO_SRC) + '</span>' + voice(61) + '</div>';
+    function go() { host.classList.remove('is-on'); void host.offsetWidth; host.classList.add('is-on'); }
+    shown(host.querySelector('img'), go);
+    b.on(document, 'visibilitychange', function () { host.classList.toggle('is-paused', document.hidden); });
+    return { replay: go, destroy: b.destroy };
+  }
+  S.loader = loader; S.boot = boot;
 })();
 
 /* pageBar(host): the loading line across the top. Returns { start(), done() }.
@@ -1670,7 +1641,7 @@
    speakerLight(root)                 the light follows the pointer, and on touch it follows the scroll
    speakerProfile(root)               a card with data-profile="id" opens that profile; its photograph moves into place
    gallery(el)                        pictures open in a viewer with previous, next and swipe
-   pageTransition(update, {kind, from})  runs update() behind a light, curtain or fade change
+   pageTransition(update, {kind})        runs update() while the next page slides over the last, or fades in
    Where the browser has no View Transitions, the same things open with a short fade. */
 (function () {
   var S = window.TEDxStage;
@@ -1798,25 +1769,9 @@
     return { open: open, close: close, destroy: bin.destroy };
   }
 
-  var drapes = null;
   function pageTransition(update, o) {
-    o = o || {}; var kind = o.kind || 'light';
     if (S.reduced()) return Promise.resolve(update());
-    if (kind === 'curtain') {
-      if (drapes) return Promise.resolve(update());
-      var c = drapes = document.createElement('div'); c.className = 'tx-drapes'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i><i></i>'; document.body.appendChild(c);
-      void c.offsetWidth; c.classList.add('is-shut');
-      var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-      var gone = function () { c.classList.remove('is-shut'); return wait(820).then(function () { c.remove(); drapes = null; }); };
-      return wait(640).then(update).then(gone, function (e) { gone(); throw e; });
-    }
-    var f = o.from, x = innerWidth / 2, y = innerHeight / 2;
-    if (f && f.clientX != null && (f.clientX || f.clientY)) { x = f.clientX; y = f.clientY; }
-    else if (f && (f.target || f.nodeType)) { /* pressed with the keyboard, so the light begins at the button */
-      var n = f.nodeType ? f : f.target, r = (n.closest('a, button') || n).getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    root.style.setProperty('--tx-x', x + 'px'); root.style.setProperty('--tx-y', y + 'px');
-    root.style.setProperty('--tx-r', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
-    return change(kind, update);
+    return change(o && o.kind === 'fade' ? 'fade' : 'cover', update);
   }
 
   Object.assign(S, { speakerLight: speakerLight, speakerProfile: speakerProfile, gallery: gallery, pageTransition: pageTransition });
@@ -2673,7 +2628,7 @@
    litText(el)                       words brighten as the passage is scrolled through
    lineUp(el, {onChange})            portraits as tabs, the chosen one widens
    tearTicket(el, {button, onTear})  returns { tear(), reset() }
-   curtainOpen(el)                   a picture opens to full width on scroll
+   widePicture(el)                   a photograph grows to full width on scroll
    board(el, {cols, lines})          split-flap text, returns { set(text) }
    sessionStack(el)                  session cards pin and stack
    sectionIndex(nav)                 numbered page index that follows the reader
@@ -2783,10 +2738,9 @@
     return { tear: tear, reset: function () { el.removeAttribute('data-torn'); put(0); if (btn) btn.removeAttribute('aria-disabled'); }, destroy: bin.destroy };
   }
 
-  function curtainOpen(el) {
-    
-    el = $(el); var ph = $('.tx-curtain__photo', el);
-    return stopper(S.bin(el, 'curtainOpen'), follow(ph, function (v) {
+  function widePicture(el) {
+    el = $(el); var ph = $('.tx-wide__photo', el);
+    return stopper(S.bin(el, 'widePicture'), follow(ph, function (v) {
       var r = ph.getBoundingClientRect(), a = v.top + v.height * 0.95, b = v.top + Math.max(v.height * 0.12, (v.height - r.height) / 2);
       var p = S.reduced() || v.end ? 1 : clamp((a - r.top) / (a - b));
       ph.style.setProperty('--c', (1 - Math.pow(1 - p, 2)).toFixed(4));
@@ -2916,7 +2870,7 @@
     return stopper(bin, stop);
   }
 
-  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, curtainOpen: curtainOpen, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
+  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, widePicture: widePicture, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
 })();
 
 /* The site frame: header, notice and talk video.

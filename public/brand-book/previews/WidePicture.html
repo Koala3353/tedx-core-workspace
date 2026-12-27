@@ -1,31 +1,30 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CurtainOpen</title>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WidePicture</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271055">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271055">
-<link rel="stylesheet" href="../preview.css?v=202612271055">
-<script src="../assets/stage.js?v=202612271055"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271246">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271246">
+<link rel="stylesheet" href="../preview.css?v=202612271246">
+<script src="../assets/stage.js?v=202612271246"></script>
 <style>
   .demo { height: 400px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
   .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .tx-curtain { padding: 150px 0 12px; }
-</style>
-</head>
+  .demo .tx-wide { padding: 150px 0 12px; }
+</style></head>
 <body>
 <div class="tx-frame" style="max-width:660px">
   <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
-    <section class="tx-curtain" id="cu">
-      <div class="tx-curtain__head"><h2 class="h1" style="margin:0">A hall that fills with ideas</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The curtain opens as the reader scrolls, and it is fully open when the picture reaches the centre of the screen.</p></div>
-      <figure><div class="tx-curtain__photo"><img src="../assets/samples/hall-1.webp" width="1600" height="900" alt="Sample photograph of an audience in red seats beside a wooden stage"></div><figcaption>This is a stock photograph of another hall. A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
+    <section class="tx-wide" id="wp">
+      <div class="tx-wide__head"><h2 class="h1" style="margin:0">A hall that fills with ideas</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The picture grows as the reader scrolls, and it fills the page once it reaches the centre of the screen.</p></div>
+      <figure><div class="tx-wide__photo"><img src="../assets/samples/hall-1.webp" width="1600" height="900" alt="Sample photograph of an audience in red seats beside a wooden stage"></div><figcaption>This is a stock photograph of another hall. A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
     </section>
   </div>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
 </div>
 <script>
 var S = window.TEDxStage;
-S.curtainOpen('#cu');
+S.widePicture('#wp');
 /* demo only: scrolls the box so the effect can be seen without a wheel */
 var box = document.getElementById('box');
 document.querySelector('[data-replay]').onclick = function () {

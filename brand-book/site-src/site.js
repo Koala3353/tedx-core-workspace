@@ -91,7 +91,7 @@
         '<p>This brand book sets the standard for how TEDxAteneodeManilaU appears in public. It defines the language, colour, typography, motion and components for the event website, and every part may be used directly or through an AI tool.</p>' +
         '<div class="hero__cta"><button class="tx-btn tx-btn--primary" type="button" data-open-install>Use with AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
         '<p class="hero__meta">' + BOOK.components.length + ' live components and ' + FOUND.length + ' foundations, in dark and light, with no framework needed.</p></div>' +
-        '<div class="hero__stage" id="heroStage" aria-hidden="true"></div>' +
+        '<div class="hero__logo"><div id="heroLogo"></div></div>' +
       '</section>' +
       '<section class="sect"><div class="sect__head"><h2>Components</h2><span class="note" id="shown" role="status"></span></div><div class="filters" role="group" aria-label="Filter components">' + filters + '</div><div class="gallery">' + cards + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
@@ -100,7 +100,7 @@
         '<a class="tile" href="#/ai/kit"><b>Starter kit for a repository</b><span>One command gives Codex, Gemini CLI, Cursor, Copilot and other coding agents the same rules.</span></a>' +
         '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>The same standards are available within Claude, and access may be requested here.</span></a>' +
       '</div></section>';
-    var host = document.getElementById('heroStage'); if (host && S) S.stageLight(host, { strike: !sessionStorage.getItem('tx-book-seen') }); sessionStorage.setItem('tx-book-seen', '1');
+    if (S) S.boot('#heroLogo', { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1');
     main.querySelector('.filters').addEventListener('click', function (e) {
       var b = e.target.closest('[data-filter]'); if (!b) return;
       var g = b.getAttribute('data-filter'), n = 0;
@@ -411,7 +411,7 @@
       ['assets/scenes.min.js', 'scenes.min.js', 'The helpers for those scenes.'],
       ['assets/stage.d.ts', 'stage.d.ts', 'Types for every helper and its options, for TypeScript projects.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
-      ['tedx-svg-library.zip', 'SVG library', 'Every icon and line graphic, the sprite and the certificate, with a guide to their meanings.'],
+      ['tedx-svg-library.zip', 'SVG library', 'Every icon and line graphic, together with the sprite, with a guide to their meanings.'],
       ['assets/fonts/inter-latin-opsz-normal.woff2', 'Inter Variable', 'The typeface TED names as its standard, used for all text under the Open Font License.'],
       ['llms.txt', 'llms.txt', 'The rules and a map of the book, for AI tools that open links.'],
       ['llms-full.txt', 'llms-full.txt', 'The complete brand book as plain text, for tools that search an uploaded file.'],

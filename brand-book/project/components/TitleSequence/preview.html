@@ -1,15 +1,15 @@
-<!-- @dsCard group="Brand" height=340 subtitle="The signature opener: shutter, light strike, logo focus and wipe" -->
+<!-- @dsCard group="Brand" height=400 subtitle="The whole logo appears, and a line of marks speaks once below it" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TitleSequence</title></head>
 <body>
-<div style="display:grid;gap:12px;padding:16px">
-  <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-mode="full">Full (1.7s)</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" data-mode="short">Short (0.8s)</button></div>
-  <div id="boot" style="height:240px;border-radius:var(--r-xl);overflow:hidden"></div>
+<div class="tx-frame">
+  <div id="boot" style="height:280px;min-height:0;border-radius:var(--r-lg)"></div>
+  <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-mode="full">Play in full</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" data-mode="short">Play the short version</button></div>
 </div>
 <script>
-var S = window.TEDxStage, host = document.getElementById('boot');
-function run(mode) { host.className = ''; S.boot(host, { mode: mode }); }
+var S = window.TEDxStage;
+function run(mode) { S.boot('#boot', { mode: mode }); }
 run('full');
 document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { run(b.dataset.mode); }; });
 </script>

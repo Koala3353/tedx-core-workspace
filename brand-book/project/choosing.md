@@ -62,5 +62,5 @@ Several components do similar work, so this page says which one suits each situa
 ## How many at once
 
 - One red button, one stage and one large scroll effect in each view.
-- Use **Lit text** and **Curtain open** once each on a page at most.
+- Use **Lit text** and **Wide picture** once each on a page at most.
 - Never combine two entrances on the same element.

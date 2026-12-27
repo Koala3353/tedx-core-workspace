@@ -1,6 +1,6 @@
 # ProgrammeBoard
 
-The programme board is a split-flap sign, like the boards in older railway stations. Every tile is two flaps on a hinge: the upper flap falls, darkens as it turns away from the light, and the next letter lands below it. Only the letters that differ are turned, and a row settles from left to right in about one second. The first row is what is on stage now, and the rows after it are dimmer.
+The programme board is a split-flap sign, like the boards in older railway stations. Every tile is two flaps on a hinge: the upper flap falls, darkens as it turns, and the next letter lands below it. Only the letters that differ are turned, and a row settles from left to right in about one second. The first row is what is on stage now, and the rows after it are dimmer.
 
 **What you provide:** a `.tx-board` with one `.tx-board__row` for each programme item, holding the time and the title, and `data-now` on the first. Call `TEDxStage.board(el, { cols, lines, min })` on each time and each title. It returns `set(text)`, which turns the tiles to the new text. `cols` is the longest row, 20 by default. `lines` reserves height for longer titles, and `min` is the narrowest tile in pixels, 17 by default.
 

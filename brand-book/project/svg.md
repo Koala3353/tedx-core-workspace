@@ -1,6 +1,6 @@
 # SVG library
 
-Every icon and line graphic on the event website comes from this library, so that the whole site looks as if one person drew it. There are {{ICONS}} icons, {{GRAPHICS}} graphics and a certificate.
+Every icon and line graphic on the event website comes from this library, so that the whole site looks as if one person drew it. There are {{ICONS}} icons and {{GRAPHICS}} graphics.
 
 ## Rules
 
@@ -38,36 +38,6 @@ In React, `lucide-react` provides the same icons under the same names, for examp
 
 List any icon you added at the end of the work, so that the team can add it to the library.
 
-## The certificate
-
-`certificate.svg` is an A4 landscape page for speakers, volunteers and participants. The logo and the stage picture are inside the file, so it can be sent or printed on its own. Replace the placeholders by their ids, and never issue one with an unconfirmed name or signature.
-
-| Id | Content |
-|---|---|
-| `cert-kind` | The type, for example "Certificate of appreciation" |
-| `cert-name` | The full name, as the person writes it |
-| `cert-line-1`, `cert-line-2` | The reason, the date and the venue |
-| `cert-sign-1`, `cert-post-1` | The first signatory and position |
-| `cert-sign-2`, `cert-post-2` | The second signatory and position |
-
-```html
-<div id="certificate"></div>
-<script>
-fetch('/svg/certificate.svg').then(function (r) { return r.text(); }).then(function (svg) {
-  document.getElementById('certificate').innerHTML = svg;
-  function put(id, text) { document.getElementById(id).textContent = text; }
-  put('cert-kind', 'Certificate of appreciation');
-  put('cert-name', '[Full name]');
-  put('cert-line-1', 'in recognition of their contribution as [role] at TEDxAteneodeManilaU,');
-  /* A long name becomes smaller, so it stays inside the line. */
-  var n = document.getElementById('cert-name');
-  if (n.getBBox().width > 655) n.setAttribute('font-size', Math.floor(46 * 655 / n.getBBox().width));
-});
-</script>
-```
-
-To make a PDF, print that page on A4 landscape without margins. Load `tokens.css` first, so that the text is set in Inter.
-
 ## Licence
 
-The stage icons, the graphics and the certificate were made for this event. All other icons are from Lucide and may be used freely under the ISC licence, which is included as `LICENSE.txt`.
+The stage icons and the graphics were made for this event. All other icons are from Lucide and may be used freely under the ISC licence, which is included as `LICENSE.txt`.

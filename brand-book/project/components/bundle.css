@@ -197,67 +197,15 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 /* ── The stage: always black, whatever the theme ───────────────────── */
 .tx-stage { --ink: #ffffff; --ink-2: #d6d6d2; --muted: #a3a39e; --line: rgba(255,255,255,0.09); --line-strong: rgba(255,255,255,0.2); --s1: #0c0c0c; --s2: #141416; --s3: #1a1a1d; --s4: #212125; --fill-2: rgba(255,255,255,0.07); --focus: #ffffff; --inverse: #f5f5f2; --on-inverse: #0b0b0c;
   position: relative; isolation: isolate; overflow: hidden; background: var(--stage-black); color: var(--ink); color-scheme: dark; }
-/* The light is a rendered picture of one lamp over the round red carpet, in front of a black drape.
-   The dark picture sits underneath and the lit one fades in over it, so a strike is a real change of light. */
-.tx-light { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: #000; --at: 50% 76%; }
-.tx-light__off, .tx-light__lit { position: absolute; inset: 0; background: var(--at) / cover no-repeat; }
-.tx-light__off { background-image: url('stage/stage-off.webp'); }
-.tx-light__lit { background-image: url('stage/stage.webp'); }
-.tx-light[data-scene="mic"] { --at: 50% 60%; }
-.tx-light[data-scene="mic"] .tx-light__off { background-image: url('stage/mic-off.webp'); }
-.tx-light[data-scene="mic"] .tx-light__lit { background-image: url('stage/mic.webp'); }
-.tx-light canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--at); }
-.tx-light__veil { position: absolute; inset: 0; background: rgba(0,0,0,0.5); }
-.tx-light--breathe .tx-light__lit { animation: tx-breathe 7s ease-in-out infinite alternate; }
-.tx-light--strike .tx-light__lit { animation: tx-strike 1100ms linear 200ms both; }
-.tx-light--dim .tx-light__lit { opacity: 0.4; animation: tx-flicker 2s steps(1, end) 500ms both; }
-.tx-light.is-paused * { animation-play-state: paused !important; }
-@keyframes tx-strike { 0% { opacity: 0; } 8% { opacity: 0.7; } 14% { opacity: 0.12; } 24% { opacity: 0.55; } 30% { opacity: 0.3; } 100% { opacity: 1; } }
-@keyframes tx-flicker { 0% { opacity: 0.95; } 10% { opacity: 0.15; } 18% { opacity: 0.8; } 30% { opacity: 0.2; } 38% { opacity: 0.65; } 50% { opacity: 0.18; } 100% { opacity: 0.4; } }
-@keyframes tx-breathe { from { opacity: 0.78; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .tx-light__lit { animation: none !important; } }
-
-/* ── Title sequence (boot) ─────────────────────────────────────────── */
-/* The light comes up on an empty stage, goes out, and the logo then comes into focus on plain black. */
-.tx-boot { --boot-base: 100ms; position: relative; isolation: isolate; display: grid; place-items: center; min-height: 100%; padding: 24px 16px; overflow: hidden; background: #000; }
-.tx-boot__stage { position: absolute; z-index: -1; inset: 0; background: url('stage/stage.webp') 50% 76% / cover no-repeat; opacity: 0; }
-.tx-boot__bar { position: absolute; left: 0; right: 0; height: 50%; background: #000; z-index: 1; }
-.tx-boot__bar--top { top: 0; transform: translateY(-100%); }
-.tx-boot__bar--bottom { bottom: 0; transform: translateY(100%); }
-.tx-boot__mark { position: relative; z-index: 2; display: block; width: min(78%, 560px); aspect-ratio: 2087 / 322; }
-.tx-boot__mark img { display: block; width: 100%; height: auto; }
-.tx-boot__glint { position: absolute; inset: 0; overflow: hidden; -webkit-mask: var(--tx-logo) 0 0 / 100% 100% no-repeat; mask: var(--tx-logo) 0 0 / 100% 100% no-repeat; }
-.tx-boot__glint::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 32%, rgb(255 255 255 / 0.6) 50%, transparent 68%); transform: translateX(-110%); }
-.tx-boot.is-on .tx-boot__mark { animation: tx-show 240ms ease-out var(--boot-base) both; }
-@media (prefers-reduced-motion: no-preference) {
-  .tx-boot.is-on .tx-boot__bar { animation: tx-bar 760ms var(--ease-shutter) var(--boot-base) both; }
-  .tx-boot.is-on .tx-boot__stage { animation: tx-boot-stage 1150ms linear calc(var(--boot-base) + 60ms) both; }
-  .tx-boot.is-on .tx-boot__mark { animation: none; }
-  .tx-boot.is-on .tx-boot__mark img { animation: tx-focus 760ms cubic-bezier(0.22,1,0.36,1) calc(var(--boot-base) + 840ms) backwards, tx-wipe 760ms cubic-bezier(0.65,0,0.35,1) calc(var(--boot-base) + 840ms) backwards; }
-  .tx-boot.is-on .tx-boot__glint::before { animation: tx-glint-once 1100ms var(--ease-shutter) calc(var(--boot-base) + 1500ms) both; }
-  .tx-boot--short :is(.tx-boot__bar, .tx-boot__stage) { display: none; }
-  .tx-boot--short.is-on .tx-boot__mark img { animation: tx-focus-short 520ms cubic-bezier(0.22,1,0.36,1) backwards; }
-  .tx-boot--short.is-on .tx-boot__glint::before { animation-delay: 420ms; }
-}
-.tx-boot.is-paused *, .tx-boot.is-paused { animation-play-state: paused !important; }
-@keyframes tx-show { from { opacity: 0; } }
-@keyframes tx-bar { from { transform: none; } }
-@keyframes tx-boot-stage { 0% { opacity: 0; } 8% { opacity: 0.7; } 14% { opacity: 0.12; } 24% { opacity: 0.8; } 34% { opacity: 1; } 62% { opacity: 1; animation-timing-function: ease-in; } 84%, 100% { opacity: 0; } }
-@keyframes tx-focus { from { opacity: 0; filter: blur(10px); transform: scale(1.05); } }
-@keyframes tx-focus-short { from { opacity: 0; filter: blur(6px); transform: scale(1.02); } }
-@keyframes tx-wipe { from { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 100% 0; mask-position: 100% 0; } to { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 0; mask-position: 0 0; } }
-@keyframes tx-glint { 0% { transform: translateX(-110%); } 20%, 100% { transform: translateX(110%); } }
-@keyframes tx-glint-once { to { transform: translateX(110%); } }
-
 /* ── Reveals (scroll entrances) ────────────────────────────────────── */
 [data-tx-reveal] { transition: opacity 700ms var(--ease-stage), transform 800ms var(--ease-stage), filter 800ms var(--ease-stage), -webkit-mask-size 900ms var(--ease-in-out), mask-size 900ms var(--ease-in-out); transition-delay: calc(var(--i, 0) * 75ms); }
 .tx-js [data-tx-reveal="rise"]:not(.is-in) { opacity: 0; transform: translateY(18px); }
 .tx-js [data-tx-reveal="focus"]:not(.is-in) { opacity: 0; filter: blur(10px); transform: scale(1.04); }
 /* A mask, not clip-path: a browser treats a fully clipped element as off screen, so its entrance would never start. */
-[data-tx-reveal="wipe"], [data-tx-reveal="curtain"] { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; }
+[data-tx-reveal="wipe"], [data-tx-reveal="down"], [data-tx-reveal="curtain"] { -webkit-mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; mask: linear-gradient(#000, #000) 0 0 / 100% 100% no-repeat; }
 .tx-js [data-tx-reveal="wipe"]:not(.is-in) { -webkit-mask-size: 0% 100%; mask-size: 0% 100%; }
-.tx-js [data-tx-reveal="curtain"]:not(.is-in) { -webkit-mask-size: 100% 0%; mask-size: 100% 0%; transform: translateY(12px); }
-.tx-js [data-tx-reveal="spot"]:not(.is-in) { opacity: 0.12; filter: brightness(0.4); }
+.tx-js :is([data-tx-reveal="down"], [data-tx-reveal="curtain"]):not(.is-in) { -webkit-mask-size: 100% 0%; mask-size: 100% 0%; transform: translateY(12px); }
+.tx-js :is([data-tx-reveal="brighten"], [data-tx-reveal="spot"]):not(.is-in) { opacity: 0.12; filter: brightness(0.4); }
 .tx-words { display: inline; }
 .tx-words .tx-w { display: inline-block; overflow: hidden; vertical-align: bottom; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .tx-words .tx-w > span { display: inline-block; transition: transform 800ms var(--ease-stage), opacity 600ms var(--ease-stage); transition-delay: calc(var(--i, 0) * 75ms); }
@@ -301,7 +249,7 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 
 /* ── Empty state art (draw-in line drawings) ───────────────────────── */
 .tx-empty { display: grid; justify-items: center; gap: 10px; padding: 24px; text-align: center; }
-.tx-empty__pic { position: relative; isolation: isolate; width: min(100%, 400px); aspect-ratio: 16 / 9; margin-bottom: 14px; border-radius: var(--r-lg); overflow: hidden; background: #000; }
+.tx-empty__pic { display: grid; place-items: center; width: min(100%, 240px); margin-bottom: 10px; }
 .tx-empty h3 { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 600; letter-spacing: -0.015em; }
 .tx-empty p { margin: 0; max-width: 36ch; font-size: 0.9375rem; color: var(--ink-2); }
 .tx-art { width: 220px; height: auto; color: var(--ink-2); overflow: visible; }
@@ -312,7 +260,7 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 .tx-art.is-pre .ln { stroke-dashoffset: 1; }
 .tx-art.is-pre .pop { transform: scale(0.3); opacity: 0; }
 
-/* ── Skeleton with a spotlight sweep ───────────────────────────────── */
+/* ── Skeleton with a soft sweep ───────────────────────────────── */
 .tx-skel { position: relative; overflow: hidden; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); padding: 6px 0; }
 .tx-skel__row { display: flex; gap: 12px; align-items: center; height: 64px; padding: 0 16px; }
 .tx-skel__av { width: 36px; height: 36px; border-radius: 50%; background: var(--fill-2); flex: none; }
@@ -326,6 +274,7 @@ select.tx-input { appearance: none; background-image: linear-gradient(45deg, tra
 
 /* ── Celebrate (confetti canvas) ───────────────────────────────────── */
 .tx-confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2147483000; }
+.tx-confetti--in { position: absolute; z-index: 0; }
 
 /* ── Ticket: a printed one. White card in both themes, black ink, and a real perforation ── */
 .tx-ticket { --ink: #111112; --ink-2: #3b3b3d; --muted: #67676a; --line: rgba(17,17,18,0.14); --notch: 9px; --stub: 112px; --perf: 10px; --paper: #ffffff;

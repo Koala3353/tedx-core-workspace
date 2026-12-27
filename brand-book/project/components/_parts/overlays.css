@@ -153,7 +153,7 @@ dialog.tx-dlg--sheet[data-dragging] .tx-dlg__panel { transition: none; }
   .tx-menu__hl { transition: opacity 120ms linear; }
 }
 
-/* ── Progress: bar, spotlight sweep, ring, steps ───────────────────── */
+/* ── Progress: bar, moving band, ring, steps ───────────────────── */
 .tx-prog { display: grid; gap: 8px; }
 .tx-prog__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-family: var(--font-display); font-size: 0.875rem; font-weight: 600; }
 .tx-prog__val { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-variant-numeric: tabular-nums; }

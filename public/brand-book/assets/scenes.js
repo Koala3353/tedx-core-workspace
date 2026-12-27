@@ -62,18 +62,17 @@
         var h0 = form.offsetHeight, b = build(d, o), p = b.panel;
         form.getAnimations && form.getAnimations().forEach(function (a) { a.cancel(); });
         form.style.display = 'none'; form.insertAdjacentElement('afterend', p);
-        var light = S.stageLight(p, { veil: true });
         if (!S.reduced() && p.animate) p.animate([{ height: h0 + 'px', opacity: 0 }, { opacity: 1, offset: 0.35 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         function play() {
           timers.forEach(clearTimeout); p.classList.remove('is-on'); void p.offsetWidth; p.classList.add('is-on');
-          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 110, spread: 80 }); }, 1780)];
+          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 130, spread: 80, into: p }); }, 1130)];
         }
         play();
         b.heading.focus({ preventScroll: true });
         if (!o.preview) setTimeout(function () { p.scrollIntoView({ block: 'center', behavior: S.reduced() ? 'auto' : 'smooth' }); }, 60);
         return {
           panel: p, replay: play, destroy: function () { this.reset(); },
-          reset: function () { timers.forEach(clearTimeout); if (light && light.destroy) light.destroy(); p.remove(); form.style.display = display; }
+          reset: function () { timers.forEach(clearTimeout); p.remove(); form.style.display = display; }
         };
       });
     }, function (err) {
@@ -88,7 +87,7 @@
    litText(el)                       words brighten as the passage is scrolled through
    lineUp(el, {onChange})            portraits as tabs, the chosen one widens
    tearTicket(el, {button, onTear})  returns { tear(), reset() }
-   curtainOpen(el)                   a picture opens to full width on scroll
+   widePicture(el)                   a photograph grows to full width on scroll
    board(el, {cols, lines})          split-flap text, returns { set(text) }
    sessionStack(el)                  session cards pin and stack
    sectionIndex(nav)                 numbered page index that follows the reader
@@ -198,10 +197,9 @@
     return { tear: tear, reset: function () { el.removeAttribute('data-torn'); put(0); if (btn) btn.removeAttribute('aria-disabled'); }, destroy: bin.destroy };
   }
 
-  function curtainOpen(el) {
-    
-    el = $(el); var ph = $('.tx-curtain__photo', el);
-    return stopper(S.bin(el, 'curtainOpen'), follow(ph, function (v) {
+  function widePicture(el) {
+    el = $(el); var ph = $('.tx-wide__photo', el);
+    return stopper(S.bin(el, 'widePicture'), follow(ph, function (v) {
       var r = ph.getBoundingClientRect(), a = v.top + v.height * 0.95, b = v.top + Math.max(v.height * 0.12, (v.height - r.height) / 2);
       var p = S.reduced() || v.end ? 1 : clamp((a - r.top) / (a - b));
       ph.style.setProperty('--c', (1 - Math.pow(1 - p, 2)).toFixed(4));
@@ -331,5 +329,5 @@
     return stopper(bin, stop);
   }
 
-  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, curtainOpen: curtainOpen, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
+  Object.assign(S, { litText: litText, lineUp: lineUp, tearTicket: tearTicket, widePicture: widePicture, board: board, sessionStack: sessionStack, sectionIndex: sectionIndex });
 })();

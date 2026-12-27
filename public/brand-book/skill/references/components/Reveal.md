@@ -5,15 +5,15 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
 | Attribute | What it does | Use for |
 |---|---|---|
 | `data-tx-reveal="rise"` | fades in and rises 18px | cards, list items (the default) |
-| `data-tx-reveal="focus"` | sharpens from a 10px blur and 1.04 scale | photos, the logo, big numbers |
-| `data-tx-reveal="wipe"` | uncovers left to right | headlines on the stage, quotes |
-| `data-tx-reveal="curtain"` | uncovers top down while rising | section openers |
-| `data-tx-reveal="spot"` | the lights come up on it | the one thing a section is about |
+| `data-tx-reveal="focus"` | sharpens from a 10px blur and 1.04 scale | photos and big numbers, never the logo |
+| `data-tx-reveal="wipe"` | uncovers left to right | headlines and quotes |
+| `data-tx-reveal="down"` | uncovers top down while rising | section openers |
+| `data-tx-reveal="brighten"` | goes from dark to full brightness | the one thing a section is about |
 | `TEDxStage.words(el)` | each word rises from behind a mask | one hero headline per page |
 
 **What you provide:** the attribute, plus `--i` for order, and then one call to `TEDxStage.reveal(root)` after render. It uses one IntersectionObserver and stops observing each element once it has entered.
 
-**Rules:** content above the fold must not wait for a reveal, so keep reveals for what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the stage hero.
+**Rules:** content above the fold must not wait for a reveal, so keep reveals for what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the hero.
 
 **Reduced motion:** everything fades in over 160ms with no movement.
 
@@ -28,8 +28,8 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
     <div data-tx-reveal="rise" style="--i:0"><dt>Rise</dt><dd>It moves up 18px as it appears, and suits most content.</dd></div>
     <div data-tx-reveal="focus" style="--i:1"><dt>Focus</dt><dd>It sharpens from a blur, and suits one picture or a title.</dd></div>
     <div data-tx-reveal="wipe" style="--i:2"><dt>Wipe</dt><dd>It is uncovered from left to right, in the direction of reading.</dd></div>
-    <div data-tx-reveal="curtain" style="--i:3"><dt>Curtain</dt><dd>It is uncovered from the top down, and suits a photograph.</dd></div>
-    <div data-tx-reveal="spot" style="--i:4"><dt>Spotlight</dt><dd>It goes from dark to lit, and suits a row of speakers.</dd></div>
+    <div data-tx-reveal="down" style="--i:3"><dt>Down</dt><dd>It is uncovered from the top down, and suits a photograph.</dd></div>
+    <div data-tx-reveal="brighten" style="--i:4"><dt>Brighten</dt><dd>It goes from dark to full brightness, and suits a row of speakers.</dd></div>
   </dl>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the entrances again</button>
 </div>

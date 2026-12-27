@@ -1,4 +1,4 @@
-The icons marked "own" in index.json, the graphics and the certificate were made for TEDxAteneodeManilaU.
+The icons marked "own" in index.json, and the graphics were made for TEDxAteneodeManilaU.
 All other icons are from Lucide (https://lucide.dev), under this licence:
 
 ISC License

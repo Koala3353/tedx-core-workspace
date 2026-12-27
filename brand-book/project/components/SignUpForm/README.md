@@ -8,10 +8,10 @@ This is the full sign-up and ticket form for the public site, and it is built fr
 
 **The ending:** call `TEDxStage.reserve(form, promise, options)` on submit, and resolve the promise with `{ name, email, seat, reference }`. The sequence takes about three seconds:
 1. The button shows that it is busy, and then turns green with "Seat reserved".
-2. The form lifts away and a black stage opens in its place.
-3. The spotlight strikes, a tick is drawn and the attendee is greeted by first name.
-4. The ticket rises into the light, and the seat number is stamped onto the red stub as the confetti falls.
-5. A band of light crosses the ticket, and then "Add to calendar" appears, which downloads a calendar file.
+2. The form lifts away and a black panel opens in its place.
+3. A tick is drawn, and the attendee is greeted by first name.
+4. The ticket rises, and the seat number is stamped onto the stub as the confetti falls.
+5. "Add to calendar" then appears, which downloads a calendar file.
 
 If the request fails, the form stays as it was with every answer intact, and a message asks the person to try again. The confirmation email is described under **Confirmation email**.
 

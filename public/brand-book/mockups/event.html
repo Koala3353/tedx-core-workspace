@@ -2,26 +2,29 @@
 <html lang="en" data-theme="dark">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sample event page, TEDxAteneodeManilaU</title>
 <meta name="robots" content="noindex">
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271055">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271055">
-<script src="../assets/stage.js?v=202612271055"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271246">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271246">
+<script src="../assets/stage.js?v=202612271246"></script>
 <style>
 html { scroll-behavior: smooth; background: var(--bg); }
 body { margin: 0; background: var(--bg); color: var(--ink); overflow-x: clip; }
 .wrap { max-width: 1120px; margin: 0 auto; padding: clamp(72px, 11vw, 136px) clamp(16px, 4vw, 40px) 0; box-sizing: border-box; }
 .wrap h2 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.05; letter-spacing: -0.035em; }
 .wrap .intro { margin: 14px 0 0; max-width: 54ch; color: var(--ink-2); font-size: 1.0625rem; line-height: 1.6; }
-.opening { position: relative; min-height: min(86vh, 820px); display: grid; align-items: end; padding: 0; border-radius: 0; }
-.opening__in { width: 100%; max-width: 1120px; margin: 0 auto; padding: 96px clamp(16px, 4vw, 40px) clamp(32px, 5vw, 56px); box-sizing: border-box; }
+.opening { padding: 0; border-radius: 0; }
+.opening__in { max-width: 1120px; margin: 0 auto; padding: clamp(48px, 8vw, 112px) clamp(16px, 4vw, 40px) clamp(40px, 6vw, 72px); box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 4fr); gap: 28px clamp(32px, 6vw, 88px); align-items: end; }
+.opening__pic { margin: 0 auto; max-width: 1120px; padding-inline: clamp(16px, 4vw, 40px); }
+.opening__pic img { display: block; width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; border-radius: var(--r-xl); }
+.opening__pic figcaption { margin-top: 10px; font-size: 0.8125rem; color: var(--muted); }
 .opening h1 { margin: 0; max-width: 11ch; font-family: var(--font-display); font-weight: 700; font-size: clamp(2.75rem, 9vw, 6.5rem); line-height: 0.96; letter-spacing: -0.05em; }
-.opening p { margin: 20px 0 0; max-width: 42ch; font-size: 1.125rem; line-height: 1.55; color: #d6d6d2; }
+.opening p { margin: 0; max-width: 42ch; font-size: 1.125rem; line-height: 1.55; color: #d6d6d2; }
 .opening__acts { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .cast { display: grid; gap: 16px; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 40px; }
 .two { display: grid; gap: 40px clamp(32px, 6vw, 88px); grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); align-items: start; }
 .two > :first-child { position: sticky; top: 104px; }
 .gap { margin-top: 40px; }
 footer { margin-top: clamp(72px, 11vw, 136px); }
-@media (max-width: 60rem) { .cast { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); padding: 4px clamp(16px, 4vw, 40px); } .cast .tx-speaker { flex: 0 0 min(68vw, 240px); scroll-snap-align: center; } .two { grid-template-columns: 1fr; } .two > :first-child { position: static; } .opening { min-height: 78vh; } }
+@media (max-width: 60rem) { .cast { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: calc(-1 * clamp(16px, 4vw, 40px)); padding: 4px clamp(16px, 4vw, 40px); } .cast .tx-speaker { flex: 0 0 min(68vw, 240px); scroll-snap-align: center; } .two { grid-template-columns: 1fr; } .two > :first-child { position: static; } .opening__in { grid-template-columns: 1fr; } .opening__pic { padding-inline: 0; } .opening__pic img { border-radius: 0; aspect-ratio: 4 / 3; } .opening__pic figcaption { padding-inline: clamp(16px, 4vw, 40px); } }
 </style>
 </head>
 <body>
@@ -34,9 +37,9 @@ footer { margin-top: clamp(72px, 11vw, 136px); }
 <main id="top">
   <section class="tx-stage opening" id="opening" aria-labelledby="h"><div class="opening__in">
     <h1 id="h">The theme goes here</h1>
-    <p>An afternoon of talks at Leong Hall, Ateneo de Manila University, on Saturday, 17 April 2027.</p>
-    <div class="opening__acts"><a class="tx-btn tx-btn--primary tx-btn--lg" href="#programme">Register to attend</a><a class="tx-btn tx-btn--secondary tx-btn--lg" href="#speakers">Meet the speakers</a></div>
-  </div></section>
+    <div><p>An afternoon of talks at Leong Hall, Ateneo de Manila University, on Saturday, 17 April 2027.</p>
+    <div class="opening__acts"><a class="tx-btn tx-btn--primary tx-btn--lg" href="#programme">Register to attend</a><a class="tx-btn tx-btn--secondary tx-btn--lg" href="#speakers">Meet the speakers</a></div></div>
+  </div><figure class="opening__pic"><img src="../assets/samples/hall-2.webp" width="1600" height="900" alt="Sample photograph of a full hall facing a speaker"><figcaption>This is a stock photograph of another hall. Photograph: [Name]</figcaption></figure></section>
   <section class="wrap" aria-label="About the theme"><p class="tx-lit" id="lit">Two or three sentences explain the theme here. Each word brightens as the reader reaches it, so the statement is read at the pace of a talk.</p></section>
   <section class="wrap" id="speakers" aria-labelledby="s"><h2 class="tx-h" id="s">Speakers</h2><p class="intro">Select a portrait to read about the speaker and the talk.</p>
     <div class="cast">
@@ -52,7 +55,7 @@ footer { margin-top: clamp(72px, 11vw, 136px); }
       <li><div class="tx-stack__head"><span class="tx-stack__time">3:35 PM</span><h3 class="tx-stack__title">Session two: Turning points</h3></div><div class="tx-stack__body"><p>Four talks and a performance about the moment at which a plan changes direction.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="../assets/samples/speaker-4.webp" width="36" height="36" alt="Speaker four"></span><span><img src="../assets/samples/speaker-5.webp" width="36" height="36" alt="Speaker five"></span></div><p style="font-size:14px;color:var(--muted)">Four talks, 80 minutes</p></div></li>
       <li><div class="tx-stack__head"><span class="tx-stack__time">5:15 PM</span><h3 class="tx-stack__title">Session three: What follows</h3></div><div class="tx-stack__body"><p>Three talks on carrying an idea out of the hall and into the week after the event.</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="../assets/samples/speaker-3.webp" width="36" height="36" alt="Speaker three"></span><span><img src="../assets/samples/speaker-2.webp" width="36" height="36" alt="Speaker two"></span><span><img src="../assets/samples/speaker-4.webp" width="36" height="36" alt="Speaker four"></span></div><p style="font-size:14px;color:var(--muted)">Three talks, 55 minutes</p></div></li>
     </ol></div></section>
-  <section class="wrap" aria-label="The hall" style="max-width:none;padding-inline:0"><div class="tx-curtain" id="cu"><figure><div class="tx-curtain__photo" style="aspect-ratio:21/9"><img src="../assets/samples/hall-1.webp" width="1600" height="900" loading="lazy" alt="Sample photograph of an audience in red seats beside a wooden stage"></div><figcaption>This is a stock photograph of another hall. Photograph: [Name]</figcaption></figure></div></section>
+  <section class="wrap" aria-label="The hall" style="max-width:none;padding-inline:0"><div class="tx-wide" id="cu"><figure><div class="tx-wide__photo" style="aspect-ratio:21/9"><img src="../assets/samples/hall-1.webp" width="1600" height="900" loading="lazy" alt="Sample photograph of an audience in red seats beside a wooden stage"></div><figcaption>This is a stock photograph of another hall. Photograph: [Name]</figcaption></figure></div></section>
   <section class="wrap" id="venue" aria-label="Venue"><section class="tx-venue" aria-labelledby="vn">
     <div>
       <h3 id="vn">Leong Hall</h3>
@@ -87,8 +90,7 @@ footer { margin-top: clamp(72px, 11vw, 136px); }
 </div></footer>
 <script>
 var S = window.TEDxStage;
-S.stageLight('#opening', { strike: true, veil: true });
-S.words('#h'); S.siteHeader('#hd'); S.litText('#lit'); S.reveal(document.body); S.sessionStack('#st'); S.curtainOpen('#cu'); S.accordion('#acc', { single: true });
+S.words('#h'); S.siteHeader('#hd'); S.litText('#lit'); S.reveal(document.body); S.sessionStack('#st'); S.widePicture('#cu'); S.accordion('#acc', { single: true });
 S.speakerLight('#speakers'); S.speakerProfile('#speakers');
 S.copyButton('#cp', 'Leong Hall, Ateneo de Manila University, Katipunan Avenue, Loyola Heights, Quezon City, Philippines', { said: 'The address has been copied.' });
 document.addEventListener('click', function (e) { if (e.target.closest('footer a[href="#"]')) e.preventDefault(); });

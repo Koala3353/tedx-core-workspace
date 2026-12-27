@@ -2,14 +2,27 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
-## 3.2.0 (27 December 2026)
+## 4.0.0 (27 December 2026)
+
+**Removed: please check your code**
+- **Stage light**, the rendered stage pictures, the velvet curtains and the lamp are gone, together with `stageLight()` and the `stage` folder. Use a plain `.tx-stage` panel, a photograph or type in their place.
+- **Curtain open** is now **Wide picture**, in which a photograph grows to full width. Replace `tx-curtain` with `tx-wide` and `curtainOpen()` with `widePicture()`.
+- `pageTransition()` has two kinds, `cover` and `fade`. The `light` and `curtain` kinds now play `cover`.
+- `tx-load--dial` replaces `tx-load--iris`.
+
+**Redesigned**
+- **Loading logo** and **Title sequence**: the whole logo stays still and complete, and a line of marks speaks below it. The loader can also show real progress with `progress()`.
+- **Loaders**: the ring has a new movement, and the dial is new.
+- **Empty state** shows a row of seats in fine lines, and the end of a registration no longer uses the stage.
+- The confirmation email opens with the logo and the line of marks.
 
 **Added**
-- **SVG library**: the required icons, each with one meaning, together with line graphics, a sprite and an A4 certificate.
-- **Designing beyond the book**: what stays fixed, what is open, and how to add something new safely. The skill and the brief now tell AI tools that the components are the minimum standard, not the limit.
-- The rule checker reports other icon sets.
+- **SVG library**: the required icons, each with one meaning, together with line graphics and a sprite.
+- **Designing beyond the book**: what stays fixed, what is open, and how to add something new safely.
+- **TEDx rules**: checked again against TED's pages and logo guidelines, with a source for each subject. The complete logo is now required everywhere, and the rule checker reports a logo that is cropped or masked.
 
-Nothing in the components changed, so no page needs an edit.
+**Renamed**
+- The **Curtain** and **Spotlight** entrances are now `down` and `brighten`. The old names still work.
 
 ## 3.1.0 (27 December 2026)
 

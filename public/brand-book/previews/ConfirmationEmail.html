@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Confirmation email</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271055">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271055">
-<link rel="stylesheet" href="../preview.css?v=202612271055">
-<script src="../assets/stage.js?v=202612271055"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271246">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271246">
+<link rel="stylesheet" href="../preview.css?v=202612271246">
+<script src="../assets/stage.js?v=202612271246"></script>
 <style>
 .mail { width: 100%; margin: 0 auto; border: 1px solid var(--line-strong); border-radius: var(--r-lg); overflow: hidden; background: #0b0b0c; transition: max-width var(--d-base) var(--ease-out); }
 .mail__head { padding: 14px 18px; border-bottom: 1px solid var(--line); background: var(--s1); font-size: 14px; color: var(--ink-2); }
@@ -18,7 +18,7 @@
   <div class="tx-row" style="justify-content:center">
     <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="680">Laptop width</button>
     <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-w="390">Phone width</button>
-    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Replay the light</button>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="again">Play the opening again</button>
   </div>
   <div class="mail" id="mail" style="max-width:680px">
     <div class="mail__head"><b>Your seat at TEDxAteneodeManilaU is reserved</b>TEDxAteneodeManilaU to Juan dela Cruz</div>
@@ -31,7 +31,7 @@ function fit() { try { m.style.height = m.contentDocument.querySelector('table')
 m.onload = function () { fit(); setTimeout(fit, 400); };
 window.addEventListener('resize', fit);
 Array.prototype.forEach.call(document.querySelectorAll('[data-w]'), function (b) { b.onclick = function () { document.getElementById('mail').style.maxWidth = b.dataset.w + 'px'; setTimeout(fit, 450); }; });
-document.getElementById('again').onclick = function () { var i = m.contentDocument.querySelector('img[src^="light-strike"]'); i.src = 'light-strike.gif?' + Date.now(); };
+document.getElementById('again').onclick = function () { var i = m.contentDocument.querySelector('img[src^="voice-line"]'); i.src = 'voice-line.gif?' + Date.now(); };
 </script>
 </body>
 </html>

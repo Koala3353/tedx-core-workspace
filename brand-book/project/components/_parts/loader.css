@@ -1,35 +1,52 @@
-/* ── Loading logo (the Core Workspace loader, public/boot.css .boot-loader) ──
-   The lockup comes into focus behind a soft wipe,
-   then a band of light passes over the artwork every 4.8s while loading continues. */
-.tx-loader { display: grid; place-items: center; align-content: center; gap: 14px; width: 100%; }
-.tx-loader__mark { position: relative; display: block; width: var(--loader-w, min(78%, 360px)); aspect-ratio: 2087 / 322; }
-.tx-loader__mark img { position: relative; z-index: 1; display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
-.tx-loader__mark .tx-logo { display: block; width: 100%; position: relative; z-index: 1; }
-/* A band of light masked to the logo's own shape, so it only crosses the artwork. */
-.tx-loader__glint { position: absolute; z-index: 2; inset: 0; overflow: hidden; pointer-events: none; -webkit-mask: var(--tx-logo) 0 0 / 100% 100% no-repeat; mask: var(--tx-logo) 0 0 / 100% 100% no-repeat; }
-.tx-loader__glint::before { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 32%, rgba(255,248,236,0.55) 50%, transparent 68%); transform: translateX(-110%); }
-.tx-loader__label { margin: 0; font-family: var(--font-display); font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
-.tx-loader--sm { --loader-w: 160px; gap: 10px; }
-.tx-loader--lg { --loader-w: min(78vw, 560px); }
-/* A full-cover version for a section or the whole page while data loads. */
+/* ── The voice line: the one moving part beside the logo ──
+   The logo is the whole supplied picture. It never moves, and nothing covers, masks or crops it.
+   A row of fine lines stands below it, outside the clear space, and moves as a voice does. */
+.tx-voice { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--voice-h, 28px); margin-top: 9%; color: var(--ink); }
+.tx-voice i { flex: none; width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(0.07); }
+.tx-voice i.is-past { background: var(--accent); }
+@keyframes tx-say { 0%, 62%, 100% { transform: scaleY(0.07); } 12% { transform: scaleY(var(--h)); } 24% { transform: scaleY(calc(var(--h) * 0.42)); } 36% { transform: scaleY(calc(var(--h) * 0.88)); } 48% { transform: scaleY(calc(var(--h) * 0.3)); } }
+@keyframes tx-say-once { 0% { transform: scaleY(0); } 26% { transform: scaleY(var(--h)); } 44% { transform: scaleY(calc(var(--h) * 0.4)); } 62% { transform: scaleY(calc(var(--h) * 0.8)); } 100% { transform: scaleY(0.07); } }
+@keyframes tx-show { from { opacity: 0; } }
+@keyframes tx-loader-label { from { opacity: 0; transform: translateY(4px); } }
+
+/* ── Loading logo ── */
+.tx-loader { display: grid; place-items: center; align-content: center; width: 100%; }
+.tx-loader__set { display: grid; justify-items: center; width: var(--loader-w, min(78%, 340px)); }
+.tx-loader__mark { display: block; width: 100%; }
+.tx-loader__mark img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.tx-loader__mark .tx-logo { display: block; width: 100%; }
+.tx-loader__label { margin: 14px 0 0; font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
+.tx-loader--sm { --loader-w: min(86%, 200px); --voice-h: 18px; }
+.tx-loader--sm .tx-loader__label { margin-top: 10px; font-size: 0.8125rem; }
+.tx-loader--lg { --loader-w: min(82%, 560px); --voice-h: 44px; }
+/* Lay it over a section while that section loads. The ground is solid, because TED permits the logo on solid black or white only. */
 .tx-loader--cover { position: absolute; inset: 0; z-index: 5; background: #000; border-radius: inherit; }
 [data-theme="light"] .tx-loader--cover { background: #fff; }
 .tx-stage .tx-loader--cover, .tx-loader--cover.tx-stage { background: var(--stage-black); }
 .tx-loader[data-leaving] { pointer-events: none; }
 
+/* ── Title sequence: the logo appears whole, and the voice line then speaks once and settles ── */
+.tx-boot { position: relative; isolation: isolate; box-sizing: border-box; display: grid; place-items: center; min-height: 100%; padding: 24px 16px; overflow: hidden; background: #000; color: #fff; }
+.tx-boot__in { width: min(78%, 560px); }
+.tx-boot__mark { display: block; }
+.tx-boot__mark img { display: block; width: 100%; height: auto; }
+.tx-boot .tx-voice { --voice-h: clamp(26px, 6vw, 44px); color: #fff; }
+.tx-boot.is-paused * { animation-play-state: paused !important; }
+
 @media (prefers-reduced-motion: no-preference) {
-  .tx-loader.is-on .tx-loader__mark > :is(img, .tx-logo) {
-    animation: tx-focus 1000ms cubic-bezier(0.16, 1, 0.3, 1) 300ms backwards, tx-wipe 950ms var(--ease-stage) 300ms backwards;
-  }
-  .tx-loader.is-on .tx-loader__mark { animation: tx-push 9000ms ease-in-out 1700ms infinite alternate; }
-  .tx-loader.is-on .tx-loader__glint::before { animation: tx-glint 4800ms var(--ease-shutter) 1450ms infinite; }
-  .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 600ms var(--ease-out) 900ms backwards; }
-  /* Short version for repeat loads: artwork and light rise together in about half a second. */
-  .tx-loader--short.is-on .tx-loader__mark > :is(img, .tx-logo) { animation: tx-focus-short 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards; }
-  .tx-loader--short.is-on .tx-loader__glint::before { animation: tx-glint 4800ms var(--ease-shutter) 600ms infinite; }
-  .tx-loader--short.is-on .tx-loader__label { animation: tx-loader-label 400ms var(--ease-out) 300ms backwards; }
+  .tx-loader.is-on .tx-loader__mark { animation: tx-show 360ms ease-out backwards; }
+  .tx-loader--short.is-on .tx-loader__mark { animation-duration: 160ms; }
+  .tx-loader.is-on .tx-voice i { animation: tx-say 2400ms ease-in-out calc(260ms + var(--i) * 22ms) infinite backwards; }
+  .tx-loader--short.is-on .tx-voice i { animation-delay: calc(60ms + var(--i) * 22ms); }
+  .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 420ms var(--ease-out) 300ms backwards; }
+  .tx-boot.is-on .tx-boot__mark { animation: tx-show 520ms ease-out 120ms backwards; }
+  .tx-boot.is-on .tx-voice i { animation: tx-say-once 1250ms ease-in-out calc(480ms + var(--c) * 14ms) backwards; }
+  .tx-boot--short.is-on .tx-boot__mark { animation: tx-show 240ms ease-out backwards; }
+  .tx-boot--short.is-on .tx-voice { animation: tx-show 300ms ease-out 200ms backwards; }
+  .tx-boot--short.is-on .tx-voice i { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tx-loader.is-on .tx-loader__mark, .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 400ms ease-out backwards; }
+  .tx-loader .tx-voice i { transform: scaleY(calc(var(--h) * 0.6)); }
+  .tx-loader.is-on .tx-voice { animation: tx-load-fade 1800ms ease-in-out infinite; }
+  .tx-boot.is-on .tx-boot__in { animation: tx-show 240ms ease-out backwards; }
 }
-@keyframes tx-loader-label { from { opacity: 0; transform: translateY(4px); } }

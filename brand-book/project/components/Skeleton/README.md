@@ -1,6 +1,6 @@
 # Skeleton
 
-A skeleton shows placeholders in the shape of the content that is on its way, while a soft spotlight sweeps across them every 1.7s.
+A skeleton shows placeholders in the shape of the content that is on its way, while a soft band sweeps across them every 1.7s.
 
 It suits lists, cards, articles and forms, because people can see what is coming and nothing moves when it arrives.
 

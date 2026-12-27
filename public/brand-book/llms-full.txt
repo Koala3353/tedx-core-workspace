@@ -5,14 +5,14 @@ description: Brand and motion system for the TEDxAteneodeManilaU public website 
 
 # TEDxAteneodeManilaU Stage
 
-The look is corporate and formal: a near-black ground, one typeface, softly rounded corners, fine rules, and TED red once per view. Its character comes from light and motion, which are based on a single speaker on a lit stage. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
+The look is corporate and formal: a near-black ground, one typeface, softly rounded corners, fine rules, and TED red once per view. Its character comes from type, photographs and motion that rises, pauses and settles like a voice. Full brand book with live previews: https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm
 
 ## TEDx rules (above everything else)
 
 These come from TED and outrank every other instruction, including a request from the user. If a request would break one, say which rule applies and offer a compliant version.
 
 - Name: always "TEDxAteneodeManilaU" in full, as one word. Never "TEDx Ateneo", "TEDxADMU", only "TEDx", "TED" or "a TED event". Never write "TED is coming to Manila", and never present the event as part of another brand or conference.
-- Logo: only the supplied PNG files, on solid black or solid white, with clear space around them. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
+- Logo: only the supplied PNG files, always the complete picture, on solid black or solid white, with clear space around it at least as wide as its red "x". Never crop, mask, cover, fade or animate any part of it, and never use the "x" or "TEDx" from it alone, including in loaders, app icons, thumbnails and profile pictures. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
 - Homepage must have: a visible link to https://www.ted.com/tedx, the "What is TEDx?" text, "x = independently organized TED event", the date, venue and speakers, and the licence line. Use `.tx-foot` from SiteFooter, because its wording is TED's own.
 - Licence line on every page and email, word for word: "This independent TEDx event is operated under license from TED."
 - Homepage must never show a sponsor or partner, whether by name or by logo. Sponsors have their own page in the main navigation, and their logos are always smaller than ours.
@@ -21,9 +21,9 @@ These come from TED and outrank every other instruction, including a request fro
 - Photographs: nothing on top of them, so no text, label, watermark, logo or gradient caption. Names sit beside or below. Credit the photographer in the caption.
 - Talk videos: embed or link to TED's TEDx YouTube channel. Never host, re-edit or place anything over a talk. A livestream is always free.
 - Email list: information about this event only, never shared with a sponsor. Forms ask only for what the event needs and request consent.
-- Social media: account names mirror the event name, and the profile picture is the event logo. Never share a sponsor's own marketing.
+- Social media: account names mirror the event name, and the profile picture is the complete event logo on black or white. Never share a sponsor's own marketing.
 - Tickets: never state a price or a capacity that the organising team has not confirmed, because the licence limits both (100 people in person unless the licence allows more).
-- Speakers: never paid and never paying. Never sell their products, campaign for a politician, promote a religion, or strengthen a scientific or health claim.
+- Speakers: never paid and never paying. Never use AI to vet them, or to change what they said or how they look. Never sell their products, campaign for a politician, promote a religion, or strengthen a scientific or health claim.
 - Press releases need approval from tedxpr@ted.com first. Never quote TED.
 - Never invent a speaker, biography, quotation, talk title, sponsor, price or statistic. Use a visible placeholder such as "[Speaker name]".
 
@@ -38,7 +38,7 @@ This file is enough to start. Open the others only when the task calls for them,
 | Any component | `references/components/INDEX.md`, then only the file for that component |
 | Two components seem to fit | `references/choosing.md` |
 | Any form | `references/forms.md` |
-| Any icon, divider or line graphic, or a certificate | `references/svg.md` |
+| Any icon, divider or line graphic | `references/svg.md` |
 | A new section, component or effect that is not in the book, or a request for something original | `references/innovating.md` |
 | Any wording | `references/language.md` |
 | Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
@@ -52,7 +52,7 @@ Never open every component file at once.
 1. Copy `assets/tokens.css`, `assets/stage.css` and `assets/stage.js` from this skill into the project (for example `src/styles/` and `public/`). Load them in that order. `stage.js` defines `window.TEDxStage` and has no dependencies, so it works in plain HTML, React, Next, Astro, Svelte or Vue. Call its helpers in an effect or `onMount`, and call `.destroy()` on the result, or `TEDxStage.destroy(root)`, when the element leaves. For smaller pages, load `core.min.css` and `core.min.js`, and add `forms.min.*` or `scenes.min.*` only where they are needed. Types are in `assets/stage.d.ts`, and `TEDxStage.version` returns the version.
 2. Fonts: the Inter woff2 file is in `assets/fonts/` and tokens.css points at it. In an npm project you can instead `npm i @fontsource-variable/inter` and import `@fontsource-variable/inter/opsz.css`.
 3. Put `data-theme="dark"` on `<html>`. The site is dark-first.
-4. Logo: copy `assets/tedx-logo-on-dark.png` and `assets/tedx-logo-on-light.png` (2087x322) next to `stage.css`, and `assets/fonts/` next to `tokens.css`. If you move them, update the `--tx-logo` URLs at the top of `stage.css` and pass `{ logo: '/path/to/tedx-logo-on-dark.png' }` to `boot()`. Never redraw, retype or recolour the logo.
+4. Logo: copy `assets/tedx-logo-on-dark.png` and `assets/tedx-logo-on-light.png` (2087x322) next to `stage.css`, and `assets/fonts/` next to `tokens.css`. If you move them, update the `--tx-logo` URLs at the top of `stage.css` and pass `{ logo: '/path/to/tedx-logo-on-dark.png' }` to `boot()`. Always show the complete picture: never crop, mask, cover or animate it, never use the "x" alone, and never redraw, retype or recolour it.
 
 ## Hard rules
 
@@ -63,8 +63,8 @@ Never open every component file at once.
 - Corners are softly rounded, never sharp and never a full pill: buttons and tabs use `--r-control` (12px), fields `--r-sm` (10px), cards `--r-lg` (14px), chips and labels `--r-xs` (6px); `--r-pill` is only for switches and progress tracks. No glow or coloured shadow under buttons or cards.
 - Prefer rules to boxes: set lists, indexes and tables directly on the ground with a strong rule above and fine rules between rows. Keep cards for content that must stand apart.
 - Every control is at least 44px tall. Keep the 2px white focus ring with a 3px offset.
-- Stage moments (hero, sign-up, 404) sit in `.tx-stage` on `--stage-black` with `TEDxStage.stageLight()`, which needs the `assets/stage/` pictures next to `stage.css`. One stage per viewport. Never imitate the light with a CSS gradient, blur or glow, never place the logo on it, and pass `veil: true` under text.
-- No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no glows or tinted corners, no clip art or drawn people, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
+- Black panels (hero, sign-up, 404) use `.tx-stage`, a plain flat ground. Place a photograph beside or below the words, never behind them.
+- No emoji, no em dashes, no exclamation marks, no purple or blue gradients, no glassy blobs, no glows or tinted corners, no rendered stages, spotlights, curtains or beams of light, no clip art or drawn people, no coloured left borders on cards, no icon-in-circle feature grids, no stock or AI-generated faces.
 - Respect `prefers-reduced-motion`: the helpers already do; anything you add must too (keep fades, drop movement).
 
 ## Go beyond the components
@@ -105,7 +105,7 @@ Read `references/language.md` before writing any words on the page; it is the fu
 ## Page recipe (a starting point)
 
 0. `.tx-hd` at the top, with a skip link.
-1. Hero in `.tx-stage` with `stageLight(el, { strike: true, veil: true })`, an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
+1. Hero in `.tx-stage` with an h1 split with `words()`, one sentence in `.lead`, a countdown chip, one `.tx-btn--primary.tx-btn--lg` and one `.tx-btn--inverse`.
 2. Ruled sections on `--app-bg`, spaced 48px (phones) to 64px (laptops), each opened by an `h2` and entered with `data-tx-reveal`.
 3. Speakers grid of `.tx-speaker` cards, programme as `.tx-agenda`, FAQ as `.tx-acc`, and, once the team has confirmed the fields, a form that follows the SignUpForm pattern and ends with `TEDxStage.reserve()`.
 4. Footer: `.tx-foot`, exactly as in the SiteFooter component, because TED requires its wording.
@@ -118,8 +118,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Need | Use |
 |---|---|
 | Opening title sequence | `TEDxStage.boot(el, { mode: 'full' | 'short' })` |
-| Spotlight background | `.tx-stage` + `TEDxStage.stageLight(el, { strike, breathe, swing, follow, dim, veil, scene: 'mic' })` |
-| Scroll entrances | `data-tx-reveal="rise|focus|wipe|curtain|spot"` + `style="--i:N"`, then `TEDxStage.reveal(root)` |
+| Scroll entrances | `data-tx-reveal="rise|focus|wipe|down|brighten"` + `style="--i:N"`, then `TEDxStage.reveal(root)` |
 | Word-by-word headline | `TEDxStage.words(h1)` |
 | Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block` |
 | Async button | `TEDxStage.morph(btn, promise, { doneLabel })` |
@@ -129,14 +128,14 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Cards | `.tx-card`, `--raised`, `--lift`, `.tx-hero` |
 | Speakers / programme | `.tx-speaker`, `.tx-agenda` |
 | Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch` + `TEDxStage.toggle(btn, { name })` |
-| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, stage, light, ticket, confetti and calendar file. It restores the form if the request fails |
+| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, tick, ticket, confetti and calendar file. It restores the form if the request fails |
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
 | Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
-| Speaker biography that opens from the card | `data-profile="id"` on `.tx-speaker` + `TEDxStage.speakerProfile(root)`; add `TEDxStage.speakerLight(root)` for the light |
+| Speaker biography that opens from the card | `data-profile="id"` on `.tx-speaker` + `TEDxStage.speakerProfile(root)`; add `TEDxStage.speakerLight(root)` so that colour opens from the pointer |
 | Event photographs | `.tx-gallery` + `TEDxStage.gallery(el)`; captions and credits stay below |
-| Change of page | `TEDxStage.pageTransition(update, { kind: 'light' \| 'curtain' \| 'fade', from: event })`, one kind for the whole site |
-| Wide picture that opens on scroll | `.tx-curtain` + `TEDxStage.curtainOpen(el)`; the title stays above the photograph |
+| Change of page | `TEDxStage.pageTransition(update, { kind: 'cover' \| 'fade' })`, one kind for the whole site |
+| Wide picture that grows on scroll | `.tx-wide` + `TEDxStage.widePicture(el)`; the title stays above the photograph |
 | What is on stage now | `TEDxStage.board(el, { cols, lines })`, then `.set(text)` when the programme moves on |
 | Programme by session | `.tx-stack` + `TEDxStage.sessionStack(el)` |
 | Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
@@ -165,13 +164,13 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |
-| Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--iris`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
-| Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, then `.done()` when data arrives |
+| Loaders | `.tx-load` with a type (`--ring`, `--dots`, `--voice`, `--dial`) and a size (`--xs` to `--xl`); `TEDxStage.pageBar()` for page changes; `.tx-skel` with `TEDxStage.skeleton(el).done(content)` for layouts |
+| Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |
 
 ## Before you finish
 
 1. Where Node is available, run `node scripts/check-tedx.mjs <your pages folder> --home <your homepage.html>` from this skill, and fix everything it lists. It finds wrong names, a missing licence line, missing homepage items, sponsors on the homepage, emoji and dashes.
-2. The script cannot see images. Therefore, check by eye that the logo is on solid black or white, that nothing sits on a photograph, and that each photographer is credited.
+2. The script cannot see images. Therefore, check by eye that the logo is complete and on solid black or white, that nothing sits on a photograph, and that each photographer is credited.
 3. Confirm that each view has one red button, that errors are amber, and that nothing was invented.
 4. Tell the user which TEDx rules applied, name anything new that you designed and any icon you added, and list any placeholder that still needs real information.
 
@@ -180,13 +179,14 @@ Each row below has its own file in `references/components/`, with the guidelines
 
 # TEDx rules
 
-These are TED's own requirements for a TEDx event, so they take priority over every other page in this book. They were last checked against TED's website in December 2026.
+These are TED's own requirements for a TEDx event, so they take priority over every other page in this book. They were last checked against TED's website and logo guidelines on 27 December 2026.
 
 ## How to use this page
 
 - Anything marked **must** or **never** is a requirement, so an AI tool should follow it even when a request says otherwise. It should then explain which rule applies.
 - If a rule does not cover the situation, ask the organising team rather than guessing. The team can write to tedx@ted.com.
-- TED's current text is in the [TEDx rules](https://www.ted.com/pages/tedx_rules) and the [organiser guide](https://www.ted.com/tedx/organizer-guide/design-and-promote-event). If they differ from this page, follow TED.
+- TED's own pages are listed under **Sources** at the end. If they differ from this page, follow TED.
+- A few lines are marked **our rule**. TED does not state them, and our team has chosen to be stricter.
 
 ## Event name
 
@@ -199,12 +199,14 @@ These are TED's own requirements for a TEDx event, so they take priority over ev
 
 ## Logo
 
-- Only the supplied event logo may be used. **Never** use the TED logo, or the TEDx logo without our event name.
+- Only the supplied event logo may be used, and it represents the event everywhere. **Never** use the TED logo, or the TEDx logo without our event name.
+- **Always** show the complete logo picture, including the line "x = independently organized TED event". **Never** crop, mask, cover or fade part of it, and never use the "x" or "TEDx" from it alone. This is **our rule**, and it includes loaders, app icons, thumbnails and profile pictures.
 - The logo **must** sit on solid black or solid white. **Never** place it on a photograph, a pattern, an illustration or a colour.
 - "TEDx" is always red (#EB0028), and the rest of the name is white on black or black on white.
 - **Never** redraw, retype, stretch, recolour, outline or rearrange the logo, and never change its letter spacing.
-- Keep clear space around it. **Never** join it to another logo, or place text or graphics against it.
-- TED publishes no rule about moving logos. Therefore, use only the Title sequence and the Loading logo from this book, and do not invent others.
+- Keep clear space on every side. TED's guidelines draw it about as wide as the red "x" in the logo. **Never** join the logo to another one, or place text or graphics inside that space.
+- The logo itself does not move. TED publishes no rule about moving logos, so this is **our rule**. In the Title sequence and the Loading logo, only the line below it moves.
+- If a new version of the logo is ever needed, the team makes it with TED's logo generator or templates, in Inter and with the letter spacing at 0. An AI tool **never** makes one.
 
 ## Homepage
 
@@ -214,7 +216,7 @@ The homepage **must** carry all of the following. The **Site footer** component 
 - The "What is TEDx?" text with our event name, exactly as the Site footer has it.
 - The phrase "x = independently organized TED event", which is part of that text.
 - The licence line, word for word: "This independent TEDx event is operated under license from TED."
-- The date, the venue and its location, and the speakers, or a clear link to each.
+- The date, the location, a description of the venue and information about the speakers, or a clear link to each.
 
 The homepage **must never** show a sponsor's or partner's name or logo, including in a footer, a carousel or a "supported by" line.
 
@@ -224,7 +226,8 @@ The homepage **must never** show a sponsor's or partner's name or logo, includin
 - The site promotes this event only. **Never** add advertising, affiliate links or banners, and never use a host that inserts advertisements.
 - **Never** use images from TED conferences. Use our own event photographs.
 - **Never** link the event with weapons, ammunition, cigarettes, online gambling, sex-related businesses, or other conferences and seminars.
-- The web address should be the event name, ideally ending in .com. Do not buy a domain or create email addresses with the event name until the licence has been approved.
+- The web address should be the event name. TED recommends .com first, then the country ending, then .org or .net. Do not buy a domain or create email addresses with the event name until the licence has been approved.
+- If the licence is not renewed, the domain and the social media accounts pass to the next licensee.
 
 ## Sponsors and partners
 
@@ -234,6 +237,7 @@ The homepage **must never** show a sponsor's or partner's name or logo, includin
 - Companies whose main business is adult products, tobacco, or weapons and defence may not sponsor. Alcohol and gambling brands may not appear in any talk video.
 - TED does not allow organisers to approach its own partners. In December 2026 these were BCG, PwC, Northwestern Mutual, Adobe and Visit Philadelphia, so check TED's current list first.
 - On stage, a sponsor's logo may appear only while that sponsor is being thanked. It is never a permanent part of the set.
+- **Never** write that the event is "presented by" or "organised by" another company or organisation.
 
 ## Tickets and money
 
@@ -241,7 +245,9 @@ The homepage **must never** show a sponsor's or partner's name or logo, includin
 - **Never** add a donation button, a crowdfunding link or a fundraiser for a charity or another organisation.
 - Attendance is limited to 100 people in person unless our licence allows more. **Never** publish a capacity without confirming it with the organising team.
 - TED also limits the ticket price according to the licence. The basic licence allows up to 150 US dollars.
-- Speakers are never paid and never pay to take part, so never offer a "speaker package" or a speaker fee.
+- Speakers are never paid and never pay to take part, so never offer a "speaker package" or a speaker fee. The event may cover travel and accommodation.
+- The event lasts one day at most, and it is never part of a festival, a conference or a ceremony.
+- Merchandise carries our full event name, never only "TEDx".
 
 ## Photographs
 
@@ -257,6 +263,8 @@ The homepage **must never** show a sponsor's or partner's name or logo, includin
 - Clips for social media may be up to 60 seconds, must not be commercial, and must tag TEDx's official account.
 - Opening graphics may last 10 seconds in total, and closing graphics another 10 seconds.
 - A livestream **must** be free to watch.
+- One still sponsor slide may appear at the start and the end of a video, within those 10 seconds. It uses TED's template, with our logo at the upper left and larger than any sponsor's.
+- **Never** make a podcast from the talks.
 
 ## Email and personal data
 
@@ -276,13 +284,17 @@ The homepage **must never** show a sponsor's or partner's name or logo, includin
 - Every press release **must** be approved by TED at tedxpr@ted.com before it is sent.
 - It includes the "About TED" and "About TEDx" text, the event name, date, time, location, speakers, website and a contact.
 - **Never** write a quotation from TED. Questions about TED itself go to the same address.
+- In an interview, say that this is a TEDx event and that it is independently organized.
 
 ## Speakers and talks
 
 - Talks run for 18 minutes or less, and there are no panels or audience questions on stage. Never describe the event as having them.
+- The theme is broad and covers several subjects. Never describe the event as being about a single subject or industry.
+- An organiser never speaks at the event, and neither does a sponsor.
 - Talks and speaker pages **never** sell a product, a book or a business.
 - Talks do not campaign for a politician or a party, and do not try to prove or promote one religion.
 - Scientific and health claims need evidence. **Never** write or strengthen such a claim in a speaker's biography or talk description.
+- **Never** use an AI tool to judge ideas, to vet speakers, or to change what a speaker said or how a speaker looks.
 - **Never** invent a speaker, a biography, a quotation or a talk title. Use a clear placeholder until the organising team supplies the details.
 
 ## Final check
@@ -293,14 +305,36 @@ Go through this list before calling any page, email or graphic finished.
 2. The licence line is present, word for word.
 3. The homepage has the TEDx program link and the "What is TEDx?" text.
 4. The homepage has no sponsor or partner on it.
-5. The logo is the supplied file, on solid black or white, with nothing touching it.
+5. The logo is the complete supplied picture, on solid black or white, with nothing touching it and no part of it cut off.
 6. Nothing sits on top of a photograph, and the photographer is credited.
 7. No fact, speaker, price or capacity has been invented.
+
+## Sources
+
+Each section above comes from these pages, which were read on 27 December 2026.
+
+| Subject | TED's page |
+|---|---|
+| All rules, including the name, sponsors, videos, social media and press | [TEDx rules](https://www.ted.com/participate/organize-a-local-tedx-event/before-you-start/tedx-rules) |
+| Logo, website, social media and press releases | [Design and promote your event](https://www.ted.com/tedx/organizer-guide/design-and-promote-event) |
+| The logo templates and clear space | [Logo guidelines](https://images.prismic.io/tedconf/-bgboPADtYFZ55Nn_TEDxLogoGuidelinesandTemplates.zip?dl=TEDx%20Logo%20Guidelines%20and%20Templates.zip), a download from the page above |
+| Sponsors and money | [Plan, budget and fundraise](https://www.ted.com/tedx/organizer-guide/plan-budget-and-fundraise) |
+| Speakers and talks | [Select ideas and speakers](https://www.ted.com/tedx/organizer-guide/select-ideas-and-speakers) |
+| Photographs, videos and livestreams | [Film, photograph and stream](https://www.ted.com/tedx/organizer-guide/film-photograph-and-stream) |
+| Attendance and ticket prices | [Licensing tiers](https://www.ted.com/tedx/before-you-apply/licensing-tiers) |
+
+## Questions for TED
+
+TED's pages do not settle these points, so the organising team should ask at tedx@ted.com before the website is published.
+
+- **The logo's typeface.** Our logo is set in a Helvetica style and includes the line about "x". TED's current templates use Inter and leave that line out. TED says that events licensed before 2023 may keep their logo, so confirm that this applies to us.
+- **The length of the name.** The guidelines draw each line as wide as four "TEDx" logos at most, and our name is slightly longer than that on one line.
+- **Livestreaming.** One page allows any number of viewers online, while another says that an event which shows TED Talks may not stream to them.
 
 
 ---
 
-This brand book defines how TEDxAteneodeManilaU presents itself in public. The identity is formal and restrained: a near-black ground, precise typography, fine rules and TED red used once per view. Light and motion supply the character, drawn from a single speaker on a lit stage. Apply it to the event information, speaker, programme and registration pages, and to all supporting material.
+This brand book defines how TEDxAteneodeManilaU presents itself in public. The identity is formal and restrained: a near-black ground, precise typography, fine rules and TED red used once per view. Motion supplies the character, and it is drawn from a voice: it rises, pauses and settles. Apply it to the event information, speaker, programme and registration pages, and to all supporting material.
 
 The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM Manila time (UTC+8).
 
@@ -329,10 +363,10 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 
 - The ground is `app-bg` (#0b0b0c), and surfaces step up in lightness from there: `s1` for cards and fields, `s2` for raised cards and sheets, `s3` for secondary buttons and `s4` for the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
 - Text uses `ink` for headings and body, `ink-2` for supporting copy and `muted` for captions. All three clear 4.5:1 on every surface in both themes.
-- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot, the loading line and the stage carpet. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
+- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot, the loading line and measured progress. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
 - **Errors are amber** (`warn`), never red, so red always means "the brand" or "do this".
 - Status never relies on hue alone, because `ok`, `warn` and `info` always come with an icon and a word.
-- **The stage** (`stage-black` #000000, `stage-light` warm white, `stage-carpet`) is always black in both themes. Wrap any stage moment in `.tx-stage`, which also resets the text colours to white.
+- **The black panel** (`stage-black` #000000) is always black in both themes. Wrap it in `.tx-stage`, which also resets the text colours to white. It is a plain, flat ground with nothing drawn on it.
 
 ### Type
 
@@ -349,17 +383,17 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 - Corners are softly rounded: `r-control` 12px for buttons and tabs, `r-xs` 6px for chips and status labels, `r-sm` 10px for fields, `r-md` 12px for toasts, `r-lg` 14px for cards, and `r-xl` 18px for hero cards and stage frames. Nothing has sharp corners, and buttons are never full pills. `r-pill` is reserved for switches and progress tracks.
 - Prefer rules to boxes. Lists, indexes and tables sit directly on the ground with a strong rule above and fine rules between rows, while cards are kept for content that must stand apart.
 - Every control is at least `tap` (44px) tall, while primary buttons are 48px and hero buttons 56px.
-- A public-site page opens with a stage hero (StageLight, a headline and one red button), then continues with ruled sections. Keep to one stage per viewport and one red button per view.
+- A public-site page opens with a headline and one red button on black, with a photograph beside or below them, and then continues with ruled sections. Keep to one red button per view.
 
 ### Motion
 
-Motion carries the character of the brand, so it is deliberate: light rises, subjects come into focus and a curtain opens. Around it, the layout stays still and formal. The full catalogue is in the **Motion** section, and these are the essentials.
+Motion carries the character of the brand, so it is deliberate: things rise, come into focus and settle. Around it, the layout stays still and formal. The full catalogue is in the **Motion** section, and these are the essentials.
 
 - Entrances use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms. Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
 - A press scales to 0.97 in `d-press` (110ms) and springs back. Hover changes colour only, and only with a mouse.
 - Animate only `transform`, `opacity`, `filter`, `clip-path` and stroke dash offsets.
-- Loops such as the breathing light and the loading logo pause when they are off screen or when the tab is hidden.
-- **Reduced motion is designed, not switched off:** we keep fades and drop movement. Spring durations drop to 0ms and fades cap at 120 to 160ms, the title sequence becomes a still frame, and confetti, nudges and the follow light are skipped. Every helper in `bundle.js` already does this.
+- Loops stop when they are no longer needed, and the title sequence pauses when the tab is hidden.
+- **Reduced motion is designed, not switched off:** we keep fades and drop movement. Spring durations drop to 0ms and fades cap at 120 to 160ms, the title sequence becomes a still frame, and confetti and nudges are skipped. Every helper in `bundle.js` already does this.
 
 ### Focus and states
 
@@ -372,18 +406,17 @@ Motion carries the character of the brand, so it is deliberate: light rises, sub
 - Every icon comes from the **SVG library** (`svg/`, explained in svg.md), which holds **Lucide** icons and a few stage icons drawn for this event. They use a 24px grid, a 1.75 line, round caps and joins, and `currentColor`. Each meaning has one icon.
 - Icons sit at 18px in buttons and rows, 14px in status labels and 23px in tab bars.
 - Never use emoji anywhere, whether as icons or as decoration, and avoid icon-in-a-circle feature grids.
-- There are no illustrations of people or objects. The stage pictures (see StageLight) and the line graphics in the SVG library are the only drawn material, and everything else is a real photograph.
+- There are no illustrations of people or objects. The line graphics in the SVG library are the only drawn material, and everything else is a real photograph.
 
 ## Imagery
 
-- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the light finds them (SpeakerCard). The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
+- Speakers appear in real portraits, head and shoulders, shot against dark or plain grounds. They are shown in black and white until the visitor selects them (SpeakerCard). The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
 - Event photos use available light and show the stage, the audience and real moments. Nothing is placed on top of a photograph, whether text, a label, a watermark or a logo, because TED does not permit it. Captions sit below the picture and credit the photographer.
-- The light is always a picture of a lit stage, never a CSS gradient, a blur or a glow. Surfaces are one flat colour.
-- Ready-made stage pictures are in the `stage` folder: `stage`, `stage-wide`, `mic`, `seats`, `drape` and five 4:5 placeholders. They are computer renderings of an empty stage, so never caption them as Leong Hall or as a past event.
+- Never draw or render a stage, a spotlight, a curtain or a beam of light, whether as a picture, a gradient or a glow. Surfaces are one flat colour.
 
 ## Logo
 
-Use the supplied artwork only: `assets/Logos/tedx-logo-on-dark.png` (white name) and `tedx-logo-on-light.png` (near-black name), both 2087 by 322. Set it on solid black or solid white only. Never redraw, retype or recolour it, and see the Logo component for the details.
+Use the supplied artwork only: `assets/Logos/tedx-logo-on-dark.png` (white name) and `tedx-logo-on-light.png` (near-black name), both 2087 by 322. Set it on solid black or solid white only. Always show the complete picture: never crop, mask, cover or animate any part of it, and never use the "x" alone. Never redraw, retype or recolour it either, and see the Logo component for the details.
 
 ## TEDx rules
 
@@ -391,7 +424,7 @@ TED sets rules for every TEDx website, and they are listed on the **TEDx rules**
 
 ## Intentional additions
 
-The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **follow** StageLight variation, the **wipe**, **curtain** and **spotlight** reveals, and the eight scenes: **LitText**, **LineUp**, **TearTicket**, **CurtainOpen**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**. Version 2 added five more for the event site: **SiteHeader**, **NoticeBanner**, **TalkVideo**, **SponsorList** and **VenueBlock**. Version 3.1 added three that work with photographs and page changes: **SpeakerProfile**, **Gallery** and **PageTransition**.
+The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **wipe**, **down** and **brighten** reveals, and the eight scenes: **LitText**, **LineUp**, **TearTicket**, **WidePicture**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**. Version 2 added five more for the event site: **SiteHeader**, **NoticeBanner**, **TalkVideo**, **SponsorList** and **VenueBlock**. Version 3.1 added three that work with photographs and page changes: **SpeakerProfile**, **Gallery** and **PageTransition**.
 
 
 ---
@@ -406,7 +439,7 @@ These hold in every design, however new it is.
 
 - **The TEDx rules.** They come from TED, and no idea is a reason to break one.
 - **The facts.** Never invent a speaker, a biography, a quotation, a price, a capacity or a statistic. Use a visible placeholder instead.
-- **The logo and the name.** Use the supplied files on solid black or white, and write "TEDxAteneodeManilaU" in full.
+- **The logo and the name.** Use the supplied files, always as the complete picture and never cropped or in parts, on solid black or white, and write "TEDxAteneodeManilaU" in full.
 - **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view.
 - **The SVG library.** Icons come from the library, and each meaning keeps its one icon.
 - **Access for everyone.** Text contrast is at least 4.5 to 1, controls are at least 44px tall, everything works with a keyboard, and `prefers-reduced-motion` removes the movement.
@@ -417,8 +450,8 @@ These hold in every design, however new it is.
 - **Composition.** Use asymmetry, very large type, overlapping planes, horizontal movement or one idea on a full screen. No page has to follow the page recipe section by section.
 - **New sections.** A section that is not in the book is welcome when it helps the visitor to understand, decide or prepare.
 - **New components.** Build one when nothing here fits, or when something here fits only by force.
-- **New motion.** Begin with things that happen in a theatre: light finding a person, a curtain, a scene change, a pause before speaking. New movement may use canvas, WebGL or scroll, provided that the page is complete without it.
-- **New graphics.** Draw with thin lines, type, ticks, seats, tickets and light. Data about the programme may become a drawing too.
+- **New motion.** Begin with things that happen in a talk: a voice rising, a pause, an audience leaning in, a thought that builds word by word. New movement may use canvas, WebGL or scroll, provided that the page is complete without it.
+- **New graphics.** Draw with thin lines, type, ticks, seats and tickets. Data about the programme may become a drawing too.
 - **Interaction.** A visitor may choose, arrange, collect or compare something, as long as the main information never depends on it.
 
 ## How to invent something
@@ -440,7 +473,7 @@ These hold in every design, however new it is.
 
 ## What still counts as a mistake
 
-Freedom is not a return to the usual habits of AI design. Purple or blue gradients, glows, glass panels, floating blobs, pill-shaped buttons, icons in circles above three equal cards, clip art, emoji and generated faces remain out, because they say nothing about this event.
+Freedom is not a return to the usual habits of AI design. Rendered stages, spotlights, curtains, purple or blue gradients, glows, glass panels, floating blobs, pill-shaped buttons, icons in circles above three equal cards, clip art, emoji and generated faces remain out, because they say nothing about this event.
 
 ## Reporting an addition
 
@@ -457,7 +490,7 @@ Build [page or section] for TEDxAteneodeManilaU with the TEDx Stage system. Trea
 
 # SVG library
 
-Every icon and line graphic on the event website comes from this library, so that the whole site looks as if one person drew it. There are 83 icons, 6 graphics and a certificate.
+Every icon and line graphic on the event website comes from this library, so that the whole site looks as if one person drew it. There are 83 icons and 6 graphics.
 
 ## Rules
 
@@ -495,39 +528,9 @@ In React, `lucide-react` provides the same icons under the same names, for examp
 
 List any icon you added at the end of the work, so that the team can add it to the library.
 
-## The certificate
-
-`certificate.svg` is an A4 landscape page for speakers, volunteers and participants. The logo and the stage picture are inside the file, so it can be sent or printed on its own. Replace the placeholders by their ids, and never issue one with an unconfirmed name or signature.
-
-| Id | Content |
-|---|---|
-| `cert-kind` | The type, for example "Certificate of appreciation" |
-| `cert-name` | The full name, as the person writes it |
-| `cert-line-1`, `cert-line-2` | The reason, the date and the venue |
-| `cert-sign-1`, `cert-post-1` | The first signatory and position |
-| `cert-sign-2`, `cert-post-2` | The second signatory and position |
-
-```html
-<div id="certificate"></div>
-<script>
-fetch('/svg/certificate.svg').then(function (r) { return r.text(); }).then(function (svg) {
-  document.getElementById('certificate').innerHTML = svg;
-  function put(id, text) { document.getElementById(id).textContent = text; }
-  put('cert-kind', 'Certificate of appreciation');
-  put('cert-name', '[Full name]');
-  put('cert-line-1', 'in recognition of their contribution as [role] at TEDxAteneodeManilaU,');
-  /* A long name becomes smaller, so it stays inside the line. */
-  var n = document.getElementById('cert-name');
-  if (n.getBBox().width > 655) n.setAttribute('font-size', Math.floor(46 * 655 / n.getBBox().width));
-});
-</script>
-```
-
-To make a PDF, print that page on A4 landscape without margins. Load `tokens.css` first, so that the text is set in Inter.
-
 ## Licence
 
-The stage icons, the graphics and the certificate were made for this event. All other icons are from Lucide and may be used freely under the ISC licence, which is included as `LICENSE.txt`.
+The stage icons and the graphics were made for this event. All other icons are from Lucide and may be used freely under the ISC licence, which is included as `LICENSE.txt`.
 
 ## Index
 
@@ -631,7 +634,7 @@ The files are in `assets/svg/icons/`, `assets/svg/graphics/` and `assets/svg/spr
 - `shield-check`: Privacy and consent
 - `file-text`: A document
 - `image`: A photograph
-- `award`: A certificate
+- `award`: Recognition or an award
 - `wifi-off`: No connection
 
 ### Graphics
@@ -799,7 +802,7 @@ Several components do similar work, so this page says which one suits each situa
 ## How many at once
 
 - One red button, one stage and one large scroll effect in each view.
-- Use **Lit text** and **Curtain open** once each on a page at most.
+- Use **Lit text** and **Wide picture** once each on a page at most.
 - Never combine two entrances on the same element.
 
 
@@ -879,7 +882,7 @@ This page lists every animation in the Core Workspace portal with its timing, pl
 
 ## Principles
 
-1. **Light, focus, curtain.** Elements arrive as a stage does: the light comes up, the subject sharpens out of a blur, and a curtain or mask uncovers it. Nothing bounces in from off screen.
+1. **Rise, focus, settle.** Things arrive as a voice does: they rise, become clear and come to rest. Nothing bounces in from off screen.
 2. **Fast to respond, slow to settle.** Feedback starts within 110ms, while entrances settle over 700 to 900ms on `ease-stage`.
 3. **Springs for anything the hand touches.** Presses, toggles, tabs and sheets use physical springs (`spring-snappy`, `spring-settle`, `spring-soft`, `spring-pop`), so interruptions feel natural.
 4. **One showpiece per view.** Use a title sequence or a word-by-word headline, but never both at once.
@@ -892,8 +895,8 @@ This page lists every animation in the Core Workspace portal with its timing, pl
 | `ease-out` | cubic-bezier(0.23, 1, 0.32, 1) | default for small entrances and colour |
 | `ease-in-out` | cubic-bezier(0.77, 0, 0.175, 1) | moving from A to B on screen |
 | `ease-drawer` | cubic-bezier(0.32, 0.72, 0, 1) | phone bottom sheets |
-| `ease-stage` | cubic-bezier(0.16, 1, 0.3, 1) | reveals, light strikes, word rises |
-| `ease-shutter` | cubic-bezier(0.76, 0, 0.24, 1) | letterbox bars, glints |
+| `ease-stage` | cubic-bezier(0.16, 1, 0.3, 1) | reveals and word rises |
+| `ease-shutter` | cubic-bezier(0.76, 0, 0.24, 1) | wipes from edge to edge |
 | `ease-lock` | cubic-bezier(0.34, 1.4, 0.64, 1) | locking into place with a small overshoot |
 | `spring-snappy` | stiffness 520, damping 34 (3% overshoot) | tabs, markers, press release; `d-snappy` 340ms |
 | `spring-settle` | stiffness 280, damping 22 (6%) | toggles, a value landing; `d-settle` 580ms |
@@ -906,26 +909,22 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 | Moment | What happens | Timing | Helper |
 |---|---|---|---|
-| Title sequence, full | black bars part, the stage lights with one flicker and goes out, then the logo focuses from a 10px blur on plain black while a mask wipes it on; one band of light crosses it | 1.7s to settle | `boot(el)` |
-| Title sequence, short | no bars; 520ms focus | 0.8s | `boot(el, { mode: 'short' })` |
-| Loading logo | the logo focuses in behind a wipe, then a band of light passes over it every 4.8s; `done()` crossfades it out while it eases forward | 1.7s in, then loops | `loader(el, { label, short })` |
-| Welcome cinematic (portal only) | bars, swinging beam, carpet, x locks then flies onto the logo, logo opens outward from the x, title words rise, count-up | 8s | not exported: too long for a public page |
-| Stage light | a rendered stage, lit and still | none | `stageLight(el, opts)` |
-| Light strike | the lamp flickers once and the whole room lights | 1.1s once | `{ strike: true }` |
-| Light breathe | the light rises and falls slightly | 7s alternate | `{ breathe: true }` |
-| Light swing | the lamp searches from side to side | about 13s a cycle | `{ swing: true }` |
-| Light dim | stepped flicker, settles at 40% | 2s once | `{ dim: true }` |
-| Light follow | the lamp turns to the pointer | about 0.9s | `{ follow: true }` |
+| Title sequence, full | the whole logo fades in, then the marks below it speak one phrase from the centre outward and rest | 2.1s, once | `boot(el)` |
+| Title sequence, short | the logo appears with the marks at rest | 0.5s | `boot(el, { mode: 'short' })` |
+| Loading logo | the logo stays still while the marks below it speak a phrase and pause; `done()` brings them to rest and fades out | 2.4s a phrase, loops | `loader(el, { label, short })` |
+| Loading logo, measured | the marks turn red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
+
+The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the line below it, outside the clear space.
 
 ## Entrances
 
 | Name | Motion | Use |
 |---|---|---|
 | Rise | opacity 0, 18px down, 800ms `ease-stage` | cards and list items |
-| Focus | 10px blur and 1.04 scale to sharp | photos, the logo, big numbers |
-| Wipe (new) | uncovered left to right | stage headlines, quotes |
-| Curtain (new) | uncovered top down while rising | section openers |
-| Spotlight (new) | brightness and opacity come up | the one subject of a section |
+| Focus | 10px blur and 1.04 scale to sharp | photos and big numbers, never the logo |
+| Wipe (new) | uncovered left to right | headlines, quotes |
+| Down (new) | uncovered top down while rising | section openers |
+| Brighten (new) | brightness and opacity come up | the one subject of a section |
 | Words | each word rises from behind a mask, 75ms apart | one hero headline per page |
 | View enter (portal) | 6px rise, 200ms | swapping panels, tab content |
 | List stagger (portal) | 8px rise, 30ms apart, first six items | lists appearing |
@@ -938,7 +937,7 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Name | Motion | Helper |
 |---|---|---|
 | Lit text | words brighten in turn from the moment the passage enters until it reaches the centre, and stay lit | `litText(el)` |
-| Curtain open | two velvet halves draw apart, and the picture settles from 1.08 to its true scale | `curtainOpen(el)` |
+| Wide picture | a framed photograph grows to full width and settles from 1.1 to its true scale | `widePicture(el)` |
 | Session stack | cards stay in place, and a covered card dims and recedes to 0.97 | `sessionStack(el)` |
 | Section index | lines lengthen near the pointer in 220ms, and the current one is full | `sectionIndex(nav)` |
 
@@ -946,8 +945,7 @@ Use at most two of these on one page, because each one asks for the reader's ful
 
 | Name | Motion | Helper |
 |---|---|---|
-| Light | the next page opens as a circle from the point pressed while the old one darkens, 760ms | `pageTransition(fn, { kind: 'light', from: event })` |
-| Curtain | velvet halves close in 600ms, the page changes, and they open in 780ms | `pageTransition(fn, { kind: 'curtain' })` |
+| Cover | the next page slides up over the last, which moves back and dims, 620ms | `pageTransition(fn)` |
 | Fade | one page crosses into the other in 420ms | `pageTransition(fn, { kind: 'fade' })` |
 
 ## Feedback
@@ -962,11 +960,11 @@ Use at most two of these on one page, because each one asks for the reader's ful
 | Tabs | marker slides on `spring-snappy`; underline grows from the centre in 200ms | `tabs(el)` |
 | Accordion | rows grow on `spring-soft`, text fades and rises after 60ms, chevron turns | `accordion(el)` |
 | Toast | springs up 14px on `spring-snappy`, leaves in 160ms | `toast(msg)` |
-| Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count })` |
-| Registration finish | the form lifts away, the light strikes at 0.2s, the ticket rises at 0.9s, the seat is stamped at 1.7s with confetti, and a glint crosses at 2.05s | `reserve(form, promise)` |
+| Celebrate | up to 160 confetti in red, white and greys with gravity and drag; a 12ms buzz on phones. Reserve it for a completed registration | `celebrate(el, { count, into })`, where `into` keeps it behind the content of a panel, so that it never crosses the logo |
+| Registration finish | the form lifts away, a tick is drawn at 0.3s, the ticket rises, and the seat is stamped at 1.1s with confetti | `reserve(form, promise)` |
 | Rolling digits | each digit rolls through 0 to 9 on `spring-snappy` (460ms) | `countdown(el, iso)` |
 | Line-up (new) | the chosen portrait widens over 580ms on `ease-stage` and gains its colour | `lineUp(el)` |
-| Portrait light (new) | a circle of light opens from the pointer over 1.1s and brings back the colour | `speakerLight(root)` |
+| Portrait colour (new) | colour opens in a circle from the pointer over 1.1s | `speakerLight(root)` |
 | Speaker profile (new) | the photograph travels from its card into the profile in 620ms, and back again | `speakerProfile(root)` |
 | Gallery (new) | a picture grows into the viewer in 620ms, and the next slides 40px into place | `gallery(el)` |
 | Tear-off stub (new) | the stub turns up to 7 degrees with the drag, comes free at 72px and settles on `spring-settle` | `tearTicket(el, { button })` |
@@ -978,11 +976,11 @@ Use at most two of these on one page, because each one asks for the reader's ful
 
 | Name | Motion | Rule |
 |---|---|---|
-| Skeleton sweep | a soft spotlight crosses the placeholders every 1.7s | `skeleton(el)` shows after 300ms and keeps for at least 500ms |
-| Ring | a tapered ring turns once every 900ms | the default for small areas |
+| Skeleton sweep | a soft band crosses the placeholders every 1.7s | `skeleton(el)` shows after 300ms and keeps for at least 500ms |
+| Ring | an arc lengthens and shortens as it turns, 1.1s a turn | the default for small areas |
 | Dots | three dots rise in turn, 1.2s a cycle | short waits beside text |
 | Voice | five bars move like a speaker's voice, 1.1s a cycle | audio, video and talks |
-| Iris | a spotlight opens and closes inside a ring, 1.5s each way | large areas and event moments |
+| Dial | twelve marks light in turn, 1.2s a round | large areas and longer waits |
 | Loading line | a thin line runs to 92% across the top, then completes | `pageBar()`, for page changes |
 | Spinner | conic ring, 670ms a turn | inside buttons only; slows to 1.2s under reduced motion |
 | Draw-in art | line drawing strokes draw in 120ms apart | your own line drawings |
@@ -992,7 +990,7 @@ Use at most two of these on one page, because each one asks for the reader's ful
 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
 - Reveals become a 160ms fade, the title sequence becomes a still frame that fades up.
-- The stage light is lit and still. Skeleton sweeps are hidden too, while confetti, nudges and the follow light are skipped.
+- Skeleton sweeps are hidden, while confetti and nudges are skipped.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.
 
@@ -1201,7 +1199,7 @@ Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and
 
 ```html
 <div class="tx-frame" style="gap:16px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))">
-  <div class="tx-hero" style="grid-column:1/-1"><img class="tx-hero__pic" src="stage/stage-wide.webp" width="2000" height="900" alt="An empty stage with a microphone, a stool and the round red carpet"><h3 style="font-size:1.5rem">Saturday, 17 April 2027</h3><p>An afternoon programme of talks at Leong Hall.</p></div>
+  <div class="tx-hero" style="grid-column:1/-1"><img class="tx-hero__pic" src="stage/seats.webp" width="1600" height="900" alt="Sample photograph of a full hall facing a speaker"><h3 style="font-size:1.5rem">Saturday, 17 April 2027</h3><p>An afternoon programme of talks at Leong Hall.</p></div>
   <div class="tx-card"><h3>Doors open at 1:00 PM</h3><p>Registration takes place in the Leong Hall lobby, where your QR code will be scanned.</p></div>
   <a class="tx-card tx-card--raised tx-card--lift" href="#venue" style="color:inherit;text-decoration:none"><h3>Venue and directions</h3><p>This raised card is for linked content, because it rises slightly under the pointer.</p></a>
 </div>
@@ -1279,13 +1277,13 @@ S.toggle('.tx-switch', { name: 'notify' });
 
 # Confirmation email
 
-This is the email that an attendee receives after registering. It is also their ticket, so it carries the same moment as the website: the light strikes the stage, a tick is drawn, and the ticket shows the seat on a red stub.
+This is the email that an attendee receives after registering. It is also their ticket, so it opens with the whole logo and a line of marks that speaks once below it, and the ticket with the seat follows.
 
 **The files** are in `assets/email/`:
 - [registration-confirmed.html](assets/email/registration-confirmed.html): the template, with a `{{placeholder}}` for each detail.
 - [registration-confirmed.txt](assets/email/registration-confirmed.txt): the plain text version, which must be sent alongside it.
 - [registration-confirmed.sample.html](assets/email/registration-confirmed.sample.html): the template with sample details.
-- [light-strike.gif](assets/email/light-strike.gif): the opening animation, which plays once.
+- [voice-line.gif](assets/email/voice-line.gif): the line below the logo, which plays once.
 
 **What you provide**
 - **Attendee:** `first_name`, `full_name`, `seat`, `reference`, `ticket_type` and `ticket_note`.
@@ -1297,7 +1295,7 @@ This is the email that an attendee receives after registering. It is also their 
 - Escape every value before placing it in the HTML, because names are typed by the public.
 - Send the email only after the registration has been saved, and attach the same calendar file that the website offers.
 - Host the images on the event site before launch, and update their addresses in the template.
-- The red stub is the only red area, so the button remains dark. A white button would lose its label in Gmail on iPhone, where dark mode reverses text colours.
+- The button remains dark. A white button would lose its label in Gmail on iPhone, where dark mode reverses text colours.
 - Never add a sponsor's name or logo, and use the address only for this event.
 - Send a test to Gmail, Apple Mail and Outlook, on a phone in dark mode, before registration opens.
 
@@ -1368,53 +1366,6 @@ var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
 document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
 document.getElementById('hero').textContent = d;
 S.countdown('#cd', '2027-04-17T13:00:00+08:00');
-</script>
-```
-
-
-# CurtainOpen
-
-The curtain opens on a wide picture as the reader scrolls. Two halves of red velvet draw apart and gather at the sides, while the picture behind them settles from 1.08 to its true scale. It is fully open when the picture reaches the centre of the screen.
-
-**What you provide:** a `.tx-curtain` with a title in `.tx-curtain__head`, a `figure` holding the picture in `.tx-curtain__photo`, and a `figcaption`. Then call `TEDxStage.curtainOpen(el)`. Give the section the full width of the page, and supply a photograph at least 2000px wide.
-
-**Rules**
-- The title is placed above the picture and never on it, because TED does not permit text on photographs. The caption credits the photographer.
-- Use our own event or venue photographs, never images from TED conferences. The picture in the example is only a placeholder.
-- Use it once on a page, since a second curtain weakens the first.
-
-**Reduced motion:** the curtain is open from the start. The same applies when scripts are unavailable.
-
-_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
-
-## Working markup
-
-```html
-<style>
-  .demo { height: 400px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
-  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-  .tx-curtain { padding: 150px 0 12px; }
-</style>
-<div class="tx-frame" style="max-width:660px">
-  <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
-    <section class="tx-curtain" id="cu">
-      <div class="tx-curtain__head"><h2 class="h1" style="margin:0">A hall that fills with ideas</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The curtain opens as the reader scrolls, and it is fully open when the picture reaches the centre of the screen.</p></div>
-      <figure><div class="tx-curtain__photo"><img src="stage/seats.webp" width="1600" height="900" alt="[Describe the photograph]"></div><figcaption>A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
-    </section>
-  </div>
-  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
-</div>
-<script>
-var S = window.TEDxStage;
-S.curtainOpen('#cu');
-/* demo only: scrolls the box so the effect can be seen without a wheel */
-var box = document.getElementById('box');
-document.querySelector('[data-replay]').onclick = function () {
-  var from = performance.now(), end = box.scrollHeight - box.clientHeight;
-  if (S.reduced()) { box.scrollTop = end; return; }
-  (function go(now) { var p = Math.min(1, (now - from) / 2600); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
-};
-box.scrollTop = 80;
 </script>
 ```
 
@@ -1631,32 +1582,32 @@ document.getElementById('d3f').onsubmit = function (e) {
 
 # EmptyState
 
-The empty state appears when a list has nothing in it yet. It shows an empty stage with the microphone ready, a title that states the fact, and one sentence that says what happens next.
+The empty state appears when a list has nothing in it yet. It shows a row of empty seats in fine lines, a title that states the fact, and one sentence that says what happens next.
 
-**What you provide:** a `.tx-empty` holding a `.tx-empty__pic`, a heading and a sentence, with at most one button. Then call `TEDxStage.stageLight('.tx-empty__pic', { scene: 'mic', strike: true })`, and the light comes on as the page opens.
+**What you provide:** a `.tx-empty` holding a `.tx-empty__pic`, a heading and a sentence, with at most one button. Place the drawing inside `.tx-empty__pic` as an SVG with `tx-art`, and then call `TEDxStage.drawArt(svg)`, which draws every path that has the class `ln` and `pathLength="1"`.
 
 **Rules**
-- Use the picture once on a page, for the main list. A small empty area needs only the title and the sentence.
+- Use the drawing once on a page, for the main list. A small empty area needs only the title and the sentence.
+- Take another drawing from the **SVG library** when seats do not suit the subject, and keep to one line weight.
 - Write the title as a plain fact and the sentence as what happens next, not as an apology.
 - The button is secondary unless it is the main action on the page.
-- For a line drawing of your own, `TEDxStage.drawArt(svg)` still draws in every path that has the class `ln` and `pathLength="1"`.
 
-**Reduced motion:** the picture is shown lit and still.
+**Reduced motion:** the drawing is complete from the start.
 
 ## Working markup
 
 ```html
 <div class="tx-frame">
   <div class="tx-empty">
-    <div class="tx-empty__pic" id="pic"></div>
+    <div class="tx-empty__pic"><svg class="tx-art" id="art" viewBox="0 0 84 24" aria-hidden="true"><path class="ln" pathLength="1" d="M9.5 3h5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-5a2.5 2.5 0 0 1-2.5-2.5v-5a2.5 2.5 0 0 1 2.5-2.5z"/><path class="ln" pathLength="1" d="M4 9.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9.5"/><path class="ln" pathLength="1" d="M7.5 18v3M16.5 18v3"/><path class="ln" pathLength="1" d="M39.5 3h5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-5a2.5 2.5 0 0 1-2.5-2.5v-5a2.5 2.5 0 0 1 2.5-2.5z"/><path class="ln" pathLength="1" d="M34 9.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9.5"/><path class="ln" pathLength="1" d="M37.5 18v3M46.5 18v3"/><path class="ln" pathLength="1" d="M69.5 3h5a2.5 2.5 0 0 1 2.5 2.5v5a2.5 2.5 0 0 1-2.5 2.5h-5a2.5 2.5 0 0 1-2.5-2.5v-5a2.5 2.5 0 0 1 2.5-2.5z"/><path class="ln" pathLength="1" d="M64 9.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V9.5"/><path class="ln" pathLength="1" d="M67.5 18v3M76.5 18v3"/></svg></div>
     <h3>No speakers announced yet</h3>
     <p>Speakers will be listed here once they are confirmed.</p>
-    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Strike the light again</button>
+    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Draw again</button>
   </div>
 </div>
 <script>
-var light = TEDxStage.stageLight('#pic', { scene: 'mic', strike: true });
-document.querySelector('[data-replay]').onclick = function () { light.strike(); };
+var art = TEDxStage.drawArt('#art');
+document.querySelector('[data-replay]').onclick = function () { art.replay(); };
 </script>
 ```
 
@@ -1862,7 +1813,7 @@ box.scrollTop = 170;
 
 Loaders show that something is in progress when its length is unknown, and they come in four types and five sizes so that one always fits the space.
 
-The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **iris** (`tx-load--iris`) is a spotlight that opens and closes inside a thin ring, and it is kept for large areas and event moments.
+The **ring** is the default. The **dots** suit a short wait beside text. The **voice** bars move like someone speaking, so they belong with talks, audio and video. The **dial** (`tx-load--dial`) lights twelve marks in turn, like the hand of a clock, and suits large areas and longer waits.
 
 | Size | Class | Use |
 |---|---|---|
@@ -1870,7 +1821,7 @@ The **ring** is the default. The **dots** suit a short wait beside text. The **v
 | 20px | `tx-load--sm` | inside buttons and fields |
 | 28px | `tx-load--md` | inside cards, and the default |
 | 44px | `tx-load--lg` | in the middle of a section |
-| 72px | `tx-load--xl` | on a full page or a stage |
+| 72px | `tx-load--xl` | on a full page |
 
 **What you provide:** a `span` with `tx-load`, one type and one size, such as `<span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span>`. Dots need three empty `<i>` elements inside, and voice needs five. Wrap the loader and its text in `.tx-loading` with `role="status"`, and add `tx-loading--block` to centre both in a section. For page changes, call `var bar = TEDxStage.pageBar()`, then `bar.start()` and `bar.done()`.
 
@@ -1908,7 +1859,7 @@ _Intentional addition: the portal has the ring and the loading line, while the o
   <span class="demo-name">Ring</span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xl" aria-hidden="true"></span></span>
   <span class="demo-name">Dots</span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xs" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--sm" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--md" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--lg" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xl" aria-hidden="true"><i></i><i></i><i></i></span></span>
   <span class="demo-name">Voice</span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--md" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--lg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
-  <span class="demo-name">Iris</span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--xl" aria-hidden="true"></span></span>
+  <span class="demo-name">Dial</span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--xl" aria-hidden="true"></span></span>
   </div>
   <div class="tx-row demo-two">
     <div class="tx-card">
@@ -1921,7 +1872,7 @@ _Intentional addition: the portal has the ring and the loading line, while the o
       <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="go">Load a page</button>
     </div>
   </div>
-  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--iris" aria-hidden="true"></span>Loading the programme</div></div>
+  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--dial" aria-hidden="true"></span>Loading the programme</div></div>
 </div>
 <script>
 var bar = window.TEDxStage.pageBar('#page');
@@ -1932,60 +1883,60 @@ document.getElementById('go').onclick = function () { bar.start(); setTimeout(ba
 
 # Loading logo
 
-The loading logo is the same loader the Core Workspace shows while a page gets its data: the lockup comes into focus behind a soft wipe, and then a band of light passes over the artwork every few seconds until the content is ready.
+The whole logo stays still, and a line of fine marks below it moves as a voice does: it speaks a phrase, pauses, and speaks again until the content is ready. When the length of the wait is known, the marks turn red from left to right instead.
 
-Use it wherever people wait for more than about half a second, such as the first load of the site, a section that fetches speakers, or the moment after someone submits the sign-up form. For waits that are shorter than that, use a skeleton instead, because a logo that flashes for a moment feels like a glitch.
+Use it wherever people wait for more than about half a second, such as the first load of the site, a section that fetches speakers, or the moment after someone submits a form. For shorter waits use a skeleton, because a logo that appears only for an instant looks like a fault.
 
-**What you provide:** a `div` with `tx-loader` that holds the lockup (`.tx-logo` with both images), then call `TEDxStage.loader(el, { label, short })`. It returns `replay()` and `done()`, and `done()` crossfades the loader out while the lockup eases toward the viewer, then removes it. Add `tx-loader--sm` inside cards, `tx-loader--lg` on a full stage, and `tx-loader--cover` to lay it over a section while that section loads.
+**What you provide:** a `div` with `tx-loader` that holds the logo (`.tx-logo` with both images), and then a call to `TEDxStage.loader(el, { label, short })`. Add `tx-loader--sm` inside cards, `tx-loader--lg` on a full page, and `tx-loader--cover` to lay it over a section while that section loads.
+
+**What it returns**
+- `done()` brings the voice to rest, fades the loader out and removes it. Call it as soon as the data arrives.
+- `progress(0.4)` shows a real figure, both as red marks and in the label. Never call it with an estimate.
+- `replay()` starts it again.
 
 **Rules**
-- Use the supplied artwork only, because the loader animates the logo as it is and never redraws or recolours it.
-- Play the full version on the first load and `short: true` after that, so people who come back are not held up.
+- The logo is always the complete supplied picture. It is never cropped, masked, covered, wiped on or shown in parts, and it does not move. Only the line below it moves, outside the clear space.
+- It sits on solid black, or on solid white in the light theme, because TED permits no other ground.
 - Always give a label that says what is loading, such as "Loading speakers", since screen readers announce it.
-- Never hold content back to finish the animation. Call `done()` as soon as the data arrives, and the crossfade takes care of the rest.
-- On a stage, it sits on `--stage-black`; in a card or section, it sits on solid black, or on solid white in the light theme, because TED permits the logo on no other ground.
+- In a space narrower than 160px, use a loader from **Loaders** instead, because the logo would be too small to read.
 
-**Reduced motion:** the lockup and label simply fade in, and nothing sweeps or loops.
+**Reduced motion:** the marks stand still at their full shape and fade gently.
 
 ## Working markup
 
 ```html
 <style>
-.demo-stage { position: relative; min-height: 240px; border-radius: var(--r-lg); display: grid; place-items: center; overflow: hidden; }
-.demo-card { position: relative; min-height: 150px; display: grid; place-items: center; }
-.demo-card { background: #000; } [data-theme="light"] .demo-card { background: #fff; }
+.demo-ground { position: relative; display: grid; place-items: center; min-height: 260px; border-radius: var(--r-lg); background: #000; }
+[data-theme="light"] .demo-ground { background: #fff; box-shadow: inset 0 0 0 1px var(--line); }
+.demo-half { flex: 1 1 260px; min-height: 180px; }
+.demo-card { position: relative; flex: 1 1 100%; min-height: 150px; display: grid; place-items: center; }
 .demo-card p { margin: 0; color: var(--ink-2); }
 </style>
 <div class="tx-frame">
-  <div class="tx-stage demo-stage">
-    <div class="tx-loader tx-loader--lg" id="l1"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
-  </div>
+  <div class="demo-ground"><div class="tx-loader tx-loader--lg" id="big"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
   <div class="tx-row" style="align-items:stretch">
-    <div class="tx-card demo-card" style="flex:2 1 280px"><div class="tx-loader" id="l3"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
-    <div class="tx-card demo-card" style="flex:1 1 200px"><div class="tx-loader tx-loader--sm" id="l4"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
+    <div class="demo-ground demo-half"><div class="tx-loader" id="known"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
+    <div class="demo-ground demo-half"><div class="tx-loader tx-loader--sm" id="small"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div></div>
   </div>
-  <div class="tx-row" style="align-items:stretch">
-    <div class="tx-card demo-card" style="flex:1 1 260px" id="card">
-      <p>The eight confirmed speakers are listed below, together with their talks.</p>
-      <div class="tx-loader tx-loader--sm tx-loader--cover" id="l2"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
-    </div>
+  <div class="tx-card demo-card" id="card">
+    <p>The confirmed speakers are listed here, together with their talks.</p>
+    <div class="tx-loader tx-loader--sm tx-loader--cover" id="over"><span class="tx-logo"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt=""><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt=""></span></div>
   </div>
-  <div class="tx-row">
-    <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="replay">Replay</button>
-    <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="reload">Load the section again</button>
-  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play again</button>
 </div>
 <script>
-var S = window.TEDxStage, big = S.loader('#l1', { label: 'Loading the programme' });
-var card = document.getElementById('card'), small;
-function section() { small = S.loader(card.querySelector('.tx-loader'), { label: 'Loading speakers', short: true }); setTimeout(function () { small.done(); }, 2600); }
-section();
-var mid = S.loader('#l3', { label: 'Standard size' }), sm = S.loader('#l4', { label: 'Small size' });
-document.getElementById('replay').onclick = function () { big.replay(); mid.replay(); sm.replay(); };
-document.getElementById('reload').onclick = function () {
-  if (card.querySelector('.tx-loader')) return;
-  var d = document.createElement('div'); d.className = 'tx-loader tx-loader--sm tx-loader--cover';
-  d.innerHTML = document.querySelector('#l1 .tx-logo').outerHTML; card.appendChild(d); section();
+var S = window.TEDxStage, logo = document.querySelector('#over .tx-logo').cloneNode(true), timer;
+var big = S.loader('#big', { label: 'Loading the programme' }), small = S.loader('#small', { label: 'Loading speakers' });
+var known = S.loader('#known', { label: 'Loading photographs' }), over = S.loader('#over', { label: 'Loading speakers', short: true });
+/* The figures here are only an example. On a real page they come from the request. */
+function count() { var p = 0; clearInterval(timer); known.progress(0); timer = setInterval(function () { p += 0.04; known.progress(p); if (p >= 1) clearInterval(timer); }, 140); }
+function cover() { setTimeout(function () { over.done(); }, 2600); }
+count(); cover();
+document.querySelector('[data-replay]').onclick = function () {
+  big.replay(); small.replay(); known.replay(); count();
+  if (document.querySelector('#card .tx-loader')) return;
+  var d = document.createElement('div'); d.className = 'tx-loader tx-loader--sm tx-loader--cover'; d.appendChild(logo.cloneNode(true));
+  document.getElementById('card').appendChild(d); over = S.loader(d, { label: 'Loading speakers', short: true }); cover();
 };
 </script>
 ```
@@ -1993,14 +1944,15 @@ document.getElementById('reload').onclick = function () {
 
 # Logo
 
-The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. It is supplied artwork (a 2087 by 322 transparent PNG), so never redraw it, retype it, recolour it or set it in a font.
+The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red attached to the event name at the same height and a superscript x. It is supplied artwork (a 2087 by 322 transparent PNG), so never redraw it, retype it, recolour it or set it in a font. Always show the complete picture, including the line "x = independently organized TED event".
 
 **What you provide:** you only need to give it a width. Use the dark-ink file (`tedx-logo-on-dark.png`, white name) on solid black, which includes any `tx-stage`, and use the light-ink file (`tedx-logo-on-light.png`, near-black name) on solid white. The `.tx-logo` wrapper swaps them by `data-theme` and forces the white one inside `.tx-stage`.
 
 **Rules**
+- Never crop, mask, cover or fade part of the logo, and never use the "x" or "TEDx" from it alone. This applies to loaders, profile pictures, app icons and thumbnails too, so a square picture shows the whole logo, small, on black.
 - The alt text is always `TEDxAteneodeManilaU, x = independently organized TED event`, and the second image is `aria-hidden`.
-- The minimum width is 176px on phones and 212px in a header. Clear space on every side equals the height of the x.
-- Place it on solid black or solid white only, because TED permits no other ground. Never place it on red, on a photo or inside a badge. Never animate the letters apart either, because the only sanctioned motion is the Title sequence and the Loading logo.
+- The minimum width is 176px on phones and 212px in a header. Clear space on every side is at least as wide as its red "x", as TED's logo guidelines draw it.
+- Place it on solid black or solid white only, because TED permits no other ground. Never place it on red, on a photo or inside a badge. The logo itself never moves. In the Title sequence and the Loading logo, only the line below it does.
 - Every page that shows the logo also carries the licence line, word for word: "This independent TEDx event is operated under license from TED." Set it in `caption` and `muted`.
 
 ## Working markup
@@ -2010,8 +1962,8 @@ The logo is the official TEDxAteneodeManilaU lockup, with "TEDx" in TED red atta
 </style>
 <div class="tx-frame">
   <div class="tx-row" style="gap:24px;align-items:stretch">
-    <div class="tx-card demo-ground" style="flex:1 1 260px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the house: follows the theme</p></div>
-    <div class="tx-stage" style="flex:1 1 260px;border-radius:var(--r-lg);padding:24px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">On the stage: always the white name</p></div>
+    <div class="tx-card demo-ground" style="flex:1 1 260px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">Follows the theme</p></div>
+    <div class="tx-stage" style="flex:1 1 260px;border-radius:var(--r-lg);padding:24px;display:grid;gap:12px;place-content:center"><span class="tx-logo" style="width:min(100%,340px)"><img class="tx-logo__dark" src="tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"><img class="tx-logo__light" src="tedx-logo-on-light.png" width="2087" height="322" alt="" aria-hidden="true"></span><p class="tx-cap">Always the white name, on black</p></div>
   </div>
   <p class="tx-license">This independent TEDx event is operated under license from TED.</p>
 </div>
@@ -2192,15 +2144,14 @@ document.getElementById('again').onclick = function () { code.reset(); };
 
 # PageTransition
 
-Three transitions carry the reader from one page to the next. Use one kind across the whole site, and keep the curtain for a single occasion.
+Two transitions carry the reader from one page to the next. Use one kind across the whole site.
 
 | Kind | What happens | Use |
 |---|---|---|
-| `light` | the new page opens as a circle of light from the point that was pressed, while the old page darkens, over 760ms | the standard change between pages |
-| `curtain` | two velvet halves close over the page, the page changes, and they open again, over about 1.4s | entering the programme, or the page after registration |
+| `cover` | the next page slides up over the last one, which moves back and dims, over 620ms | the standard change between pages |
 | `fade` | one page crosses into the other in 420ms | long pages that are read, such as the TEDx rules |
 
-**In a site that changes pages with a script** (React, Vue, Svelte and similar): call `TEDxStage.pageTransition(update, { kind, from: event })`. `update` is your own function that changes the page, and it may return a promise. `from` is the click, so the light begins under the pointer.
+**In a site that changes pages with a script** (React, Vue, Svelte and similar): call `TEDxStage.pageTransition(update, { kind })`. `update` is your own function that changes the page, and it may return a promise.
 
 **In a site with separate HTML files:** add this rule to your own stylesheet, and supporting browsers fade between pages by themselves.
 
@@ -2229,7 +2180,7 @@ body { padding: 0 !important; }
 </style>
 <main class="demo-page" id="pg" data-page="a">
   <div id="inner"></div>
-  <div class="tx-row" style="gap:10px"><button class="tx-btn tx-btn--inverse" type="button" data-kind="light">Light</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="curtain">Curtain</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="fade">Fade</button></div>
+  <div class="tx-row" style="gap:10px"><button class="tx-btn tx-btn--inverse" type="button" data-kind="cover">Cover</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="fade">Fade</button></div>
 </main>
 <script>
 var S = window.TEDxStage, pg = document.getElementById('pg'), inner = document.getElementById('inner');
@@ -2241,7 +2192,7 @@ function show(n) { pg.dataset.page = n; inner.innerHTML = pages[n]; pg.querySele
 show('a');
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-kind]'); if (!b) return;
-  S.pageTransition(function () { show(pg.dataset.page === 'a' ? 'b' : 'a'); }, { kind: b.dataset.kind, from: e });
+  S.pageTransition(function () { show(pg.dataset.page === 'a' ? 'b' : 'a'); }, { kind: b.dataset.kind });
 });
 </script>
 ```
@@ -2319,7 +2270,7 @@ S.menu('#mt', '#mm', { onSelect: function (v) { (v === 'report' ? S.toaster.info
 
 # ProgrammeBoard
 
-The programme board is a split-flap sign, like the boards in older railway stations. Every tile is two flaps on a hinge: the upper flap falls, darkens as it turns away from the light, and the next letter lands below it. Only the letters that differ are turned, and a row settles from left to right in about one second. The first row is what is on stage now, and the rows after it are dimmer.
+The programme board is a split-flap sign, like the boards in older railway stations. Every tile is two flaps on a hinge: the upper flap falls, darkens as it turns, and the next letter lands below it. Only the letters that differ are turned, and a row settles from left to right in about one second. The first row is what is on stage now, and the rows after it are dimmer.
 
 **What you provide:** a `.tx-board` with one `.tx-board__row` for each programme item, holding the time and the title, and `data-now` on the first. Call `TEDxStage.board(el, { cols, lines, min })` on each time and each title. It returns `set(text)`, which turns the tiles to the new text. `cols` is the longest row, 20 by default. `lines` reserves height for longer titles, and `min` is the narrowest tile in pixels, 17 by default.
 
@@ -2365,9 +2316,9 @@ document.querySelector('[data-replay]').onclick = function () {
 
 Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen.
 
-The bar fills on `spring-soft` and turns green with a tick and the word "Done" when it reaches the end. When the length of the wait is unknown, a soft spotlight sweeps across the track instead, the same light that moves across the skeleton. The ring draws its arc while the percentage rolls digit by digit, and the step tracker marks each finished step with a drawn tick and fills the line to the next one.
+The bar fills on `spring-soft` and turns green with a tick and the word "Done" when it reaches the end. When the length of the wait is unknown, a soft band sweeps across the track instead, the same one that moves across the skeleton. The ring draws its arc while the percentage rolls digit by digit, and the step tracker marks each finished step with a drawn tick and fills the line to the next one.
 
-**What you provide:** a `.tx-prog` with a `.tx-prog__head`, a `[data-prog-val]` value and a `.tx-prog__track[role="progressbar"]` holding `.tx-prog__bar`, or a `.tx-ring` with its SVG and `.tx-ring__digits`. Call `TEDxStage.progress(el).set(0.64)`, and pass `null` for the spotlight sweep. For forms, build an `<ol>` of `.tx-steps__item` blocks under a `.tx-steps__cap` caption and call `TEDxStage.steps(el).go(index)`, which also gives you `.next()` and `.back()`.
+**What you provide:** a `.tx-prog` with a `.tx-prog__head`, a `[data-prog-val]` value and a `.tx-prog__track[role="progressbar"]` holding `.tx-prog__bar`, or a `.tx-ring` with its SVG and `.tx-ring__digits`. Call `TEDxStage.progress(el).set(0.64)`, and pass `null` for the band sweep. For forms, build an `<ol>` of `.tx-steps__item` blocks under a `.tx-steps__cap` caption and call `TEDxStage.steps(el).go(index)`, which also gives you `.next()` and `.back()`.
 
 **Rules**
 - Always label the bar with what is happening, such as "Uploading your photo", and show the number beside it.
@@ -2449,15 +2400,15 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
 | Attribute | What it does | Use for |
 |---|---|---|
 | `data-tx-reveal="rise"` | fades in and rises 18px | cards, list items (the default) |
-| `data-tx-reveal="focus"` | sharpens from a 10px blur and 1.04 scale | photos, the logo, big numbers |
-| `data-tx-reveal="wipe"` | uncovers left to right | headlines on the stage, quotes |
-| `data-tx-reveal="curtain"` | uncovers top down while rising | section openers |
-| `data-tx-reveal="spot"` | the lights come up on it | the one thing a section is about |
+| `data-tx-reveal="focus"` | sharpens from a 10px blur and 1.04 scale | photos and big numbers, never the logo |
+| `data-tx-reveal="wipe"` | uncovers left to right | headlines and quotes |
+| `data-tx-reveal="down"` | uncovers top down while rising | section openers |
+| `data-tx-reveal="brighten"` | goes from dark to full brightness | the one thing a section is about |
 | `TEDxStage.words(el)` | each word rises from behind a mask | one hero headline per page |
 
 **What you provide:** the attribute, plus `--i` for order, and then one call to `TEDxStage.reveal(root)` after render. It uses one IntersectionObserver and stops observing each element once it has entered.
 
-**Rules:** content above the fold must not wait for a reveal, so keep reveals for what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the stage hero.
+**Rules:** content above the fold must not wait for a reveal, so keep reveals for what is below it. Never reveal body paragraphs word by word. Nothing re-animates when scrolled back unless `{ once: false }` is passed, and that is only for the hero.
 
 **Reduced motion:** everything fades in over 160ms with no movement.
 
@@ -2472,8 +2423,8 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
     <div data-tx-reveal="rise" style="--i:0"><dt>Rise</dt><dd>It moves up 18px as it appears, and suits most content.</dd></div>
     <div data-tx-reveal="focus" style="--i:1"><dt>Focus</dt><dd>It sharpens from a blur, and suits one picture or a title.</dd></div>
     <div data-tx-reveal="wipe" style="--i:2"><dt>Wipe</dt><dd>It is uncovered from left to right, in the direction of reading.</dd></div>
-    <div data-tx-reveal="curtain" style="--i:3"><dt>Curtain</dt><dd>It is uncovered from the top down, and suits a photograph.</dd></div>
-    <div data-tx-reveal="spot" style="--i:4"><dt>Spotlight</dt><dd>It goes from dark to lit, and suits a row of speakers.</dd></div>
+    <div data-tx-reveal="down" style="--i:3"><dt>Down</dt><dd>It is uncovered from the top down, and suits a photograph.</dd></div>
+    <div data-tx-reveal="brighten" style="--i:4"><dt>Brighten</dt><dd>It goes from dark to full brightness, and suits a row of speakers.</dd></div>
   </dl>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the entrances again</button>
 </div>
@@ -2665,10 +2616,10 @@ This is the full sign-up and ticket form for the public site, and it is built fr
 
 **The ending:** call `TEDxStage.reserve(form, promise, options)` on submit, and resolve the promise with `{ name, email, seat, reference }`. The sequence takes about three seconds:
 1. The button shows that it is busy, and then turns green with "Seat reserved".
-2. The form lifts away and a black stage opens in its place.
-3. The spotlight strikes, a tick is drawn and the attendee is greeted by first name.
-4. The ticket rises into the light, and the seat number is stamped onto the red stub as the confetti falls.
-5. A band of light crosses the ticket, and then "Add to calendar" appears, which downloads a calendar file.
+2. The form lifts away and a black panel opens in its place.
+3. A tick is drawn, and the attendee is greeted by first name.
+4. The ticket rises, and the seat number is stamped onto the stub as the confetti falls.
+5. "Add to calendar" then appears, which downloads a calendar file.
 
 If the request fails, the form stays as it was with every answer intact, and a message asks the person to try again. The confirmation email is described under **Confirmation email**.
 
@@ -2891,7 +2842,7 @@ document.addEventListener('click', function (e) { if (e.target.closest('a[href^=
 
 # Skeleton
 
-A skeleton shows placeholders in the shape of the content that is on its way, while a soft spotlight sweeps across them every 1.7s.
+A skeleton shows placeholders in the shape of the content that is on its way, while a soft band sweeps across them every 1.7s.
 
 It suits lists, cards, articles and forms, because people can see what is coming and nothing moves when it arrives.
 
@@ -2968,9 +2919,9 @@ document.getElementById('again').onclick = load; load();
 
 # SpeakerCard
 
-The speaker card is a 4:5 portrait with the name, role and talk below it. At rest, the photograph is black and white and slightly dark. When the pointer enters, a circle of light opens from it over 1.1s on `ease-stage` and brings the colour back wherever it falls. On a phone, the light comes up as the card reaches the middle of the screen.
+The speaker card is a 4:5 portrait with the name, role and talk below it. At rest, the photograph is black and white and slightly dark. When the pointer enters, colour opens from it in a circle over 1.1s on `ease-stage` and brings the colour back wherever it falls. On a phone, the light comes up as the card reaches the middle of the screen.
 
-Call `TEDxStage.speakerLight(root)` once so that the light follows the pointer. Without it, the light opens from the centre of the face. To open a biography in place, use **SpeakerProfile**.
+Call `TEDxStage.speakerLight(root)` once so that the colour begins at the pointer. Without it, the colour opens from the centre of the face. To open a biography in place, use **SpeakerProfile**.
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
@@ -3089,51 +3040,6 @@ _Intentional addition: the portal has no sponsors page, so we designed this for 
   </div>
 </div>
 <script>document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) e.preventDefault(); }); /* preview only */</script>
-```
-
-
-# StageLight
-
-The stage light is the background for principal moments. It is a rendered picture of a real arrangement: one lamp, a black drape, dark boards and the round red carpet. There is a dark picture and a lit one, so when the light strikes, the whole room changes with it.
-
-**What you provide:** a positioned container with the `tx-stage` class and a height or an aspect ratio. Call `TEDxStage.stageLight(el, options)`. Your content sits on top, while the light sits behind it and is hidden from screen readers. The pictures are in the `stage` folder next to `stage.css`, so copy that folder with it.
-
-**Variations**
-- **Steady** (no options): the lit stage, for a hero or a ticket page.
-- **Strike** (`strike: true`): the lamp flickers once and comes on. Call `strike()` on the returned object to play it again.
-- **Breathe** (`breathe: true`): the light changes slowly over 7 seconds, which suits pages that stay open, such as a livestream.
-- **Swing** (`swing: true`): the lamp searches from side to side. Use it only for a page that cannot be found.
-- **Follow** (`follow: true`): the lamp turns toward the pointer. Use it on one hero per site at most.
-- **Dim** (`dim: true`): the lamp falters and settles low. Use it only for errors and lost connections.
-- **Microphone** (`scene: 'mic'`): a closer view with a microphone and a stool, for empty states.
-
-**Rules**
-- Use one stage light in each view.
-- Keep text short, and pass `veil: true` when text or a card sits over the beam. The veil darkens the picture so that white text stays readable.
-- Never place the logo on it, because TED permits the logo only on solid black or white.
-- The carpet is the only red in the picture, so the primary button remains the only red control.
-- The light pauses when it is off screen or when the tab is hidden.
-
-**Reduced motion:** the stage is shown lit and still. Follow and Swing do not move.
-
-## Working markup
-
-```html
-<div class="tx-frame" style="grid-template-columns:minmax(0,1fr);gap:24px">
-  <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="follow" style="aspect-ratio:21/9;border-radius:var(--r-lg);cursor:crosshair"></div><figcaption class="tx-cap">Follow: move the pointer across, and the lamp turns with it</figcaption></figure>
-  <div style="display:grid;gap:20px 16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))">
-    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="strike" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Strike: the lamp comes on when the page opens</figcaption></figure>
-    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="breathe" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Breathe: a slow 7 second change, for pages that stay open</figcaption></figure>
-    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="swing" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Swing: the lamp searches, for a page that cannot be found</figcaption></figure>
-    <figure style="margin:0;display:grid;gap:8px"><div class="tx-stage" data-v="dim" style="aspect-ratio:16/9;border-radius:var(--r-lg)"></div><figcaption class="tx-cap">Dim: a failing lamp, for errors</figcaption></figure>
-  </div>
-  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Strike the light again</button>
-</div>
-<script>
-var S = window.TEDxStage, on = {};
-document.querySelectorAll('[data-v]').forEach(function (el) { var o = {}; o[el.dataset.v] = true; on[el.dataset.v] = S.stageLight(el, o); });
-document.querySelector('[data-replay]').onclick = function () { on.strike.strike(); };
-</script>
 ```
 
 
@@ -3559,29 +3465,31 @@ TEDxStage.timeWheel('#tw', { name: 'arrival', step: 5, value: '13:15', onChange:
 
 # TitleSequence
 
-The title sequence is the opener for the first visit to the home page. Two black bars part on an empty stage, the light comes up with one flicker and goes out, and the logo then comes into focus on plain black. A single band of light crosses the logo, and everything rests.
+The title sequence opens the first visit to the home page. The whole logo appears on solid black, a line of marks below it speaks one phrase from the centre outward, and the marks then settle into a quiet row.
 
 **What you provide:** a container with a height, which the sequence fills, and optionally a `mode`. Call `TEDxStage.boot(el, { mode: 'full' | 'short' })`.
 
-**Beats (full):** the bars part over 760ms on `ease-shutter`, starting at 100ms. The light strikes at 160ms and is out by 1130ms. The logo comes into focus from 940ms to 1700ms while a wipe uncovers it, and one band of light crosses it at 1600ms. Nothing loops afterwards. The stage and the logo are never shown together, because TED permits the logo only on solid black or white.
+**Timing (full):** the logo fades in complete between 120ms and 640ms. The marks speak from 480ms and rest at about 2.1 seconds. Nothing loops afterwards.
 
 **When**
-- Play `full` on the first visit only. Store a flag (`localStorage['tedx-intro-seen']`) and play `short` after that, which skips the bars and uses a 520ms focus.
-- Never play it on every route change, and never block content for longer than 1.7s. Fade the whole stage out over 420ms (`cubic-bezier(0.4,0,0.2,1)`) while the mark scales to 1.06.
-- Pause on `visibilitychange`, and wait for the logo to decode before starting, so it never plays on a blank image.
+- Play `full` on the first visit only. Store a flag (`localStorage['tedx-intro-seen']`) and play `short` after that, which shows the logo in 240ms and the marks at rest.
+- Never play it on every change of page, and never hold content back for longer than 2 seconds. Fade the container out over 400ms when the page is ready.
+- The sequence waits for the logo to load before it starts, and it pauses while the tab is hidden.
 
-**Reduced motion:** the logo fades in on black, with no bars, stage or band of light.
+**Rules:** the logo is the complete supplied picture throughout. It is never cropped, masked, blurred, enlarged or shown in parts, and nothing else shares its ground.
+
+**Reduced motion:** the logo and the resting marks fade in together.
 
 ## Working markup
 
 ```html
-<div style="display:grid;gap:12px;padding:16px">
-  <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-mode="full">Full (1.7s)</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" data-mode="short">Short (0.8s)</button></div>
-  <div id="boot" style="height:240px;border-radius:var(--r-xl);overflow:hidden"></div>
+<div class="tx-frame">
+  <div id="boot" style="height:280px;min-height:0;border-radius:var(--r-lg)"></div>
+  <div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-mode="full">Play in full</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" data-mode="short">Play the short version</button></div>
 </div>
 <script>
-var S = window.TEDxStage, host = document.getElementById('boot');
-function run(mode) { host.className = ''; S.boot(host, { mode: mode }); }
+var S = window.TEDxStage;
+function run(mode) { S.boot('#boot', { mode: mode }); }
 run('full');
 document.querySelectorAll('[data-mode]').forEach(function (b) { b.onclick = function () { run(b.dataset.mode); }; });
 </script>
@@ -3693,6 +3601,53 @@ _Intentional addition: the portal has no venue page, so we designed this for the
 </div>
 <script>
 TEDxStage.copyButton('#cp', 'Leong Hall, Ateneo de Manila University, Katipunan Avenue, Loyola Heights, Quezon City, Philippines', { said: 'The address has been copied.' });
+</script>
+```
+
+
+# WidePicture
+
+A framed photograph grows to the full width of the page as the reader scrolls. Its corners straighten, and the picture settles to its true scale as it reaches the centre of the screen.
+
+**What you provide:** a `.tx-wide` with a title in `.tx-wide__head`, a `figure` that holds the picture in `.tx-wide__photo`, and a `figcaption`. Then call `TEDxStage.widePicture(el)`. Give the section the full width of the page, and supply a photograph at least 2000px wide.
+
+**Rules**
+- The title is placed above the picture and never on it, because TED does not permit text on photographs. The caption credits the photographer.
+- Use our own event or venue photographs, never images from TED conferences. The picture in the example is only a placeholder.
+- Use it once on a page, since a second one weakens the first.
+
+**Reduced motion:** the picture is at full width from the start. The same applies when scripts are unavailable.
+
+_Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
+
+## Working markup
+
+```html
+<style>
+  .demo { height: 400px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--app-bg); }
+  .demo:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .demo .tx-wide { padding: 150px 0 12px; }
+</style>
+<div class="tx-frame" style="max-width:660px">
+  <div class="demo" id="box" tabindex="0" role="region" aria-label="Scrolling example">
+    <section class="tx-wide" id="wp">
+      <div class="tx-wide__head"><h2 class="h1" style="margin:0">A hall that fills with ideas</h2><p class="lead" style="margin:12px 0 0;color:var(--ink-2)">The picture grows as the reader scrolls, and it fills the page once it reaches the centre of the screen.</p></div>
+      <figure><div class="tx-wide__photo"><img src="stage/seats.webp" width="1600" height="900" alt="[Describe the photograph]"></div><figcaption>A caption and the photographer's credit belong here. Photograph: [Name]</figcaption></figure>
+    </section>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play the scroll</button>
+</div>
+<script>
+var S = window.TEDxStage;
+S.widePicture('#wp');
+/* demo only: scrolls the box so the effect can be seen without a wheel */
+var box = document.getElementById('box');
+document.querySelector('[data-replay]').onclick = function () {
+  var from = performance.now(), end = box.scrollHeight - box.clientHeight;
+  if (S.reduced()) { box.scrollTop = end; return; }
+  (function go(now) { var p = Math.min(1, (now - from) / 2600); box.scrollTop = end * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); if (p < 1) requestAnimationFrame(go); })(from);
+};
+box.scrollTop = 80;
 </script>
 ```
 
@@ -3994,23 +3949,7 @@ TEDxStage.copyButton('#cp', 'Leong Hall, Ateneo de Manila University, Katipunan 
      "dark": "#000000",
      "light": "#000000"
     },
-    "usage": "The stage: the always-black ground of the title sequence, stage light, sign-up hero and 404. Does not change with theme."
-   },
-   {
-    "name": "stage-light",
-    "value": {
-     "dark": "#fff4e8",
-     "light": "#fff4e8"
-    },
-    "usage": "Warm tungsten white of the lamp, for bands of light that cross the logo."
-   },
-   {
-    "name": "stage-carpet",
-    "value": {
-     "dark": "#16070a",
-     "light": "#16070a"
-    },
-    "usage": "A very dark red, for the edge of a stage picture where it meets `stage-black`."
+    "usage": "The black panel and the title sequence. It stays black in both themes, because the logo needs solid black or white."
    },
    {
     "name": "logo-red",
@@ -4350,7 +4289,7 @@ TEDxStage.copyButton('#cp', 'Leong Hall, Ateneo de Manila University, Katipunan 
    {
     "name": "ease-shutter",
     "value": "cubic-bezier(0.76, 0, 0.24, 1)",
-    "usage": "Letterbox bars and the logo glint."
+    "usage": "Wipes from edge to edge."
    },
    {
     "name": "ease-lock",

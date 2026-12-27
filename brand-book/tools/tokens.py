@@ -36,9 +36,7 @@ C = [
  ('scrim', 'rgba(0,0,0,0.6)', 'rgba(17,17,17,0.38)', 'Behind sheets and dialogs.'),
  ('toast-bg', '#2a2a2f', '#1b1b1d', 'Toasts stay dark in both themes.'),
  ('toast-ink', '#f5f5f2', '#f5f5f2', 'Toast text.'),
- ('stage-black', '#000000', '#000000', 'The stage: the always-black ground of the title sequence, stage light, sign-up hero and 404. Does not change with theme.'),
- ('stage-light', '#fff4e8', '#fff4e8', 'Warm tungsten white of the lamp, for bands of light that cross the logo.'),
- ('stage-carpet', '#16070a', '#16070a', 'A very dark red, for the edge of a stage picture where it meets `stage-black`.'),
+ ('stage-black', '#000000', '#000000', 'The black panel and the title sequence. It stays black in both themes, because the logo needs solid black or white.'),
  ('logo-red', '#eb0028', '#eb0028', 'The x and TEDx in the lockup. Never re-tinted.'),
 ]
 S = [
@@ -50,7 +48,7 @@ S = [
 SP = [('sp-1','4px','Icon to label gap.'),('sp-2','8px','Tight gaps inside chips and buttons.'),('sp-3','12px','Row gaps, gap between stacked fields.'),('sp-4','16px','Default card and list padding on phones.'),('sp-5','20px','Sheet body padding.'),('sp-6','24px','Card padding on laptops, gap between cards.'),('sp-7','32px','Between groups inside a section.'),('sp-8','48px','Between page sections on phones.'),('sp-9','64px','Between page sections on laptops.'),('tap','44px','Minimum touch target. Every control is at least this tall.')]
 R = [('r-xs','6px','Checkboxes, status labels, chips and tags.'),('r-control','12px','Buttons, tabs and segmented controls.'),('r-sm','10px','Form fields, icon buttons.'),('r-md','12px','Toasts, disclosure buttons, inline errors.'),('r-lg','14px','Cards and lists.'),('r-xl','18px','Hero cards, sheets, the stage frame.'),('r-pill','999px','Switches, progress tracks and avatars only. Never for buttons or cards.')]
 D = [('d-press','110ms','Button press-down (scale 0.97).'),('d-fast','160ms','Hover colour, menu open.'),('d-base','220ms','Page fades, theme switch.'),('d-snappy','340ms','Spring: tabs, markers, press release.'),('d-soft','500ms','Spring: sheets, cards opening.'),('d-settle','580ms','Spring: toggles, a value landing.'),('d-pop','770ms','Spring: a tick or icon popping in.')]
-E = [('ease-out','cubic-bezier(0.23, 1, 0.32, 1)','Default for anything entering. Fast start, long settle.'),('ease-in-out','cubic-bezier(0.77, 0, 0.175, 1)','Things moving on screen from A to B.'),('ease-drawer','cubic-bezier(0.32, 0.72, 0, 1)','Bottom sheets on phones.'),('ease-stage','cubic-bezier(0.16, 1, 0.3, 1)','Stage reveals: logo focus, light strike, word rise.'),('ease-shutter','cubic-bezier(0.76, 0, 0.24, 1)','Letterbox bars and the logo glint.'),('ease-lock','cubic-bezier(0.34, 1.4, 0.64, 1)','A small overshoot as something locks into place (the x blades).')]
+E = [('ease-out','cubic-bezier(0.23, 1, 0.32, 1)','Default for anything entering. Fast start, long settle.'),('ease-in-out','cubic-bezier(0.77, 0, 0.175, 1)','Things moving on screen from A to B.'),('ease-drawer','cubic-bezier(0.32, 0.72, 0, 1)','Bottom sheets on phones.'),('ease-stage','cubic-bezier(0.16, 1, 0.3, 1)','Stage reveals: logo focus, light strike, word rise.'),('ease-shutter','cubic-bezier(0.76, 0, 0.24, 1)','Wipes from edge to edge.'),('ease-lock','cubic-bezier(0.34, 1.4, 0.64, 1)','A small overshoot as something locks into place (the x blades).')]
 T = {
  'fonts': [{'family':'Inter Variable','file':'fonts/inter-latin-opsz-normal.woff2','weight':'100 900','style':'normal'},
            ],

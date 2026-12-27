@@ -31,29 +31,28 @@ BLURB = {
     'Button': 'Buttons in four levels of emphasis, with a press response and a busy state that resolves to completed.',
     'Card': 'Surfaces that group related content, from a resting card up to the hero card.',
     'Countdown': 'The time remaining until the event, shown as a label, a large figure or rolling digits.',
-    'EmptyState': 'An empty stage and one explanatory sentence, for sections with no content yet.',
+    'EmptyState': 'A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.',
     'Logo': 'The supplied lockup on dark and light grounds, with the rules for placing it.',
-    'Reveal': 'Five scroll entrances (rise, focus, wipe, curtain and spotlight), together with a word-by-word title.',
+    'Reveal': 'Five scroll entrances (rise, focus, wipe, down and brighten), together with a word-by-word title.',
     'SignUpForm': 'A sample that shows the form components working together. Nothing on it is sent or stored.',
     'Loaders': 'Four loading animations in five sizes, together with a loading line for page changes.',
-    'LoadingLogo': 'The event logo coming into focus under a passing light, in three sizes, for longer waits.',
+    'LoadingLogo': 'The whole logo, still and complete, above a line of marks that speaks until the content is ready.',
     'SiteFooter': "The footer and the 'What is TEDx?' text that TED requires on the homepage.",
     'ConfirmationEmail': 'The registration email in HTML, with the ticket, a QR code and the details for the day.',
-    'Skeleton': 'Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft light while content loads.',
-    'SpeakerCard': 'Speaker portraits that move from black and white to colour as the light reaches them.',
-    'StageLight': 'A rendered stage with one lamp, in five variations, for page openings and other principal moments.',
+    'Skeleton': 'Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft band while content loads.',
+    'SpeakerCard': 'Speaker portraits that move from black and white to colour under the pointer.',
     'Status': 'Compact labels that pair a mark with a word, so that status never relies on colour alone.',
     'Tabs': 'A segmented control for switching views, and an underlined version for page sections.',
     'Ticket': 'A printed white ticket with a perforated stub, presented once registration is complete.',
-    'TitleSequence': 'The opening title, in which the bars part, the light rises and the logo comes into focus.',
+    'TitleSequence': 'The opening title: the whole logo appears, and a line of marks speaks once below it.',
     'LitText': 'A short passage whose words brighten one after another as the reader scrolls.',
     'LineUp': 'Speaker portraits side by side, in which the chosen one widens and gains its colour.',
     'TearTicket': 'The ticket with a stub that tears off along its perforation, for checking in at the door.',
-    'CurtainOpen': 'Velvet curtains that draw apart across a wide picture as the reader scrolls.',
+    'WidePicture': 'A framed photograph that grows to the full width of the page as the reader scrolls.',
     'ProgrammeBoard': 'A board of flipping letters that shows what is on stage and what follows.',
     'SpeakerProfile': 'A speaker card that opens into a full profile, with its photograph moving into place.',
     'Gallery': 'Event photographs that open into a viewer, with captions and credits below.',
-    'PageTransition': 'A light, a curtain or a fade that carries the reader from one page to the next.',
+    'PageTransition': 'A cover or a fade that carries the reader from one page to the next.',
     'SessionStack': 'Session cards that stay in place and stack, so that every title remains in view.',
     'SectionIndex': 'A numbered index for long pages, which follows the section being read.',
     'TimeWheel': 'Three wheels for choosing a time by touch, which suit forms on phones.',
@@ -281,7 +280,7 @@ pages = [
      'html': md(visual['Space, shape and layout']) + md(visual['Focus and states'] and '## Focus and states\n' + visual['Focus and states'])
              + '<h2 id="spacing">Spacing</h2>' + scale('spacing') + '<h2 id="radius">Radius</h2>' + scale('radius') + '<h2 id="elevation">Elevation</h2>' + scale('shadow')},
     {'id': 'motion', 'title': 'Motion', 'kicker': 'Foundations',
-     'lead': 'Motion carries the character of the brand and is modelled on stage lighting. This page lists every animation with its timing.',
+     'lead': 'Motion carries the character of the brand and follows the rhythm of a voice. This page lists every animation with its timing.',
      'html': md(re.sub(r'^# .*\n', '', motion_md), 0) + '<h2 id="durations">Duration tokens</h2>' + token_table('duration') + '<h2 id="easing">Easing tokens</h2>' + token_table('easing')},
     {'id': 'imagery', 'title': 'Logo, icons and imagery', 'kicker': 'Foundations',
      'lead': 'Only the supplied logo artwork and the icons in the SVG library may be used, and photographs always show real people.',
@@ -304,7 +303,7 @@ def svg_page():
     for x in SVG['graphics']:
         art = (P / 'svg' / 'graphics' / (x['name'] + '.svg')).read_text().strip().replace('<svg ', '<svg aria-hidden="true" ', 1)
         h += '<li><div class="gfx__art">%s</div><b>%s</b><p>%s.</p><a class="tx-btn tx-btn--secondary tx-btn--sm" href="assets/svg/graphics/%s.svg" download>Download</a></li>' % (art, x['name'], html.escape(x['use']), x['name'])
-    h += '</ul><h2 id="certificate">Certificate</h2><div class="cert"><img src="assets/svg/certificate.svg" width="1123" height="794" loading="lazy" alt="Certificate of participation with the logo, a space for the name, two signatures and a picture of the lit stage"></div><div class="dl"><a class="tx-btn tx-btn--secondary" href="assets/svg/certificate.svg" download>Download the certificate</a><a class="tx-btn tx-btn--secondary" href="tedx-svg-library.zip" download>Download every SVG (.zip)</a></div>'
+    h += '</ul><div class="dl"><a class="tx-btn tx-btn--secondary" href="tedx-svg-library.zip" download>Download every SVG (.zip)</a></div>'
     return h
 pages.insert(1, {'id': 'svg', 'title': 'SVG library', 'kicker': 'Foundations',
      'lead': 'Every icon and line graphic on the event website comes from this library. Select an icon to copy or download it.',
@@ -316,7 +315,7 @@ pages.insert(1, {'id': 'sample', 'title': 'Sample page', 'kicker': 'Foundations'
      'lead': 'This is a complete event page made only from the components in this book, so you can see how they work together.',
      'html': '<div class="device device--laptop"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at laptop size" loading="lazy"></iframe></div></div>'
              '<div class="device-row"><div class="device device--phone"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at phone size" loading="lazy"></iframe></div></div>'
-             '<div class="device-note"><h2 id="scroll">Scroll inside either screen</h2><p>Both screens show the same live page. The theme lights word by word, the portraits open into profiles, the sessions stack and the curtain parts.</p>'
+             '<div class="device-note"><h2 id="scroll">Scroll inside either screen</h2><p>Both screens show the same live page. The theme lights word by word, the portraits open into profiles, the sessions stack and the photograph of the hall grows to full width.</p>'
              '<p>The page uses stock photographs so that you can judge the design with real faces. The people are models, so none of them may appear on the event website.</p>'
              '<p><a class="tx-btn tx-btn--secondary" href="mockups/event.html" target="_blank" rel="noopener">Open the page on its own</a></p></div></div>'
              + md((P / 'assets' / 'samples' / 'README.md').read_text().split('\n', 2)[2].split('They come from', 1)[1].join(['## Where the photographs come from\n\nThey come from', '']))})
@@ -354,7 +353,6 @@ for f in ('tedx-logo-on-dark.png', 'tedx-logo-on-light.png'):
     shutil.copy(P / 'assets' / 'Logos' / f, OUT / 'assets' / f)
 
 shutil.copytree(P / 'email', OUT / 'assets' / 'email')
-shutil.copytree(P / 'assets' / 'stage', OUT / 'assets' / 'stage')
 shutil.copytree(P / 'assets' / 'samples', OUT / 'assets' / 'samples')
 shutil.copytree(P / 'svg', OUT / 'assets' / 'svg')
 with zipfile.ZipFile(OUT / 'tedx-svg-library.zip', 'w', zipfile.ZIP_DEFLATED) as z:
@@ -367,13 +365,13 @@ for c in comps:
     raw = (P / 'components' / c['dir'] / 'preview.html').read_text().split('\n', 1)[1]
     raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Pickers', 'Overlays') else ''))
     raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<script>%s</script>\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<link rel="stylesheet" href="../preview.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (theme_js, VERSION, VERSION, VERSION, VERSION), 1)
-    raw = raw.replace('/_stage/', '../assets/stage/').replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
+    raw = raw.replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
     (OUT / 'previews' / (c['dir'] + '.html')).write_text(raw)
 
 (OUT / 'mockups').mkdir()
 raw = (P / 'mockups' / 'event.html').read_text().replace('<html lang="en">', '<html lang="en" data-theme="dark">')
 raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (VERSION, VERSION, VERSION), 1)
-raw = raw.replace('/_stage/', '../assets/stage/').replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png')
+raw = raw.replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png')
 (OUT / 'mockups' / 'event.html').write_text(raw)
 
 # skill: raw files (so an AI can fetch them) and the zip

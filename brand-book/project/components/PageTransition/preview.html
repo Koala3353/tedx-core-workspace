@@ -1,4 +1,4 @@
-<!-- @dsCard group="Motion" height=560 subtitle="Three ways to change from one page to the next" -->
+<!-- @dsCard group="Motion" height=560 subtitle="Two ways to change from one page to the next" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PageTransition</title><style>
@@ -15,7 +15,7 @@ body { padding: 0 !important; }
 <body>
 <main class="demo-page" id="pg" data-page="a">
   <div id="inner"></div>
-  <div class="tx-row" style="gap:10px"><button class="tx-btn tx-btn--inverse" type="button" data-kind="light">Light</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="curtain">Curtain</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="fade">Fade</button></div>
+  <div class="tx-row" style="gap:10px"><button class="tx-btn tx-btn--inverse" type="button" data-kind="cover">Cover</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="fade">Fade</button></div>
 </main>
 <script>
 var S = window.TEDxStage, pg = document.getElementById('pg'), inner = document.getElementById('inner');
@@ -27,7 +27,7 @@ function show(n) { pg.dataset.page = n; inner.innerHTML = pages[n]; pg.querySele
 show('a');
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-kind]'); if (!b) return;
-  S.pageTransition(function () { show(pg.dataset.page === 'a' ? 'b' : 'a'); }, { kind: b.dataset.kind, from: e });
+  S.pageTransition(function () { show(pg.dataset.page === 'a' ? 'b' : 'a'); }, { kind: b.dataset.kind });
 });
 </script>
 </body>

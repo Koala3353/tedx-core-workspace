@@ -1,8 +1,8 @@
 # SpeakerCard
 
-The speaker card is a 4:5 portrait with the name, role and talk below it. At rest, the photograph is black and white and slightly dark. When the pointer enters, a circle of light opens from it over 1.1s on `ease-stage` and brings the colour back wherever it falls. On a phone, the light comes up as the card reaches the middle of the screen.
+The speaker card is a 4:5 portrait with the name, role and talk below it. At rest, the photograph is black and white and slightly dark. When the pointer enters, colour opens from it in a circle over 1.1s on `ease-stage` and brings the colour back wherever it falls. On a phone, the light comes up as the card reaches the middle of the screen.
 
-Call `TEDxStage.speakerLight(root)` once so that the light follows the pointer. Without it, the light opens from the centre of the face. To open a biography in place, use **SpeakerProfile**.
+Call `TEDxStage.speakerLight(root)` once so that the colour begins at the pointer. Without it, the colour opens from the centre of the face. To open a biography in place, use **SpeakerProfile**.
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 

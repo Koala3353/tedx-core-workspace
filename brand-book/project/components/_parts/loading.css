@@ -1,4 +1,4 @@
-/* ── Loaders: ring, dots, voice and iris, in five sizes ──
+/* ── Loaders: ring, dots, voice and dial, in five sizes ──
    Every shape is drawn in em, so the size classes only change the font size.
    They take currentColor, so they follow the text or button they sit in. */
 .tx-load { --load: 28px; position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 1em; height: 1em; font-size: var(--load); line-height: 1; color: var(--ink); }
@@ -9,7 +9,13 @@
 .tx-load--xl { --load: 72px; }
 .tx-load i { display: block; }
 
-.tx-load--ring::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from 0deg, transparent 0 20%, currentColor); --w: max(2px, 0.085em); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 0.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 0.5px)); animation: tx-spin 900ms linear infinite; }
+/* Ring: an arc that lengthens and shortens as it turns, over a faint full circle. */
+@property --tx-arc { syntax: "<angle>"; inherits: false; initial-value: 90deg; }
+@property --tx-turn { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.tx-load--ring::before, .tx-load--ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; --w: max(2px, 0.08em); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 0.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - var(--w)), #000 calc(100% - var(--w) + 0.5px)); }
+.tx-load--ring::before { background: currentColor; opacity: 0.18; }
+.tx-load--ring::after { background: conic-gradient(currentColor var(--tx-arc), transparent 0); animation: tx-spin 1100ms linear infinite, tx-load-arc 1650ms var(--ease-in-out) infinite alternate; }
+@keyframes tx-load-arc { from { --tx-arc: 40deg; } to { --tx-arc: 265deg; } }
 
 .tx-load--dots { gap: 0.14em; }
 .tx-load--dots i { width: 0.22em; height: 0.22em; border-radius: 50%; background: currentColor; animation: tx-load-dot 1200ms var(--ease-in-out) infinite both; animation-delay: calc(var(--n, 0) * 140ms); }
@@ -23,10 +29,10 @@
 .tx-load--voice i:nth-child(5) { --n: 4; }
 @keyframes tx-load-voice { 0%, 100% { transform: scaleY(0.25); } 30% { transform: scaleY(1); } 55% { transform: scaleY(0.45); } 75% { transform: scaleY(0.8); } }
 
-/* Iris: a spotlight opening and closing. A thin ring marks its full size. */
-.tx-load--iris::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: max(1px, 0.04em) solid currentColor; opacity: 0.3; box-sizing: border-box; }
-.tx-load--iris::after { content: ""; width: 0.76em; height: 0.76em; border-radius: 50%; background: currentColor; animation: tx-load-iris 1500ms var(--ease-in-out) infinite alternate; }
-@keyframes tx-load-iris { from { transform: scale(0.18); } to { transform: none; } }
+/* Dial: twelve marks, lit in turn like the hand of a clock. */
+.tx-load--dial::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(from var(--tx-turn), color-mix(in srgb, currentColor 14%, transparent), currentColor 345deg, color-mix(in srgb, currentColor 14%, transparent) 0);
+  -webkit-mask: repeating-conic-gradient(from -4.5deg, #000 0 9deg, transparent 9.5deg 29.5deg, #000 30deg), radial-gradient(farthest-side, transparent 62%, #000 calc(62% + 0.5px)); -webkit-mask-composite: source-in; mask: repeating-conic-gradient(from -4.5deg, #000 0 9deg, transparent 9.5deg 29.5deg, #000 30deg) intersect, radial-gradient(farthest-side, transparent 62%, #000 calc(62% + 0.5px)); animation: tx-load-dial 1200ms steps(12) infinite; }
+@keyframes tx-load-dial { to { --tx-turn: 360deg; } }
 
 /* A loader with words beside it, or centred in a section. */
 .tx-loading { display: inline-flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-2); font-size: 0.9375rem; }
@@ -68,11 +74,11 @@
 @keyframes tx-skel-in { from { opacity: 0; transform: translateY(6px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .tx-load--ring::before { animation-duration: 2400ms; }
-  .tx-load--iris::after, .tx-load--voice i { animation: none; }
+  .tx-load--ring::after { animation: tx-spin 2400ms linear infinite; }
+  .tx-load--dial::before, .tx-load--voice i { animation: none; }
   .tx-load--voice i { transform: scaleY(0.6); }
   .tx-load--dots i { animation-name: tx-load-fade; }
-  .tx-load--iris, .tx-load--voice { animation: tx-load-fade 1600ms ease-in-out infinite; }
+  .tx-load--dial, .tx-load--voice { animation: tx-load-fade 1600ms ease-in-out infinite; }
   .tx-pagebar i, .tx-pagebar[data-state] i { transition: none; }
   .tx-skel-in { animation: tx-loader-label 160ms ease-out; transform: none; }
 }

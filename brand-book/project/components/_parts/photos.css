@@ -71,13 +71,6 @@ dialog.tx-viewer::backdrop { background: #000; }
 .tx-venue__pic img { display: block; width: 100%; height: auto; aspect-ratio: 21 / 9; object-fit: cover; border-radius: var(--r-lg); background: #000; }
 .tx-venue__pic figcaption { margin-top: 8px; font-size: 0.8125rem; color: var(--muted); }
 
-/* Curtain that closes over the page while it changes */
-.tx-drapes { position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; pointer-events: auto; }
-.tx-drapes i { position: absolute; top: -2%; bottom: -2%; width: 50.5%; background: #14060a url('stage/drape.webp') 0 50% / cover no-repeat; transition: transform 780ms var(--ease-stage); }
-.tx-drapes i:first-child { left: 0; transform-origin: 0 50%; transform: translateX(-102%) scaleX(0.7); }
-.tx-drapes i:last-child { right: 0; background-position: 100% 50%; transform-origin: 100% 50%; transform: translateX(102%) scaleX(0.7); }
-.tx-drapes.is-shut i { transform: none; transition: transform 600ms cubic-bezier(0.5, 0, 0.2, 1); }
-
 /* View transitions. Each rule applies only while a TEDxStage helper is running one. */
 [data-tx-vt]::view-transition-group(root) { animation-duration: 420ms; }
 [data-tx-vt="photo"]::view-transition-group(tx-photo) { animation-duration: 620ms; animation-timing-function: var(--ease-stage); z-index: 2; }
@@ -86,12 +79,12 @@ dialog.tx-viewer::backdrop { background: #000; }
 [data-tx-vt="step"]::view-transition-old(root), [data-tx-vt="step"]::view-transition-new(root) { animation-duration: 280ms; }
 [data-tx-vt="slide"]::view-transition-old(tx-slide) { animation: tx-slide-out 220ms cubic-bezier(0.4, 0, 1, 1) both; }
 [data-tx-vt="slide"]::view-transition-new(tx-slide) { animation: tx-slide-in 460ms var(--ease-stage) 140ms both; }
-[data-tx-vt="light"]::view-transition-old(root) { animation: tx-vt-dim 760ms var(--ease-stage) both; mix-blend-mode: normal; }
-[data-tx-vt="light"]::view-transition-new(root) { animation: tx-vt-light 760ms cubic-bezier(0.3, 0, 0.15, 1) both; mix-blend-mode: normal; }
+[data-tx-vt="cover"]::view-transition-old(root) { animation: tx-vt-back 620ms var(--ease-stage) both; mix-blend-mode: normal; }
+[data-tx-vt="cover"]::view-transition-new(root) { animation: tx-vt-cover 620ms var(--ease-stage) both; mix-blend-mode: normal; }
 @keyframes tx-slide-out { to { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * -40px)); } }
 @keyframes tx-slide-in { from { opacity: 0; transform: translateX(calc(var(--tx-dir, 1) * 40px)); } }
-@keyframes tx-vt-dim { to { filter: brightness(0.25); } }
-@keyframes tx-vt-light { from { clip-path: circle(0 at var(--tx-x, 50%) var(--tx-y, 50%)); } to { clip-path: circle(var(--tx-r, 150vmax) at var(--tx-x, 50%) var(--tx-y, 50%)); } }
+@keyframes tx-vt-back { to { opacity: 0.35; transform: translateY(-6%); } }
+@keyframes tx-vt-cover { from { transform: translateY(100%); } }
 
 @media (prefers-reduced-motion: reduce) {
   .tx-speaker__photo, .tx-gallery__open img { transition-duration: 1ms !important; transition-delay: 0ms !important; }

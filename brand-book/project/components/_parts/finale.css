@@ -1,5 +1,5 @@
-/* ── Registration finish: the form gives way to a black stage, the light strikes,
-   the ticket rises into it and is stamped with the seat ── */
+/* ── Registration finish: the form gives way to a black panel, a tick is drawn,
+   and the ticket rises and is stamped with the seat ── */
 .tx-final { position: relative; overflow: hidden; border-radius: var(--r-xl); padding: clamp(28px, 7vw, 48px) clamp(16px, 5vw, 36px); color: #fff; }
 .tx-final__in { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; text-align: center; }
 .tx-final__tick { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #0b0b0c; }
@@ -12,15 +12,14 @@
 .tx-final__acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tx-final.is-on .tx-light__lit { animation: tx-strike 900ms linear 200ms both; }
-  .tx-final.is-on .tx-final__tick { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; color: #0b0b0c; }
-  .tx-final.is-on .tx-final__tick path { animation: tx-final-draw 380ms var(--ease-out) 720ms both; }
-  .tx-final.is-on :is(h2, .tx-final__msg) { animation: tx-final-rise 700ms var(--ease-stage) 760ms both; }
-  .tx-final.is-on .tx-final__msg { animation-delay: 840ms; }
-  .tx-final.is-on .tx-ticket { animation: tx-final-ticket 1000ms var(--ease-stage) 900ms both; }
-  .tx-final.is-on .tx-ticket__main > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(1300ms + var(--i, 0) * 80ms); }
-  .tx-final.is-on .tx-ticket__stub > span { animation: tx-final-stamp 520ms var(--spring-settle) 1720ms both; }
-  .tx-final.is-on .tx-final__acts > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(2250ms + var(--i, 0) * 90ms); }
+  .tx-final.is-on .tx-final__tick { animation: tx-final-pop 460ms var(--spring-settle) 80ms both; }
+  .tx-final.is-on .tx-final__tick path { animation: tx-final-draw 380ms var(--ease-out) 260ms both; }
+  .tx-final.is-on :is(h2, .tx-final__msg) { animation: tx-final-rise 700ms var(--ease-stage) 220ms both; }
+  .tx-final.is-on .tx-final__msg { animation-delay: 300ms; }
+  .tx-final.is-on .tx-ticket { animation: tx-final-ticket 1000ms var(--ease-stage) 340ms both; }
+  .tx-final.is-on .tx-ticket__main > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(700ms + var(--i, 0) * 80ms); }
+  .tx-final.is-on .tx-ticket__stub > span { animation: tx-final-stamp 520ms var(--spring-settle) 1080ms both; }
+  .tx-final.is-on .tx-final__acts > * { animation: tx-final-rise 560ms var(--ease-stage) both; animation-delay: calc(1500ms + var(--i, 0) * 90ms); }
 }
 @media (prefers-reduced-motion: reduce) { .tx-final.is-on { animation: tx-show 160ms linear both; } }
 @keyframes tx-final-pop { from { opacity: 0; transform: scale(0.4); } }

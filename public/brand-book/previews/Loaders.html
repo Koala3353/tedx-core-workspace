@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loaders</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271055">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271055">
-<link rel="stylesheet" href="../preview.css?v=202612271055">
-<script src="../assets/stage.js?v=202612271055"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271246">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271246">
+<link rel="stylesheet" href="../preview.css?v=202612271246">
+<script src="../assets/stage.js?v=202612271246"></script>
 <style>
 .demo-grid { display: grid; grid-template-columns: minmax(64px, 1.2fr) repeat(5, 1fr); gap: 18px 6px; align-items: center; }
 .demo-name { font-family: var(--font-display); font-size: 14px; font-weight: 600; }
@@ -24,7 +24,7 @@
   <span class="demo-name">Ring</span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--ring tx-load--xl" aria-hidden="true"></span></span>
   <span class="demo-name">Dots</span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xs" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--sm" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--md" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--lg" aria-hidden="true"><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--dots tx-load--xl" aria-hidden="true"><i></i><i></i><i></i></span></span>
   <span class="demo-name">Voice</span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--sm" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--md" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--lg" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span><span class="demo-cell"><span class="tx-load tx-load--voice tx-load--xl" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
-  <span class="demo-name">Iris</span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--iris tx-load--xl" aria-hidden="true"></span></span>
+  <span class="demo-name">Dial</span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--xs" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--sm" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--md" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--lg" aria-hidden="true"></span></span><span class="demo-cell"><span class="tx-load tx-load--dial tx-load--xl" aria-hidden="true"></span></span>
   </div>
   <div class="tx-row demo-two">
     <div class="tx-card">
@@ -37,7 +37,7 @@
       <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="go">Load a page</button>
     </div>
   </div>
-  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--iris" aria-hidden="true"></span>Loading the programme</div></div>
+  <div class="tx-stage demo-stage"><div class="tx-loading tx-loading--block" role="status" style="color:#d6d6d2"><span class="tx-load tx-load--xl tx-load--dial" aria-hidden="true"></span>Loading the programme</div></div>
 </div>
 <script>
 var bar = window.TEDxStage.pageBar('#page');

@@ -54,12 +54,11 @@ export interface TEDxStageApi {
   onReduced(run: (reduced: boolean) => void): () => void;
   reveal(root?: Target<Element>, options?: Record<string, unknown>): Handle;
   words(el: Target): void;
-  stageLight(host: Target, options?: { strike?: boolean; breathe?: boolean; swing?: boolean; follow?: boolean; dim?: boolean; veil?: boolean; scene?: 'stage' | 'mic' }): Handle & { el: HTMLElement; strike(): void };
   boot(host: Target, options?: { mode?: 'full' | 'short'; logo?: string }): Handle & { replay(): void };
   spring(from: number, to: number, onFrame: (x: number) => void, options?: { k?: number; c?: number }): unknown;
   nudge(el: Target): void;
   shake(el: Target): void;
-  celebrate(from: Target<Element>, options?: { count?: number; spread?: number }): void;
+  celebrate(from: Target<Element>, options?: { count?: number; spread?: number; into?: Target<Element> }): void;
   drawArt(svg: Target<Element>): Handle & { replay(): void };
   morph<T>(button: Target, work: Promise<T>, options?: { doneLabel?: string; hold?: number }): Promise<T>;
 
@@ -88,7 +87,7 @@ export interface TEDxStageApi {
   steps(el: Target): Handle & { el: HTMLElement; go(index: number): unknown; next(): unknown; back(): unknown; index(): number };
 
   /* Loading */
-  loader(el: Target, options?: { label?: string; short?: boolean }): Handle & { replay(): void; done(): unknown };
+  loader(el: Target, options?: { label?: string; short?: boolean }): Handle & { replay(): void; progress(value: number): void; done(): Promise<void> };
   pageBar(host?: Target): Handle & { start(): void; done(): void };
   skeleton(el: Target, options?: { delay?: number; min?: number; label?: string }): Handle & { done(content?: Target): Promise<HTMLElement | null> };
 
@@ -139,7 +138,7 @@ export interface TEDxStageApi {
   litText(el: Target): (() => void) & Handle;
   lineUp(el: Target, options?: { onChange?(index: number): void }): Handle & { show(index: number, focus?: boolean): void };
   tearTicket(el: Target, options?: { button?: Target; onTear?(): void }): Handle & { tear(): void; reset(): void };
-  curtainOpen(el: Target): (() => void) & Handle;
+  widePicture(el: Target): (() => void) & Handle;
   board(el: Target, options?: { cols?: number; lines?: number }): Handle & { set(text: string): void };
   sessionStack(el: Target): (() => void) & Handle;
   sectionIndex(nav: Target): (() => void) & Handle;
@@ -148,7 +147,7 @@ export interface TEDxStageApi {
   speakerLight(root?: Target): Handle;
   speakerProfile(root: Target): Handle & { open(index: number): Promise<void> | undefined; close(): Promise<void> | undefined };
   gallery(el: Target): Handle & { open(index: number): Promise<void> | undefined; close(): Promise<void> | undefined };
-  pageTransition(update: () => unknown, options?: { kind?: 'light' | 'curtain' | 'fade'; from?: Event | Element }): Promise<unknown>;
+  pageTransition(update: () => unknown, options?: { kind?: 'cover' | 'fade' }): Promise<unknown>;
 
   /* The ending shown after your own request succeeds. It sends nothing by itself. */
   reserve(form: Target<HTMLFormElement>, work: Promise<Ticket>, options?: Record<string, any>): Promise<Handle & { panel: HTMLElement; replay(): void; reset(): void }>;

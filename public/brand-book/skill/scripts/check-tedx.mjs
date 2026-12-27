@@ -26,6 +26,8 @@ const LINES = [
   [/font-?awesome|heroicons|material-(icons|symbols)|bootstrap-icons|react-icons|@tabler\/icons|phosphor-icons|@phosphor|ionicons|class(Name)?=["'][^"']*\b(fa[srb]?|fa-(solid|regular|light|brands)) fa-/i, 'Use the SVG library in place of another icon set.'],
   [/[\u2013\u2014]/, 'Replace the dash with a comma, a colon or a new sentence.'],
 ];
+const CUT = /object-fit\s*:\s*cover|clip-path\s*:|mask(-image)?\s*:|background-size\s*:\s*cover|\/\s*cover|object-(cover|none)\b|rounded-full|border-radius\s*:\s*(50%|9{3,}px)/i;
+const LOGO = /tedx-logo|--tx-logo|tx-logo/i;
 const text = (s) => s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ');
 const problems = [];
 
@@ -39,6 +41,8 @@ for (const file of args.flatMap(walk)) {
   src.split('\n').forEach((line, i) => {
     for (const [rule, why, unless] of LINES) if (rule.test(line) && !(unless && unless.test(line))) problems.push(`${file}:${i + 1}  ${why}`);
   });
+  for (const tag of src.match(/<(img|Image)\b[^>]*>/g) || []) if (LOGO.test(tag) && CUT.test(tag)) problems.push(`${file}  Show the complete logo, because this crops or masks it: ${tag.slice(0, 90)}`);
+  for (const block of (src.match(/[^{}]*\{[^{}]*\}/g) || []).map((b) => b.replace(/^[\s\S]*<style[^>]*>/i, ''))) if (LOGO.test(block) && CUT.test(block.replace(/^[^{]*/, ''))) problems.push(`${file}  Show the complete logo, because this style crops or masks it: ${block.trim().replace(/\s+/g, ' ').slice(0, 90)}`);
   if (/\.html?$/.test(file) && /<html/i.test(src) && !text(src).includes(LICENCE)) problems.push(`${file}  Add the licence line: "${LICENCE}"`);
 }
 

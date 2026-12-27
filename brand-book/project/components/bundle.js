@@ -5,7 +5,6 @@
    to undo everything inside an element, for example when a React component unmounts. */
 (function () {
   /* The stage pictures sit in a folder named stage, next to this script. */
-  var ME = document.currentScript && document.currentScript.src, ASSETS = ME ? new URL('stage/', ME).href : 'stage/';
   var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false, addEventListener: function () {} };
   function reduced() { return !!mq.matches; }
   /* onReduced(fn) calls fn when the setting changes, and returns a function that stops it. */
@@ -102,7 +101,7 @@
     return api;
   }
 
-  /* reveal(root): elements with data-tx-reveal="rise|focus|wipe|curtain|spot" get .is-in
+  /* reveal(root): elements with data-tx-reveal="rise|focus|wipe|down|brighten" get .is-in
      when 15% visible. Set style="--i:N" for a stagger. once=false replays on re-entry. */
   function reveal(root, opts) {
     opts = opts || {}; revealed = true;
@@ -133,63 +132,6 @@
     });
     el.classList.add('tx-words'); el.dataset.txSplit = '1';
     return el;
-  }
-
-  /* stageLight(container, {haze, swing, dim, breathe, rig, pool, follow}) builds the light
-     inside a .tx-stage container, pauses it off screen, and keeps the pool's swing reach in step. */
-  function stageLight(host, o) {
-    host = $(host); o = o || {};
-    var b = bin(host, 'stageLight'), moving = o.swing || o.follow;
-    var L = document.createElement('div');
-    L.className = 'tx-light' + (o.dim ? ' tx-light--dim' : '') + (o.breathe ? ' tx-light--breathe' : '') + (o.strike ? ' tx-light--strike' : '');
-    if (o.scene) L.dataset.scene = o.scene;
-    L.setAttribute('aria-hidden', 'true');
-    L.innerHTML = '<div class="tx-light__off"></div><div class="tx-light__lit"></div>' + (o.veil ? '<div class="tx-light__veil"></div>' : '');
-    host.insertBefore(L, host.firstChild);
-    var seen = true, raf = 0, wake = null;
-    var io = 'IntersectionObserver' in window ? new IntersectionObserver(function (e) {
-      seen = e[e.length - 1].isIntersecting; L.classList.toggle('is-paused', !seen); if (seen && wake) wake();
-    }) : null;
-    if (io) io.observe(L);
-    /* The moving lamp is thirteen rendered pictures, from stage right to stage left, and the canvas mixes the two nearest. */
-    if (moving && !reduced()) {
-      var N = 13, img = new Image(), cv = document.createElement('canvas'), g = cv.getContext('2d'), at = 6, to = 6, t0 = performance.now(), last = t0;
-      cv.width = 960; cv.height = 540; img.src = ASSETS + 'beams.webp';
-      var draw = function () {
-        var i = Math.min(N - 2, Math.floor(at)), f = at - i;
-        g.globalAlpha = 1; g.drawImage(img, 0, i * 540, 960, 540, 0, 0, 960, 540);
-        g.globalAlpha = f; g.drawImage(img, 0, (i + 1) * 540, 960, 540, 0, 0, 960, 540);
-      };
-      var frame = function (now) {
-        raf = 0; var dt = Math.min(0.05, (now - last) / 1000); last = now;
-        if (o.swing) at = 6 + 5.2 * Math.sin((now - t0) / 2100); else at += (to - at) * (1 - Math.exp(-dt * 5));
-        draw();
-        if (seen && !document.hidden && (o.swing || Math.abs(to - at) > 0.004)) raf = requestAnimationFrame(frame);
-      };
-      wake = function () { if (!raf && img.complete && img.naturalWidth) { last = performance.now(); raf = requestAnimationFrame(frame); } };
-      img.onload = function () { draw(); L.insertBefore(cv, L.querySelector('.tx-light__veil')); wake(); };
-      if (o.follow) b.on(host, 'pointermove', function (ev) { var r = host.getBoundingClientRect(); to = Math.max(0, Math.min(12, ((ev.clientX - r.left) / r.width) * 12)); wake(); });
-      b.on(document, 'visibilitychange', wake);
-    }
-    b.add(function () { cancelAnimationFrame(raf); wake = null; if (io) io.disconnect(); L.remove(); });
-    return { el: L, destroy: b.destroy,
-      strike: function () { L.classList.remove('tx-light--strike'); void L.offsetWidth; L.classList.add('tx-light--strike'); } };
-  }
-
-  /* boot(host, {mode: 'full'|'short', logo}) plays the title sequence: shutter bars part,
-     the light strikes, the logo focuses and wipes on, the bloom breathes behind the x. */
-  function boot(host, o) {
-    host = $(host); o = o || {};
-    var b = bin(host, 'boot', true);
-    host.classList.add('tx-boot'); if (o.mode === 'short') host.classList.add('tx-boot--short');
-    host.innerHTML = '<span class="tx-boot__stage"></span>' +
-      '<span class="tx-boot__bar tx-boot__bar--top"></span><span class="tx-boot__bar tx-boot__bar--bottom"></span>' +
-      '<span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event"><img alt="" width="2087" height="322" src="' + (o.logo || '/_blob/abc10a5df8b03ed8197d6ffad0e1e175') + '"><span class="tx-boot__glint"></span></span>';
-    var img = host.querySelector('img');
-    function go() { host.classList.remove('is-on'); void host.offsetWidth; host.classList.add('is-on'); }
-    (img.decode ? img.decode().catch(function () {}) : Promise.resolve()).then(go);
-    b.on(document, 'visibilitychange', function () { host.classList.toggle('is-paused', document.hidden); });
-    return { replay: go, destroy: b.destroy };
   }
 
   /* rollDigits(el, value, pad): each digit rolls to its new value, and the whole number is read out as one. */
@@ -300,15 +242,17 @@
   }
   function nudge(el) { el = $(el); el.classList.remove('tx-nudge'); void el.offsetWidth; el.classList.add('tx-nudge'); }
 
-  /* celebrate(fromEl, {count}): red, white and grey confetti from an element. Skipped under reduced motion. */
+  /* celebrate(fromEl, {count, into}): red, white and grey confetti from an element. Skipped under reduced motion.
+     Give `into` (a positioned panel) to keep it inside that panel and behind its content, so that it never crosses the logo. */
   function celebrate(from, o) {
     o = o || {}; if (reduced()) return;
     var light = document.documentElement.getAttribute('data-theme') === 'light';
     var pal = light ? ['#eb0028', '#eb0028', '#eb0028', '#111111', '#5f605c', '#b8b9b4'] : ['#eb0028', '#eb0028', '#eb0028', '#ffffff', '#d8dad3', '#8a8b86'];
-    var c = document.createElement('canvas'); c.className = 'tx-confetti'; document.body.appendChild(c);
-    var dpr = Math.min(2, window.devicePixelRatio || 1), W = innerWidth, H = innerHeight; c.width = W * dpr; c.height = H * dpr;
+    var c = document.createElement('canvas'); c.className = 'tx-confetti'; var box = o.into && $(o.into); if (box) { c.classList.add('tx-confetti--in'); box.prepend(c); } else document.body.appendChild(c);
+    var dpr = Math.min(2, window.devicePixelRatio || 1), W = box ? box.clientWidth : innerWidth, H = box ? box.clientHeight : innerHeight; c.width = W * dpr; c.height = H * dpr;
     var ctx = c.getContext('2d'); ctx.scale(dpr, dpr);
     var r = (from ? $(from).getBoundingClientRect() : { left: W / 2, top: H / 2, width: 0, height: 0 }), ox = r.left + r.width / 2, oy = r.top + r.height / 2;
+    if (box) { var br = box.getBoundingClientRect(); ox -= br.left; oy -= br.top; }
     var N = Math.min(160, o.count || 56), spread = (o.spread || 75) * Math.PI / 180, P = [];
     for (var i = 0; i < N; i++) { var ang = -Math.PI / 2 + (Math.random() - 0.5) * spread * 2, sp = 520 + Math.random() * 520; P.push({ x: ox, y: oy, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, s: 6 + Math.random() * 5, r: Math.random() * 6, vr: (Math.random() - 0.5) * 14, round: Math.random() < 0.25, c: pal[(Math.random() * pal.length) | 0] }); }
     var last = performance.now(), t0 = last;
@@ -349,7 +293,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '{{VERSION}}', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words, stageLight: stageLight, boot: boot,
+  window.TEDxStage = { version: '{{VERSION}}', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();

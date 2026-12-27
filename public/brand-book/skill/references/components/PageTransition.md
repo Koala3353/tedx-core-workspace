@@ -1,14 +1,13 @@
 # PageTransition
 
-Three transitions carry the reader from one page to the next. Use one kind across the whole site, and keep the curtain for a single occasion.
+Two transitions carry the reader from one page to the next. Use one kind across the whole site.
 
 | Kind | What happens | Use |
 |---|---|---|
-| `light` | the new page opens as a circle of light from the point that was pressed, while the old page darkens, over 760ms | the standard change between pages |
-| `curtain` | two velvet halves close over the page, the page changes, and they open again, over about 1.4s | entering the programme, or the page after registration |
+| `cover` | the next page slides up over the last one, which moves back and dims, over 620ms | the standard change between pages |
 | `fade` | one page crosses into the other in 420ms | long pages that are read, such as the TEDx rules |
 
-**In a site that changes pages with a script** (React, Vue, Svelte and similar): call `TEDxStage.pageTransition(update, { kind, from: event })`. `update` is your own function that changes the page, and it may return a promise. `from` is the click, so the light begins under the pointer.
+**In a site that changes pages with a script** (React, Vue, Svelte and similar): call `TEDxStage.pageTransition(update, { kind })`. `update` is your own function that changes the page, and it may return a promise.
 
 **In a site with separate HTML files:** add this rule to your own stylesheet, and supporting browsers fade between pages by themselves.
 
@@ -37,7 +36,7 @@ body { padding: 0 !important; }
 </style>
 <main class="demo-page" id="pg" data-page="a">
   <div id="inner"></div>
-  <div class="tx-row" style="gap:10px"><button class="tx-btn tx-btn--inverse" type="button" data-kind="light">Light</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="curtain">Curtain</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="fade">Fade</button></div>
+  <div class="tx-row" style="gap:10px"><button class="tx-btn tx-btn--inverse" type="button" data-kind="cover">Cover</button><button class="tx-btn tx-btn--secondary" type="button" data-kind="fade">Fade</button></div>
 </main>
 <script>
 var S = window.TEDxStage, pg = document.getElementById('pg'), inner = document.getElementById('inner');
@@ -49,7 +48,7 @@ function show(n) { pg.dataset.page = n; inner.innerHTML = pages[n]; pg.querySele
 show('a');
 document.addEventListener('click', function (e) {
   var b = e.target.closest('[data-kind]'); if (!b) return;
-  S.pageTransition(function () { show(pg.dataset.page === 'a' ? 'b' : 'a'); }, { kind: b.dataset.kind, from: e });
+  S.pageTransition(function () { show(pg.dataset.page === 'a' ? 'b' : 'a'); }, { kind: b.dataset.kind });
 });
 </script>
 ```

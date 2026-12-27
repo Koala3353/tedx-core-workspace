@@ -43,7 +43,7 @@ u + .body .gd{{background:#000;mix-blend-mode:difference}}
 <table {T} width="100%" class="card" bgcolor="{CARD}" style="max-width:600px;{fill(CARD)};border:1px solid {LINE};border-radius:18px;overflow:hidden">
 
 <tr><td align="center" style="padding:32px 20px 0"><img src="{BASE}logo-on-black.png" width="240" alt="TEDxAteneodeManilaU, x = independently organized TED event" style="width:240px;max-width:100%;height:auto;{F}font-size:20px;color:{INK}"></td></tr>
-<tr><td align="center"><img src="{BASE}light-strike.gif" width="598" alt="" style="width:100%;max-width:598px;height:auto"></td></tr>
+<tr><td align="center" style="padding:24px 20px 26px"><img src="{BASE}voice-line.gif" width="240" height="32" alt="" style="width:240px;max-width:100%;height:auto"></td></tr>
 
 <tr><td class="px" align="center" style="padding:4px 40px 28px">{keep(f"""
 <h1 class="tx h1" style="margin:0 0 12px;{F}font-size:32px;line-height:38px;font-weight:700;letter-spacing:-0.5px;color:{INK}">Your seat is reserved, {{{{first_name}}}}</h1>

@@ -62,18 +62,17 @@
         var h0 = form.offsetHeight, b = build(d, o), p = b.panel;
         form.getAnimations && form.getAnimations().forEach(function (a) { a.cancel(); });
         form.style.display = 'none'; form.insertAdjacentElement('afterend', p);
-        var light = S.stageLight(p, { veil: true });
         if (!S.reduced() && p.animate) p.animate([{ height: h0 + 'px', opacity: 0 }, { opacity: 1, offset: 0.35 }, { height: p.offsetHeight + 'px', opacity: 1 }], { duration: 800, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
         function play() {
           timers.forEach(clearTimeout); p.classList.remove('is-on'); void p.offsetWidth; p.classList.add('is-on');
-          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 110, spread: 80 }); }, 1780)];
+          timers = [setTimeout(function () { S.celebrate(b.ticket, { count: 130, spread: 80, into: p }); }, 1130)];
         }
         play();
         b.heading.focus({ preventScroll: true });
         if (!o.preview) setTimeout(function () { p.scrollIntoView({ block: 'center', behavior: S.reduced() ? 'auto' : 'smooth' }); }, 60);
         return {
           panel: p, replay: play, destroy: function () { this.reset(); },
-          reset: function () { timers.forEach(clearTimeout); if (light && light.destroy) light.destroy(); p.remove(); form.style.display = display; }
+          reset: function () { timers.forEach(clearTimeout); p.remove(); form.style.display = display; }
         };
       });
     }, function (err) {

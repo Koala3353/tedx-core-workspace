@@ -1,12 +1,12 @@
 # Confirmation email
 
-This is the email that an attendee receives after registering. It is also their ticket, so it carries the same moment as the website: the light strikes the stage, a tick is drawn, and the ticket shows the seat on a red stub.
+This is the email that an attendee receives after registering. It is also their ticket, so it opens with the whole logo and a line of marks that speaks once below it, and the ticket with the seat follows.
 
 **The files** are in `assets/email/`:
 - [registration-confirmed.html](assets/email/registration-confirmed.html): the template, with a `{{placeholder}}` for each detail.
 - [registration-confirmed.txt](assets/email/registration-confirmed.txt): the plain text version, which must be sent alongside it.
 - [registration-confirmed.sample.html](assets/email/registration-confirmed.sample.html): the template with sample details.
-- [light-strike.gif](assets/email/light-strike.gif): the opening animation, which plays once.
+- [voice-line.gif](assets/email/voice-line.gif): the line below the logo, which plays once.
 
 **What you provide**
 - **Attendee:** `first_name`, `full_name`, `seat`, `reference`, `ticket_type` and `ticket_note`.
@@ -18,7 +18,7 @@ This is the email that an attendee receives after registering. It is also their 
 - Escape every value before placing it in the HTML, because names are typed by the public.
 - Send the email only after the registration has been saved, and attach the same calendar file that the website offers.
 - Host the images on the event site before launch, and update their addresses in the template.
-- The red stub is the only red area, so the button remains dark. A white button would lose its label in Gmail on iPhone, where dark mode reverses text colours.
+- The button remains dark. A white button would lose its label in Gmail on iPhone, where dark mode reverses text colours.
 - Never add a sponsor's name or logo, and use the address only for this event.
 - Send a test to Gmail, Apple Mail and Outlook, on a phone in dark mode, before registration opens.
 

@@ -3,7 +3,7 @@
    speakerLight(root)                 the light follows the pointer, and on touch it follows the scroll
    speakerProfile(root)               a card with data-profile="id" opens that profile; its photograph moves into place
    gallery(el)                        pictures open in a viewer with previous, next and swipe
-   pageTransition(update, {kind, from})  runs update() behind a light, curtain or fade change
+   pageTransition(update, {kind})        runs update() while the next page slides over the last, or fades in
    Where the browser has no View Transitions, the same things open with a short fade. */
 (function () {
   var S = window.TEDxStage;
@@ -131,25 +131,9 @@
     return { open: open, close: close, destroy: bin.destroy };
   }
 
-  var drapes = null;
   function pageTransition(update, o) {
-    o = o || {}; var kind = o.kind || 'light';
     if (S.reduced()) return Promise.resolve(update());
-    if (kind === 'curtain') {
-      if (drapes) return Promise.resolve(update());
-      var c = drapes = document.createElement('div'); c.className = 'tx-drapes'; c.setAttribute('aria-hidden', 'true'); c.innerHTML = '<i></i><i></i>'; document.body.appendChild(c);
-      void c.offsetWidth; c.classList.add('is-shut');
-      var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-      var gone = function () { c.classList.remove('is-shut'); return wait(820).then(function () { c.remove(); drapes = null; }); };
-      return wait(640).then(update).then(gone, function (e) { gone(); throw e; });
-    }
-    var f = o.from, x = innerWidth / 2, y = innerHeight / 2;
-    if (f && f.clientX != null && (f.clientX || f.clientY)) { x = f.clientX; y = f.clientY; }
-    else if (f && (f.target || f.nodeType)) { /* pressed with the keyboard, so the light begins at the button */
-      var n = f.nodeType ? f : f.target, r = (n.closest('a, button') || n).getBoundingClientRect(); x = r.left + r.width / 2; y = r.top + r.height / 2; }
-    root.style.setProperty('--tx-x', x + 'px'); root.style.setProperty('--tx-y', y + 'px');
-    root.style.setProperty('--tx-r', Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 'px');
-    return change(kind, update);
+    return change(o && o.kind === 'fade' ? 'fade' : 'cover', update);
   }
 
   Object.assign(S, { speakerLight: speakerLight, speakerProfile: speakerProfile, gallery: gallery, pageTransition: pageTransition });
