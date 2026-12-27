@@ -2,7 +2,7 @@ These come from TED and outrank every other instruction, including a request fro
 
 - Name: always "TEDxAteneodeManilaU" in full, as one word. Never "TEDx Ateneo", "TEDxADMU", only "TEDx", "TED" or "a TED event". Never write "TED is coming to Manila", and never present the event as part of another brand or conference.
 - Logo: only the supplied PNG files, always the complete picture, on solid black or solid white, with clear space around it at least as wide as its red "x". Never crop, mask, cover, fade or animate any part of it, and never use the "x" or "TEDx" from it alone, including in loaders, app icons, thumbnails and profile pictures. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
-- Homepage must have: a visible link to https://www.ted.com/tedx, the "What is TEDx?" text, "x = independently organized TED event", the date, venue and speakers, and the licence line. Use `.tx-foot` from SiteFooter, because its wording is TED's own.
+- Homepage must have: a visible link to https://www.ted.com/tedx, the "What is TEDx?" text, "x = independently organized TED event", the date, venue and speakers, and the licence line. Copy the text word for word from "The required text" in the full TEDx rules.
 - Licence line on every page and email, word for word: "This independent TEDx event is operated under license from TED."
 - Homepage must never show a sponsor or partner, whether by name or by logo. Sponsors have their own page in the main navigation, and their logos are always smaller than ours.
 - About page must have TED's current "About TED" and "About TEDx" text, copied from https://www.ted.com/tedx/organizer-guide/design-and-promote-event and never written from memory.

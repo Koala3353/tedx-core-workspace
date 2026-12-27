@@ -1,4 +1,4 @@
-<!-- @dsCard group="Loading" height=900 subtitle="The whole logo stays still while a line of marks speaks below it" -->
+<!-- @dsCard group="Brand" height=900 subtitle="The whole logo stays still while a line of marks speaks below it" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loading logo</title>
@@ -17,15 +17,15 @@
     <div class="demo-ground demo-half"><div class="tx-loader tx-loader--sm" id="small"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div></div>
   </div>
   <div class="tx-card demo-card" id="card">
-    <p>The confirmed speakers are listed here, together with their talks.</p>
+    <p>Your tasks are listed here, with the nearest date first.</p>
     <div class="tx-loader tx-loader--sm tx-loader--cover" id="over"><span class="tx-logo"><img class="tx-logo__dark" src="/_blob/abc10a5df8b03ed8197d6ffad0e1e175" width="2087" height="322" alt=""><img class="tx-logo__light" src="/_blob/8f463a03ca04e691ae53379b7fe9a8f3" width="2087" height="322" alt=""></span></div>
   </div>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Play again</button>
 </div>
 <script>
 var S = window.TEDxStage, logo = document.querySelector('#over .tx-logo').cloneNode(true), timer;
-var big = S.loader('#big', { label: 'Loading the programme' }), small = S.loader('#small', { label: 'Loading speakers' });
-var known = S.loader('#known', { label: 'Loading photographs' }), over = S.loader('#over', { label: 'Loading speakers', short: true });
+var big = S.loader('#big', { label: 'Loading the page' }), small = S.loader('#small', { label: 'Loading your tasks' });
+var known = S.loader('#known', { label: 'Loading your files' }), over = S.loader('#over', { label: 'Loading your tasks', short: true });
 /* The figures here are only an example. On a real page they come from the request. */
 function count() { var p = 0; clearInterval(timer); known.progress(0); timer = setInterval(function () { p += 0.04; known.progress(p); if (p >= 1) clearInterval(timer); }, 140); }
 function cover() { setTimeout(function () { over.done(); }, 2600); }
@@ -34,7 +34,7 @@ document.querySelector('[data-replay]').onclick = function () {
   big.replay(); small.replay(); known.replay(); count();
   if (document.querySelector('#card .tx-loader')) return;
   var d = document.createElement('div'); d.className = 'tx-loader tx-loader--sm tx-loader--cover'; d.appendChild(logo.cloneNode(true));
-  document.getElementById('card').appendChild(d); over = S.loader(d, { label: 'Loading speakers', short: true }); cover();
+  document.getElementById('card').appendChild(d); over = S.loader(d, { label: 'Loading your tasks', short: true }); cover();
 };
 </script>
 </body>

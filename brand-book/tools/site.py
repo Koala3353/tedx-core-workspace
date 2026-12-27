@@ -26,41 +26,31 @@ import time
 VERSION = time.strftime('%Y%m%d%H%M')
 
 BLURB = {
-    'Accordion': 'Expandable questions and answers for the FAQ, which open on a soft spring.',
-    'Agenda': 'The event programme, with a filter, new times and cancelled sessions.',
-    'Button': 'Every job a button does on the website, from the main action to form steps, calendars and icons.',
-    'Card': 'Surfaces that group related content, from a resting card up to the hero card.',
-    'Countdown': 'The time remaining until the event, and what takes its place on the day and afterwards.',
-    'EmptyState': 'A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.',
+    'Accordion': 'Extra detail that opens in place, for settings and questions.',
+    'Button': 'Every job a button does, from the main action to form steps, calendars and icons.',
+    'Card': 'Surfaces that group one idea, from a plain card to the main card of a page.',
+    'Countdown': 'The time that remains until the event, in three sizes.',
+    'EmptyState': 'One drawing and one sentence for a list with nothing in it.',
     'Logo': 'The supplied lockup on dark and light grounds, with the rules for placing it.',
-    'Reveal': 'Five scroll entrances (rise, focus, wipe, down and brighten), together with a word-by-word title.',
-    'SignUpForm': 'A sample that shows the form components working together. Nothing on it is sent or stored.',
-    'Loaders': 'Four loading animations in five sizes, together with a loading line for page changes.',
-    'LoadingLogo': 'The whole logo, still and complete, above a line of marks that speaks until the content is ready.',
-    'SiteFooter': "The footer and the 'What is TEDx?' text that TED requires on the homepage.",
-    'ConfirmationEmail': 'The registration email in HTML, with the ticket, a QR code and the details for the day.',
-    'Skeleton': 'Placeholders for text, speakers, the programme, tickets and forms, crossed by a soft band while content loads.',
-    'SpeakerCard': 'Speaker portraits in full colour, on the colour of their session.',
-    'Status': 'Compact labels that pair a mark with a word, so that status never relies on colour alone.',
-    'Tabs': 'A segmented control for switching views, and an underlined version for page sections.',
-    'Ticket': 'A printed white ticket with an entry code, together with its waiting list, cancelled and printed forms.',
-    'TitleSequence': 'The opening title: the whole logo appears, and a line of marks speaks once below it.',
-    'LitText': 'A short passage whose words brighten one after another as the reader scrolls.',
-    'LineUp': 'Speaker portraits side by side, in which the chosen one widens.',
-    'TearTicket': 'The ticket with a stub that tears off along its perforation, for checking in at the door.',
-    'ProgrammeBoard': 'A board of flipping letters that shows what is on stage and what follows.',
-    'SessionStack': 'Session cards that stay in place and stack, so that every title remains in view.',
-    'SectionIndex': 'A numbered index for long pages, which follows the section being read.',
-    'TimeWheel': 'Three wheels for choosing a time by touch, which suit forms on phones.',
-    'SiteHeader': 'The site navigation, which becomes a full menu on phones.',
+    'LoadingLogo': 'The whole logo, still and complete, above a line of marks that speaks until the page is ready.',
+    'Skeleton': 'Placeholders for lists, articles and forms, crossed by a soft band while content loads.',
+    'Status': 'A word with a small mark, so that status never relies on colour alone.',
+    'Tabs': 'Underlined tabs that switch between views of the same page.',
     'NoticeBanner': 'One line above the page for news that every visitor needs, such as a change of time.',
-    'TalkVideo': 'A talk that loads from YouTube only when it is played, with its words below.',
-    'SponsorList': 'Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.',
-    'VenueBlock': 'The address, directions and access information, with a link to a map.',
     'Toaster': 'Brief confirmations that appear at the foot of the screen, stack neatly and then dismiss themselves.',
+    'AppMenu': 'A side menu on laptops and a bottom bar on phones, with the same words in the same order.',
+    'PageHeader': 'The title, what matters now, and the actions of a page.',
+    'NextStep': 'Where the work stands, and the one thing to do next.',
+    'List': 'Rows for people, tasks, requests and files.',
+    'Stats': 'A few figures at the top of a report, each with what it means.',
+    'Charts': 'Ranked bars, weekly columns and a heat map, each with its table.',
+    'Table': 'Several facts about each person or item, lined up for comparison.',
+    'Board': 'Work in columns by stage, moved with a menu.',
+    'Checklist': 'Small steps inside one task, with a count that follows along.',
+    'SaveBar': 'Appears when a setting changes, and stays until it is saved or discarded.',
 }
 
-GROUP_ORDER = ['Brand', 'Content', 'Forms', 'Pickers', 'Actions', 'Overlays', 'Feedback', 'Loading', 'Motion']
+GROUP_ORDER = ['Dashboard', 'Buttons', 'Inputs', 'Calendar and time', 'Messages', 'Brand']
 
 
 # ---------- tiny markdown renderer (enough for this book) ----------
@@ -252,8 +242,8 @@ ai_prompt = ai_prompt.replace('{{TEDX_RULES}}', 'TEDx rules. ' + TEDX_SHORT.repl
 
 pages = [
     {'id': 'start', 'title': 'Get started', 'kicker': 'Overview',
-     'lead': 'This page explains how to load the system and build a page with it, and it lists the components added for the public website.',
-     'html': md(intro) + md('## Using this system\n' + top['Using this system'], 0) + md('## Intentional additions\n' + top['Intentional additions'], 0)},
+     'lead': 'This page explains how to load the system and build a page with it, and it says where the components come from.',
+     'html': md(intro) + md('## Using this system\n' + top['Using this system'], 0) + md('## Where the components come from\n' + top['Where the components come from'], 0)},
     {'id': 'choosing', 'title': 'Choosing a component', 'kicker': 'Foundations',
      'lead': 'Several components do similar work, so this page says which one suits each situation.',
      'html': md(re.sub(r'^# .*\n\n[^\n]*\n', '', (P / 'choosing.md').read_text()), 0)},
@@ -267,7 +257,7 @@ pages = [
      'lead': 'TED sets requirements for every TEDx event. This page states them for people and for AI tools, and they take priority over the rest of this book.',
      'html': md(re.sub(r'^# .*\n\n[^\n]*\n', '', tedx_md), 0) },
     {'id': 'colour', 'title': 'Colour', 'kicker': 'Foundations',
-     'lead': 'The palette is a near-black ground, neutral text and TED red used once per view. Each swatch shows the dark value first, followed by the light value.',
+     'lead': 'The palette is a near-black ground, neutral text and TED red used once per view, exactly as in the core team dashboard. Each swatch shows the dark value first, followed by the light value.',
      'html': md(visual['Colour']) + '<h2 id="tokens">Colour tokens</h2>' + swatches()},
     {'id': 'type', 'title': 'Typography', 'kicker': 'Foundations',
      'lead': 'Inter is the typeface that TED names as its standard, so it is used throughout. Headings are set in bold to echo the logo, and reading text stays light and open.',
@@ -283,8 +273,7 @@ pages = [
      'lead': 'Only the supplied logo artwork and the icons in the SVG library may be used, and photographs always show real people.',
      'html': md('## Logo\n' + top['Logo'] + '\n## Iconography\n' + top['Iconography'] + '\n## Imagery\n' + top['Imagery'])
              + '<div class="logos"><figure class="logos__dark"><img src="assets/tedx-logo-on-dark.png" alt="TEDxAteneodeManilaU logo, white name"><figcaption>tedx-logo-on-dark.png</figcaption></figure>'
-               '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo, near-black name"><figcaption>tedx-logo-on-light.png</figcaption></figure></div>'
-             + md('## Photographs in the previews\n\n' + (P / 'assets' / 'samples' / 'README.md').read_text().split('\n', 2)[2])},
+               '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo, near-black name"><figcaption>tedx-logo-on-light.png</figcaption></figure></div>'},
 ]
 
 SVG = json.loads((P / 'svg' / 'index.json').read_text())
@@ -341,8 +330,6 @@ for f in (K / 'assets').iterdir():  # the smaller, minified and typed files made
 for f in ('tedx-logo-on-dark.png', 'tedx-logo-on-light.png'):
     shutil.copy(P / 'assets' / 'Logos' / f, OUT / 'assets' / f)
 
-shutil.copytree(P / 'email', OUT / 'assets' / 'email')
-shutil.copytree(P / 'assets' / 'samples', OUT / 'assets' / 'samples')
 shutil.copytree(P / 'svg', OUT / 'assets' / 'svg')
 with zipfile.ZipFile(OUT / 'tedx-svg-library.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     z.writestr('tedx-svg-library/README.md', svg_md)
@@ -352,7 +339,7 @@ with zipfile.ZipFile(OUT / 'tedx-svg-library.zip', 'w', zipfile.ZIP_DEFLATED) as
 theme_js = "document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));"
 for c in comps:
     raw = (P / 'components' / c['dir'] / 'preview.html').read_text().split('\n', 1)[1]
-    raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Pickers', 'Overlays') else ''))
+    raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Calendar and time',) or c['dir'] in ('Select', 'Dialog', 'Popover') else ''))
     raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<script>%s</script>\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<link rel="stylesheet" href="../preview.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (theme_js, VERSION, VERSION, VERSION, VERSION), 1)
     raw = raw.replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
     (OUT / 'previews' / (c['dir'] + '.html')).write_text(raw)

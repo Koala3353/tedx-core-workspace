@@ -22,13 +22,6 @@ C = [
  ('on-accent', '#ffffff', '#ffffff', 'Text on an `accent` fill (4.6:1).'),
  ('accent-glow', 'rgba(235,0,40,0.55)', 'rgba(235,0,40,0.35)', 'Soft red light behind the logo x during the title sequence. Never placed under buttons or cards.'),
  ('accent-soft', 'rgba(235,0,40,0.14)', '#fdeaed', 'Red tint ground for a selected or "live" chip. Pair with `accent-ink` text.'),
- ('tone-blue', '#1f4fd8', '#1f4fd8', 'Session colour 1. Fills a speaker card or a session card, with `on-tone` text (6.6:1).'),
- ('tone-teal', '#0b7a6f', '#0b7a6f', 'Session colour 2, used in the same way (5.3:1).'),
- ('tone-plum', '#8a2f74', '#8a2f74', 'Session colour 3, used in the same way (7.4:1).'),
- ('tone-blue-ink', '#93b2ff', '#1f4fd8', 'Session colour 1 as text or a mark on a surface.'),
- ('tone-teal-ink', '#4fd1c0', '#0b6e64', 'Session colour 2 as text or a mark on a surface.'),
- ('tone-plum-ink', '#ef9fd6', '#8a2f74', 'Session colour 3 as text or a mark on a surface.'),
- ('on-tone', '#ffffff', '#ffffff', 'Text on a session colour.'),
  ('ok', '#3ddc84', '#15803d', 'Success fills: checkbox, switch, progress. Never told apart from red by hue alone: always with an icon and a word.'),
  ('ok-ink', '#5be39a', '#166534', 'Success text and icons on surfaces.'),
  ('ok-soft', 'rgba(61,220,132,0.13)', '#e2f4e8', 'Success chip ground.'),
@@ -53,7 +46,7 @@ S = [
  ('e4', 'inset 0 1px 0 rgba(255,255,255,0.09), 0 4px 10px rgba(0,0,0,0.45), 0 32px 64px -22px rgba(0,0,0,0.9)', '0 0 0 1px rgba(17,17,17,0.05), 0 4px 10px rgba(17,17,17,0.06), 0 32px 64px -22px rgba(17,17,17,0.3)', 'Sheets, toasts, menus: anything floating over the page.'),
 ]
 SP = [('sp-1','4px','Icon to label gap.'),('sp-2','8px','Tight gaps inside chips and buttons.'),('sp-3','12px','Row gaps, gap between stacked fields.'),('sp-4','16px','Default card and list padding on phones.'),('sp-5','20px','Sheet body padding.'),('sp-6','24px','Card padding on laptops, gap between cards.'),('sp-7','32px','Between groups inside a section.'),('sp-8','48px','Between page sections on phones.'),('sp-9','64px','Between page sections on laptops.'),('tap','44px','Minimum touch target. Every control is at least this tall.')]
-R = [('r-xs','6px','Checkboxes, status labels, chips and tags.'),('r-control','12px','Buttons, tabs and segmented controls.'),('r-sm','10px','Form fields, icon buttons.'),('r-md','12px','Toasts, disclosure buttons, inline errors.'),('r-lg','14px','Cards and lists.'),('r-xl','18px','Hero cards, sheets, the stage frame.'),('r-pill','999px','Switches, progress tracks and avatars only. Never for buttons or cards.')]
+R = [('r-xs','8px','Checkboxes, status labels, chips and tags.'),('r-control','12px','Buttons, tabs and segmented controls.'),('r-sm','12px','Form fields, icon buttons.'),('r-md','16px','Toasts, disclosure buttons, inline errors.'),('r-lg','20px','Cards and lists.'),('r-xl','28px','Hero cards, sheets, the stage frame.'),('r-pill','999px','Switches, progress tracks and avatars only. Never for buttons or cards.')]
 D = [('d-press','110ms','Button press-down (scale 0.97).'),('d-fast','160ms','Hover colour, menu open.'),('d-base','220ms','Page fades, theme switch.'),('d-snappy','340ms','Spring: tabs, markers, press release.'),('d-soft','500ms','Spring: sheets, cards opening.'),('d-settle','580ms','Spring: toggles, a value landing.'),('d-pop','770ms','Spring: a tick or icon popping in.')]
 E = [('ease-out','cubic-bezier(0.23, 1, 0.32, 1)','Default for anything entering. Fast start, long settle.'),('ease-in-out','cubic-bezier(0.77, 0, 0.175, 1)','Things moving on screen from A to B.'),('ease-drawer','cubic-bezier(0.32, 0.72, 0, 1)','Bottom sheets on phones.'),('ease-stage','cubic-bezier(0.16, 1, 0.3, 1)','Stage reveals: logo focus, light strike, word rise.'),('ease-shutter','cubic-bezier(0.76, 0, 0.24, 1)','Wipes from edge to edge.'),('ease-lock','cubic-bezier(0.34, 1.4, 0.64, 1)','A small overshoot as something locks into place (the x blades).')]
 T = {

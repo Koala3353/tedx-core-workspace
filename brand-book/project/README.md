@@ -1,11 +1,11 @@
-This brand book defines how TEDxAteneodeManilaU presents itself in public. The identity is formal and restrained: a near-black ground, precise typography, fine rules and TED red used once per view. Motion supplies the character, and it is drawn from a voice: it rises, pauses and settles. Apply it to the event information, speaker, programme and registration pages, and to all supporting material.
+This brand book gives the core team the standard pieces for the event website. They are taken from the core team dashboard, together with a full set of buttons and inputs. The identity is formal and restrained: a near-black ground, precise typography, fine rules and TED red used once per view. Motion supplies the character, and it is drawn from a voice: it rises, pauses and settles. Apply it to the event information, speaker, programme and registration pages, and to all supporting material.
 
 The event is on Saturday, 17 April 2027, at Leong Hall, Ateneo de Manila University, and doors open at 1:00 PM Manila time (UTC+8).
 
 ## Using this system
 
 - Load `tokens.css`, then `components/bundle.css`, then `components/bundle.js`. The script defines `window.TEDxStage` and needs no dependencies or framework, and every class is prefixed `tx-`.
-- Pages that need less can load `core`, `forms` and `scenes` instead, in that order, and each has a minified copy. `stage.d.ts` holds the types, and `TEDxStage.version` returns the version in use.
+- Pages without forms can load only `core`, and pages with forms add `forms` after it, and each has a minified copy. `stage.d.ts` holds the types, and `TEDxStage.version` returns the version in use.
 - In React, Vue or Svelte, start a helper once its element is on the page, and call `destroy()` when it leaves. `TEDxStage.destroy(root)` undoes everything inside an element.
 - **Designing beyond the book** explains how to add something new. The components are the minimum standard, not the limit.
 - **Choosing a component** says which one to use when several fit, and **Forms** explains what each control submits. This is a component library, so the real registration form, its fields and its server belong to the event site.
@@ -27,9 +27,9 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 
 - The ground is `app-bg` (#0b0b0c), and surfaces step up in lightness from there: `s1` for cards and fields, `s2` for raised cards and sheets, `s3` for secondary buttons and `s4` for the top layer. Depth on dark comes from a lighter surface plus the 1px top highlight inside `e1` to `e4`, never from borders.
 - Text uses `ink` for headings and body, `ink-2` for supporting copy and `muted` for captions. All three clear 4.5:1 on every surface in both themes.
-- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot, the loading line and measured progress. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
-- **Each session has a colour.** `tone-blue`, `tone-teal` and `tone-plum` belong to one session each and stay with it everywhere: on its speakers' cards, its card in the programme and its times. Add `data-tone` and never pick a colour only for decoration. Text on a filled colour is `on-tone`, and small marks on a surface use the matching `-ink` colour. None of them ever fills a button.
-- **Red also appears in large type**: one word of the theme, the days that remain and the seats that are left.
+- **Red is rationed.** `accent` (#eb0028, TED red) fills exactly one thing per view, which is the primary button. It also appears in the logo, the live dot and measured progress. Red text uses `accent-ink` (#ff4562 on dark), never `accent`.
+- **Colour carries meaning.** Green is finished, amber needs attention and blue is information. Charts have three colours of their own, used in order. Never add a colour only for decoration.
+- **Red also marks two small things**: the icon of the current page in the menu, and the days that remain in a countdown.
 - **Errors are amber** (`warn`), never red, so red always means "the brand" or "do this".
 - Status never relies on hue alone, because `ok`, `warn` and `info` always come with an icon and a word.
 - **The black panel** (`stage-black` #000000) is always black in both themes. Wrap it in `.tx-stage`, which also resets the text colours to white. It is a plain, flat ground with nothing drawn on it.
@@ -46,20 +46,20 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 ### Space, shape and layout
 
 - Spacing sits on a 4px base, from `sp-1` (4px) to `sp-9` (64px). Cards pad 16 to 24px, and sections sit `sp-8` (phones) to `sp-9` (laptops) apart. Page gutters are `clamp(16px, 4vw, 40px)`.
-- Corners are softly rounded: `r-control` 12px for buttons and tabs, `r-xs` 6px for chips and status labels, `r-sm` 10px for fields, `r-md` 12px for toasts, `r-lg` 14px for cards, and `r-xl` 18px for hero cards and stage frames. Nothing has sharp corners, and buttons are never full pills. `r-pill` is reserved for switches and progress tracks.
-- Prefer rules to boxes. Lists, indexes and tables sit directly on the ground with a strong rule above and fine rules between rows, while cards are kept for content that must stand apart.
+- Corners are softly rounded: `r-control` 12px for buttons, `r-xs` 8px for checkboxes and small labels, `r-sm` 12px for fields, `r-md` 16px for toasts and task cards, `r-lg` 20px for cards and lists, and `r-xl` 28px for the main card and sheets. These are the corners of the core team dashboard. Nothing has sharp corners, and buttons are never full pills. `r-pill` is reserved for switches and progress tracks.
+- Group rows on one surface, with fine rules between them, as **List** and **Table** do. Give a card to content that must stand apart, and never place a card inside another.
 - Every control is at least `tap` (44px) tall, while primary buttons are 48px and hero buttons 56px.
-- A public-site page opens with a headline and one red button on black, with a photograph beside or below them, and then continues with ruled sections. Keep to one red button per view.
+- A page opens with the **Page header**, continues with the one thing to do next, and then shows its sections. Keep to one red button per view.
 
 ### Motion
 
 Motion carries the character of the brand, so it is deliberate: things rise, come into focus and settle. Around it, the layout stays still and formal. The full catalogue is in the **Motion** section, and these are the essentials.
 
-- Entrances use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms. Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
+- Charts, skeletons and the loading logo use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`). Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
 - A press scales to 0.97 in `d-press` (110ms) and springs back. Hover changes colour only, and only with a mouse.
 - Animate only `transform`, `opacity`, `filter`, `clip-path` and stroke dash offsets.
-- Loops stop when they are no longer needed, and the title sequence pauses when the tab is hidden.
-- **Reduced motion is designed, not switched off:** we keep fades and drop movement. Spring durations drop to 0ms and fades cap at 120 to 160ms, the title sequence becomes a still frame, and confetti and nudges are skipped. Every helper in `bundle.js` already does this.
+- Loops stop when they are no longer needed, and the countdown pauses when the tab is hidden.
+- **Reduced motion is designed, not switched off:** we keep fades and drop movement. Spring durations drop to 0ms and fades cap at 120 to 160ms, the loading logo becomes still, and confetti and nudges are skipped. Every helper in `bundle.js` already does this.
 
 ### Focus and states
 
@@ -76,7 +76,7 @@ Motion carries the character of the brand, so it is deliberate: things rise, com
 
 ## Imagery
 
-- Speakers appear in real portraits, head and shoulders, in full colour at all times, with colour in the clothes or the background. Never show a person in black and white or darken a portrait, because it reads as a memorial. The published website never uses stock photos or AI-generated faces. The stock portraits in this book only show how a finished page looks, and the downloads leave them out.
+- Speakers appear in real portraits, head and shoulders, in full colour at all times, with colour in the clothes or the background. Never show a person in black and white or darken a portrait, because it reads as a memorial. The published website never uses stock photos or AI-generated faces.
 - Event photos use available light and show the stage, the audience and real moments. Nothing is placed on top of a photograph, whether text, a label, a watermark or a logo, because TED does not permit it. Captions sit below the picture and credit the photographer.
 - Never draw or render a stage, a spotlight, a curtain or a beam of light, whether as a picture, a gradient or a glow. Surfaces are one flat colour.
 
@@ -88,6 +88,6 @@ Use the supplied artwork only: `assets/Logos/tedx-logo-on-dark.png` (white name)
 
 TED sets rules for every TEDx website, and they are listed on the **TEDx rules** page. Read that page before building the homepage, the sponsors page or anything that uses a photograph.
 
-## Intentional additions
+## Where the components come from
 
-The portal is a members-only tool, so the public site needs a few things it does not have. These were designed from the portal's own tokens and motion, and they are marked in their guidelines: **SpeakerCard**, **Agenda**, **Ticket**, the **wipe**, **down** and **brighten** reveals, and the seven scenes: **LitText**, **LineUp**, **TearTicket**, **ProgrammeBoard**, **SessionStack**, **SectionIndex** and **TimeWheel**. Version 2 added five more for the event site: **SiteHeader**, **NoticeBanner**, **TalkVideo**, **SponsorList** and **VenueBlock**.
+The dashboard, message and loading components come from the core team dashboard, so the event website and the portal belong together. The buttons and the inputs go further than the dashboard does, because the event website needs more kinds of forms. The book holds nothing else on purpose: speaker, programme, venue and ticket sections are for the core team to design.

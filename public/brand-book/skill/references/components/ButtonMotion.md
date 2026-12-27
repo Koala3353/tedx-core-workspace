@@ -2,7 +2,7 @@
 
 Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
 
-The magnetic button drifts a few pixels toward a nearby pointer and springs home when the pointer leaves, and it carries a shine that sweeps across on hover. That pairing is meant for the one red button in a hero. Hold to confirm fills the button while you press and springs back if you let go early, which suits actions that are hard to undo. The copy button swaps its icon for a tick and its label for "Copied", then returns. "Save talk" fills its heart, scatters a small burst of red and white dots and rolls its count. The arrow button nudges its arrow forward on hover, and "Share" springs open into three icon buttons.
+The magnetic button drifts a few pixels toward a nearby pointer and springs home when the pointer leaves, and it carries a shine that sweeps across on hover. That pairing is meant for the one red button in a hero. Hold to confirm fills the button while you press and springs back if you let go early, which suits actions that are hard to undo. The copy button swaps its icon for a tick and its label for "Copied", then returns. "Save for later" fills its heart, scatters a small burst of red and white dots and rolls its count. The arrow button nudges its arrow forward on hover, and "Share" springs open into three icon buttons.
 
 **What you provide:** a normal `.tx-btn` with one of these helpers. `TEDxStage.magnetic(btn, { strength, radius })` adds the pull, and `.tx-btn--shine` adds the sweep. `TEDxStage.hold(btn, { ms, onConfirm })` adds hold to confirm, and `TEDxStage.copyButton(btn, text)` expects a `.tx-swap` with two icons and a `.tx-swap-label` with two spans. `TEDxStage.burst(btn)` plays the dots, `.tx-btn--arrow` with a `.tx-btn__arrow` icon adds the nudge, and the share fan is a `.tx-share` with a button and a `.tx-share__menu`.
 
@@ -38,7 +38,7 @@ _Intentional addition: the portal has no magnetic, hold or share buttons, so we 
   <div class="tx-row">
     <button class="tx-btn tx-btn--secondary tx-like" type="button" id="like" aria-pressed="false">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.4-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.6-7.5 10-7.5 10z"/></svg>
-      <span>Save talk</span><span class="tx-like__n" id="like-n"></span>
+      <span>Save for later</span><span class="tx-like__n" id="like-n"></span>
     </button>
     <a class="tx-btn tx-btn--quiet tx-btn--arrow" href="#programme">View the programme <svg class="tx-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
   </div>

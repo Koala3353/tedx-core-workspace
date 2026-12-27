@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Save bar</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271552">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271552">
+<link rel="stylesheet" href="../preview.css?v=202612271552">
+<script src="../assets/stage.js?v=202612271552"></script></head>
+<body>
+<div class="demo"><form class="tx-frame" id="set" style="max-width:520px;width:100%;box-sizing:border-box;gap:20px">
+  <div class="tx-field"><label for="sn">Name shown to the team</label><input class="tx-input" id="sn" name="name" value="Bea Navarro" autocomplete="off"></div>
+  <div class="tx-field"><label for="sc">Best way to reach you</label><input class="tx-input" id="sc" name="reach" value="Telegram" autocomplete="off"></div>
+  <p class="tx-hint">Change either answer and the bar appears. Nothing is sent from this preview.</p>
+</form>
+<div class="tx-savebar tx-savebar--in" id="bar" role="region" aria-label="Unsaved changes"><p role="status">You have changes that are not saved.</p><button class="tx-btn tx-btn--quiet" type="button" data-discard>Discard</button><button class="tx-btn tx-btn--primary" type="button" data-save>Save</button></div></div>
+<style>.demo{position:relative;display:grid;justify-items:center;width:100%;min-height:340px;overflow:hidden}</style>
+<script>
+var S = window.TEDxStage;
+S.saveBar('#bar', '#set', { onSave: function () { return new Promise(function (r) { setTimeout(r, 900); }); } });
+setTimeout(function () { var i = document.getElementById('sn'); if (i.value === 'Bea Navarro') { i.value = 'Bea N.'; i.dispatchEvent(new Event('input', { bubbles: true })); } }, 900); /* preview only */
+</script>
+</body>
+</html>

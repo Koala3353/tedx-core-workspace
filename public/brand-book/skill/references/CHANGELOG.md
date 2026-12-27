@@ -2,6 +2,23 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 6.0.0 (27 December 2026)
+
+The library now holds the pieces of the core team dashboard, the buttons and the inputs, and nothing else.
+
+**Removed: please check your code**
+- **Speaker card**, **Speaker line-up**, **Programme**, **Programme board**, **Session stack**, **Section index**, **Lit text**, **Text effects**, **Entrances**, **Title sequence**, **Ticket**, **Tear-off ticket**, **Sample sign-up form**, **Confirmation email**, **Site header**, **Site footer**, **Talk video**, **Sponsor list**, **Venue**, **Loaders** and **Time wheel**, together with their helpers.
+- The session colours (`data-tone`) and the segmented `.tx-tabs`. Use `.tx-utabs` instead.
+- The `scenes` files. `core` and `forms` hold everything.
+
+**Added, from the dashboard**
+- **App menu**, **Page header**, **Next step**, **List**, **Stats**, **Charts**, **Table**, **Board**, **Checklist** and **Save bar**.
+- A dropdown of checkboxes in **Select**, with `multiChoice()`.
+
+**Changed**
+- Corners match the dashboard: 20px for cards and lists, and 28px for the main card.
+- The "What is TEDx?" text that TED requires is now on the **TEDx rules** page.
+
 ## 5.0.0 (27 December 2026)
 
 The library is smaller. It keeps the standard pieces, and the core team designs the rest.

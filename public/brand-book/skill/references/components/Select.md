@@ -20,6 +20,8 @@ The custom select is built over a real `<select>`, so the form still submits the
 
 _Intentional addition: the portal has no custom select, combobox or tag input, so we designed this for the public site._
 
+**A dropdown of checkboxes** (`.tx-multi`) suits two to six answers that people change often, such as where an alert goes. Place real checkboxes in `.tx-multi__list` and call `TEDxStage.multiChoice(el, { empty, all, onChange })`. The closed button states what is chosen, and the list stays open while people choose.
+
 ## Working markup
 
 ```html
@@ -45,10 +47,16 @@ _Intentional addition: the portal has no custom select, combobox or tag input, s
     <div id="tags"><input class="tx-input" id="tg" aria-describedby="tgh"></div>
     <p class="tx-hint" id="tgh">Select up to three talks, and a reminder will be sent before each one begins.</p>
   </div>
+  <div class="tx-field">
+    <span class="tx-label" id="mcl">Send deadlines to</span>
+    <div class="tx-multi" id="mc"><button class="tx-pk-trigger" type="button" aria-labelledby="mcl mcv"><span class="tx-pk-trigger__val" id="mcv"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <div class="tx-float tx-multi__list" aria-labelledby="mcl"><label class="tx-check"><input type="checkbox" name="send" value="email" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span>Email</label><label class="tx-check"><input type="checkbox" name="send" value="telegram"><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span>Telegram</label><label class="tx-check"><input type="checkbox" name="send" value="device" checked><span class="tx-check__box" aria-hidden="true"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M3.5 9.5l3.5 3.5 7.5-8"/></svg></span>Device</label></div></div>
+  </div>
 </div>
 <script>
 var S = window.TEDxStage;
 S.select('#sel');
+S.multiChoice('#mc', { empty: 'Only in the app', all: 'Everywhere' });
 S.combobox('#cbx', { name: 'school', noun: ['school', 'schools'], options: [
   'Ateneo de Manila University', 'University of the Philippines Diliman', 'De La Salle University', 'University of Santo Tomas',
   'Mapúa University', 'Far Eastern University', 'Polytechnic University of the Philippines', 'University of Asia and the Pacific',

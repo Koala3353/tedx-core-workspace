@@ -17,9 +17,9 @@ It suits lists, cards, articles and forms, because people can see what is coming
 | Button | `tx-sk tx-sk--btn` |
 | Status label | `tx-sk tx-sk--tag` |
 
-Add `tx-skel--pad` to give the container padding, or `tx-skel--bare` to remove its background. `.tx-skel__grid` lays speaker cards out in columns.
+Add `tx-skel--pad` to give the container padding, or `tx-skel--bare` to remove its background. `.tx-skel__grid` lays cards out in columns.
 
-**What you provide:** the skeleton, followed by the real content with the `hidden` attribute. Call `var sk = TEDxStage.skeleton(el, { label: 'Loading speakers' })`, then `sk.done(content)` once the data arrives. The helper waits 300ms before showing anything and keeps the skeleton for at least 500ms, so quick loads never flash. It also adds `role="status"` and the label.
+**What you provide:** the skeleton, followed by the real content with the `hidden` attribute. Call `var sk = TEDxStage.skeleton(el, { label: 'Loading the tasks' })`, then `sk.done(content)` once the data arrives. The helper waits 300ms before showing anything and keeps the skeleton for at least 500ms, so quick loads never flash. It also adds `role="status"` and the label.
 
 **Rules:** match the height of the real layout, show no more than about six rows, and vary the line widths so the placeholder reads as text.
 

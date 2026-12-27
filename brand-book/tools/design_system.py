@@ -33,7 +33,7 @@ short = (P / 'tedx-rules-short.md').read_text().strip().replace('\n\n', '\n').re
 put('use-with-ai.md', (P / 'use-with-ai.md').read_text().replace('{{TEDX_RULES}}', 'TEDx rules. ' + short))
 
 # Frames that need more room here than on the site, measured at 1000px wide.
-HEIGHTS = {'Accordion': 400, 'Agenda': 500, 'ConfirmationEmail': 1800, 'Countdown': 460, 'EmptyState': 360, 'Loaders': 970, 'SpeakerCard': 520, 'Ticket': 280, 'TitleSequence': 420}
+HEIGHTS = {'Accordion': 400, 'Countdown': 460, 'EmptyState': 360}
 centre = re.sub(r'^/\*.*?\*/\n', '', (ROOT / 'site-src' / 'preview.css').read_text(), flags=re.S)
 centre += 'body > .tx-frame { width: 100%; box-sizing: border-box; }\n'  # claude.ai adds its own element first, so :first-child does not match there
 for d in sorted((P / 'components').iterdir()):
@@ -42,7 +42,7 @@ for d in sorted((P / 'components').iterdir()):
     html = pv.read_text().replace('/_sample/', '../../assets/samples/')
     if d.name in HEIGHTS: html = re.sub(r'height=\d+', 'height=%d' % HEIGHTS[d.name], html, count=1)
     if d.name != 'Cover':
-        css = centre.replace('html[data-align="top"] body', 'body') if re.search(r'group="(Pickers|Overlays)"', html) else re.sub(r'html\[data-align.*?\n', '', centre)
+        css = centre.replace('html[data-align="top"] body', 'body') if re.search(r'group="Calendar and time"|<title>(?:Select|Dialog|Popover)<', html) else re.sub(r'html\[data-align.*?\n', '', centre)
         assert '</title>' in html, d.name
         html = html.replace('</title>', '</title>\n<style>\n' + css + '</style>', 1)
     if d.name == 'ConfirmationEmail':

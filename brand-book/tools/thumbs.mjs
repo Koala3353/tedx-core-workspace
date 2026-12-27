@@ -11,7 +11,7 @@ const OUT = join(ROOT, 'site-src', 'thumbs'); mkdirSync(OUT, { recursive: true }
 const PORT = +(process.env.PORT || 9333); // give each run its own port when several run at once
 const base = process.argv[2].replace(/\/$/, ''), only = process.argv.slice(3);
 const OPEN = { Dialog: '#o1', Popover: '#mt', Toast: '#t1', Toaster: '#ok,#info,#warn', DateRangePicker: '#dr button' };
-const WAIT = { TextEffects: 5000, ConfirmationEmail: 4500, LoadingLogo: 1500, DateRangePicker: 1800 };
+const WAIT = { LoadingLogo: 1500, DateRangePicker: 1800 };
 const names = only.length ? only : readdirSync(join(ROOT, 'project', 'components')).filter((n) => /^[A-Z]/.test(n) && n !== 'Cover');
 const tmp = mkdtempSync(join(tmpdir(), 'thumbs-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--user-data-dir=' + join(tmp, 'p'), '--remote-debugging-port=' + PORT + '', 'about:blank'], { stdio: 'ignore' });

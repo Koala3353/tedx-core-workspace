@@ -101,39 +101,6 @@
     return api;
   }
 
-  /* reveal(root): elements with data-tx-reveal="rise|focus|wipe|down|brighten" get .is-in
-     when 15% visible. Set style="--i:N" for a stagger. once=false replays on re-entry. */
-  function reveal(root, opts) {
-    opts = opts || {}; revealed = true;
-    var els = $$('[data-tx-reveal], .tx-words', root);
-    function out(fn) { fn.destroy = fn; return fn; }
-    if (reduced() || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return out(function () {}); }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('is-in'); if (opts.once !== false) io.unobserve(en.target); }
-        else if (opts.once === false) en.target.classList.remove('is-in');
-      });
-    }, { threshold: opts.threshold || 0.15, rootMargin: opts.rootMargin || '0px 0px -5% 0px' });
-    els.forEach(function (e) { io.observe(e); });
-    return out(function () { io.disconnect(); });
-  }
-
-  /* words(el): splits a heading into word spans that rise one by one (75ms stagger). */
-  function words(el) {
-    el = $(el); if (!el || el.dataset.txSplit) return el;
-    var text = el.textContent.trim().split(/\s+/);
-    el.setAttribute('aria-label', el.textContent.trim());
-    el.textContent = '';
-    text.forEach(function (w, i) {
-      var o = document.createElement('span'); o.className = 'tx-w'; o.setAttribute('aria-hidden', 'true');
-      var s = document.createElement('span'); s.textContent = w; o.style.setProperty('--i', i);
-      s.style.setProperty('--i', i); o.appendChild(s); el.appendChild(o);
-      if (i < text.length - 1) el.appendChild(document.createTextNode(' '));
-    });
-    el.classList.add('tx-words'); el.dataset.txSplit = '1';
-    return el;
-  }
-
   /* rollDigits(el, value, pad): each digit rolls to its new value, and the whole number is read out as one. */
   function rollDigits(el, value, pad) {
     el = $(el); var s = String(value); while (s.length < (pad || 1)) s = '0' + s;
@@ -293,7 +260,7 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '{{VERSION}}', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
+  window.TEDxStage = { version: '{{VERSION}}', reduced: reduced, onReduced: onReduced,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();

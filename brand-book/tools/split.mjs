@@ -1,5 +1,5 @@
 /* Writes the smaller files next to stage.css and stage.js in the skill's assets folder:
-   core, forms and scenes, plus a minified copy of each and of the full files. */
+   core and forms, plus a minified copy of each and of the full files. */
 import { readFileSync, writeFileSync, readdirSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
@@ -11,9 +11,8 @@ const { minifySync } = await import(pathToFileURL(vite.resolve('rolldown/utils')
 const { transform } = vite('lightningcss');
 const parts = join(book, 'project/components/_parts'), out = join(book, 'ai-kit/tedx-stage/assets');
 const GROUPS = {
-  core: ['event', 'footer', 'loader', 'loading', 'overlays', 'photos', 'site', 'tones', 'zz-modes'],
-  forms: ['answers', 'inputs', 'pickers', 'validate', 'wheel', 'zz-modes'],
-  scenes: ['finale', 'scenes'],
+  core: ['calendar', 'dash', 'loader', 'loading', 'notice', 'overlays', 'zz-modes'],
+  forms: ['answers', 'inputs', 'pickers', 'validate', 'zz-modes'],
 };
 const known = new Set(Object.values(GROUPS).flat());
 for (const f of readdirSync(parts)) if (!known.has(f.replace(/\.\w+$/, ''))) throw new Error(`split.mjs: put ${f} in a group`);

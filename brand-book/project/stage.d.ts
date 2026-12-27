@@ -1,4 +1,4 @@
-/* Types for stage.js, core.js, forms.js and scenes.js. The script defines window.TEDxStage.
+/* Types for stage.js, core.js and forms.js. The script defines window.TEDxStage.
    In a TypeScript project, add this file to "include" or reference it from one of your own files. */
 export {};
 
@@ -45,7 +45,6 @@ interface Toaster {
 interface Dialog extends Handle { el: HTMLElement; open(from?: Element): void; close(value?: string): unknown; toggle(from?: Element): unknown; isOpen(): boolean }
 interface TimeLeft { d: number; h: number; m: number; s: number }
 interface CalendarEvent { title: string; start: string | Date; end?: string | Date; where?: string; note?: string }
-interface Ticket { [detail: string]: unknown }
 
 export interface TEDxStageApi {
   readonly version: string;
@@ -53,9 +52,6 @@ export interface TEDxStageApi {
   /* Motion */
   reduced(): boolean;
   onReduced(run: (reduced: boolean) => void): () => void;
-  reveal(root?: Target<Element>, options?: Record<string, unknown>): Handle;
-  words(el: Target): void;
-  boot(host: Target, options?: { mode?: 'full' | 'short'; logo?: string }): Handle & { replay(): void };
   spring(from: number, to: number, onFrame: (x: number) => void, options?: { k?: number; c?: number }): unknown;
   nudge(el: Target): void;
   shake(el: Target): void;
@@ -71,14 +67,15 @@ export interface TEDxStageApi {
   /* Structure */
   tabs(root: Target, onChange?: (...args: any[]) => void): Handle & { select(tab: number | Target): void; index(): number };
   accordion(root: Target, options?: { single?: boolean }): Handle & { open(index: number): void; close(index: number): void };
-  siteHeader(el: Target): Handle & Popup;
   notice(el: Target, options?: { id?: string; onClose?(): void }): Handle & { close(): void; show(): void };
-  /** Chooses one of five messages from the dates and the seats that remain. */
-  agendaFilter(filter: Target, list: Target): Handle & { show(session?: string): void };
-  eventPhase(el: Target, options: { opens: string | Date; ends: string | Date; onChange?(phase: 'before' | 'during' | 'after'): void }): Handle & { readonly phase: 'before' | 'during' | 'after'; preview(phase?: 'before' | 'during' | 'after' | null): void };
-  /** Start tracking only inside onAccept. It also runs on later visits by someone who accepted. */
-  printTicket(ticket: Target): void;
-  talkVideo(el: Target, options: { id?: string; title: string; start?: number; embed?: string; stopLabel?: string; onPlay?(): void }): Handle & { play(): void; stop(): void };
+
+  /* Dashboard */
+  chart(el: Target): Handle & { showTable(on?: boolean): void };
+  columns(el: Target, options: { label: string; series: string[]; points: { label: string; values: number[] }[] }): Handle;
+  checklist(el: Target, options?: { onChange?(box: HTMLInputElement, count: { done: number; total: number }): void }): Handle & { refresh(): { done: number; total: number } };
+  /** onSave returns your own request. The bar says "Saved" only after it succeeds. */
+  saveBar(bar: Target, form: Target<HTMLFormElement>, options: { onSave(data: FormData): Promise<unknown>; failed?: string }): Handle & { dirty(): boolean; save(): void };
+  multiChoice(el: Target, options?: { empty?: string; all?: string; onChange?(values: string[]): void }): Handle & Popup & { readonly value: string[] };
 
   /* Overlays */
   toaster: Toaster;
@@ -94,13 +91,10 @@ export interface TEDxStageApi {
 
   /* Loading */
   loader(el: Target, options?: { label?: string; short?: boolean }): Handle & { replay(): void; progress(value: number): void; done(): Promise<void> };
-  pageBar(host?: Target): Handle & { start(): void; done(): void };
   skeleton(el: Target, options?: { delay?: number; min?: number; label?: string }): Handle & { done(content?: Target): Promise<HTMLElement | null> };
 
   /* Form fields */
   field(wrapper: Target, options?: { validate?(value: string): string | null | undefined; required?: boolean; label?: string; emptyMessage?: string }): Handle & { el: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement; set(value: string): void; setError(message?: string): void; disable(off?: boolean): void; validate(): boolean; reset(): void };
-  /** Pass the result to validateForm() in `fields`. */
-  /** "Saved" is shown only after the promise from save() succeeds. */
   counter(textarea: Target, options?: { max?: number }): Handle & { over(): boolean };
   phone(input: Target, options?: { text?: Record<string, string> }): Handle & { full(): string; [method: string]: any };
   segmented(fieldset: Target): Handle & { place(): void };
@@ -124,7 +118,6 @@ export interface TEDxStageApi {
   timeSlots(el: Target, options?: ControlOptions<string | null> & { onChange?(value: string, slot?: HTMLElement): void }): Control<string | null> & { set(value: string | null): void; select(slot: HTMLElement): void };
   /** The value is in minutes after midnight, and the form receives `14:30`. */
   timeField(el: Target, options?: ControlOptions<number | null> & { value?: number | string; step?: number; onChange?(minutes: number, label: string): void }): Control<number | null> & Popup & { readonly label: string; set(value: number | string | null): void };
-  timeWheel(el: Target, options?: ControlOptions<number | null> & { value?: number | string; step?: number; onChange?(minutes: number, label: string): void }): Control<number | null> & { get(): number; set(value: number | string): void };
   select(el: Target, options?: ControlOptions<string> & { onChange?(value: string, label: string): void }): Control<string> & { set(value: string): void; refresh(): void };
   combobox(el: Target, options: ControlOptions<string> & { options: string[]; noun?: string | [string, string]; strict?: boolean; onChange?(value: string): void }): Control<string> & { set(value: string): void; setOptions(options: string[]): void };
   tags(el: Target, options: ControlOptions<string[]> & { options: string[]; value?: string[]; max?: number; noun?: string | [string, string]; text?: Record<string, any>; onChange?(value: string[]): void }): Control<string[]> & { set(value: string[]): void; add(value: string): void; remove(value: string): void };
@@ -139,23 +132,8 @@ export interface TEDxStageApi {
   hold(button: Target, options?: { ms?: number; onConfirm?(button: HTMLElement): void; hint?: string }): Handle & { reset(): void };
   copyButton(button: Target, text: string | (() => string), options?: { doneLabel?: string; ms?: number }): Handle;
   burst(button: Target, options?: { count?: number }): void;
-  scramble(el: Target, options?: { ms?: number; stagger?: number }): { replay(): void };
-  wordRoll(el: Target, words: string[], options?: { ms?: number; cycles?: number }): Handle & { stop(): void; replay(): void };
   odometer(el: Target, value: number, options?: { from?: number }): void;
 
-  /* Scenes */
-  litText(el: Target): (() => void) & Handle;
-  lineUp(el: Target, options?: { onChange?(index: number): void }): Handle & { show(index: number, focus?: boolean): void };
-  tearTicket(el: Target, options?: { button?: Target; onTear?(): void }): Handle & { tear(): void; reset(): void };
-  board(el: Target, options?: { cols?: number; lines?: number }): Handle & { set(text: string): void };
-  sessionStack(el: Target): (() => void) & Handle;
-  sectionIndex(nav: Target): (() => void) & Handle;
-
-  /* Photographs and page changes */
-  speakerLight(root?: Target): Handle;
-
-  /* The ending shown after your own request succeeds. It sends nothing by itself. */
-  reserve(form: Target<HTMLFormElement>, work: Promise<Ticket>, options?: Record<string, any>): Promise<Handle & { panel: HTMLElement; replay(): void; reset(): void }>;
   calendarFile(event: CalendarEvent): void;
   calendarLinks(event: CalendarEvent): { google: string; outlook: string };
   /** Turns a button into a menu of calendars. Return false from onAdd to handle the choice yourself. */

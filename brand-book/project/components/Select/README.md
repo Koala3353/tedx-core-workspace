@@ -19,3 +19,5 @@ The custom select is built over a real `<select>`, so the form still submits the
 **Reduced motion:** the lists fade in without scaling, and chips and checks appear without the spring.
 
 _Intentional addition: the portal has no custom select, combobox or tag input, so we designed this for the public site._
+
+**A dropdown of checkboxes** (`.tx-multi`) suits two to six answers that people change often, such as where an alert goes. Place real checkboxes in `.tx-multi__list` and call `TEDxStage.multiChoice(el, { empty, all, onChange })`. The closed button states what is chosen, and the list stays open while people choose.

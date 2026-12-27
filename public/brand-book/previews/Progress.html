@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Progress</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271501">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271501">
-<link rel="stylesheet" href="../preview.css?v=202612271501">
-<script src="../assets/stage.js?v=202612271501"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271552">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271552">
+<link rel="stylesheet" href="../preview.css?v=202612271552">
+<script src="../assets/stage.js?v=202612271552"></script>
 <style>.demo-split { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; } .demo-split > .tx-prog { flex: 1 1 220px; } .demo-col { display: grid; gap: 18px; max-width: 520px; }</style></head>
 <body>
 <div class="tx-frame demo-col">
@@ -32,7 +32,7 @@
     <p class="tx-steps__cap" aria-live="polite"></p>
     <ol class="tx-steps__list">
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">1</span></span><span class="tx-steps__lab">Your details</span></li>
-      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Ticket type</span></li>
+      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Your answers</span></li>
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">3</span></span><span class="tx-steps__lab">Volunteer shift</span></li>
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">4</span></span><span class="tx-steps__lab">Confirm</span></li>
     </ol>
@@ -55,7 +55,7 @@ document.getElementById('go').onclick = function () {
 var counts = [0.68, 0.74, 0.81, 0.93, 1];
 var ci = 0;
 document.getElementById('rf').onclick = function () { ci = (ci + 1) % counts.length; ring.set(counts[ci]); };
-var labels = ['Continue to ticket type', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
+var labels = ['Continue to your answers', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
 var next = document.getElementById('next'), back = document.getElementById('back');
 function paint() { var i = st.index(); next.textContent = labels[i]; back.disabled = i === 0 || i >= 4; }
 next.onclick = function () { if (st.index() >= 4) st.go(0); else st.next(); paint(); };

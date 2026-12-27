@@ -615,67 +615,6 @@
   }
 
   /* scramble(el, {ms, stagger}): letters resolve from random glyphs, left to right. */
-  var GLYPHS = { up: 'ABCDEFGHJKLMNPRSTUVXYZ', low: 'abcdeghknopqrsuvxyz', num: '0123456789', sym: '-+=/:' };
-  function glyph(ch) { var set = /[A-Z]/.test(ch) ? GLYPHS.up : /[a-z]/.test(ch) ? GLYPHS.low : /\d/.test(ch) ? GLYPHS.num : GLYPHS.sym; return set[(Math.random() * set.length) | 0]; }
-  function scramble(el, o) {
-    el = $(el); o = o || {};
-    var text = el.getAttribute('data-text') || el.textContent.trim();
-    el.setAttribute('data-text', text); el.setAttribute('aria-label', text); el.classList.add('tx-scr');
-    if (el._txScr) cancelAnimationFrame(el._txScr);
-    if (S.reduced()) { el.textContent = text; el.removeAttribute('aria-label'); return { replay: function () {} }; }
-    el.innerHTML = '';
-    var cells = [];
-    text.split(' ').forEach(function (word, wi) {
-      if (wi) el.appendChild(document.createTextNode(' '));
-      var w = document.createElement('span'); w.className = 'tx-scr__w'; w.setAttribute('aria-hidden', 'true'); el.appendChild(w);
-      word.split('').forEach(function (ch) {
-        var c = document.createElement('span'); c.className = 'tx-scr__c';
-        c.innerHTML = '<span class="tx-scr__f"></span><span class="tx-scr__g"></span>';
-        c.firstChild.textContent = ch; c.lastChild.textContent = glyph(ch); w.appendChild(c); cells.push(c);
-      });
-    });
-    var stagger = o.stagger || Math.max(24, Math.min(60, (o.ms || 1100) / cells.length)), t0 = performance.now() + (o.delay || 0), lastSwap = 0;
-    function frame(now) {
-      var all = true, swap = now - lastSwap > 55; if (swap) lastSwap = now;
-      cells.forEach(function (c, i) {
-        if (c.classList.contains('is-done')) return;
-        if (now - t0 >= 240 + i * stagger) { c.classList.add('is-done'); return; }
-        all = false; if (swap) c.lastChild.textContent = glyph(c.firstChild.textContent);
-      });
-      if (!all) el._txScr = requestAnimationFrame(frame);
-    }
-    el._txScr = requestAnimationFrame(frame);
-    return { replay: function () { el.textContent = text; scramble(el, o); } };
-  }
-
-  /* wordRoll(el, words, {ms, cycles}): rotates words in place while the box width springs to
-     fit. Stops after a couple of cycles, pauses off screen, and stays still under reduced motion. */
-  function wordRoll(el, words, o) {
-    el = $(el); o = o || {};
-    var bin = S.bin(el, 'wordRoll', true);
-    var ms = o.ms || 2400, cycles = o.cycles == null ? 2 : o.cycles, i = 0, steps = 0, timer = null, visible = true;
-    el.classList.add('tx-wroll'); el.innerHTML = '';
-    var sr = document.createElement('span'); sr.className = 'tx-sr'; sr.textContent = words[0];
-    el.parentNode.insertBefore(sr, el); el.setAttribute('aria-hidden', 'true');
-    var spans = words.map(function (w, j) { var s = document.createElement('span'); s.textContent = w; if (j === 0) s.className = 'is-in'; el.appendChild(s); return s; });
-    function fit() { el.style.width = spans[i].offsetWidth + 'px'; }
-    function next() {
-      if (!visible || document.hidden) { timer = setTimeout(next, ms); return; }
-      var cur = spans[i]; i = (i + 1) % spans.length; steps++;
-      cur.classList.remove('is-in'); cur.classList.add('is-out');
-      var nx = spans[i]; nx.classList.remove('is-out'); void nx.offsetWidth; nx.classList.add('is-in');
-      setTimeout(function () { cur.classList.remove('is-out'); }, 560);
-      fit();
-      if (cycles && steps >= cycles * spans.length) return;
-      timer = setTimeout(next, ms);
-    }
-    fit();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }); io.observe(el); bin.add(function () { io.disconnect(); }); }
-    bin.add(function () { clearTimeout(timer); sr.remove(); });
-    if (!S.reduced()) timer = setTimeout(next, ms);
-    return { destroy: bin.destroy, stop: function () { clearTimeout(timer); }, replay: function () { clearTimeout(timer); steps = 0; if (!S.reduced()) timer = setTimeout(next, 300); } };
-  }
 
   /* odometer(el, value, {from}): formats with commas and rolls each digit column to the value. */
   function odometer(el, value, o) {
@@ -703,7 +642,7 @@
 
   Object.assign(S, { toggle: toggle, field: field, counter: counter, phone: phone, segmented: segmented, stepper: stepper, slider: slider, rating: rating,
     otp: otp, resend: resend, fileDrop: fileDrop, magnetic: magnetic, hold: hold, copyButton: copyButton, burst: burst,
-    scramble: scramble, wordRoll: wordRoll, odometer: odometer });
+    odometer: odometer });
 })();
 
 /* Pickers. Every one takes { name, required, disabled, emptyMessage, validate, onChange } and returns
@@ -1664,76 +1603,4 @@
   }
 
   Object.assign(S, { shake: shake, validateForm: validateForm, groupError: groupError });
-})();
-
-/* timeWheel(el, {step, value, name, required, onChange}): hour, minute and AM/PM wheels. value is
-   minutes after midnight or "14:30". Returns { value, get, set, reset, disable, validate, destroy }. */
-(function () {
-  var S = window.TEDxStage;
-  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
-  function timeWheel(el, o) {
-    el = $(el); o = o || {};
-    /* A wheel always shows a time, so a required one counts as answered only once it has been moved. */
-    var bin = S.bin(el, 'picker', true), E, touched = o.value != null;
-    function mins(x) { if (x == null || x === '') return null; if (typeof x === 'number') return x; var p = /^(\d{1,2}):(\d{2})$/.exec(x); return p ? +p[1] * 60 + +p[2] : null; }
-    var step = o.step || 5, ROW = 44, ms = [], v = mins(o.value) == null ? 540 : mins(o.value), start = v, was = touched, said = null;
-    for (var m = 0; m < 60; m += step) ms.push(m);
-    function pad(n) { return (n < 10 ? '0' : '') + n; }
-    var defs = [
-      { name: 'Hour', items: [12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(String) },
-      { name: 'Minute', items: ms.map(pad) },
-      { name: 'AM or PM', items: ['AM', 'PM'] }
-    ];
-    el.classList.add('tx-wheel'); el.setAttribute('role', 'group'); el.textContent = '';
-    var cols = defs.map(function (d, i) {
-      if (i === 1) { var s = document.createElement('span'); s.className = 'tx-wheel__sep'; s.setAttribute('aria-hidden', 'true'); s.textContent = ':'; el.appendChild(s); }
-      var cell = document.createElement('div'), c = document.createElement('div');
-      cell.className = 'tx-wheel__cell'; c.className = 'tx-wheel__col'; c.tabIndex = 0;
-      c.setAttribute('role', 'spinbutton'); c.setAttribute('aria-label', d.name); c.setAttribute('aria-valuemin', 0); c.setAttribute('aria-valuemax', d.items.length - 1);
-      c.innerHTML = d.items.map(function (t) { return '<span aria-hidden="true"><b>' + t + '</b></span>'; }).join('');
-      cell.appendChild(c); el.appendChild(cell);
-      var api = { el: c, at: 0, n: d.items.length, go: null }, typed = '', typedT = 0, idle = 0;
-      function draw() {
-        var y = c.scrollTop / ROW, at = Math.max(0, Math.min(api.n - 1, Math.round(y)));
-        for (var k = 0; k < api.n; k++) {
-          var q = k - y, b = c.children[k].firstChild, a = Math.min(3, Math.abs(q));
-          b.style.setProperty('--r', (-q * 20).toFixed(1) + 'deg'); b.style.setProperty('--o', (1 - a * 0.3).toFixed(2)); b.style.setProperty('--s', (1 - a * 0.07).toFixed(3));
-        }
-        if (at !== api.at) { api.at = at; label(); }
-      }
-      function label() { c.setAttribute('aria-valuenow', api.at); c.setAttribute('aria-valuetext', d.items[api.at]); }
-      api.go = function (k, still) {
-        k = Math.max(0, Math.min(api.n - 1, k)); api.at = k; label();
-        c.scrollTo({ top: k * ROW, behavior: still || S.reduced() ? 'auto' : 'smooth' }); if (still) draw(); settle();
-      };
-      function settle() { clearTimeout(idle); idle = setTimeout(tell, 140); }
-      bin.on(c, 'scroll', function () { requestAnimationFrame(draw); settle(); }, { passive: true });
-      bin.on(c, 'click', function (e) { var s = e.target.closest('span'); if (s && !E.disabled()) api.go(Array.prototype.indexOf.call(c.children, s)); });
-      bin.on(c, 'keydown', function (e) {
-        if (E.disabled()) return;
-        /* Up moves to the later value, as a spinbutton does */
-        var k = { ArrowUp: api.at + 1, ArrowDown: api.at - 1, PageUp: api.at + 3, PageDown: api.at - 3, Home: 0, End: api.n - 1 }[e.key];
-        if (k != null) { e.preventDefault(); api.go(k); return; }
-        if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { var to = cols[i + (e.key === 'ArrowRight' ? 1 : -1)]; if (to) { e.preventDefault(); to.el.focus(); } return; }
-        if (!/^[0-9apAP]$/.test(e.key) || e.metaKey || e.ctrlKey) return;
-        clearTimeout(typedT); typed += e.key.toLowerCase(); typedT = setTimeout(function () { typed = ''; }, 900);
-        var hit = d.items.findIndex(function (t) { return i === 1 && typed.length > 1 ? t === typed : i === 0 ? t === typed : t.toLowerCase().indexOf(typed) === 0; });
-        if (hit >= 0) { e.preventDefault(); api.go(hit); }
-      });
-      api.stop = function () { clearTimeout(idle); clearTimeout(typedT); }; api.draw = draw; return api;
-    });
-    function get() { return (cols[2].at * 12 + cols[0].at) * 60 + ms[cols[1].at]; }
-    function text(t) { var h = Math.floor(t / 60); return ((h % 12) || 12) + ':' + pad(t % 60) + ' ' + (h >= 12 ? 'PM' : 'AM'); }
-    function tell() { var t = get(); if (t === said) return; var first = said == null; said = t; if (first) return; touched = true; E.changed(); if (o.onChange) o.onChange(t, text(t)); }
-    function set(t, still) { cols[0].go(Math.floor(t / 60) % 12, still); cols[1].go(Math.round((t % 60) / step), still); cols[2].go(t >= 720 ? 1 : 0, still); }
-    set(v, true); said = get();
-    bin.add(function () { cols.forEach(function (c) { c.stop(); }); });
-    /* a wheel built inside a closed dialog has no height yet, so place it again once it appears */
-    if ('IntersectionObserver' in window) { var seen = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { seen.disconnect(); cols.forEach(function (c) { c.go(c.at, true); }); } }); seen.observe(el); bin.add(function () { seen.disconnect(); }); }
-    E = S.entry(el, bin, o, { read: function () { return touched ? get() : null; }, form: function () { var t = get(); return touched ? pad(Math.floor(t / 60)) + ':' + pad(t % 60) : ''; }, message: 'Please choose a time.',
-      restore: function () { touched = was; said = start; set(start, true); }, focus: function () { return cols[0].el; }, target: function () { return el; }, controls: function () { return cols.map(function (c) { return c.el; }); } });
-    return E.join({ get value() { return touched ? get() : null; }, get: get, set: function (t) { said = mins(t); touched = true; set(said); E.write(); } });
-  }
-
-  S.timeWheel = timeWheel;
 })();

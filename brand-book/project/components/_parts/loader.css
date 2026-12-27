@@ -5,7 +5,6 @@
 .tx-voice i { flex: none; width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(0.07); }
 .tx-voice i.is-past { background: var(--accent); }
 @keyframes tx-say { 0%, 62%, 100% { transform: scaleY(0.07); } 12% { transform: scaleY(var(--h)); } 24% { transform: scaleY(calc(var(--h) * 0.42)); } 36% { transform: scaleY(calc(var(--h) * 0.88)); } 48% { transform: scaleY(calc(var(--h) * 0.3)); } }
-@keyframes tx-say-once { 0% { transform: scaleY(0); } 26% { transform: scaleY(var(--h)); } 44% { transform: scaleY(calc(var(--h) * 0.4)); } 62% { transform: scaleY(calc(var(--h) * 0.8)); } 100% { transform: scaleY(0.07); } }
 @keyframes tx-show { from { opacity: 0; } }
 @keyframes tx-loader-label { from { opacity: 0; transform: translateY(4px); } }
 
@@ -25,28 +24,15 @@
 .tx-stage .tx-loader--cover, .tx-loader--cover.tx-stage { background: var(--stage-black); }
 .tx-loader[data-leaving] { pointer-events: none; }
 
-/* ── Title sequence: the logo appears whole, and the voice line then speaks once and settles ── */
-.tx-boot { position: relative; isolation: isolate; box-sizing: border-box; display: grid; place-items: center; min-height: 100%; padding: 24px 16px; overflow: hidden; background: #000; color: #fff; }
-.tx-boot__in { width: min(78%, 560px); }
-.tx-boot__mark { display: block; }
-.tx-boot__mark img { display: block; width: 100%; height: auto; }
-.tx-boot .tx-voice { --voice-h: clamp(26px, 6vw, 44px); color: #fff; }
-.tx-boot.is-paused * { animation-play-state: paused !important; }
-
 @media (prefers-reduced-motion: no-preference) {
   .tx-loader.is-on .tx-loader__mark { animation: tx-show 360ms ease-out backwards; }
   .tx-loader--short.is-on .tx-loader__mark { animation-duration: 160ms; }
   .tx-loader.is-on .tx-voice i { animation: tx-say 2400ms ease-in-out calc(260ms + var(--i) * 22ms) infinite backwards; }
   .tx-loader--short.is-on .tx-voice i { animation-delay: calc(60ms + var(--i) * 22ms); }
   .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 420ms var(--ease-out) 300ms backwards; }
-  .tx-boot.is-on .tx-boot__mark { animation: tx-show 520ms ease-out 120ms backwards; }
-  .tx-boot.is-on .tx-voice i { animation: tx-say-once 1250ms ease-in-out calc(480ms + var(--c) * 14ms) backwards; }
-  .tx-boot--short.is-on .tx-boot__mark { animation: tx-show 240ms ease-out backwards; }
-  .tx-boot--short.is-on .tx-voice { animation: tx-show 300ms ease-out 200ms backwards; }
-  .tx-boot--short.is-on .tx-voice i { animation: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .tx-loader .tx-voice i { transform: scaleY(calc(var(--h) * 0.6)); }
   .tx-loader.is-on .tx-voice { animation: tx-load-fade 1800ms ease-in-out infinite; }
-  .tx-boot.is-on .tx-boot__in { animation: tx-show 240ms ease-out backwards; }
 }
+@keyframes tx-load-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }

@@ -21,6 +21,7 @@ Several components do similar work, so this page says which one suits each situa
 | The next step of a form | **Button**, inverse, with "Continue" | Red, because the form is not finished |
 | The last step of a form | **Button**, primary, with the result as its label | "Submit" |
 | Saving the date | `addToCalendar()`, in **Button** | A link to only one calendar |
+| Several settings on one page | **Save bar** | A Save button beside each setting |
 | Something that is hard to undo | Hold to confirm, in **Button motion** | A quiet button with no question |
 | Several actions for one item | A menu, in **Popover** | Four small buttons in a row |
 | A choice between views | **Tabs** | Buttons that look pressed |
@@ -33,6 +34,7 @@ Several components do similar work, so this page says which one suits each situa
 | Two or three short options | The segmented control (see **Choices**) |
 | Five to seven options | **Select** |
 | A long list, such as schools | The combobox (see **Select**) |
+| Several answers that change often, such as where an alert goes | The dropdown of checkboxes (see **Select**) |
 | Several answers from a list | Checkboxes up to about six, and tags beyond that |
 | Yes or no, saved with the form | A checkbox for consent, and the switch for a preference |
 | A small number | The stepper (see **Number input**) |
@@ -46,23 +48,23 @@ Several components do similar work, so this page says which one suits each situa
 | A date that people know by heart, such as a birthday | The typed date (see **Date picker**) |
 | A first and a last day that belong together | **Date range picker** |
 | A few fixed times, some of which may be full | Time slots (see **Time picker**) |
-| Any time, mostly on laptops | The time field (see **Time picker**) |
-| Any time, mostly on phones | **Time wheel** |
+| Any other time | The time field (see **Time picker**) |
 
-## Showing people and the programme
+## Showing work and information
 
 | Situation | Use |
 |---|---|
-| All speakers, with links to their pages | **Speaker card** in a grid |
-| Four to seven speakers as a feature | **Speaker line-up** |
-| The full programme | **Agenda** |
-| The programme told session by session | **Session stack** |
-| What is on stage now | **Programme board** |
-| A talk to watch or to read | **Talk video** |
-| A speaker whose name is not public yet | The open place (see **Speaker card**) |
-| A new time or a cancelled session | The changes in **Agenda** |
-| The day itself, and the days after it | The phases in **Countdown** |
-| The theme of the event | **Lit text** |
+| What the reader should do now | **Next step** |
+| Items of one kind, with one detail each | **List** |
+| Several facts about each item | **Table** |
+| Work by stage | **Board** |
+| Small steps inside one task | **Checklist** |
+| Three to six figures | **Stats** |
+| A comparison, a trend or a busy period | **Charts** |
+| Detail that few people need | **Accordion** |
+| One idea that stands apart | **Card** |
+| Views of the same page | **Tabs** |
+| Pages of the site | **App menu** |
 
 ## Waiting
 
@@ -70,12 +72,11 @@ Several components do similar work, so this page says which one suits each situa
 |---|---|
 | A button is working | The busy state of **Button** |
 | The page or a section is loading, and its layout is known | **Skeleton** |
-| The layout is not known | **Loaders** |
 | The length of the wait is known | **Progress** |
-| The first visit, or a wait of more than two seconds | **Loading logo** |
+| The layout is not known, the first visit, or a wait of more than two seconds | **Loading logo** |
 
 ## How many at once
 
-- One red button, one stage and one large scroll effect in each view.
-- Use **Lit text** once on a page at most.
-- Never combine two entrances on the same element.
+- One red button in each view, and usually the **Next step** holds it.
+- One amber figure in a row of **Stats**.
+- Two charts side by side at most.

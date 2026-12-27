@@ -1,4 +1,4 @@
-<!-- @dsCard group="Feedback" height=600 subtitle="A bar with a moving band, a rolling ring and steps for long forms" -->
+<!-- @dsCard group="Dashboard" height=600 subtitle="A bar with a moving band, a rolling ring and steps for long forms" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Progress</title>
@@ -27,7 +27,7 @@
     <p class="tx-steps__cap" aria-live="polite"></p>
     <ol class="tx-steps__list">
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">1</span></span><span class="tx-steps__lab">Your details</span></li>
-      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Ticket type</span></li>
+      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Your answers</span></li>
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">3</span></span><span class="tx-steps__lab">Volunteer shift</span></li>
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">4</span></span><span class="tx-steps__lab">Confirm</span></li>
     </ol>
@@ -50,7 +50,7 @@ document.getElementById('go').onclick = function () {
 var counts = [0.68, 0.74, 0.81, 0.93, 1];
 var ci = 0;
 document.getElementById('rf').onclick = function () { ci = (ci + 1) % counts.length; ring.set(counts[ci]); };
-var labels = ['Continue to ticket type', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
+var labels = ['Continue to your answers', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
 var next = document.getElementById('next'), back = document.getElementById('back');
 function paint() { var i = st.index(); next.textContent = labels[i]; back.disabled = i === 0 || i >= 4; }
 next.onclick = function () { if (st.index() >= 4) st.go(0); else st.next(); paint(); };

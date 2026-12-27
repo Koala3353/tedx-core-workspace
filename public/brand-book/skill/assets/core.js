@@ -102,39 +102,6 @@
     return api;
   }
 
-  /* reveal(root): elements with data-tx-reveal="rise|focus|wipe|down|brighten" get .is-in
-     when 15% visible. Set style="--i:N" for a stagger. once=false replays on re-entry. */
-  function reveal(root, opts) {
-    opts = opts || {}; revealed = true;
-    var els = $$('[data-tx-reveal], .tx-words', root);
-    function out(fn) { fn.destroy = fn; return fn; }
-    if (reduced() || !('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('is-in'); }); return out(function () {}); }
-    var io = new IntersectionObserver(function (entries) {
-      entries.forEach(function (en) {
-        if (en.isIntersecting) { en.target.classList.add('is-in'); if (opts.once !== false) io.unobserve(en.target); }
-        else if (opts.once === false) en.target.classList.remove('is-in');
-      });
-    }, { threshold: opts.threshold || 0.15, rootMargin: opts.rootMargin || '0px 0px -5% 0px' });
-    els.forEach(function (e) { io.observe(e); });
-    return out(function () { io.disconnect(); });
-  }
-
-  /* words(el): splits a heading into word spans that rise one by one (75ms stagger). */
-  function words(el) {
-    el = $(el); if (!el || el.dataset.txSplit) return el;
-    var text = el.textContent.trim().split(/\s+/);
-    el.setAttribute('aria-label', el.textContent.trim());
-    el.textContent = '';
-    text.forEach(function (w, i) {
-      var o = document.createElement('span'); o.className = 'tx-w'; o.setAttribute('aria-hidden', 'true');
-      var s = document.createElement('span'); s.textContent = w; o.style.setProperty('--i', i);
-      s.style.setProperty('--i', i); o.appendChild(s); el.appendChild(o);
-      if (i < text.length - 1) el.appendChild(document.createTextNode(' '));
-    });
-    el.classList.add('tx-words'); el.dataset.txSplit = '1';
-    return el;
-  }
-
   /* rollDigits(el, value, pad): each digit rolls to its new value, and the whole number is read out as one. */
   function rollDigits(el, value, pad) {
     el = $(el); var s = String(value); while (s.length < (pad || 1)) s = '0' + s;
@@ -294,62 +261,155 @@
     id = requestAnimationFrame(f); return function () { cancelAnimationFrame(id); };
   }
 
-  window.TEDxStage = { version: '5.0.0', reduced: reduced, onReduced: onReduced, reveal: reveal, words: words,
+  window.TEDxStage = { version: '6.0.0', reduced: reduced, onReduced: onReduced,
     countdown: countdown, rollDigits: rollDigits, tabs: tabs, accordion: accordion, morph: morph, nudge: nudge, celebrate: celebrate, drawArt: drawArt, spring: spring,
     timeLeft: timeLeft, destroy: destroy, bin: bin, entry: entry };
 })();
-/* agendaFilter(filter, list)               the programme, one session at a time
-   eventPhase(el, {opens, ends, onChange})  before, during and after the event
-   printTicket(ticket)                      prints the ticket on a page of its own */
+/* calendarFile(event), calendarLinks(event) and addToCalendar(button, event).
+   event: { title, start (ISO), end (ISO), where, note } */
 (function () {
   var S = window.TEDxStage;
   function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
-  function $$(q, r) { return Array.prototype.slice.call(r.querySelectorAll(q)); }
-  function say(text) {
-    var d = document.getElementById('tx-live');
-    if (!d) { d = document.createElement('div'); d.id = 'tx-live'; d.className = 'tx-sr'; d.setAttribute('aria-live', 'polite'); document.body.appendChild(d); }
-    d.textContent = ''; setTimeout(function () { d.textContent = text; }, 40);
-  }
-  function time(x) { return x == null ? null : new Date(x).getTime(); }
-  function replay(el, name) { el.classList.remove(name); void el.offsetWidth; el.classList.add(name); }
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
 
-  function agendaFilter(bar, list) {
-    bar = $(bar); list = $(list); var bin = S.bin(bar, 'agendaFilter'), btns = $$('button', bar), rows = $$('li', list);
-    function show(key, person) {
-      var n = 0; btns.forEach(function (b) { b.setAttribute('aria-pressed', String((b.getAttribute('data-show') || '') === key)); });
-      rows.forEach(function (r) { r.hidden = !!key && r.getAttribute('data-session') !== key; r.classList.toggle('is-first', !r.hidden && n === 0); if (!r.hidden) n++; });
-      if (person) say(n + (n === 1 ? ' item is' : ' items are') + ' shown.');
+  function calendarFile(o) {
+    function stamp(d) { return new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, ''); }
+    function safe(t) { return String(t || '').replace(/([\\;,])/g, '\\$1').replace(/\r?\n/g, '\\n'); }
+    var ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//TEDxAteneodeManilaU//Registration//EN', 'BEGIN:VEVENT',
+      'UID:' + stamp(o.start) + '-' + Math.random().toString(36).slice(2) + '@tedxateneodemanilau', 'DTSTAMP:' + stamp(Date.now()), 'DTSTART:' + stamp(o.start), 'DTEND:' + stamp(o.end || o.start),
+      'SUMMARY:' + safe(o.title), 'LOCATION:' + safe(o.where), 'DESCRIPTION:' + safe(o.note), 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+    var a = el('a'), url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.href = url; a.download = 'tedxateneodemanilau.ics'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+  }
+
+  /* calendarLinks({ title, start, end, where, note }): the addresses that open a filled-in event in Google or Outlook. */
+  function calendarLinks(o) {
+    var a = new Date(o.start), b = new Date(o.end || o.start), q = encodeURIComponent;
+    function g(d) { return d.toISOString().replace(/[-:]|\.\d{3}/g, ''); }
+    return {
+      google: 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + q(o.title || '') + '&dates=' + g(a) + '/' + g(b) + '&location=' + q(o.where || '') + '&details=' + q(o.note || ''),
+      outlook: 'https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=' + q(o.title || '') + '&startdt=' + q(a.toISOString()) + '&enddt=' + q(b.toISOString()) + '&location=' + q(o.where || '') + '&body=' + q(o.note || '')
+    };
+  }
+
+  /* addToCalendar(button, { title, start, end, where, note, onAdd }): turns a button into a menu with
+     Google Calendar, Apple Calendar, Outlook and a file for any other calendar. */
+  function addToCalendar(btn, o) {
+    btn = $(btn);
+    if (!btn.querySelector('.tx-btn__caret')) btn.insertAdjacentHTML('beforeend', '<svg class="tx-btn__caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>');
+    var m = el('div', 'tx-float tx-menu'); m.setAttribute('aria-label', 'Choose a calendar');
+    [['google', 'Google Calendar'], ['apple', 'Apple Calendar'], ['outlook', 'Outlook'], ['file', 'Another calendar (.ics file)']].forEach(function (x) { var b = el('button', 'tx-menu__item', x[1]); b.type = 'button'; b.setAttribute('role', 'menuitem'); b.dataset.value = x[0]; m.appendChild(b); });
+    btn.insertAdjacentElement('afterend', m);
+    var h = S.menu(btn, m, { onSelect: function (v) {
+      var url = calendarLinks(o)[v];
+      if (o.onAdd && o.onAdd(v) === false) return;
+      if (url) window.open(url, '_blank', 'noopener'); else calendarFile(o);
+    } });
+    return { open: h.open, close: h.close, destroy: function () { h.destroy(); m.remove(); } };
+  }
+
+  Object.assign(S, { calendarFile: calendarFile, calendarLinks: calendarLinks, addToCalendar: addToCalendar });
+})();
+
+/* Dashboard helpers.
+   chart(el)                       draws the bars in once, and swaps the picture for its table
+   columns(el, { label, series, points })   a column chart inside a .tx-chart; points: [{ label, values: [n, n] }]
+   checklist(el, { onChange })     keeps the count and the bar in step with the boxes
+   saveBar(bar, form, { onSave })  appears when an answer changes; onSave returns a promise
+   multiChoice(el, { empty, onChange })     a dropdown of checkboxes that states what is chosen */
+(function () {
+  var S = window.TEDxStage;
+  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
+  function all(q, r) { return [].slice.call(r.querySelectorAll(q)); }
+  function add(to, tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; to.appendChild(n); return n; }
+
+  function chart(el) {
+    el = $(el);
+    var bin = S.bin(el, 'chart'), btn = el.querySelector('.tx-chart__swap'), plot = el.querySelector('.tx-chart__plot'), table = el.querySelector('.tx-table'), word = btn && btn.textContent;
+    function show(asTable) { plot.hidden = asTable; table.hidden = !asTable; btn.setAttribute('aria-pressed', String(asTable)); }
+    if (btn && plot && table) { show(false); bin.on(btn, 'click', function () { show(table.hidden); }); btn.textContent = word; }
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { el.classList.add('is-drawn'); io.disconnect(); } }, { threshold: 0.2 });
+      io.observe(el); bin.add(function () { io.disconnect(); });
     }
-    btns.forEach(function (b) { bin.on(b, 'click', function () { show(b.getAttribute('data-show') || '', true); }); });
-    bin.add(function () { rows.forEach(function (r) { r.hidden = false; r.classList.remove('is-first'); }); }); show('');
-    return { show: function (k) { show(k || ''); }, destroy: bin.destroy };
+    bin.add(function () { el.classList.remove('is-drawn'); });
+    return { showTable: function (on) { show(on !== false); }, destroy: bin.destroy };
   }
 
-  function eventPhase(el, o) {
-    el = $(el); o = o || {}; var bin = S.bin(el, 'eventPhase'), now = null, fixed = null;
+  function columns(el, o) {
+    el = $(el);
+    var bin = S.bin(el, 'columns', true), top = Math.max.apply(null, o.points.map(function (p) { return Math.max.apply(null, p.values); }).concat(1));
+    var step = Math.pow(10, Math.floor(Math.log(top) / Math.LN10)), max = [1, 2, 4, 5, 10].map(function (k) { return k * step; }).filter(function (m) { return m >= top; })[0];
+    if (max < 2) max = 2;
+    el.textContent = ''; el.className = 'tx-cols'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', o.label);
+    var y = add(el, 'div', 'tx-cols__y'); y.setAttribute('aria-hidden', 'true');
+    [max, max / 2, 0].forEach(function (n) { add(y, 'span', '', n); });
+    var p = add(el, 'div', 'tx-cols__p'), x = add(el, 'div', 'tx-cols__x'); x.setAttribute('aria-hidden', 'true');
+    o.points.forEach(function (pt, i) {
+      var said = pt.label + ': ' + pt.values.map(function (v, k) { return v + ' ' + o.series[k].toLowerCase(); }).join(', ');
+      var g = add(p, 'div', 'tx-cols__g'); g.tabIndex = 0; g.setAttribute('role', 'img'); g.setAttribute('aria-label', said); g.setAttribute('data-tip', said);
+      pt.values.forEach(function (v, k) { var b = add(g, 'i'); b.style.cssText = '--c:var(--c' + (k + 1) + ');--v:' + v / max * 100 + '%;--i:' + i; });
+      add(x, 'span', '', pt.label);
+    });
+    var tip = S.tooltip(el); bin.add(tip.destroy);
+    return { destroy: bin.destroy };
+  }
+
+  function checklist(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'checklist'), say = el.querySelector('[data-count]'), bar = el.querySelector('.tx-todo__bar i');
     function paint() {
-      var t = Date.now(), p = fixed || (t < time(o.opens) ? 'before' : t < time(o.ends) ? 'during' : 'after'); if (p === now) return;
-      var first = now === null; now = p; el.setAttribute('data-now', p); if (!first) { replay(el, 'is-changed'); if (o.onChange) o.onChange(p); }
+      var boxes = all('input[type=checkbox]', el), done = boxes.filter(function (b) { return b.checked; }).length;
+      if (say) say.textContent = done + ' of ' + boxes.length + ' done';
+      if (bar) bar.style.setProperty('--v', boxes.length ? done / boxes.length : 0);
+      return { done: done, total: boxes.length };
     }
-    if (!o.opens || !o.ends) throw new Error('eventPhase: please pass the time the doors open and the time the event ends.');
-    var timer = setInterval(paint, 1000); bin.add(function () { clearInterval(timer); el.classList.remove('is-changed'); el.removeAttribute('data-now'); }); paint();
-    return { get phase() { return now; }, preview: function (p) { fixed = p || null; paint(); }, destroy: bin.destroy };
+    bin.on(el, 'change', function (e) { var c = paint(); if (o.onChange) o.onChange(e.target, c); });
+    bin.onReset(el, paint); paint();
+    return { refresh: paint, destroy: bin.destroy };
   }
 
-  /* A copy is printed by itself, in black on white, and removed when the print window closes. */
-  function printTicket(t) {
-    t = $(t); var page = document.createElement('div'), root = document.documentElement; page.className = 'tx-printout'; page.setAttribute('aria-hidden', 'true');
-    var copy = t.cloneNode(true); copy.classList.remove('is-new'); copy.removeAttribute('id'); page.appendChild(copy); document.body.appendChild(page); root.classList.add('tx-printing');
-    function done() { window.removeEventListener('afterprint', done); root.classList.remove('tx-printing'); page.remove(); }
-    window.addEventListener('afterprint', done); window.print();
+  function saveBar(bar, form, o) {
+    bar = $(bar); form = $(form); o = o || {};
+    var bin = S.bin(bar, 'saveBar'), save = bar.querySelector('[data-save]'), undo = bar.querySelector('[data-discard]'), msg = bar.querySelector('p'), was = msg.textContent, busy = false, first = read();
+    function read() { return JSON.stringify(Array.from(new FormData(form)).map(function (x) { return [x[0], x[1] && x[1].name || String(x[1])]; })); }
+    function dirty() { return read() !== first; }
+    function paint() { var on = dirty() || busy; if (on) bar.setAttribute('data-open', ''); else bar.removeAttribute('data-open'); if (!busy) msg.textContent = was; }
+    function run() {
+      if (busy || !dirty()) return; busy = true; var sent = read();
+      S.morph(save, Promise.resolve(o.onSave ? o.onSave(new FormData(form)) : null), { doneLabel: 'Saved' }).then(function () { first = sent; busy = false; paint(); }, function () { busy = false; paint(); msg.textContent = o.failed || 'Your changes were not saved. Please try again.'; });
+    }
+    ['input', 'change'].forEach(function (n) { bin.on(form, n, function () { setTimeout(paint, 0); }); });
+    bin.on(form, 'submit', function (e) { e.preventDefault(); run(); });
+    bin.on(save, 'click', run); if (undo) bin.on(undo, 'click', function () { form.reset(); });
+    bin.onReset(form, paint);
+    bin.on(window, 'beforeunload', function (e) { if (dirty()) e.preventDefault(); });
+    paint();
+    return { dirty: dirty, save: run, destroy: bin.destroy };
   }
 
-  Object.assign(S, { agendaFilter: agendaFilter, eventPhase: eventPhase, printTicket: printTicket });
+  function multiChoice(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'multiChoice'), btn = el.querySelector('button'), list = el.querySelector('.tx-multi__list'), val = el.querySelector('.tx-pk-trigger__val');
+    function chosen() { return all('input:checked', list).map(function (i) { return i.value; }); }
+    function paint() {
+      var n = all('input', list), on = n.filter(function (i) { return i.checked; }).map(function (i) { return i.closest('label').textContent.trim(); });
+      val.textContent = !on.length ? (o.empty || 'None') : on.length === n.length && o.all ? o.all : on.join(', ');
+      val.classList.toggle('is-empty', !on.length);
+    }
+    var pop = S.popover(btn, list, { placement: 'bottom-start' }); bin.add(pop.destroy);
+    bin.on(btn, 'click', function () { list.style.width = Math.max(220, btn.offsetWidth) + 'px'; });
+    bin.on(list, 'change', function () { paint(); if (o.onChange) o.onChange(chosen()); });
+    bin.onReset(el, paint); paint();
+    return { get value() { return chosen(); }, open: pop.open, close: pop.close, destroy: bin.destroy };
+  }
+
+  Object.assign(S, { chart: chart, columns: columns, checklist: checklist, saveBar: saveBar, multiChoice: multiChoice });
 })();
 
 /* loader(el, { label, short }): the loading logo. The whole logo stays still while the voice line moves below it.
-   Returns { replay(), progress(0 to 1), done(), destroy() }. Call progress() only with a real figure.
-   boot(host, { mode: 'full' | 'short', logo }): the title sequence, which plays once. */
+   Returns { replay(), progress(0 to 1), done(), destroy() }. Call progress() only with a real figure. */
 (function () {
   var S = window.TEDxStage;
   /* The logo file sits next to stage.js (see Get started), so resolve it from this script's own URL. */
@@ -400,44 +460,14 @@
     return { replay: replay, progress: progress, done: done, destroy: bin.destroy };
   }
 
-  function boot(host, o) {
-    host = $(host); o = o || {};
-    var b = S.bin(host, 'boot', true);
-    host.classList.add('tx-boot'); host.classList.toggle('tx-boot--short', o.mode === 'short');
-    host.innerHTML = '<div class="tx-boot__in"><span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event">' + picture(o.logo || LOGO_SRC) + '</span>' + voice(61) + '</div>';
-    function go() { host.classList.remove('is-on'); void host.offsetWidth; host.classList.add('is-on'); }
-    shown(host.querySelector('img'), go);
-    b.on(document, 'visibilitychange', function () { host.classList.toggle('is-paused', document.hidden); });
-    return { replay: go, destroy: b.destroy };
-  }
-  S.loader = loader; S.boot = boot;
+  S.loader = loader;
 })();
 
-/* pageBar(host): the loading line across the top. Returns { start(), done() }.
-   skeleton(el, { delay, min }): holds a skeleton back for 300ms so quick loads never flash,
+/* skeleton(el, { delay, min }): holds a skeleton back for 300ms so quick loads never flash,
    keeps it for at least 500ms once shown, then done(content) swaps the real content in. */
 (function () {
   var S = window.TEDxStage;
   function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
-
-  function pageBar(host) {
-    host = $(host);
-    var bar = document.createElement('div'), timer = 0;
-    bar.className = 'tx-pagebar' + (host ? ' tx-pagebar--in' : '');
-    bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Loading the page');
-    bar.innerHTML = '<i></i>'; bar.hidden = true; (host || document.body).appendChild(bar);
-    return {
-      destroy: function () { clearTimeout(timer); bar.remove(); },
-      start: function () {
-        clearTimeout(timer); bar.hidden = false; bar.removeAttribute('data-state');
-        void bar.offsetWidth; bar.dataset.state = 'run';
-      },
-      done: function () {
-        if (bar.dataset.state !== 'run') return;
-        bar.dataset.state = 'done'; timer = setTimeout(function () { bar.hidden = true; bar.removeAttribute('data-state'); }, 520);
-      }
-    };
-  }
 
   function skeleton(el, o) {
     el = $(el); o = o || {};
@@ -463,7 +493,35 @@
       }
     };
   }
-  Object.assign(S, { pageBar: pageBar, skeleton: skeleton });
+  Object.assign(S, { skeleton: skeleton });
+})();
+
+/* notice(el, {id, onClose}): one line above the page. Returns { close(), show(), destroy() }. */
+(function () {
+  var S = window.TEDxStage;
+  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
+
+  /* With an id, a dismissed notice stays away on this device. Change the id when the message changes. */
+  function notice(el, o) {
+    el = $(el); o = o || {};
+    var bin = S.bin(el, 'notice'), key = o.id ? 'tx-notice-' + o.id : null, x = el.querySelector('.tx-notice__x'), t = null;
+    function seen() { try { return key && localStorage.getItem(key) === '1'; } catch (e) { return false; } }
+    function close() {
+      if (el.hidden || el.hasAttribute('data-leaving')) return;
+      try { if (key) localStorage.setItem(key, '1'); } catch (e) { /* private browsing: it returns on the next visit */ }
+      var inside = el.contains(document.activeElement), next = el.nextElementSibling;
+      el.setAttribute('data-leaving', '');
+      t = setTimeout(function () { el.hidden = true; el.removeAttribute('data-leaving'); }, S.reduced() ? 0 : 260);
+      if (inside && next) { var to = next.querySelector('a[href], button:not([disabled])'); if (to) to.focus({ preventScroll: true }); }
+      if (o.onClose) o.onClose();
+    }
+    if (seen()) el.hidden = true;
+    if (x) bin.on(x, 'click', close);
+    bin.add(function () { clearTimeout(t); });
+    return { close: close, show: function () { clearTimeout(t); el.removeAttribute('data-leaving'); el.hidden = false; }, destroy: bin.destroy };
+  }
+
+  Object.assign(S, { notice: notice });
 })();
 
 /* Overlays and feedback: toaster, dialog, sheet, popover, tooltip, menu, progress, steps.
@@ -947,96 +1005,4 @@
   }
 
   Object.assign(S, { toaster: toaster, toast: toast, dialog: dialog, sheet: sheet, popover: popover, tooltip: tooltip, menu: menu, place: place, progress: progress, steps: steps });
-})();
-
-/* speakerLight(root)   a portrait moves closer towards the pointer, and on touch it follows the scroll */
-(function () {
-  var S = window.TEDxStage;
-  function $(q, r) { return typeof q === 'string' ? (r || document).querySelector(q) : q; }
-  function $$(q, r) { return Array.prototype.slice.call((r || document).querySelectorAll(q)); }
-
-  function speakerLight(el) {
-    el = $(el) || document; var host = el === document ? document.body : el, bin = S.bin(host, 'speakerLight');
-    bin.on(host, 'pointermove', function (e) {
-      if (e.pointerType !== 'mouse') return;
-      var p = e.target.closest && e.target.closest('.tx-speaker'); p = p && $('.tx-speaker__photo', p); if (!p) return;
-      var r = p.getBoundingClientRect();
-      p.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
-      p.style.setProperty('--my', Math.min(100, (e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
-    });
-    if (matchMedia('(hover: none)').matches && 'IntersectionObserver' in window) {
-      var io = new IntersectionObserver(function (list) { list.forEach(function (n) { n.target.classList.toggle('is-lit', n.isIntersecting); }); }, { rootMargin: '-30% 0px -30% 0px' });
-      $$('.tx-speaker', host).forEach(function (c) { io.observe(c); });
-      bin.add(function () { io.disconnect(); });
-    }
-    return { destroy: bin.destroy };
-  }
-
-  Object.assign(S, { speakerLight: speakerLight });
-})();
-
-/* The site frame: header, notice and talk video.
-   siteHeader(el)                       returns { open(), close(), destroy() }
-   notice(el, {id, onClose})            returns { close(), show(), destroy() }
-   talkVideo(el, {id, title, start, embed, onPlay})   returns { play(), stop(), destroy() } */
-(function () {
-  var S = window.TEDxStage;
-  function $(q) { return typeof q === 'string' ? document.querySelector(q) : q; }
-
-  /* On phones the links open from a button. Escape, a tap outside or a chosen link closes them. */
-  function siteHeader(el) {
-    el = $(el);
-    var bin = S.bin(el, 'siteHeader'), btn = el.querySelector('.tx-hd__btn'), nav = el.querySelector('.tx-hd__nav');
-    if (!nav.id) nav.id = 'tx-hd-' + Math.random().toString(36).slice(2, 8);
-    btn.setAttribute('aria-controls', nav.id); btn.setAttribute('aria-expanded', 'false'); el.classList.add('is-ready');
-    [].forEach.call(nav.querySelectorAll('li'), function (li, i) { li.style.setProperty('--i', i); });
-    function set(on, focus) { btn.setAttribute('aria-expanded', String(on)); el.classList.toggle('is-open', on); if (!on && focus) btn.focus(); }
-    function isOpen() { return el.classList.contains('is-open'); }
-    bin.on(btn, 'click', function () { set(!isOpen()); });
-    bin.on(el, 'keydown', function (e) { if (e.key === 'Escape' && isOpen()) { e.preventDefault(); set(false, true); } });
-    bin.on(el, 'focusout', function (e) { if (isOpen() && e.relatedTarget && !el.contains(e.relatedTarget)) set(false); });
-    bin.on(nav, 'click', function (e) { if (e.target.closest('a')) set(false); });
-    bin.on(document, 'pointerdown', function (e) { if (isOpen() && !el.contains(e.target)) set(false); });
-    bin.add(function () { set(false); el.classList.remove('is-ready'); });
-    return { open: function () { set(true); }, close: function () { set(false); }, destroy: bin.destroy };
-  }
-
-  /* With an id, a dismissed notice stays away on this device. Change the id when the message changes. */
-  function notice(el, o) {
-    el = $(el); o = o || {};
-    var bin = S.bin(el, 'notice'), key = o.id ? 'tx-notice-' + o.id : null, x = el.querySelector('.tx-notice__x'), t = null;
-    function seen() { try { return key && localStorage.getItem(key) === '1'; } catch (e) { return false; } }
-    function close() {
-      if (el.hidden || el.hasAttribute('data-leaving')) return;
-      try { if (key) localStorage.setItem(key, '1'); } catch (e) { /* private browsing: it returns on the next visit */ }
-      var inside = el.contains(document.activeElement), next = el.nextElementSibling;
-      el.setAttribute('data-leaving', '');
-      t = setTimeout(function () { el.hidden = true; el.removeAttribute('data-leaving'); }, S.reduced() ? 0 : 260);
-      if (inside && next) { var to = next.querySelector('a[href], button:not([disabled])'); if (to) to.focus({ preventScroll: true }); }
-      if (o.onClose) o.onClose();
-    }
-    if (seen()) el.hidden = true;
-    if (x) bin.on(x, 'click', close);
-    bin.add(function () { clearTimeout(t); });
-    return { close: close, show: function () { clearTimeout(t); el.removeAttribute('data-leaving'); el.hidden = false; }, destroy: bin.destroy };
-  }
-
-  /* Nothing loads from YouTube until someone presses play. Captions are switched on where the talk has them. */
-  function talkVideo(el, o) {
-    el = $(el); o = o || {};
-    var bin = S.bin(el, 'talkVideo'), frame = el.querySelector('.tx-video__frame'), btn = el.querySelector('.tx-video__play'), label = btn.querySelector('span'), was = label.textContent, icon = btn.querySelector('path'), d = icon && icon.getAttribute('d'), player = null;
-    function make() {
-      if (o.embed) return o.embed();
-      if (!/^[\w-]{11}$/.test(o.id || '')) throw new Error('talkVideo: id must be the 11 characters from the YouTube address.');
-      var f = document.createElement('iframe');
-      f.src = 'https://www.youtube-nocookie.com/embed/' + o.id + '?autoplay=1&cc_load_policy=1&rel=0' + (o.start ? '&start=' + Math.round(o.start) : '');
-      f.title = o.title || 'Talk video'; f.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin'; return f;
-    }
-    function play() { if (player) return; player = make(); frame.appendChild(player); label.textContent = o.stopLabel || 'Close video'; if (icon) icon.setAttribute('d', 'M6 6l12 12M18 6L6 18'); el.classList.add('is-playing'); if (o.onPlay) o.onPlay(); }
-    function stop() { if (!player) return; player.remove(); player = null; label.textContent = was; if (icon) icon.setAttribute('d', d); el.classList.remove('is-playing'); }
-    bin.on(btn, 'click', function () { if (player) stop(); else play(); }); bin.add(stop);
-    return { play: play, stop: stop, destroy: bin.destroy };
-  }
-
-  Object.assign(S, { siteHeader: siteHeader, notice: notice, talkVideo: talkVideo });
 })();

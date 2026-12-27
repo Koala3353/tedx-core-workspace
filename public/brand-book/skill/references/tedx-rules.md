@@ -34,12 +34,20 @@ These are TED's own requirements for a TEDx event, so they take priority over ev
 The homepage **must** carry all of the following. The **Site footer** component supplies the first four.
 
 - A visible link to the TEDx program at [ted.com/tedx](https://www.ted.com/tedx).
-- The "What is TEDx?" text with our event name, exactly as the Site footer has it.
+- The "What is TEDx?" text with our event name, exactly as it stands under **The required text** below.
 - The phrase "x = independently organized TED event", which is part of that text.
 - The licence line, word for word: "This independent TEDx event is operated under license from TED."
 - The date, the location, a description of the venue and information about the speakers, or a clear link to each.
 
 The homepage **must never** show a sponsor's or partner's name or logo, including in a footer, a carousel or a "supported by" line.
+
+## The required text
+
+This is TED's own wording with our name in it. Copy it as it is, and link "TEDx program" to https://www.ted.com/tedx.
+
+> **What is TEDx?**
+>
+> In the spirit of ideas worth spreading, TED has created a program called TEDx. TEDx is a program of local, self-organized events that bring people together to share a TED-like experience. Our event is called TEDxAteneodeManilaU, where x = independently organized TED event. At our TEDxAteneodeManilaU event, TEDTalks video and live speakers will combine to spark deep discussion and connection in a small group. The TED Conference provides general guidance for the TEDx program, but individual TEDx events, including ours, are self-organized.
 
 ## Rest of the website
 
@@ -73,7 +81,7 @@ The homepage **must never** show a sponsor's or partner's name or logo, includin
 ## Photographs
 
 - **Never** place anything on top of an event photograph: no text, labels, watermarks, logos or photographer's name.
-- Names and captions sit beside or below the picture, as they do in the SpeakerCard.
+- Names and captions sit beside or below the picture, never over it.
 - The photographer **must** be credited in the caption, the tags and the file's metadata.
 - Event photographs are uploaded to Flickr and released under the Creative Commons licence "Attribution, NonCommercial, NoDerivatives".
 

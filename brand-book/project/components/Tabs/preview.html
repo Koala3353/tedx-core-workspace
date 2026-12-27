@@ -1,20 +1,14 @@
-<!-- @dsCard group="Actions" height=260 subtitle="Segmented tabs with a sliding pill, and underline tabs" -->
+<!-- @dsCard group="Dashboard" height=300 subtitle="Underlined tabs that switch between views of the same page" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tabs</title></head>
 <body>
-<div class="tx-frame">
-  <div class="tx-tabs" style="justify-self:start" role="tablist" aria-label="Part of the programme" id="t1"><span class="tx-tabs__pill" aria-hidden="true"></span>
-    <button class="tx-tabs__tab" role="tab" aria-selected="true">Session one</button><button class="tx-tabs__tab" role="tab" aria-selected="false">Session two</button><button class="tx-tabs__tab" role="tab" aria-selected="false">Reception</button></div>
-  <div class="tx-utabs" role="tablist" aria-label="Section" id="t2">
-    <button class="tx-utabs__tab" role="tab" aria-selected="true" aria-controls="p1">Speakers</button><button class="tx-utabs__tab" role="tab" aria-selected="false" aria-controls="p2">Programme</button><button class="tx-utabs__tab" role="tab" aria-selected="false" aria-controls="p3">Venue</button></div>
-  <div id="p1" role="tabpanel"><dl class="demo"><div><dt>Speaker one</dt><dd>Title of the first talk</dd></div><div><dt>Speaker two</dt><dd>Title of the second talk</dd></div><div><dt>Speaker three</dt><dd>Title of the third talk</dd></div></dl></div>
-  <div id="p2" role="tabpanel" hidden><ol class="tx-agenda" aria-label="Programme"><li><span class="tx-agenda__time">1:00<small>PM</small></span><div><p class="tx-agenda__what">Doors open</p><p class="tx-agenda__who">Registration in the lobby</p></div></li><li><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks</p></div></li></ol></div>
-  <div id="p3" role="tabpanel" hidden><p style="margin:0;color:var(--ink-2)">Leong Hall, Ateneo de Manila University.</p></div>
+<div class="tx-frame" style="width:100%;max-width:560px;box-sizing:border-box">
+  <div class="tx-utabs" role="tablist" aria-label="Tasks" id="t1"><button class="tx-utabs__tab" role="tab" aria-selected="true" aria-controls="p1">Everyone</button><button class="tx-utabs__tab" role="tab" aria-selected="false" aria-controls="p2">Waiting for you</button><button class="tx-utabs__tab" role="tab" aria-selected="false" aria-controls="p3">Finished</button></div>
+  <div id="p1" role="tabpanel"><ul class="tx-list tx-list--plain"><li><div class="tx-item"><span class="tx-item__t"><b>Label the prop crates</b><small>Pia Tuazon, due 9 January</small></span></div></li><li><div class="tx-item"><span class="tx-item__t"><b>Confirm who calls the cues</b><small>Rico Salvador, due 12 January</small></span></div></li></ul></div>
+  <div id="p2" role="tabpanel" hidden><ul class="tx-list tx-list--plain"><li><div class="tx-item"><span class="tx-item__t"><b>Rehearsal call times</b><small>Sent for checking yesterday</small></span></div></li></ul></div>
+  <div id="p3" role="tabpanel" hidden><ul class="tx-list tx-list--plain"><li><div class="tx-item"><span class="tx-item__t"><b>Book the hall</b><small>Accepted on 18 December</small></span></div></li></ul></div>
 </div>
-<style>.demo{margin:0}.demo>div{display:grid;grid-template-columns:140px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}.demo dt{font-weight:600}.demo dd{margin:0;color:var(--ink-2)}</style>
-<script>
-TEDxStage.tabs('#t1'); TEDxStage.tabs('#t2');
-</script>
+<script>TEDxStage.tabs('#t1');</script>
 </body>
 </html>

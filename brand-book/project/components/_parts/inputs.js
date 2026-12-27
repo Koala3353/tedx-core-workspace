@@ -557,67 +557,6 @@
   }
 
   /* scramble(el, {ms, stagger}): letters resolve from random glyphs, left to right. */
-  var GLYPHS = { up: 'ABCDEFGHJKLMNPRSTUVXYZ', low: 'abcdeghknopqrsuvxyz', num: '0123456789', sym: '-+=/:' };
-  function glyph(ch) { var set = /[A-Z]/.test(ch) ? GLYPHS.up : /[a-z]/.test(ch) ? GLYPHS.low : /\d/.test(ch) ? GLYPHS.num : GLYPHS.sym; return set[(Math.random() * set.length) | 0]; }
-  function scramble(el, o) {
-    el = $(el); o = o || {};
-    var text = el.getAttribute('data-text') || el.textContent.trim();
-    el.setAttribute('data-text', text); el.setAttribute('aria-label', text); el.classList.add('tx-scr');
-    if (el._txScr) cancelAnimationFrame(el._txScr);
-    if (S.reduced()) { el.textContent = text; el.removeAttribute('aria-label'); return { replay: function () {} }; }
-    el.innerHTML = '';
-    var cells = [];
-    text.split(' ').forEach(function (word, wi) {
-      if (wi) el.appendChild(document.createTextNode(' '));
-      var w = document.createElement('span'); w.className = 'tx-scr__w'; w.setAttribute('aria-hidden', 'true'); el.appendChild(w);
-      word.split('').forEach(function (ch) {
-        var c = document.createElement('span'); c.className = 'tx-scr__c';
-        c.innerHTML = '<span class="tx-scr__f"></span><span class="tx-scr__g"></span>';
-        c.firstChild.textContent = ch; c.lastChild.textContent = glyph(ch); w.appendChild(c); cells.push(c);
-      });
-    });
-    var stagger = o.stagger || Math.max(24, Math.min(60, (o.ms || 1100) / cells.length)), t0 = performance.now() + (o.delay || 0), lastSwap = 0;
-    function frame(now) {
-      var all = true, swap = now - lastSwap > 55; if (swap) lastSwap = now;
-      cells.forEach(function (c, i) {
-        if (c.classList.contains('is-done')) return;
-        if (now - t0 >= 240 + i * stagger) { c.classList.add('is-done'); return; }
-        all = false; if (swap) c.lastChild.textContent = glyph(c.firstChild.textContent);
-      });
-      if (!all) el._txScr = requestAnimationFrame(frame);
-    }
-    el._txScr = requestAnimationFrame(frame);
-    return { replay: function () { el.textContent = text; scramble(el, o); } };
-  }
-
-  /* wordRoll(el, words, {ms, cycles}): rotates words in place while the box width springs to
-     fit. Stops after a couple of cycles, pauses off screen, and stays still under reduced motion. */
-  function wordRoll(el, words, o) {
-    el = $(el); o = o || {};
-    var bin = S.bin(el, 'wordRoll', true);
-    var ms = o.ms || 2400, cycles = o.cycles == null ? 2 : o.cycles, i = 0, steps = 0, timer = null, visible = true;
-    el.classList.add('tx-wroll'); el.innerHTML = '';
-    var sr = document.createElement('span'); sr.className = 'tx-sr'; sr.textContent = words[0];
-    el.parentNode.insertBefore(sr, el); el.setAttribute('aria-hidden', 'true');
-    var spans = words.map(function (w, j) { var s = document.createElement('span'); s.textContent = w; if (j === 0) s.className = 'is-in'; el.appendChild(s); return s; });
-    function fit() { el.style.width = spans[i].offsetWidth + 'px'; }
-    function next() {
-      if (!visible || document.hidden) { timer = setTimeout(next, ms); return; }
-      var cur = spans[i]; i = (i + 1) % spans.length; steps++;
-      cur.classList.remove('is-in'); cur.classList.add('is-out');
-      var nx = spans[i]; nx.classList.remove('is-out'); void nx.offsetWidth; nx.classList.add('is-in');
-      setTimeout(function () { cur.classList.remove('is-out'); }, 560);
-      fit();
-      if (cycles && steps >= cycles * spans.length) return;
-      timer = setTimeout(next, ms);
-    }
-    fit();
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fit);
-    if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (e) { visible = e[0].isIntersecting; }); io.observe(el); bin.add(function () { io.disconnect(); }); }
-    bin.add(function () { clearTimeout(timer); sr.remove(); });
-    if (!S.reduced()) timer = setTimeout(next, ms);
-    return { destroy: bin.destroy, stop: function () { clearTimeout(timer); }, replay: function () { clearTimeout(timer); steps = 0; if (!S.reduced()) timer = setTimeout(next, 300); } };
-  }
 
   /* odometer(el, value, {from}): formats with commas and rolls each digit column to the value. */
   function odometer(el, value, o) {
@@ -645,5 +584,5 @@
 
   Object.assign(S, { toggle: toggle, field: field, counter: counter, phone: phone, segmented: segmented, stepper: stepper, slider: slider, rating: rating,
     otp: otp, resend: resend, fileDrop: fileDrop, magnetic: magnetic, hold: hold, copyButton: copyButton, burst: burst,
-    scramble: scramble, wordRoll: wordRoll, odometer: odometer });
+    odometer: odometer });
 })();

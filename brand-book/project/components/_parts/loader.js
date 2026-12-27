@@ -1,6 +1,5 @@
 /* loader(el, { label, short }): the loading logo. The whole logo stays still while the voice line moves below it.
-   Returns { replay(), progress(0 to 1), done(), destroy() }. Call progress() only with a real figure.
-   boot(host, { mode: 'full' | 'short', logo }): the title sequence, which plays once. */
+   Returns { replay(), progress(0 to 1), done(), destroy() }. Call progress() only with a real figure. */
 (function () {
   var S = window.TEDxStage;
   /* The logo file sits next to stage.js (see Get started), so resolve it from this script's own URL. */
@@ -51,15 +50,5 @@
     return { replay: replay, progress: progress, done: done, destroy: bin.destroy };
   }
 
-  function boot(host, o) {
-    host = $(host); o = o || {};
-    var b = S.bin(host, 'boot', true);
-    host.classList.add('tx-boot'); host.classList.toggle('tx-boot--short', o.mode === 'short');
-    host.innerHTML = '<div class="tx-boot__in"><span class="tx-boot__mark" role="img" aria-label="TEDxAteneodeManilaU, x = independently organized TED event">' + picture(o.logo || LOGO_SRC) + '</span>' + voice(61) + '</div>';
-    function go() { host.classList.remove('is-on'); void host.offsetWidth; host.classList.add('is-on'); }
-    shown(host.querySelector('img'), go);
-    b.on(document, 'visibilitychange', function () { host.classList.toggle('is-paused', document.hidden); });
-    return { replay: go, destroy: b.destroy };
-  }
-  S.loader = loader; S.boot = boot;
+  S.loader = loader;
 })();

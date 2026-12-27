@@ -9,13 +9,11 @@ The bar fills on `spring-soft` and turns green with a tick and the word "Done" w
 **Rules**
 - Always label the bar with what is happening, such as "Uploading your photo", and show the number beside it.
 - Use the sweep only when you cannot measure progress, and switch to a number as soon as you can.
-- The caption reads "Step 2 of 4: Ticket type", so the position never relies on the dots alone. On phones, only the current step keeps its label.
+- The caption reads "Step 2 of 4: Your answers", so the position never relies on the dots alone. On phones, only the current step keeps its label.
 - Progress fills use `inverse`, and completion uses `ok`, so the one red element on the screen stays free for the main action.
 - Keep forms to four steps or fewer, and let people go back without losing what they typed.
 
 **Reduced motion:** values land without sliding, the sweep becomes a still, dim bar, and ticks appear without drawing.
-
-_Intentional addition: the portal has no progress bar, ring or step tracker, so we designed these for the public site._
 
 ## Working markup
 
@@ -45,7 +43,7 @@ _Intentional addition: the portal has no progress bar, ring or step tracker, so 
     <p class="tx-steps__cap" aria-live="polite"></p>
     <ol class="tx-steps__list">
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">1</span></span><span class="tx-steps__lab">Your details</span></li>
-      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Ticket type</span></li>
+      <li class="tx-steps__item" aria-current="step"><span class="tx-steps__dot"><span class="tx-steps__n">2</span></span><span class="tx-steps__lab">Your answers</span></li>
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">3</span></span><span class="tx-steps__lab">Volunteer shift</span></li>
       <li class="tx-steps__item"><span class="tx-steps__dot"><span class="tx-steps__n">4</span></span><span class="tx-steps__lab">Confirm</span></li>
     </ol>
@@ -68,7 +66,7 @@ document.getElementById('go').onclick = function () {
 var counts = [0.68, 0.74, 0.81, 0.93, 1];
 var ci = 0;
 document.getElementById('rf').onclick = function () { ci = (ci + 1) % counts.length; ring.set(counts[ci]); };
-var labels = ['Continue to ticket type', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
+var labels = ['Continue to your answers', 'Continue to shift', 'Review details', 'Reserve a seat', 'Start again'];
 var next = document.getElementById('next'), back = document.getElementById('back');
 function paint() { var i = st.index(); next.textContent = labels[i]; back.disabled = i === 0 || i >= 4; }
 next.onclick = function () { if (st.index() >= 4) st.go(0); else st.next(); paint(); };

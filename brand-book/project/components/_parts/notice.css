@@ -1,0 +1,14 @@
+/* ── Notice: one line above the page ── */
+.tx-notice { display: grid; grid-template-rows: 1fr; background: var(--s3); color: var(--ink); border-bottom: 1px solid var(--line); transition: grid-template-rows 260ms var(--ease-stage), opacity 160ms var(--ease-out); }
+.tx-notice[hidden] { display: none; }
+.tx-notice[data-leaving] { grid-template-rows: 0fr; opacity: 0; border: 0; }
+.tx-notice__in { display: flex; align-items: center; gap: 12px; min-height: 0; overflow: hidden; width: 100%; max-width: 1120px; margin: 0 auto; padding: 6px clamp(8px, 3vw, 32px) 6px clamp(16px, 4vw, 40px); box-sizing: border-box; }
+.tx-notice[data-leaving] .tx-notice__in { padding-block: 0; }
+.tx-notice__in > svg { flex: none; width: 20px; height: 20px; color: var(--info); }
+.tx-notice--warn > .tx-notice__in > svg { color: var(--warn); }
+.tx-notice p { flex: 1; margin: 0; padding: 8px 0; font-size: 0.9375rem; line-height: 1.45; }
+.tx-notice a { display: inline-block; padding-block: 4px; color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.tx-notice__x { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--r-control); background: transparent; color: var(--muted); cursor: pointer; }
+.tx-notice__x svg { width: 18px; height: 18px; }
+@media (hover: hover) and (pointer: fine) { .tx-notice__x:hover { background: var(--fill-2); color: var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .tx-notice { transition: none !important; } }

@@ -88,15 +88,15 @@
     main.innerHTML =
       '<section class="hero" aria-labelledby="heroTitle">' +
         '<div class="hero__copy"><p class="kicker">Brand book</p><h1 id="heroTitle">TEDxAteneodeManilaU Brand Standards</h1>' +
-        '<p>This brand book sets the standard for how TEDxAteneodeManilaU appears in public. It defines the language, colour, typography, motion and components for the event website, and every part may be used directly or through an AI tool.</p>' +
+        '<p>These are the pieces of our core team dashboard, together with a full set of buttons and inputs. Use them as the standard for the event website, directly or through an AI tool.</p>' +
         '<div class="hero__cta"><button class="tx-btn tx-btn--primary" type="button" data-open-install>Use with AI</button><a class="tx-btn tx-btn--secondary" href="#/start">Get started</a></div>' +
         '<p class="hero__meta">' + BOOK.components.length + ' live components and ' + FOUND.length + ' foundations, in dark and light, with no framework needed.</p></div>' +
-        '<div class="hero__logo"><div id="heroLogo"></div></div>' +
+        '<div class="hero__logo"><img src="assets/tedx-logo-on-dark.png" width="2087" height="322" alt="TEDxAteneodeManilaU, x = independently organized TED event"></div>' +
       '</section>' +
       '<nav class="starts" aria-label="Common starting points">' +
-        '<a data-tone="blue" href="#/c/speakercard"><b>Present the speakers</b><span>Cards and a line-up, always in colour.</span></a>' +
-        '<a data-tone="teal" href="#/c/agenda"><b>Show the programme</b><span>Sessions, new times and what is on stage now.</span></a>' +
-        '<a data-tone="plum" href="#/c/signupform"><b>Take registrations</b><span>Fields that explain mistakes, and the ticket at the end.</span></a>' +
+        '<a href="#/c/list"><b>Dashboard pieces</b><span>Menus, lists, boards, charts and the next step.</span></a>' +
+        '<a href="#/c/button"><b>Buttons</b><span>Every kind, with the job that each one does.</span></a>' +
+        '<a href="#/c/datepicker"><b>Inputs and calendars</b><span>Fields, choices, dates and times, with clear errors.</span></a>' +
       '</nav>' +
       '<section class="sect"><div class="sect__head"><h2>Components</h2><span class="note" id="shown" role="status"></span></div><div class="filters" role="group" aria-label="Filter components">' + filters + '</div><div class="gallery">' + cards + '</div></section>' +
       '<section class="sect"><div class="sect__head"><h2>Foundations</h2></div><div class="grid">' + found + '</div></section>' +
@@ -105,7 +105,6 @@
         '<a class="tile" href="#/ai/kit"><b>Starter kit for a repository</b><span>One command gives Codex, Gemini CLI, Cursor, Copilot and other coding agents the same rules.</span></a>' +
         '<a class="tile" href="#/ai/claude"><b>Claude design system</b><span>The same standards are available within Claude, and access may be requested here.</span></a>' +
       '</div></section>';
-    if (S) S.boot('#heroLogo', { mode: sessionStorage.getItem('tx-book-seen') ? 'short' : 'full' }); sessionStorage.setItem('tx-book-seen', '1');
     main.querySelector('.filters').addEventListener('click', function (e) {
       var b = e.target.closest('[data-filter]'); if (!b) return;
       var g = b.getAttribute('data-filter'), n = 0;
@@ -300,7 +299,7 @@
         '<h3 class="gh">Claude Code</h3><ol class="steps">' +
         step('Install it for yourself', 'Run this once in a terminal on Mac or Linux, and it puts the skill where Claude Code looks for it in every project.', code(unix, 'bash') + '<p>On Windows, run this in PowerShell instead.</p>' + code(win, 'powershell')) +
         kitStep('Or set up the whole repository', 'The starter kit adds the skill and a CLAUDE.md, so everyone who clones the repository gets them too.') +
-        step('Make a request', 'Start Claude Code in the project and ask in plain words, for example "Build the speakers page for the TEDx site." Claude loads the rules by itself, so the brief does not need to be pasted again.') +
+        step('Make a request', 'Start Claude Code in the project and ask in plain words, for example "Build the registration page for the TEDx site." Claude loads the rules by itself, so the brief does not need to be pasted again.') +
         '</ol><h3 class="gh">Claude app</h3><ol class="steps">' +
         step('Download the skill', 'Keep the file zipped, because the app reads it as it is.', download) +
         step('Upload it in Settings', 'On claude.ai or the desktop app, open Settings, go to Capabilities, find Skills, choose Upload skill and pick the zip. The exact wording can shift a little between versions, but Skills always sits in Settings.') +
@@ -310,7 +309,7 @@
         '<h3 class="gh">ChatGPT skill</h3><ol class="steps">' +
         step('Download the skill', 'ChatGPT uses the same skill format as Claude, so this is the same file. Keep it zipped.', download) +
         step('Upload it', 'In the sidebar, open Plugins, then the Plugin Directory, then the Skills tab. Choose Add, then Upload from your computer, and select the file. ChatGPT scans it first, and then it is ready to use.') +
-        step('Make a request', 'State the request plainly, for example "Build the speakers page for TEDxAteneodeManilaU." ChatGPT then loads the skill when the task matches.') +
+        step('Make a request', 'State the request plainly, for example "Build the registration page for TEDxAteneodeManilaU." ChatGPT then loads the skill when the task matches.') +
         '</ol><p class="note">OpenAI lists skills for Business, Enterprise, Healthcare and Edu workspaces, and an administrator may need to allow uploads. If the Skills tab is not shown, use a project instead, as described next.</p>' +
         '<h3 class="gh">ChatGPT without skills</h3><ol class="steps">' +
         step('Create a project and add the brief', 'Create a project named "TEDx event site", open its settings, and paste this under Instructions.', brief) +
@@ -408,12 +407,10 @@
       ['assets/tokens.css', 'tokens.css', 'Every colour, size, radius, shadow and timing as CSS variables, for both dark and light.'],
       ['assets/stage.css', 'stage.css', 'All the component and motion styles, which load after tokens.css.'],
       ['assets/stage.js', 'stage.js', 'The motion helpers, available as window.TEDxStage, with no dependencies.'],
-      ['assets/core.min.css', 'core.min.css', 'A smaller file with the shared styles only, for pages without forms. Add forms.min.css or scenes.min.css when a page needs them.'],
-      ['assets/core.min.js', 'core.min.js', 'The matching script, which always loads before forms.min.js and scenes.min.js.'],
+      ['assets/core.min.css', 'core.min.css', 'A smaller file with the shared styles only, for pages without forms. Add forms.min.css when a page has a form.'],
+      ['assets/core.min.js', 'core.min.js', 'The matching script, which always loads before forms.min.js.'],
       ['assets/forms.min.css', 'forms.min.css', 'Fields, choices, pickers and their error states.'],
       ['assets/forms.min.js', 'forms.min.js', 'The helpers for those form components, including the checks.'],
-      ['assets/scenes.min.css', 'scenes.min.css', 'The larger scroll effects, the line-up, the programme board and the ticket.'],
-      ['assets/scenes.min.js', 'scenes.min.js', 'The helpers for those scenes.'],
       ['assets/stage.d.ts', 'stage.d.ts', 'Types for every helper and its options, for TypeScript projects.'],
       ['assets/tokens.json', 'tokens.json', 'The same tokens as data, with a note on where each is used.'],
       ['tedx-svg-library.zip', 'SVG library', 'Every icon and line graphic, together with the sprite, with a guide to their meanings.'],

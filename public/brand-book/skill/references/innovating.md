@@ -9,14 +9,14 @@ These hold in every design, however new it is.
 - **The TEDx rules.** They come from TED, and no idea is a reason to break one.
 - **The facts.** Never invent a speaker, a biography, a quotation, a price, a capacity or a statistic. Use a visible placeholder instead.
 - **The logo and the name.** Use the supplied files, always as the complete picture and never cropped or in parts, on solid black or white, and write "TEDxAteneodeManilaU" in full.
-- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view, and each session keeps its own colour.
+- **The tokens.** Colour, type, spacing, corners and easing come from `tokens.css`, so that a new idea still belongs to the same event. There is one red-filled element in each view.
 - **The SVG library.** Icons come from the library, and each meaning keeps its one icon.
 - **Access for everyone.** Text contrast is at least 4.5 to 1, controls are at least 44px tall, everything works with a keyboard, and `prefers-reduced-motion` removes the movement.
 - **The registration path.** Forms use the form components, because their checking, error and submission behaviour has been tested. The surroundings of the form are open.
 
 ## What is open
 
-- **Composition.** Use asymmetry, very large type, overlapping planes, horizontal movement or one idea on a full screen. No page has to follow the page recipe section by section.
+- **Composition.** Use asymmetry, very large type, overlapping planes, horizontal movement or one idea on a full screen. No page has to follow the page recipe section by section, and the speaker, programme, venue and ticket sections are yours to design.
 - **New sections.** A section that is not in the book is welcome when it helps the visitor to understand, decide or prepare.
 - **New components.** Build one when nothing here fits, or when something here fits only by force.
 - **New motion.** Begin with things that happen in a talk: a voice rising, a pause, an audience leaning in, a thought that builds word by word. New movement may use canvas, WebGL or scroll, provided that the page is complete without it.

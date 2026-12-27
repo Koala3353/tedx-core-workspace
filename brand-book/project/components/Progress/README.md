@@ -9,10 +9,8 @@ The bar fills on `spring-soft` and turns green with a tick and the word "Done" w
 **Rules**
 - Always label the bar with what is happening, such as "Uploading your photo", and show the number beside it.
 - Use the sweep only when you cannot measure progress, and switch to a number as soon as you can.
-- The caption reads "Step 2 of 4: Ticket type", so the position never relies on the dots alone. On phones, only the current step keeps its label.
+- The caption reads "Step 2 of 4: Your answers", so the position never relies on the dots alone. On phones, only the current step keeps its label.
 - Progress fills use `inverse`, and completion uses `ok`, so the one red element on the screen stays free for the main action.
 - Keep forms to four steps or fewer, and let people go back without losing what they typed.
 
 **Reduced motion:** values land without sliding, the sweep becomes a still, dim bar, and ticks appear without drawing.
-
-_Intentional addition: the portal has no progress bar, ring or step tracker, so we designed these for the public site._
