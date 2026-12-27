@@ -38,7 +38,7 @@ These hold in every design, however new it is.
 - **The still test.** Stop all movement. The page must remain well composed and complete.
 - **The phone test.** Use it with one thumb at 360px wide, on an ordinary phone, without stutter. Animate `transform` and `opacity` only.
 - **The first ten seconds.** A new visitor can still find the date, the venue and the way to register.
-- **The family test.** Place it beside the Sample page. It should look new, but it should look like the same event.
+- **The family test.** Place it beside three components from this book. It should look new, but it should look like the same event.
 
 ## What still counts as a mistake
 

@@ -123,7 +123,8 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Opening title sequence | `TEDxStage.boot(el, {{ mode: 'full' | 'short' }})` |
 | Scroll entrances | `data-tx-reveal="rise|focus|wipe|down|brighten"` + `style="--i:N"`, then `TEDxStage.reveal(root)` |
 | Word-by-word headline | `TEDxStage.words(h1)` |
-| Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block` |
+| Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block`, `--icon`, `--arrow`, `--back`. A form step ends with `.tx-actions`: quiet Back, inverse Continue, and red only on the last step |
+| Add to calendar | `TEDxStage.addToCalendar(btn, {{ title, start, end, where }})`, a menu with Google, Apple, Outlook and a file |
 | Async button | `TEDxStage.morph(btn, promise, {{ doneLabel }})` |
 | Countdown | `.tx-chip`, `.tx-count`, or `.tx-roll` + `TEDxStage.countdown(el, '2027-04-17T13:00:00+08:00')` |
 | Tabs | `.tx-tabs` (segmented) or `.tx-utabs` (underline) + `TEDxStage.tabs(el)` |
@@ -131,7 +132,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Cards | `.tx-card`, `--raised`, `--lift`, `.tx-hero` |
 | Speakers / programme | `.tx-speaker`, `.tx-agenda` |
 | Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch` + `TEDxStage.toggle(btn, {{ name }})` |
-| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, tick, ticket, confetti and calendar file. It restores the form if the request fails |
+| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, tick, ticket, confetti and calendar menu. It restores the form if the request fails |
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{{{placeholders}}}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
 | Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |

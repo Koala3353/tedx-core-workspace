@@ -13,6 +13,18 @@ Several components do similar work, so this page says which one suits each situa
 | Extra detail about one item | **Popover** | A tooltip, because it cannot hold a link |
 | The name of an icon button | A tooltip (see **Popover**) | A popover |
 
+## Asking for an action
+
+| Situation | Use | Avoid |
+|---|---|---|
+| The one thing the page is for | **Button**, primary | A second red button in the same view |
+| The next step of a form | **Button**, inverse, with "Continue" | Red, because the form is not finished |
+| The last step of a form | **Button**, primary, with the result as its label | "Submit" |
+| Saving the date | `addToCalendar()`, in **Button** | A link to only one calendar |
+| Something that is hard to undo | Hold to confirm, in **Button motion** | A quiet button with no question |
+| Several actions for one item | A menu, in **Popover** | Four small buttons in a row |
+| A choice between views | **Tabs** | Buttons that look pressed |
+
 ## Asking for an answer
 
 | Situation | Use |

@@ -213,6 +213,9 @@ textarea.tx-tf__input { resize: none; overflow: hidden; min-height: 112px; paddi
 .tx-btn__arrow { transition: transform var(--d-snappy) var(--spring-snappy); }
 @media (hover: hover) and (pointer: fine) { .tx-btn--arrow:hover .tx-btn__arrow { transform: translateX(4px); } }
 .tx-btn--arrow:focus-visible .tx-btn__arrow { transform: translateX(4px); }
+.tx-btn--back .tx-btn__arrow { transform: scaleX(-1); }
+@media (hover: hover) and (pointer: fine) { .tx-btn--back:hover .tx-btn__arrow { transform: translateX(-4px) scaleX(-1); } }
+.tx-btn--back:focus-visible .tx-btn__arrow { transform: translateX(-4px) scaleX(-1); }
 .tx-btn--arrow:active .tx-btn__arrow { transform: translateX(6px); }
 .tx-share { position: relative; display: inline-flex; align-items: center; gap: 6px; }
 .tx-share__menu { display: inline-flex; gap: 6px; }

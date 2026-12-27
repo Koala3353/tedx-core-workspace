@@ -2,7 +2,6 @@
 .is-disabled { opacity: 0.55; cursor: not-allowed; }
 .is-disabled :where(button, input, label, [role]) { cursor: not-allowed; }
 .is-disabled .is-disabled { opacity: 1; }
-.tx-btn[aria-disabled="true"]:not([data-state]) { opacity: 0.5; cursor: not-allowed; }
 [data-invalid] > .tx-pk-tags__box, [data-invalid] > .tx-pk-tf__box, [data-invalid] > .tx-pk-trigger, [data-invalid] > .tx-drop, .tx-step[data-invalid], .tx-wheel[data-invalid] { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 [data-invalid] > .tx-pk-cal-host { border-radius: var(--r-md); box-shadow: 0 0 0 2px var(--warn); }
 .tx-pk-slots[data-invalid] .tx-pk-slot[aria-checked="false"]:not([aria-disabled]) { box-shadow: inset 0 0 0 1.5px var(--warn); }

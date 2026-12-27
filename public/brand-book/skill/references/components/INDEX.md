@@ -6,7 +6,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 |---|---|
 | `Accordion.md` | The accordion holds FAQs and other content that people can open when they want more detail. |
 | `Agenda.md` | The agenda shows the programme as one list on `s1`. |
-| `Button.md` | The button has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. |
+| `Button.md` | A button does one job, and its look tells the reader how important that job is. |
 | `ButtonMotion.md` | Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job. |
 | `Card.md` | Cards are surfaces that each group one idea. |
 | `Choices.md` | Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up. |

@@ -11,7 +11,7 @@ This is the full sign-up and ticket form for the public site, and it is built fr
 2. The form lifts away and a black panel opens in its place.
 3. A tick is drawn, and the attendee is greeted by first name.
 4. The ticket rises, and the seat number is stamped onto the stub as the confetti falls.
-5. "Add to calendar" then appears, which downloads a calendar file.
+5. "Add to calendar" then appears, with a menu of calendars, which downloads a calendar file.
 
 If the request fails, the form stays as it was with every answer intact, and a message asks the person to try again. The confirmation email is described under **Confirmation email**.
 

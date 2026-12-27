@@ -9,6 +9,7 @@ Version numbers have three parts. The first changes when existing code may need 
 - **Curtain open** is now **Wide picture**, in which a photograph grows to full width. Replace `tx-curtain` with `tx-wide` and `curtainOpen()` with `widePicture()`.
 - `pageTransition()` has two kinds, `cover` and `fade`. The `light` and `curtain` kinds now play `cover`.
 - `tx-load--dial` replaces `tx-load--iris`.
+- The **Sample page** is gone. This book supplies components, and the core team designs the pages.
 
 **Redesigned**
 - **Loading logo** and **Title sequence**: the whole logo stays still and complete, and a line of marks speaks below it. The loader can also show real progress with `progress()`.
@@ -17,6 +18,8 @@ Version numbers have three parts. The first changes when existing code may need 
 - The confirmation email opens with the logo and the line of marks.
 
 **Added**
+- **Button** now covers every job on the site: form steps, small jobs inside a form, calendars, icons and reasons. New classes are `--icon`, `--back`, `tx-actions` and `tx-btnnote`.
+- `addToCalendar()` offers Google, Apple and Outlook calendars and a file, and the end of a registration uses it.
 - **SVG library**: the required icons, each with one meaning, together with line graphics and a sprite.
 - **Designing beyond the book**: what stays fixed, what is open, and how to add something new safely.
 - **TEDx rules**: checked again against TED's pages and logo guidelines, with a source for each subject. The complete logo is now required everywhere, and the rule checker reports a logo that is cropped or masked.

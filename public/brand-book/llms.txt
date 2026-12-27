@@ -59,7 +59,7 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 
 ### Actions
 
-- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Button.md): Buttons in four levels of emphasis, with a press response and a busy state that resolves to completed.
+- [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Button.md): Every job a button does on the website, from the main action to form steps, calendars and icons.
 - [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ButtonMotion.md): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
 - [Tabs](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Tabs.md): A segmented control for switching views, and an underlined version for page sections.
 

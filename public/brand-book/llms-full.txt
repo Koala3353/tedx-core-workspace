@@ -120,7 +120,8 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Opening title sequence | `TEDxStage.boot(el, { mode: 'full' | 'short' })` |
 | Scroll entrances | `data-tx-reveal="rise|focus|wipe|down|brighten"` + `style="--i:N"`, then `TEDxStage.reveal(root)` |
 | Word-by-word headline | `TEDxStage.words(h1)` |
-| Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block` |
+| Buttons | `.tx-btn` + `--primary|--secondary|--quiet|--inverse`, `--sm|--lg`, `--block`, `--icon`, `--arrow`, `--back`. A form step ends with `.tx-actions`: quiet Back, inverse Continue, and red only on the last step |
+| Add to calendar | `TEDxStage.addToCalendar(btn, { title, start, end, where })`, a menu with Google, Apple, Outlook and a file |
 | Async button | `TEDxStage.morph(btn, promise, { doneLabel })` |
 | Countdown | `.tx-chip`, `.tx-count`, or `.tx-roll` + `TEDxStage.countdown(el, '2027-04-17T13:00:00+08:00')` |
 | Tabs | `.tx-tabs` (segmented) or `.tx-utabs` (underline) + `TEDxStage.tabs(el)` |
@@ -128,7 +129,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Cards | `.tx-card`, `--raised`, `--lift`, `.tx-hero` |
 | Speakers / programme | `.tx-speaker`, `.tx-agenda` |
 | Form | `.tx-field`, `.tx-input`, `.tx-err`, `.tx-check`, `.tx-switch` + `TEDxStage.toggle(btn, { name })` |
-| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, tick, ticket, confetti and calendar file. It restores the form if the request fails |
+| Registration finish | `TEDxStage.reserve(form, promise)` runs the whole ending: busy button, tick, ticket, confetti and calendar menu. It restores the form if the request fails |
 | Confirmation email | `assets/email/registration-confirmed.html` and `.txt`, with `{{placeholders}}` to fill on the server |
 | Theme statement that lights on scroll | `.tx-lit` + `TEDxStage.litText(el)`, once on a page |
 | Speaker line-up (four to seven) | `.tx-lineup` + `TEDxStage.lineUp(el)`; names stay below the photographs |
@@ -469,7 +470,7 @@ These hold in every design, however new it is.
 - **The still test.** Stop all movement. The page must remain well composed and complete.
 - **The phone test.** Use it with one thumb at 360px wide, on an ordinary phone, without stutter. Animate `transform` and `opacity` only.
 - **The first ten seconds.** A new visitor can still find the date, the venue and the way to register.
-- **The family test.** Place it beside the Sample page. It should look new, but it should look like the same event.
+- **The family test.** Place it beside three components from this book. It should look new, but it should look like the same event.
 
 ## What still counts as a mistake
 
@@ -752,6 +753,18 @@ Several components do similar work, so this page says which one suits each situa
 | A decision cannot be undone | **Dialog** | A popover, because it closes too easily |
 | Extra detail about one item | **Popover** | A tooltip, because it cannot hold a link |
 | The name of an icon button | A tooltip (see **Popover**) | A popover |
+
+## Asking for an action
+
+| Situation | Use | Avoid |
+|---|---|---|
+| The one thing the page is for | **Button**, primary | A second red button in the same view |
+| The next step of a form | **Button**, inverse, with "Continue" | Red, because the form is not finished |
+| The last step of a form | **Button**, primary, with the result as its label | "Submit" |
+| Saving the date | `addToCalendar()`, in **Button** | A link to only one calendar |
+| Something that is hard to undo | Hold to confirm, in **Button motion** | A quiet button with no question |
+| Several actions for one item | A menu, in **Popover** | Four small buttons in a row |
+| A choice between views | **Tabs** | Buttons that look pressed |
 
 ## Asking for an answer
 
@@ -1057,42 +1070,83 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 
 # Button
 
-The button has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow. The red primary marks the one thing on the page you want people to do.
+A button does one job, and its look tells the reader how important that job is. It has softly rounded 12px corners (`r-control`) and is set in Inter 600 at 16px, with no glow or coloured shadow.
 
-**What you provide:** a `<button>` or `<a>` with `tx-btn` plus one variant: `--primary`, `--secondary`, `--quiet` or `--inverse`. The sizes are `--sm` (36px), the default (48px, though 44px on laptops is fine) and `--lg` (56px, for the hero only), and `--block` makes it full width on phones.
+**What you provide:** a `<button>` for an action or an `<a>` for a new page, with `tx-btn` and one variant.
 
-**Rules**
-- **Exactly one red button per view.** A second action is `--secondary` or `--quiet`, and on the stage the secondary is `--inverse`.
-- Labels are in sentence case, start with a verb and run two to four words, such as "Register to attend", "Reserve a seat" or "View the programme". Never use "Click here", "Submit" or exclamation marks.
-- A press scales to 0.97 in 110ms and springs back on `spring-snappy`. Hover only changes colour, and only on a mouse.
-- For anything that talks to a server, use `TEDxStage.morph(button, promise, { doneLabel })`. The button collapses to a circle with a spinner, then springs out green with a drawn tick and the done label, holds 1.4s and returns. A failure nudges it side to side (240ms) and leaves it as it was, so put the error text beside it.
-- A disabled button is 42% opacity with no shadow, though explaining why is better than disabling.
-- The focus ring is 2px `focus` with a 3px offset.
+| Variant | When to use it |
+|---|---|
+| `--primary` (red) | The one thing on the page you want people to do. There is **exactly one per view** |
+| `--inverse` (white on black) | A strong action that is not the main one, such as "Continue" or "Add to calendar" |
+| `--secondary` | A useful alternative beside a stronger button |
+| `--quiet` | An action that few people need, such as "Back" or "Clear the answers" |
 
-**Keyboard:** Tab reaches each button, and Enter or Space presses it. A busy button keeps the focus and ignores further presses until the work ends.
+**On a page**
+- The hero has one red button and at most one other. The other may be a quiet link with an arrow (`--arrow` with a `.tx-btn__arrow` icon), which is calmer than a second filled button.
+- The header holds one small button. When the hero shows the same action, the header's button is secondary.
+- A section ends with a quiet arrow link, such as "View every speaker".
+
+**In a form**
+
+| Job | Button | Details |
+|---|---|---|
+| Next step | "Continue", `--inverse --arrow` | Not red, because the form is not finished yet |
+| Previous step | "Back", `--quiet --arrow --back` | The icon comes first. Answers are kept |
+| Last step | "Reserve a seat", `--primary` | Red, and it names the result. Never write "Submit" |
+| Leave and return | "Save and finish later", `--quiet` | Only if the answers are really saved |
+| Add a row | "Add another guest", `--secondary --sm` with a plus | It moves the focus to the new field |
+| Upload | "Upload a photograph", `--secondary --sm` | For a larger area, use **File drop** |
+| Send a code | "Send a new code", `--secondary --sm` | `TEDxStage.resend(btn, { seconds })` counts down before it can be pressed again |
+| Clear | "Clear the answers", `--quiet --sm` | Ask first, or offer Undo in a toast |
+| Remove or cancel | Hold to confirm, in **Button motion** | For anything that is hard to undo |
+
+Place the last two buttons of a step inside `.tx-actions`. Back then sits on the left and forward on the right, and on a phone the forward button comes first at full width. Set `type="button"` on every button except the one that sends the form.
+
+**After registering**
+- `TEDxStage.addToCalendar(btn, { title, start, end, where, note })` opens a menu with Google Calendar, Apple Calendar, Outlook and a file for any other calendar. Write the times with their time zone, for example `2027-04-17T13:00:00+08:00`. Include the end time once it is confirmed.
+- "Get directions" is a link to a map, and "Download the ticket" is a link with `download`.
+
+**States**
+- **Working:** `TEDxStage.morph(btn, promise, { doneLabel })` turns the button into a ring, and then shows a tick and the result for 1.4 seconds.
+- **Failed:** the button moves from side to side once and returns to normal. Explain what happened beside it in a `.tx-btnnote`.
+- **Cannot be used:** set `disabled` and say why in a `.tx-btnnote` linked with `aria-describedby`. In a form, leave the button active and show what is missing when it is pressed.
+
+**Sizes:** `--lg` (56px) is for the hero only, the standard is 48px, and `--sm` (36px) is for actions inside a component. `--block` fills the width, and `--icon` is square. An icon button always needs an `aria-label`, and `data-tip` shows the same words on hover.
+
+**Labels** are in sentence case, begin with a verb and have two to four words, such as "View the programme". Never write "Click here" or "Submit", and never use an exclamation mark.
+
+**Keyboard:** Tab reaches each button, and Enter or Space presses it. A busy button keeps the focus and ignores further presses. In the calendar menu, the arrow keys move and Escape closes it.
 
 ## Working markup
 
 ```html
-<div class="tx-frame">
-  <div class="tx-row">
-    <button class="tx-btn tx-btn--primary" type="button">Register to attend</button>
-    <button class="tx-btn tx-btn--secondary" type="button">View the programme</button>
-    <button class="tx-btn tx-btn--quiet" type="button">Not now</button>
-    <button class="tx-btn tx-btn--inverse" type="button">Watch the talks</button>
-  </div>
-  <div class="tx-row">
-    <button class="tx-btn tx-btn--primary tx-btn--lg" type="button" id="m1">Reserve a seat</button>
-    <button class="tx-btn tx-btn--secondary" type="button" id="m2">Try a failure</button>
-    <button class="tx-btn tx-btn--primary tx-btn--sm" type="button">Small</button>
-    <button class="tx-btn tx-btn--primary" type="button" disabled>Sold out</button>
-  </div>
-  <p class="tx-cap">Press and hold any button to feel the spring. Tap "Reserve a seat" for the morph.</p>
+<style>
+.jobs { width: 100%; max-width: 860px; gap: 0; }
+.job { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 12px 28px; padding: 22px 0; border-top: 1px solid var(--line); }
+.job:first-child { border-top: 0; }
+.job h3 { margin: 0; padding-top: 14px; font: 500 0.9375rem/1.4 var(--font-body); color: var(--ink-2); }
+.job .tx-row { gap: 12px; justify-content: flex-start; }
+@media (max-width: 640px) { .job { grid-template-columns: minmax(0, 1fr); } .job h3 { padding-top: 0; } }
+</style>
+<div class="tx-frame jobs">
+  <section class="job"><h3>On a page</h3><div><div class="tx-row"><button class="tx-btn tx-btn--primary" type="button">Register to attend</button><button class="tx-btn tx-btn--secondary" type="button">View the programme</button><a class="tx-btn tx-btn--quiet tx-btn--arrow" href="#venue">Plan the journey <svg class="tx-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div></div></section>
+  <section class="job"><h3>Between the steps of a form</h3><div><div class="tx-actions"><button class="tx-btn tx-btn--quiet tx-btn--arrow tx-btn--back" type="button"><svg class="tx-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>Back</button><button class="tx-btn tx-btn--inverse tx-btn--arrow" type="button">Continue <svg class="tx-btn__arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div></div></section>
+  <section class="job"><h3>Smaller jobs inside a form</h3><div><div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Add another guest</button><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m17 8-5-5-5 5"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg>Upload a photograph</button><button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="code">Send a new code</button><button class="tx-btn tx-btn--quiet tx-btn--sm" type="button">Clear the answers</button></div></div></section>
+  <section class="job"><h3>The last step</h3><div><div class="tx-actions"><button class="tx-btn tx-btn--quiet" type="button">Save and finish later</button><button class="tx-btn tx-btn--primary" type="button" id="send">Reserve a seat</button></div><p class="tx-btnnote">The button works while the request is sent, and then confirms it.</p></div></section>
+  <section class="job"><h3>After registering</h3><div><div class="tx-row"><button class="tx-btn tx-btn--inverse" type="button" id="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 18h6"/><path d="M16 2v3"/><path d="M19 15v6"/><path d="M21 11.5V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h8.3"/><path d="M3 9h18"/><path d="M8 2v3"/></svg>Add to calendar</button><button class="tx-btn tx-btn--secondary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>Get directions</button><button class="tx-btn tx-btn--secondary" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>Download the ticket</button></div></div></section>
+  <section class="job"><h3>When it fails, or cannot be used</h3><div><div class="tx-row"><button class="tx-btn tx-btn--secondary" type="button" id="fail">Try a failed request</button><button class="tx-btn tx-btn--secondary" type="button" disabled aria-describedby="why">Seats are full</button></div><p class="tx-btnnote" id="why" role="status">Every seat has been reserved, so registration is closed for now.</p></div></section>
+  <section class="job"><h3>Icon only</h3><div><div class="tx-row"><button class="tx-btn tx-btn--secondary tx-btn--icon" type="button" aria-label="Previous speaker" data-tip="Previous speaker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><button class="tx-btn tx-btn--secondary tx-btn--icon" type="button" aria-label="Next speaker" data-tip="Next speaker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><button class="tx-btn tx-btn--secondary tx-btn--icon" type="button" aria-label="Share" data-tip="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg></button><button class="tx-btn tx-btn--secondary tx-btn--icon" type="button" aria-label="Print the ticket" data-tip="Print the ticket"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 9V3a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v6"/><rect x="6" y="14" width="12" height="8" rx="1"/></svg></button><button class="tx-btn tx-btn--secondary tx-btn--icon" type="button" aria-label="Close" data-tip="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div></div></section>
+  <section class="job"><h3>Sizes</h3><div><div class="tx-row"><button class="tx-btn tx-btn--inverse tx-btn--lg" type="button">Large, 56px</button><button class="tx-btn tx-btn--inverse" type="button">Standard, 48px</button><button class="tx-btn tx-btn--inverse tx-btn--sm" type="button">Small, 36px</button></div></div></section>
 </div>
 <script>
 var S = window.TEDxStage;
-document.getElementById('m1').onclick = function () { S.morph(this, new Promise(function (r) { setTimeout(r, 1300); }), { doneLabel: 'Seat reserved' }); };
-document.getElementById('m2').onclick = function () { S.morph(this, new Promise(function (r, j) { setTimeout(j, 900); })).catch(function () {}); };
+function by(id) { return document.getElementById(id); }
+/* The waits below only stand in for a real request to your server. */
+by('send').onclick = function () { S.morph(this, new Promise(function (r) { setTimeout(r, 1300); }), { doneLabel: 'Seat reserved' }); };
+by('fail').onclick = function () { S.morph(this, new Promise(function (r, no) { setTimeout(no, 900); })).catch(function () { by('why').textContent = 'The request could not be sent. Please check your connection and try again.'; }); };
+S.resend('#code', { seconds: 30 });
+S.addToCalendar('#cal', { title: 'TEDxAteneodeManilaU', start: '2027-04-17T13:00:00+08:00', where: 'Leong Hall, Ateneo de Manila University' });
+S.tooltip(document);
 </script>
 ```
 
@@ -2619,7 +2673,7 @@ This is the full sign-up and ticket form for the public site, and it is built fr
 2. The form lifts away and a black panel opens in its place.
 3. A tick is drawn, and the attendee is greeted by first name.
 4. The ticket rises, and the seat number is stamped onto the stub as the confetti falls.
-5. "Add to calendar" then appears, which downloads a calendar file.
+5. "Add to calendar" then appears, with a menu of calendars, which downloads a calendar file.
 
 If the request fails, the form stays as it was with every answer intact, and a message asks the person to try again. The confirmation email is described under **Confirmation email**.
 
@@ -2925,7 +2979,7 @@ Call `TEDxStage.speakerLight(root)` once so that the colour begins at the pointe
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
-**Placeholders:** until a portrait arrives, use one of the five stage pictures in the `stage` folder (`photo-1.webp` to `photo-5.webp`). They show objects rather than people, so nobody mistakes them for a speaker.
+**When there is no portrait yet:** leave the speaker out of the grid until the portrait arrives. Never fill the space with a drawing, a silhouette or a stock photograph.
 
 **Rules:** nothing is placed on the photograph, because TED does not permit text, labels or logos on photos. The name is Inter 700 19px below the picture, and it stays the person's name as they write it. Never publish stock photos or AI faces; the portraits in this preview are models and stand in for real speakers. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
 

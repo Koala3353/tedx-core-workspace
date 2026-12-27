@@ -28,7 +28,7 @@ VERSION = time.strftime('%Y%m%d%H%M')
 BLURB = {
     'Accordion': 'Expandable questions and answers for the FAQ, which open on a soft spring.',
     'Agenda': "The event programme, in which the session in progress is highlighted.",
-    'Button': 'Buttons in four levels of emphasis, with a press response and a busy state that resolves to completed.',
+    'Button': 'Every job a button does on the website, from the main action to form steps, calendars and icons.',
     'Card': 'Surfaces that group related content, from a resting card up to the hero card.',
     'Countdown': 'The time remaining until the event, shown as a label, a large figure or rolling digits.',
     'EmptyState': 'A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.',
@@ -286,7 +286,8 @@ pages = [
      'lead': 'Only the supplied logo artwork and the icons in the SVG library may be used, and photographs always show real people.',
      'html': md('## Logo\n' + top['Logo'] + '\n## Iconography\n' + top['Iconography'] + '\n## Imagery\n' + top['Imagery'])
              + '<div class="logos"><figure class="logos__dark"><img src="assets/tedx-logo-on-dark.png" alt="TEDxAteneodeManilaU logo, white name"><figcaption>tedx-logo-on-dark.png</figcaption></figure>'
-               '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo, near-black name"><figcaption>tedx-logo-on-light.png</figcaption></figure></div>'},
+               '<figure class="logos__light"><img src="assets/tedx-logo-on-light.png" alt="TEDxAteneodeManilaU logo, near-black name"><figcaption>tedx-logo-on-light.png</figcaption></figure></div>'
+             + md('## Photographs in the previews\n\n' + (P / 'assets' / 'samples' / 'README.md').read_text().split('\n', 2)[2])},
 ]
 
 SVG = json.loads((P / 'svg' / 'index.json').read_text())
@@ -311,15 +312,6 @@ pages.insert(1, {'id': 'svg', 'title': 'SVG library', 'kicker': 'Foundations',
 pages.insert(1, {'id': 'innovating', 'title': 'Designing beyond the book', 'kicker': 'Foundations',
      'lead': 'The components are the minimum standard, not the limit. This page says what stays fixed, what is open, and how to add something new safely.',
      'html': md(re.sub(r'^# .*\n\n[^\n]*\n', '', (P / 'innovating.md').read_text()), 0)})
-pages.insert(1, {'id': 'sample', 'title': 'Sample page', 'kicker': 'Foundations',
-     'lead': 'This is a complete event page made only from the components in this book, so you can see how they work together.',
-     'html': '<div class="device device--laptop"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at laptop size" loading="lazy"></iframe></div></div>'
-             '<div class="device-row"><div class="device device--phone"><div class="device__screen"><iframe src="mockups/event.html" title="Sample event page at phone size" loading="lazy"></iframe></div></div>'
-             '<div class="device-note"><h2 id="scroll">Scroll inside either screen</h2><p>Both screens show the same live page. The theme lights word by word, the portraits open into profiles, the sessions stack and the photograph of the hall grows to full width.</p>'
-             '<p>The page uses stock photographs so that you can judge the design with real faces. The people are models, so none of them may appear on the event website.</p>'
-             '<p><a class="tx-btn tx-btn--secondary" href="mockups/event.html" target="_blank" rel="noopener">Open the page on its own</a></p></div></div>'
-             + md((P / 'assets' / 'samples' / 'README.md').read_text().split('\n', 2)[2].split('They come from', 1)[1].join(['## Where the photographs come from\n\nThey come from', '']))})
-
 pages.append({'id': 'changes', 'title': 'Version and changes', 'kicker': 'Foundations',
               'lead': 'The current version is %s. This page lists what changed, and what to check before you update.' % (P / 'VERSION').read_text().strip(),
               'html': md(re.sub(r'^# .*\n', '', (P / 'CHANGELOG.md').read_text()), 0)})
@@ -367,12 +359,6 @@ for c in comps:
     raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<script>%s</script>\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<link rel="stylesheet" href="../preview.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (theme_js, VERSION, VERSION, VERSION, VERSION), 1)
     raw = raw.replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
     (OUT / 'previews' / (c['dir'] + '.html')).write_text(raw)
-
-(OUT / 'mockups').mkdir()
-raw = (P / 'mockups' / 'event.html').read_text().replace('<html lang="en">', '<html lang="en" data-theme="dark">')
-raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (VERSION, VERSION, VERSION), 1)
-raw = raw.replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png')
-(OUT / 'mockups' / 'event.html').write_text(raw)
 
 # skill: raw files (so an AI can fetch them) and the zip
 for f in K.rglob('*'):

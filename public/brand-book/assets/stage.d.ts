@@ -44,6 +44,7 @@ interface Toaster {
 }
 interface Dialog extends Handle { el: HTMLElement; open(from?: Element): void; close(value?: string): unknown; toggle(from?: Element): unknown; isOpen(): boolean }
 interface TimeLeft { d: number; h: number; m: number; s: number }
+interface CalendarEvent { title: string; start: string | Date; end?: string | Date; where?: string; note?: string }
 interface Ticket { [detail: string]: unknown }
 
 export interface TEDxStageApi {
@@ -151,7 +152,10 @@ export interface TEDxStageApi {
 
   /* The ending shown after your own request succeeds. It sends nothing by itself. */
   reserve(form: Target<HTMLFormElement>, work: Promise<Ticket>, options?: Record<string, any>): Promise<Handle & { panel: HTMLElement; replay(): void; reset(): void }>;
-  calendarFile(event: { title: string; start: string | Date; where?: string; note?: string }): void;
+  calendarFile(event: CalendarEvent): void;
+  calendarLinks(event: CalendarEvent): { google: string; outlook: string };
+  /** Turns a button into a menu of calendars. Return false from onAdd to handle the choice yourself. */
+  addToCalendar(button: Target, event: CalendarEvent & { onAdd?(kind: 'google' | 'apple' | 'outlook' | 'file'): boolean | void }): Handle & Popup;
 
   /** Undoes every helper inside an element and restores its markup. */
   destroy(root: Target<Element>): void;
