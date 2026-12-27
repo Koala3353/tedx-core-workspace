@@ -58,7 +58,7 @@ fetch(base + 'registration-confirmed.sample.html').then(function (r) { if (!r.ok
   box.className = d.body.className; box.setAttribute('style', d.body.getAttribute('style')); box.innerHTML = d.body.innerHTML; root.appendChild(box);
 }).catch(function () { root.textContent = 'The sample email could not be loaded. Please reload the page.'; });
 document.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { document.getElementById('mail').style.maxWidth = b.dataset.w + 'px'; }; });
-document.getElementById('again').onclick = function () { var i = root.querySelector('img[src*="light-strike"]'); if (i) i.src = base + 'light-strike.gif?' + Date.now(); };
+document.getElementById('again').onclick = function () { var i = root.querySelector('img[src*="voice-line"]'); if (i) i.src = base + 'voice-line.gif?' + Date.now(); };
 </script>""", html, flags=re.S)
     assert '<iframe' not in html, d.name
     put('components/%s/preview.html' % d.name, html)
