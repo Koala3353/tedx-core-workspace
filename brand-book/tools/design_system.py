@@ -25,9 +25,9 @@ for f in (P / 'fonts').glob('*.woff2'): copy('fonts/' + f.name)
 for f in (P / 'email').iterdir():
     if not f.name.startswith('.'): copy('email/' + f.name)
 ix = json.loads((P / 'svg' / 'index.json').read_text())
-put('svg.md', (P / 'svg.md').read_text().replace('{{ICONS}}', str(len(ix['icons']))).replace('{{GRAPHICS}}', str(len(ix['graphics']))) + '\n## Index\n\nThe files are in `assets/svg/`.\n\n' + '\n'.join('- `%s`: %s' % (i['name'], i['use']) for i in ix['icons'] + ix['graphics']) + '\n')
+put('svg.md', (P / 'svg.md').read_text().replace('{{ICONS}}', str(len(ix['icons']))).replace('{{GRAPHICS}}', str(len(ix['graphics']))) + '\n## Index\n\nAll icons are in `assets/svg/sprite.svg` under these names, and the graphics are in `assets/svg/graphics/`. Single icon files are on the website, for example ' + SITE + 'assets/svg/icons/calendar.svg.\n\n' + '\n'.join('- `%s`: %s' % (i['name'], i['use']) for i in ix['icons'] + ix['graphics']) + '\n')
 for f in (P / 'svg').rglob('*'):
-    if f.is_file() and not f.name.startswith('.'):
+    if f.is_file() and not f.name.startswith('.') and f.parent.name != 'icons':  # the sprite holds every icon
         d = OUT / 'assets' / 'svg' / f.relative_to(P / 'svg'); d.parent.mkdir(parents=True, exist_ok=True); shutil.copy(f, d)
 short = (P / 'tedx-rules-short.md').read_text().strip().replace('\n\n', '\n').replace('`', '')
 put('use-with-ai.md', (P / 'use-with-ai.md').read_text().replace('{{TEDX_RULES}}', 'TEDx rules. ' + short))
