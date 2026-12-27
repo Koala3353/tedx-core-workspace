@@ -20,10 +20,7 @@ for ext in ('css', 'js'):
         assert text.count(old) == 1
         text = text.replace(old, "'/_blob/abc10a5df8b03ed8197d6ffad0e1e175'")
     put('components/bundle.' + ext, text)
-for f in (P / 'assets' / 'samples').iterdir(): copy('assets/samples/' + f.name)
 for f in (P / 'fonts').glob('*.woff2'): copy('fonts/' + f.name)
-for f in (P / 'email').iterdir():
-    if not f.name.startswith('.'): copy('email/' + f.name)
 ix = json.loads((P / 'svg' / 'index.json').read_text())
 put('svg.md', (P / 'svg.md').read_text().replace('{{ICONS}}', str(len(ix['icons']))).replace('{{GRAPHICS}}', str(len(ix['graphics']))) + '\n## Index\n\nAll icons are in `assets/svg/sprite.svg` under these names, and the graphics are in `assets/svg/graphics/`. Single icon files are on the website, for example ' + SITE + 'assets/svg/icons/calendar.svg.\n\n' + '\n'.join('- `%s`: %s' % (i['name'], i['use']) for i in ix['icons'] + ix['graphics']) + '\n')
 for f in (P / 'svg').rglob('*'):
@@ -39,32 +36,17 @@ centre += 'body > .tx-frame { width: 100%; box-sizing: border-box; }\n'  # claud
 for d in sorted((P / 'components').iterdir()):
     pv = d / 'preview.html'
     if not pv.exists(): continue
-    html = pv.read_text().replace('/_sample/', '../../assets/samples/')
+    html = pv.read_text()
     if d.name in HEIGHTS: html = re.sub(r'height=\d+', 'height=%d' % HEIGHTS[d.name], html, count=1)
     if d.name != 'Cover':
         css = centre.replace('html[data-align="top"] body', 'body') if re.search(r'group="Calendar and time"|<title>(?:Select|Dialog|Popover)<', html) else re.sub(r'html\[data-align.*?\n', '', centre)
         assert '</title>' in html, d.name
         html = html.replace('</title>', '</title>\n<style>\n' + css + '</style>', 1)
-    if d.name == 'ConfirmationEmail':
-        # Design system previews may not hold a frame, so the email is drawn in a shadow root, with its phone rules read from the width of the sample.
-        html = re.sub(r'<iframe.*?</iframe>', '<div id="m" style="container-type:inline-size"></div>', html, flags=re.S)
-        html = html.replace('.mail iframe { display: block; width: 100%; border: 0; }\n', '')
-        html = re.sub(r'<script>.*?</script>', lambda _: """<script>
-var base = '../../email/', root = document.getElementById('m').attachShadow({ mode: 'open' });
-fetch(base + 'registration-confirmed.sample.html').then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) {
-  var d = new DOMParser().parseFromString(t, 'text/html'), box = document.createElement('div');
-  d.querySelectorAll('img').forEach(function (i) { i.setAttribute('src', base + i.getAttribute('src')); });
-  d.querySelectorAll('head style').forEach(function (s) { var c = document.createElement('style'); c.textContent = s.textContent.replaceAll('@media (max-width', '@container (max-width'); root.appendChild(c); });
-  box.className = d.body.className; box.setAttribute('style', d.body.getAttribute('style')); box.innerHTML = d.body.innerHTML; root.appendChild(box);
-}).catch(function () { root.textContent = 'The sample email could not be loaded. Please reload the page.'; });
-document.querySelectorAll('[data-w]').forEach(function (b) { b.onclick = function () { document.getElementById('mail').style.maxWidth = b.dataset.w + 'px'; }; });
-document.getElementById('again').onclick = function () { var i = root.querySelector('img[src*="voice-line"]'); if (i) i.src = base + 'voice-line.gif?' + Date.now(); };
-</script>""", html, flags=re.S)
     assert '<iframe' not in html, d.name
     put('components/%s/preview.html' % d.name, html)
     rd = d / 'README.md'
     if rd.exists():
-        t = rd.read_text().replace('](assets/email/', '](' + SITE + 'assets/email/').replace('are in `assets/email/`', 'are in `email/`')
+        t = rd.read_text()
         put('components/%s/README.md' % d.name, t)
 
 ix = json.loads((P / 'design-system.json').read_text())
