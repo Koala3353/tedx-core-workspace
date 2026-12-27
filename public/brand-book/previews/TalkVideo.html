@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Talk video</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271337">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271337">
-<link rel="stylesheet" href="../preview.css?v=202612271337">
-<script src="../assets/stage.js?v=202612271337"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271415">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271415">
+<link rel="stylesheet" href="../preview.css?v=202612271415">
+<script src="../assets/stage.js?v=202612271415"></script></head>
 <body>
 <div class="tx-frame" style="width:100%;max-width:680px;box-sizing:border-box">
   <figure class="tx-video" id="talk">
@@ -16,6 +16,13 @@
       <button class="tx-btn tx-btn--inverse tx-video__play" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span>Play talk</span></button>
     </figcaption>
   </figure>
+  <details class="tx-transcript" open>
+    <summary>Read the talk<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="tx-transcript__body">
+      <p><time datetime="PT0S">0:00</time><span>The words of the talk begin here, divided into short paragraphs where the speaker pauses.</span></p>
+      <p><time datetime="PT1M10S">1:10</time><span>Sounds that matter are written in brackets. [Applause]</span></p>
+    </div>
+  </details>
   <p class="tx-cap">The picture is a stock photograph, and this preview does not load a real video.</p>
 </div>
 <script>

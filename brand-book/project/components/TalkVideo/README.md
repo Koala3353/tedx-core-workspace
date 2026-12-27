@@ -13,6 +13,8 @@ Loading the player late keeps the page fast and means that YouTube receives noth
 - Do not start a video by itself, and do not edit or crop one.
 - If your site has a content security policy, allow frames from `https://www.youtube-nocookie.com`.
 
+**Transcript:** place the words of the talk in a `details` element with the class `tx-transcript`, directly below the video. It opens without a script, and search engines can read it. Use the approved captions of the talk as the source, start a paragraph where the speaker pauses, and write sounds that matter in brackets. A person should check the text before it is published, because automatic captions often mistake names. Never summarise or improve what the speaker said.
+
 **Keyboard:** Tab reaches the button, and Enter or Space plays or closes the video. The next Tab enters the player.
 
 **Reduced motion:** the picture brightens without growing.

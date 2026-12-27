@@ -14,6 +14,8 @@ The field looks like a text input with a calendar icon, and it opens a calendar 
 
 **In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`. A date is sent as `2027-04-17`.
 
+**A typed date:** for a date that people know by heart, such as a date of birth, use `TEDxStage.typedDate(fieldset, { name, min, max, required, birthday: true })`. It has three short fields for the day, the month and the year, and it submits `2005-04-17` in the same way. A whole date may be pasted into any of them. Each message names what is wrong, such as "Please enter a month between 1 and 12." The focus never jumps ahead while someone types. Ask for a date of birth only when the event needs it, and ask for an age group when that is enough.
+
 **Keyboard:** Enter opens the calendar. The arrow keys move by day and week, Home and End go to the ends of the week, Page Up and Page Down change the month, Enter selects, and Escape closes the calendar and returns to the field.
 
 **Reduced motion:** the popover and the sheet fade in place, the month changes with a fade only, and the selected circle appears without the spring.
@@ -40,6 +42,7 @@ _Intentional addition: the portal has no date picker, so we designed this for th
         <div id="dp2" aria-labelledby="l2"></div>
         <p class="tx-hint">If you are unable to attend, you may send a request until 10 April 2027.</p>
       </div>
+      <fieldset class="tx-dob" id="dob"><legend>Date of birth</legend><p class="tx-hint">For example, 17 4 2005.</p></fieldset>
     </div>
     <div class="tx-field">
       <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
@@ -55,6 +58,7 @@ S.datePicker('#dp2', {
   max: '2027-04-10', month: '2027-04-01', min: new Date(),
   note: 'Days after 10 April are crossed out, because this sample closes requests a week before the event.'
 });
+S.typedDate('#dob', { name: 'birthday', birthday: true, min: '1900-01-01', max: new Date().toLocaleDateString('en-CA'), maxMessage: 'Please enter a date in the past.' });
 S.datePicker('#dp3', { inline: true, name: 'rehearsal', value: '2027-04-16', month: '2027-04-01', min: new Date() });
 </script>
 ```

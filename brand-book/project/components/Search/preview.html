@@ -1,0 +1,26 @@
+<!-- @dsCard group="Content" height=560 subtitle="Speakers and talks found while someone types" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Search</title></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:560px">
+  <form class="tx-search" id="s" role="search">
+    <label class="tx-label" for="q">Search the speakers and talks</label>
+    <div class="tx-search__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="tx-search__clear" type="button" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <p class="tx-search__count">Try "speaker" or "talk two" in this preview.</p>
+    <div class="tx-search__out"></div>
+  </form>
+</div>
+<script>
+TEDxStage.search('#s', {
+  items: [
+    { group: 'Speakers', title: 'Speaker one', note: 'Role, organisation', href: '#speaker-1' },
+    { group: 'Speakers', title: 'Speaker two', note: 'Role, organisation', href: '#speaker-2' },
+    { group: 'Talks', title: 'Talk one', note: 'Speaker one, session one', href: '#talk-1' },
+    { group: 'Talks', title: 'Talk two', note: 'Speaker two, session two', href: '#talk-2' }
+  ],
+  onSelect: function () { return false; } /* preview only */
+}).find('speaker two');
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-<!-- @dsCard group="Pickers" height=680 subtitle="A popover calendar that becomes a sheet on phones, a min and max date, and an inline calendar" -->
+<!-- @dsCard group="Pickers" height=640 subtitle="A calendar in a popover or on the page, and a typed date for birthdays" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DatePicker</title>
@@ -21,6 +21,7 @@
         <div id="dp2" aria-labelledby="l2"></div>
         <p class="tx-hint">If you are unable to attend, you may send a request until 10 April 2027.</p>
       </div>
+      <fieldset class="tx-dob" id="dob"><legend>Date of birth</legend><p class="tx-hint">For example, 17 4 2005.</p></fieldset>
     </div>
     <div class="tx-field">
       <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
@@ -36,6 +37,7 @@ S.datePicker('#dp2', {
   max: '2027-04-10', month: '2027-04-01', min: new Date(),
   note: 'Days after 10 April are crossed out, because this sample closes requests a week before the event.'
 });
+S.typedDate('#dob', { name: 'birthday', birthday: true, min: '1900-01-01', max: new Date().toLocaleDateString('en-CA'), maxMessage: 'Please enter a date in the past.' });
 S.datePicker('#dp3', { inline: true, name: 'rehearsal', value: '2027-04-16', month: '2027-04-01', min: new Date() });
 </script>
 </body>

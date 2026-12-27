@@ -142,6 +142,21 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
 | Check-in at the door | `TEDxStage.tearTicket(ticket, { button, onTear })`; always include the button |
 | Site navigation | `.tx-hd` + `TEDxStage.siteHeader(el)` |
+| Whether people can register | `.tx-reg` + `TEDxStage.registrationStatus(el, { opens, closes, left })`, with real seat numbers only |
+| Several people in one registration | `.tx-guests` + `TEDxStage.guestRows(el, { max })`, passed to `validateForm()` in `fields` |
+| A last look before the final step | `.tx-review` + `TEDxStage.review(el, { form, items })`, then `.update()` when the step opens |
+| Drafts of a long form | `TEDxStage.savedLine(el, { form, save })`; "Saved" appears only after `save` succeeds |
+| Ticket states | `.tx-ticket--qr`, `--wait`, `--void`, and `TEDxStage.printTicket(ticket)` |
+| Theme that fills the screen | `.tx-theme` + `TEDxStage.themeStatement(el)`, once on the website |
+| Speaker not yet announced | `.tx-speaker.tx-speaker--tba`, with no silhouette and no stock photograph |
+| Programme filter and changes | `.tx-filter` + `TEDxStage.agendaFilter(filter, list)`; `data-moved` and `data-cancelled` on a row |
+| During and after the event | `.tx-phase` + `TEDxStage.eventPhase(el, { opens, ends })` |
+| Social accounts | `.tx-social`, names and never company logos |
+| Long lists | `TEDxStage.showMore(list, button, { step, noun, note })` |
+| Search | `.tx-search` + `TEDxStage.search(el, { items })`, for more than about 20 entries |
+| Ticket types compared | `.tx-compare`, with `data-label` on every cell |
+| Words of a talk | `details.tx-transcript` below the video, from the approved captions |
+| Consent for tracking | `.tx-consent` + `TEDxStage.privacyChoice(el, { id, onAccept })`, only when the website tracks visitors; both buttons stay equal |
 | News for every visitor | `.tx-notice` + `TEDxStage.notice(el, { id })` |
 | A talk video | `.tx-video` + `TEDxStage.talkVideo(el, { id, title })`; nothing loads from YouTube until it is played |
 | Sponsors, never on the homepage | `.tx-sponsors` |
@@ -161,7 +176,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Form validation | `TEDxStage.validateForm(form, { fields, groups, summary })` then `.check()` on submit; `TEDxStage.shake(el)` for a wrong field. Errors are amber, never red, and each one is a full sentence |
 | One-time code | `TEDxStage.otp(el, { length: 6, onComplete })`, `TEDxStage.resend(btn, { seconds: 30 })` |
 | File upload | `TEDxStage.fileDrop(el, { name, accept, maxBytes, maxFiles, upload })` |
-| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
+| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.typedDate(fieldset, { name, birthday: true })` for a date of birth, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |
@@ -752,6 +767,9 @@ Several components do similar work, so this page says which one suits each situa
 | Something is wrong with an answer | The error line under that field | A toast, because it is far from the problem |
 | A decision cannot be undone | **Dialog** | A popover, because it closes too easily |
 | Extra detail about one item | **Popover** | A tooltip, because it cannot hold a link |
+| Whether registration is open, full or closed | **Registration status** | A notice banner, because it is far from the button |
+| Whether visits may be measured | **Privacy choice** | A dialog, because it blocks the page |
+| That a long form has kept the answers | **Saved line** | A toast after every change |
 | The name of an icon button | A tooltip (see **Popover**) | A popover |
 
 ## Asking for an action
@@ -777,6 +795,8 @@ Several components do similar work, so this page says which one suits each situa
 | Several answers from a list | Checkboxes up to about six, and tags beyond that |
 | Yes or no, saved with the form | A checkbox for consent, and the switch for a preference |
 | A small number | The stepper (see **Number input**) |
+| Several people in one registration | **Guest rows** |
+| A last look at every answer | **Check your answers** |
 | An approximate value | The slider (see **Number input**) |
 
 ## Asking for a date or a time
@@ -784,6 +804,7 @@ Several components do similar work, so this page says which one suits each situa
 | Situation | Use |
 |---|---|
 | One day | **Date picker** |
+| A date that people know by heart, such as a birthday | The typed date (see **Date picker**) |
 | A first and a last day that belong together | **Date range picker** |
 | A few fixed times, some of which may be full | Time slots (see **Time picker**) |
 | Any time, mostly on laptops | The time field (see **Time picker**) |
@@ -800,7 +821,14 @@ Several components do similar work, so this page says which one suits each situa
 | The full programme | **Agenda** |
 | The programme told session by session | **Session stack** |
 | What is on stage now | **Programme board** |
-| A talk to watch | **Talk video** |
+| A talk to watch or to read | **Talk video** |
+| A speaker whose name is not public yet | The open place (see **Speaker card**) |
+| A new time or a cancelled session | The changes in **Agenda** |
+| The day itself, and the days after it | The phases in **Countdown** |
+| The theme of the event | **Theme statement**, or **Lit text** for a longer passage |
+| Two or three ticket types | **Comparison table** |
+| More than about nine entries | **Show more** |
+| An archive of several years | **Search** |
 
 ## Waiting
 
@@ -847,6 +875,8 @@ Each helper returns the same methods: `value`, `set()`, `reset()`, `disable(true
 | Time slots, time field and time wheel | `arrival=14:30` |
 | Tags | `talks=First talk` and `talks=Second talk`, one entry for each choice |
 | Stepper | `guests=2` |
+| Guest rows | `guest_1_name=Ana` and `guest_1_email=ana@example.com`, numbered without gaps |
+| Typed date | `birthday=2005-04-17` |
 | Switch | `reminder=yes` when it is on, and nothing when it is off |
 | File upload | The files themselves, or the ids that your `upload` function returned |
 
@@ -865,7 +895,7 @@ form.addEventListener('submit', function (e) {
 });
 ```
 
-- Text fields go in `fields`. Pickers with `required` are found by themselves.
+- Text fields go in `fields`, and so does the result of `guestRows()`. Pickers with `required` are found by themselves.
 - Plain radio groups, checkboxes and native fields go in `groups`, as `{ el, message }`.
 - `fetch` succeeds even when the server answers with an error, so check `response.ok` before you show a confirmation.
 
@@ -1049,21 +1079,31 @@ The agenda shows the programme as one list on `s1`. Times are set in Inter 600 w
 
 **Rules:** use 12-hour times ("2:00 PM"), never 24-hour, and mark one `data-now` at most. On phones, the status moves under the title.
 
+**Changes to the programme**
+- **A new time:** add `data-moved`, keep the old time in an `s` element above the new one, and explain the change in `.tx-agenda__note`. Leave the note in place until the event is over, because people return to a time they remember.
+- **A cancelled session:** add `data-cancelled` instead of deleting the row, so that nobody waits for it. Say whether the sessions around it are affected.
+- For a change that affects everyone, add a **Notice banner** as well.
+
+**Filter:** a group of buttons in `.tx-filter` shows one session at a time. Give each row a `data-session`, give each button the same word in `data-show`, and call `TEDxStage.agendaFilter(filter, list)`. Rows without a session, such as the break, appear only under "Everything". The number of rows is announced after each choice.
+
 _Intentional addition: the portal has no public-site equivalent, so we designed this for the event site from the portal's tokens and motion._
 
 ## Working markup
 
 ```html
 <div class="tx-frame">
-  <ol class="tx-agenda" aria-label="Programme">
+  <div class="tx-filter" id="filter" role="group" aria-label="Filter the programme"><button type="button">Everything</button><button type="button" data-show="one">Session one</button><button type="button" data-show="two">Session two</button></div>
+  <ol class="tx-agenda" id="list" aria-label="Programme">
     <li data-past><span class="tx-agenda__time">1:00<small>PM</small></span><div><p class="tx-agenda__what">Doors open</p><p class="tx-agenda__who">Registration at the Leong Hall lobby</p></div><span class="tx-status tx-status--line">Done</span></li>
-    <li data-now><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-1.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
+    <li data-now data-session="one"><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-2.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-1.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-3.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
     <li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee in the lobby</p></div><span class="tx-status">20 minutes</span></li>
-    <li><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-5.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status">Up next</span></li>
+    <li data-session="two"><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="stage/photo-4.webp" width="36" height="36" alt="[Describe the photograph]"></span><span><img src="stage/photo-5.webp" width="36" height="36" alt="[Describe the photograph]"></span></div></div><span class="tx-status">Up next</span></li>
+    <li data-session="two" data-moved><span class="tx-agenda__time"><s><span class="tx-sr">Previously </span>4:10</s>4:30<small>PM</small></span><div><p class="tx-agenda__what">Performance</p><p class="tx-agenda__who">Performer to be announced</p><p class="tx-agenda__note">This now begins 20 minutes later.</p></div><span class="tx-status">New time</span></li>
+    <li data-session="two" data-cancelled><span class="tx-agenda__time">5:00<small>PM</small></span><div><p class="tx-agenda__what">Workshop</p><p class="tx-agenda__note">This will not take place. The sessions before it are not affected.</p></div><span class="tx-status">Cancelled</span></li>
   </ol>
 </div>
 <script>
-
+TEDxStage.agendaFilter('#filter', '#list');
 </script>
 ```
 
@@ -1261,6 +1301,54 @@ Cards are surfaces that each group one idea. `.tx-card` uses s1, `r-lg` 14px and
 ```
 
 
+# CheckAnswers
+
+This list shows every answer before the last step of a form, so that people can correct a mistake while it is still easy.
+
+Each row has the question, the answer and a "Change" button. An answer that has just been changed is highlighted for a moment. Questions that were left empty stay in the list with muted words, because a missing answer is also worth checking.
+
+**What you provide:** an empty `div`, and `TEDxStage.review(el, { form, items, onEdit })`. Each item has a `name` and a `label`, and may have `format(value)` for codes that need words and `empty` for the text of an unanswered question. An item with only `part` starts a new group. Call `update()` each time this step opens.
+
+**Rules**
+- Use it when a form has more than one step, or when a mistake would cost someone their seat.
+- Write each label as it appears on the form, so that people recognise the question.
+- Place the primary button below the list, and name its result, such as "Confirm your registration".
+- After someone changes an answer, bring them back to this list and not through the remaining steps again.
+- If the question sits on another step, show that step in `onEdit(name)`. The helper then moves the focus to the question, unless `onEdit` returns `false`.
+
+**Keyboard:** Tab moves between the "Change" buttons, and each one names its question for a screen reader.
+
+**Reduced motion:** a changed answer is replaced without the highlight.
+
+_Intentional addition: the portal has no form with a final check, so we designed this for the public site._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:640px">
+  <div class="tx-review" id="review" role="group" aria-label="Your answers"></div>
+  <p class="tx-cap" id="note" role="status">These are sample answers. Nothing is sent or stored.</p>
+</div>
+<script>
+TEDxStage.review('#review', {
+  values: { name: 'Juan dela Cruz', email: 'juan@example.com', ticket: 'student', needs: '' }, /* On your page, pass form: '#your-form' instead. */
+  items: [
+    { part: 'Your details' },
+    { name: 'name', label: 'Full name' },
+    { name: 'email', label: 'Email address' },
+    { part: 'Your seat' },
+    { name: 'ticket', label: 'Ticket type', format: function (v) { return v === 'student' ? 'Student' : 'General'; } },
+    { name: 'needs', label: 'Access needs', empty: 'None given' }
+  ],
+  onEdit: function (name) {
+    var label = { name: 'Full name', email: 'Email address', ticket: 'Ticket type', needs: 'Access needs' }[name];
+    document.getElementById('note').textContent = 'On your form, this button returns to the question "' + label + '".';
+  }
+});
+</script>
+```
+
+
 # Choices
 
 Checkbox rows, selectable radio cards, a segmented control and a switch row for the choices people make while signing up.
@@ -1325,6 +1413,49 @@ document.getElementById('seg').addEventListener('change', function (e) {
   document.getElementById('mode-hint').textContent = e.target.value === 'hall' ? 'You will attend at Leong Hall, where doors open at 1:00 PM.' : 'The livestream link will be sent by email on the morning of 17 April.';
 });
 S.toggle('.tx-switch', { name: 'notify' });
+</script>
+```
+
+
+# CompareTable
+
+The comparison table places ticket types side by side, so that people can see the differences before they choose.
+
+On a laptop it is a plain ruled table with one column for each type. On a phone it turns into a list of questions, and each question shows the answer for every type. Nobody has to scroll sideways or remember a column.
+
+**What you provide:** a table with a caption, a `th` for each type and each detail, and a `data-label` on every cell that repeats the name of its type. Keep the `role` attributes, because they preserve the meaning of the table when phones change its layout. No script is needed.
+
+**Rules**
+- Compare two or three types. With only one, a sentence is enough.
+- Pair every tick or dash with a word, so that the answer never relies on the symbol alone.
+- Begin with the price and with who may use the ticket. Then list only the details that differ or that people often ask about.
+- Do not mark one type as the best, and never invent a price. Leave "₱000" in place until your team confirms the amount.
+- TED limits the price according to the licence, so check the TEDx rules page before a price is published.
+
+**Keyboard:** the table holds no controls, so place the choice of ticket in the form.
+
+**Reduced motion:** there is no motion to remove.
+
+_Intentional addition: the portal has no tickets, so we designed this for the event site._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:760px">
+  <table class="tx-compare" role="table">
+    <caption>Compare the ticket types</caption>
+    <thead role="rowgroup"><tr role="row"><th role="columnheader"><span class="tx-sr">Detail</span></th><th scope="col" role="columnheader">Ticket type one</th><th scope="col" role="columnheader">Ticket type two</th></tr></thead>
+    <tbody role="rowgroup">
+      <tr role="row"><th scope="row" role="rowheader">Price</th><td role="cell" data-label="Ticket type one"><span class="tx-compare__price">₱000</span></td><td role="cell" data-label="Ticket type two"><span class="tx-compare__price">₱000</span></td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Who may use it</th><td role="cell" data-label="Ticket type one">Who this ticket is for</td><td role="cell" data-label="Ticket type two">Who this ticket is for</td></tr>
+      <tr role="row"><th scope="row" role="rowheader">A seat for every session</th><td role="cell" data-label="Ticket type one"><span class="tx-compare__yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Included</span></td><td role="cell" data-label="Ticket type two"><span class="tx-compare__yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Included</span></td></tr>
+      <tr role="row"><th scope="row" role="rowheader">Another detail</th><td role="cell" data-label="Ticket type one"><span class="tx-compare__yes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Included</span></td><td role="cell" data-label="Ticket type two"><span class="tx-compare__no"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg>Not included</span></td></tr>
+    </tbody>
+  </table>
+  <p class="tx-cap">The types, prices and details are placeholders until your team confirms them.</p>
+</div>
+<script>
+
 </script>
 ```
 
@@ -1396,6 +1527,8 @@ The countdown comes in three forms that all state the same fact. The **running**
 - Write "1 day to go", "117 days to go" and "Event day", but never "0 days".
 - The ticking version stops updating while the tab is hidden and has `role="timer"`, so screen readers get the value rather than every tick.
 
+**During and after the event:** a countdown that has reached zero has nothing left to say. Place it in a `.tx-phase` with three blocks, `data-phase="before"`, `"during"` and `"after"`, and call `TEDxStage.eventPhase(el, { opens, ends })`. The block changes by itself when the doors open and again when the event ends. On the day, lead with where to go. Afterwards, thank the audience and say where the talks will appear, and give a date only once it is confirmed.
+
 **Reduced motion:** the digits change in place without rolling.
 
 **Rounding:** every figure is rounded down to whole units. For a "days to go" label, use `TEDxStage.timeLeft(iso).d`, so that it always agrees with the running countdown.
@@ -1414,12 +1547,22 @@ The countdown comes in three forms that all state the same fact. The **running**
     <p class="tx-roll__lab" style="margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line)">Doors open at 1:00 PM on Saturday, 17 April 2027, Manila time.</p>
   </div>
   <div class="tx-row" style="gap:24px 48px;justify-self:start"><div class="tx-count"><span class="tx-count__n" id="hero">0</span><span class="tx-count__cap">days until 17 April 2027</span></div><span class="tx-chip"><span class="tx-chip__dot"></span><span id="chip"></span></span></div>
+  <section class="tx-phase" id="phase" aria-label="What the countdown becomes" style="padding-top:32px;border-top:1px solid var(--line)">
+    <div data-phase="before"><h3 class="tx-phase__title">Doors open at 1:00 PM</h3><p class="tx-phase__text">Before the event, the countdown stands here.</p></div>
+    <div data-phase="during"><h3 class="tx-phase__title">The event is on now</h3><p class="tx-phase__text">Registration is at the Leong Hall lobby. The programme shows what is on stage.</p></div>
+    <div data-phase="after"><h3 class="tx-phase__title">Thank you for coming</h3><p class="tx-phase__text">The talks will appear on TED's TEDx channel on YouTube. The date is to be confirmed.</p></div>
+    <div class="tx-filter" role="group" aria-label="Choose a moment to preview"><button type="button" data-p="before">Before</button><button type="button" data-p="during">On the day</button><button type="button" data-p="after">Afterwards</button></div>
+  </section>
 </div>
 <script>
 var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
 document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
 document.getElementById('hero').textContent = d;
 S.countdown('#cd', '2027-04-17T13:00:00+08:00');
+/* Changes by itself at each time. preview() is only for looking at the other messages. */
+var phase = S.eventPhase('#phase', { opens: '2027-04-17T13:00:00+08:00', ends: '2027-04-17T18:00:00+08:00' }), moments = document.querySelectorAll('[data-p]');
+function look(p) { phase.preview(p); moments.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === p)); }); }
+moments.forEach(function (b) { b.onclick = function () { look(b.dataset.p); }; }); look('during');
 </script>
 ```
 
@@ -1439,6 +1582,8 @@ The field looks like a text input with a calendar icon, and it opens a calendar 
 - The grid is a real `role="grid"`: arrow keys move by day and week, Home and End go to the start and end of the week, PageUp and PageDown change the month (add Shift for a year), Enter picks, and Escape closes and returns focus to the field.
 
 **In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`. A date is sent as `2027-04-17`.
+
+**A typed date:** for a date that people know by heart, such as a date of birth, use `TEDxStage.typedDate(fieldset, { name, min, max, required, birthday: true })`. It has three short fields for the day, the month and the year, and it submits `2005-04-17` in the same way. A whole date may be pasted into any of them. Each message names what is wrong, such as "Please enter a month between 1 and 12." The focus never jumps ahead while someone types. Ask for a date of birth only when the event needs it, and ask for an age group when that is enough.
 
 **Keyboard:** Enter opens the calendar. The arrow keys move by day and week, Home and End go to the ends of the week, Page Up and Page Down change the month, Enter selects, and Escape closes the calendar and returns to the field.
 
@@ -1466,6 +1611,7 @@ _Intentional addition: the portal has no date picker, so we designed this for th
         <div id="dp2" aria-labelledby="l2"></div>
         <p class="tx-hint">If you are unable to attend, you may send a request until 10 April 2027.</p>
       </div>
+      <fieldset class="tx-dob" id="dob"><legend>Date of birth</legend><p class="tx-hint">For example, 17 4 2005.</p></fieldset>
     </div>
     <div class="tx-field">
       <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
@@ -1481,6 +1627,7 @@ S.datePicker('#dp2', {
   max: '2027-04-10', month: '2027-04-01', min: new Date(),
   note: 'Days after 10 April are crossed out, because this sample closes requests a week before the event.'
 });
+S.typedDate('#dob', { name: 'birthday', birthday: true, min: '1900-01-01', max: new Date().toLocaleDateString('en-CA'), maxMessage: 'Please enter a date in the past.' });
 S.datePicker('#dp3', { inline: true, name: 'rehearsal', value: '2027-04-16', month: '2027-04-01', min: new Date() });
 </script>
 ```
@@ -1769,6 +1916,58 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
 </div>
 <script>
 TEDxStage.gallery('#g');
+</script>
+```
+
+
+# GuestRows
+
+Guest rows let one person register several people, and add or remove each of them without leaving the form.
+
+A new row rises into place and its first field receives the focus. When a row is removed, the rows below it are renumbered, so the server always receives `guest_1_name`, `guest_2_name` and so on without a gap. If the removed row held any answers, a message offers to undo the removal.
+
+**What you provide:** a `fieldset` with a legend, an empty list, the "Add a guest" button and a `<template>` for one row, in which `{n}` stands for the number of the guest. Then call `TEDxStage.guestRows(el, { max, min, start, title, onChange })`. Set the message for an empty field in its `data-empty` attribute.
+
+**Rules**
+- State the limit before people reach it, because a button that stops working without a reason looks broken.
+- Ask only for what each guest needs. A name and an email address are usually enough.
+- Collect a guest's details only when the event uses them, and mention guests in the privacy notice.
+- Check the number of guests again on the server, together with the seats that remain.
+
+**In a form:** pass the result to `validateForm()` in `fields`, together with the other fields. Guests who are added later are then checked as well. A form reset returns to the first number of rows.
+
+**Keyboard:** Tab moves through every field and button. After a removal, the focus moves to the next "Remove" button, or to "Add a guest" when none is left.
+
+**Reduced motion:** a new row appears in place.
+
+_Intentional addition: the portal registers one person at a time, so we designed this for the public site._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:640px">
+  <form id="f" novalidate style="display:grid;gap:20px">
+    <fieldset class="tx-guests" id="guests">
+      <legend>Your guests</legend>
+      <p class="tx-hint">Each guest receives a separate ticket by email. You may add up to three.</p>
+      <div class="tx-guests__list"></div>
+      <template>
+        <div class="tx-guests__row" role="group" aria-labelledby="guest-{n}-title">
+          <div class="tx-guests__head"><p class="tx-guests__title" id="guest-{n}-title">Guest {n}</p><button class="tx-btn tx-btn--quiet tx-btn--sm tx-guests__remove" type="button" aria-label="Remove guest {n}">Remove</button></div>
+          <div class="tx-guests__fields">
+            <div class="tx-tf"><div class="tx-tf__box"><input class="tx-tf__input" id="guest-{n}-name" name="guest_{n}_name" type="text" autocomplete="off" required data-empty="Please enter this guest's full name."><label class="tx-tf__label" for="guest-{n}-name">Full name</label></div></div>
+            <div class="tx-tf"><div class="tx-tf__box"><input class="tx-tf__input" id="guest-{n}-email" name="guest_{n}_email" type="email" autocomplete="off" required data-empty="Please enter an email address for this guest, because the ticket is sent to it."><label class="tx-tf__label" for="guest-{n}-email">Email address</label></div></div>
+          </div>
+        </div>
+      </template>
+      <div class="tx-guests__foot"><button class="tx-btn tx-btn--secondary tx-btn--sm tx-guests__add" type="button">Add a guest</button><p class="tx-hint tx-guests__note" aria-live="polite"></p></div>
+    </fieldset>
+  </form>
+</div>
+<script>
+TEDxStage.guestRows('#guests', { max: 3, start: 1 });
+/* In your form, pass what guestRows() returns to validateForm() together with the other fields:
+   TEDxStage.validateForm(form, { fields: [name, email, guests] }); */
 </script>
 ```
 
@@ -2322,6 +2521,46 @@ S.menu('#mt', '#mm', { onSelect: function (v) { (v === 'report' ? S.toaster.info
 ```
 
 
+# PrivacyChoice
+
+This notice asks whether the website may measure how it is used, and remembers the answer on that device.
+
+It rests at the foot of the screen without covering the page or stopping anyone from reading. "Decline" and "Accept" have the same size, colour and distance, because consent only counts when both answers are equally easy.
+
+**What you provide:** the markup, a link to the privacy notice, and `TEDxStage.privacyChoice(el, { id, onAccept, onDecline })`. Start any tracking inside `onAccept`, which also runs on later visits by someone who accepted. Change the `id` when the purpose changes, so that people are asked again. Remove `tx-consent--inline` on your page, since that class is for this preview.
+
+**Rules**
+- Add this only if the website tracks visitors. A website without tracking needs no notice, and that is the better choice.
+- Load nothing from an analytics or advertising company before someone accepts.
+- Say what is collected and why in one or two sentences, and avoid "to improve your experience" without a detail.
+- Keep a link in the footer that calls `open()`, because people may change their minds.
+- Ask the team's privacy custodian to approve the words before the website is published.
+
+**Keyboard:** the notice follows the page in the tab order and does not trap the focus. After an answer, the focus returns to the link that opened it.
+
+**Reduced motion:** the notice appears in place.
+
+_Intentional addition: the portal has no visitors to ask, so we designed this for the public site._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:560px">
+  <section class="tx-consent tx-consent--inline" id="c" aria-labelledby="ct">
+    <div><h2 id="ct">May we measure how this website is used?</h2><p>We would count visits and the pages people read, so that we can improve the website. The website works in the same way if you decline. <a href="#">Read the privacy notice</a></p></div>
+    <div class="tx-consent__acts"><button class="tx-btn tx-btn--secondary" type="button" data-choice="no">Decline</button><button class="tx-btn tx-btn--secondary" type="button" data-choice="yes">Accept</button></div>
+  </section>
+  <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="again" style="justify-self:center">Change your privacy choice</button>
+</div>
+<script>
+try { localStorage.removeItem('tx-privacy-preview'); } catch (e) { /* preview only */ }
+var c = TEDxStage.privacyChoice('#c', { id: 'preview', onAccept: function () { /* start measuring here, and nowhere else */ } });
+document.getElementById('again').onclick = function () { c.open(); };
+document.querySelector('#c a').onclick = function (e) { e.preventDefault(); }; /* preview only */
+</script>
+```
+
+
 # ProgrammeBoard
 
 The programme board is a split-flap sign, like the boards in older railway stations. Every tile is two flaps on a hinge: the upper flap falls, darkens as it turns, and the next letter lands below it. Only the letters that differ are turned, and a row settles from left to right in about one second. The first row is what is on stage now, and the rows after it are dimmer.
@@ -2447,6 +2686,51 @@ setTimeout(function () { busy.set(null); }, 0);
 ```
 
 
+# RegistrationStatus
+
+This block tells visitors whether they can register, and it always offers the action that suits the moment.
+
+It holds five prepared messages: opening soon, open, few seats left, waiting list and closed. Only one is shown at a time. The helper chooses it from the dates and from the seats that remain, so the message changes by itself at the right minute.
+
+**What you provide:** the five messages in their `data-when` blocks, then `TEDxStage.registrationStatus(el, { opens, closes, left, few, waitlist, onChange })`. `left` is the number of seats from your server, and `few` is the number at which the third message appears, which is 10 unless you change it. Any element with `data-left` shows the number, such as "6 seats". Call `update({ left })` when the number changes, or pass `state` to choose a message yourself.
+
+**Rules**
+- Show the real number of seats or none at all. A false shortage misleads people, and they stop believing the page once they notice it.
+- Check the state again on the server when a registration arrives, because a page may have been open for an hour.
+- Pass `waitlist: false` when there is no waiting list, so that a full event shows the closed message.
+- Write the opening time in Manila time, and include `+08:00` in the dates that you pass.
+- Only the "open" and "few" messages have a red button.
+
+**Keyboard:** the only stop is the button of the message that is shown. A change is announced with its heading.
+
+**Reduced motion:** the message changes in place.
+
+_Intentional addition: the portal has no public registration, so we designed this for the event site._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:760px;gap:24px">
+  <section class="tx-reg" id="reg" data-state="open" aria-label="Registration">
+    <div data-when="soon"><h3>Registration opens soon</h3><p>Registration opens on <span class="tx-tbc">date to be confirmed</span>. Each registration covers one seat.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--secondary" href="#">Read about the event</a></div></div>
+    <div data-when="open"><h3>Registration is open</h3><p>Seats are given in the order in which registrations arrive.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--primary" href="#">Register to attend</a></div></div>
+    <div data-when="few"><h3>Only <span data-left>a few seats</span> left</h3><p>Once these are taken, new registrations join the waiting list.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--primary" href="#">Register to attend</a></div></div>
+    <div data-when="waitlist"><h3>Every seat is taken</h3><p>You may still join the waiting list. If a seat becomes free, we will write to you in the order in which people joined.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--inverse" href="#">Join the waiting list</a></div></div>
+    <div data-when="closed"><h3>Registration has closed</h3><p>Thank you for your interest. The talks will be published after the event.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--secondary" href="#">Read about the talks</a></div></div>
+  </section>
+  <div class="tx-filter" role="group" aria-label="Choose a state to preview" style="justify-content:center"><button type="button" data-s="soon">Opening soon</button><button type="button" data-s="open">Open</button><button type="button" data-s="few">Few seats left</button><button type="button" data-s="waitlist">Waiting list</button><button type="button" data-s="closed">Closed</button></div>
+</div>
+<script>
+/* On your page, the state follows from the dates and the seats:
+   TEDxStage.registrationStatus('#reg', { opens: '2027-02-01T09:00:00+08:00', closes: '2027-04-10T23:59:00+08:00', left: seatsFromYourServer }); */
+var reg = TEDxStage.registrationStatus('#reg', { state: 'open', left: 6 }), choices = document.querySelectorAll('[data-s]');
+function choose(s) { reg.update({ state: s }); choices.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === s)); }); }
+choices.forEach(function (b) { b.onclick = function () { choose(b.dataset.s); }; }); choose('open');
+document.getElementById('reg').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); }); /* preview only */
+</script>
+```
+
+
 # Reveal
 
 Reveals control how things arrive as the visitor scrolls. All of them use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`) over 700 to 900ms, staggered 75ms by `--i`.
@@ -2486,6 +2770,90 @@ Reveals control how things arrive as the visitor scrolls. All of them use `ease-
 <script>
 var S = window.TEDxStage; S.words('#hl'); S.reveal(document.body);
 document.querySelector('[data-replay]').onclick = function () { document.querySelectorAll('.is-in').forEach(function (e) { e.classList.remove('is-in'); }); setTimeout(function () { S.reveal(document.body); }, 80); };
+</script>
+```
+
+
+# SavedLine
+
+The saved line reassures people that a long form is keeping their answers, so they can stop and return without starting again.
+
+It waits until someone pauses, saves the answers through your function, and then shows the time, such as "Saved at 2:14 PM". The word "Saved" appears only after your function succeeds. If saving fails, the line says so and offers "Try again", and it also tries once more by itself when the connection returns.
+
+**What you provide:** an empty `div` near the form, and `TEDxStage.savedLine(el, { form, save, wait, savedAt })`. `save(data)` receives a `FormData` object and must return a promise. `savedAt` shows the time of an earlier save when someone returns.
+
+**Rules**
+- Use it only for a form that takes more than about three minutes, such as a speaker application. A short registration does not need it.
+- Never report a save that did not happen. If you have no server for drafts, leave this component out.
+- Do not keep drafts in the browser of a shared computer, because the next person could read them.
+- Give drafts an end date, and mention them in the privacy notice.
+- Saving is not sending. Keep the last button of the form, and name its result.
+
+**Keyboard:** the line is announced when it changes, and Tab reaches "Try again" when it appears. Leaving the page with unsaved answers asks for confirmation first.
+
+**Reduced motion:** the small ring turns slowly, and the tick appears at once.
+
+_Intentional addition: the portal saves each change separately, so we designed this for long public forms._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:520px">
+  <form id="f" style="display:grid;gap:8px">
+    <div class="tx-tf" id="why"><div class="tx-tf__box"><textarea class="tx-tf__input" id="t" name="why" rows="3"></textarea><label class="tx-tf__label" for="t">Type here to see the line change</label></div></div>
+    <div id="saved"></div>
+  </form>
+  <p class="tx-cap">This preview only waits for a moment. Nothing is sent or stored.</p>
+</div>
+<script>
+TEDxStage.field('#why');
+/* On your page, save() sends the answers to your server and returns that promise. */
+TEDxStage.savedLine('#saved', { form: '#f', save: function () { return new Promise(function (done) { setTimeout(done, 900); }); } });
+</script>
+```
+
+
+# Search
+
+The search field finds speakers and talks while someone types, and groups the results under plain headings.
+
+Every word must match, in any order, and accents are ignored, so "Pena" also finds "Peña". The matching letters are underlined in each result, and the line below the field counts the results or explains that nothing was found.
+
+**What you provide:** the markup, and `TEDxStage.search(el, { items, onSelect, empty })`. Each item has a `title` and an `href`, and may have a `note`, a `group` and extra `words` that people might type. Call `set(items)` when the list changes.
+
+**Rules**
+- Add it once there are more than about 20 speakers and talks. A single event rarely needs it, although an archive of several years does.
+- Keep the label visible, because a magnifying glass alone does not say what will be searched.
+- Send no searches to another company. The helper works entirely on the page.
+- When nothing is found, suggest a next step, as the default sentence does.
+
+**Keyboard:** the down arrow moves into the results and the up arrow returns to the field. Escape clears the search, and the number of results is announced.
+
+**Reduced motion:** there is no motion to remove.
+
+_Intentional addition: the portal searches private work, so we designed this for public pages._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:560px">
+  <form class="tx-search" id="s" role="search">
+    <label class="tx-label" for="q">Search the speakers and talks</label>
+    <div class="tx-search__box"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/></svg><input id="q" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search"><button class="tx-search__clear" type="button" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></div>
+    <p class="tx-search__count">Try "speaker" or "talk two" in this preview.</p>
+    <div class="tx-search__out"></div>
+  </form>
+</div>
+<script>
+TEDxStage.search('#s', {
+  items: [
+    { group: 'Speakers', title: 'Speaker one', note: 'Role, organisation', href: '#speaker-1' },
+    { group: 'Speakers', title: 'Speaker two', note: 'Role, organisation', href: '#speaker-2' },
+    { group: 'Talks', title: 'Talk one', note: 'Speaker one, session one', href: '#talk-1' },
+    { group: 'Talks', title: 'Talk two', note: 'Speaker two, session two', href: '#talk-2' }
+  ],
+  onSelect: function () { return false; } /* preview only */
+}).find('speaker two');
 </script>
 ```
 
@@ -2660,6 +3028,46 @@ document.querySelector('[data-replay]').onclick = function () {
 ```
 
 
+# ShowMore
+
+Show more keeps a long list short at first, and adds a few more entries each time the button is pressed.
+
+New entries rise in one after another. The line above the button counts what is shown, such as "6 of 18 talks are shown", and once everything is visible the button leaves and the line says so.
+
+**What you provide:** a list, a button and `TEDxStage.showMore(list, button, { step, start, noun, note })`. To fetch entries from a server, add `load(count)`, which returns a promise of new elements, and `total` when the full number is known.
+
+**Rules**
+- Use it for more than about nine speakers or talks. Show a shorter list in full.
+- Name what will appear, as in "Show more talks", instead of "Load more" alone.
+- Prefer it to a page that loads by itself while someone scrolls, because the footer must stay within reach. TEDx requires the footer text.
+- Keep the button secondary, since it is never the main action of a page.
+
+**Keyboard:** after the button is pressed, the focus moves to the first new entry, and the number of new entries is announced.
+
+**Reduced motion:** the new entries appear in place.
+
+_Intentional addition: lists in the portal are filtered instead, so we designed this for the public site._
+
+## Working markup
+
+```html
+<style>
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li + li { border-top: 1px solid var(--line); }
+  .list a { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; color: var(--ink); text-decoration: none; }
+  .list span { color: var(--muted); }
+</style>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:560px;gap:0">
+  <ul class="list" id="talks" aria-label="Talks"><li><a href="#"><b>Talk one</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk two</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk three</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk four</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk five</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk six</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk seven</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk eight</b><span>Speaker name</span></a></li></ul>
+  <div class="tx-more"><p id="count"></p><button class="tx-btn tx-btn--secondary" type="button" id="more">Show more talks</button></div>
+</div>
+<script>
+TEDxStage.showMore('#talks', '#more', { step: 3, noun: 'talks', note: '#count' });
+document.getElementById('talks').addEventListener('click', function (e) { e.preventDefault(); }); /* preview only */
+</script>
+```
+
+
 # SignUpForm
 
 **This is a sample pattern, not a finished form.** It shows how the form components work together, and nothing in it is sent or stored. Copy it as a starting point, and then set your own fields, wording and request.
@@ -2814,6 +3222,8 @@ The site footer carries the wording and links that TED requires on the homepage 
 - The logo on solid black, together with the site navigation.
 
 **What you provide:** the links in the navigation. "About" must lead to the page with TED's "About TED" and "About TEDx" text, and "Sponsors" must lead to a separate page.
+
+**Social links:** place the **Social links** list in the bar beside the footer navigation when the event has accounts to show.
 
 **Rules**
 - Do not rewrite TED's text, even where its spelling or style differs from ours.
@@ -2971,6 +3381,40 @@ document.getElementById('again').onclick = load; load();
 ```
 
 
+# SocialLinks
+
+Social links lead to the accounts of the event. They are names and not logos, so that nobody has to recognise a symbol and no company's mark competes with ours.
+
+A thin line draws itself under a name when the pointer reaches it, and the small arrow shows that the link leaves the website. The links take the colour of the text around them, so they work in the footer and on either theme.
+
+**What you provide:** a list of links inside a `nav` with the label "Social media". Add `rel="noopener"` and `target="_blank"` when a link opens a new tab.
+
+**Rules**
+- List only accounts that belong to this event and that someone updates.
+- Follow the name of the event exactly in each account, as the TEDx rules ask.
+- Place the links in the footer or on the contact page, and not above the content.
+- Do not add feeds or follow buttons from those companies, because they track visitors before anyone agrees to it.
+
+**Keyboard:** Tab moves through the links, and the line appears for the keyboard as well.
+
+**Reduced motion:** the line appears at once, and the arrow stays still.
+
+_Intentional addition: the portal has no public links, so we designed this for the event site._
+
+## Working markup
+
+```html
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:640px;justify-items:center">
+  <nav aria-label="Social media"><ul class="tx-social">
+    <li><a href="#">Instagram<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li><li><a href="#">Facebook<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li><li><a href="#">YouTube<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li><li><a href="#">LinkedIn<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a></li>
+  </ul></nav>
+</div>
+<script>
+document.addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); }); /* preview only */
+</script>
+```
+
+
 # SpeakerCard
 
 The speaker card is a 4:5 portrait with the name, role and talk below it. At rest, the photograph is black and white and slightly dark. When the pointer enters, colour opens from it in a circle over 1.1s on `ease-stage` and brings the colour back wherever it falls. On a phone, the light comes up as the card reaches the middle of the screen.
@@ -2979,11 +3423,13 @@ Call `TEDxStage.speakerLight(root)` once so that the colour begins at the pointe
 
 **What you provide:** the photo, the name, the role and organisation, and the talk title. The photo is a real portrait cropped to head and shoulders, at least 800px tall, with no cutouts. The whole card is one link to the speaker's page.
 
-**When there is no portrait yet:** leave the speaker out of the grid until the portrait arrives. Never fill the space with a drawing, a silhouette or a stock photograph.
+When a speaker is confirmed but not yet public, or a portrait has not arrived, use the open place described below. Never fill the space with a drawing, a silhouette or a stock photograph.
 
 **Rules:** nothing is placed on the photograph, because TED does not permit text, labels or logos on photos. The name is Inter 700 19px below the picture, and it stays the person's name as they write it. Never publish stock photos or AI faces; the portraits in this preview are models and stand in for real speakers. Lay the cards out in a `repeat(auto-fit, minmax(148px, 1fr))` grid with a gap of 16 to 24px, and enter them with `data-tx-reveal="rise"` and a `--i` stagger.
 
 **Keyboard:** Tab reaches each linked card, which lights up as it does on hover, and Enter opens the speaker.
+
+**To be announced:** add `tx-speaker--tba` to a `div` and place a short line in `.tx-speaker__open`. The place stays plain, with no silhouette and no stock photograph, because either would suggest a person who has not been named. It is not a link, since there is nothing to open. Use at most three at once, and give a date for the announcement when your team has confirmed one.
 
 **Reduced motion:** there is no change of scale, but the colour change still happens.
 
@@ -3000,6 +3446,8 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker two</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
   <a class="tx-speaker" href="#speaker-4" data-tx-reveal="rise" style="--i:2"><div class="tx-speaker__photo"><img src="stage/photo-4.webp" width="800" height="1000" alt="[Describe the photograph]"></div>
     <div class="tx-speaker__body"><p class="tx-speaker__name">Speaker three</p><p class="tx-speaker__role">Role, organisation</p><p class="tx-speaker__talk">The title of the talk</p></div></a>
+  <div class="tx-speaker tx-speaker--tba" data-tx-reveal="rise" style="--i:3"><div class="tx-speaker__photo"><p class="tx-speaker__open"><span><b>Speaker four</b>This place is reserved.</span></p></div>
+    <div class="tx-speaker__body"><p class="tx-speaker__name">To be announced</p><p class="tx-speaker__role">Date to be confirmed</p></div></div>
  </div>
 </div>
 <script>
@@ -3172,6 +3620,8 @@ Loading the player late keeps the page fast and means that YouTube receives noth
 - Do not start a video by itself, and do not edit or crop one.
 - If your site has a content security policy, allow frames from `https://www.youtube-nocookie.com`.
 
+**Transcript:** place the words of the talk in a `details` element with the class `tx-transcript`, directly below the video. It opens without a script, and search engines can read it. Use the approved captions of the talk as the source, start a paragraph where the speaker pauses, and write sounds that matter in brackets. A person should check the text before it is published, because automatic captions often mistake names. Never summarise or improve what the speaker said.
+
 **Keyboard:** Tab reaches the button, and Enter or Space plays or closes the video. The next Tab enters the player.
 
 **Reduced motion:** the picture brightens without growing.
@@ -3189,6 +3639,13 @@ _Intentional addition: the portal has no video, so we designed this for the publ
       <button class="tx-btn tx-btn--inverse tx-video__play" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span>Play talk</span></button>
     </figcaption>
   </figure>
+  <details class="tx-transcript" open>
+    <summary>Read the talk<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+    <div class="tx-transcript__body">
+      <p><time datetime="PT0S">0:00</time><span>The words of the talk begin here, divided into short paragraphs where the speaker pauses.</span></p>
+      <p><time datetime="PT1M10S">1:10</time><span>Sounds that matter are written in brackets. [Applause]</span></p>
+    </div>
+  </details>
 </div>
 <script>
 /* On your site, pass the id from the YouTube address instead:
@@ -3383,13 +3840,55 @@ document.getElementById('f').onsubmit = function (e) {
 ```
 
 
+# ThemeStatement
+
+The theme statement gives the theme of the event a screen of its own, in the largest type on the website.
+
+The longest line reaches from one margin to the other on every screen, and the other lines share its size. If that would be taller than the screen, the size follows the height instead. The lines rise into place one after another when the section comes into view, and the sentence below follows them.
+
+**What you provide:** a heading in which each line is a `.tx-theme__line`, one or two sentences in a paragraph, and `TEDxStage.themeStatement(el)`. Break the lines where someone would pause when reading aloud, and keep a space between the spans.
+
+**Rules**
+- Use two to four lines of similar length, because one long line keeps the others small.
+- Use it once on the website, and place no button inside it.
+- Use the exact theme that the team approved. Never write a theme to fill the space.
+- Keep the ground black and leave out photographs, since TEDx does not allow text over them.
+- Choose either this or **Lit text** for the theme, and not both on the same page.
+
+**Keyboard:** there is nothing to reach, because the section holds only text.
+
+**Reduced motion:** the type is complete from the start.
+
+_Intentional addition: the portal has no display type of this size, so we designed this for the event site._
+
+## Working markup
+
+```html
+<style>body { padding: 0 !important; } .tx-theme { min-height: 100vh; }
+</style>
+<section class="tx-theme" id="theme">
+  <h2 class="tx-theme__type"><span class="tx-theme__line">Your theme</span> <span class="tx-theme__line">set in two</span> <span class="tx-theme__line">or three lines</span></h2>
+  <p>One or two sentences explain what the theme asks of the audience.</p>
+</section>
+<script>
+TEDxStage.themeStatement('#theme');
+</script>
+```
+
+
 # Ticket
 
 The ticket is the confirmation that appears once a registration succeeds. It looks like a printed one: white card with black ink in both themes, the event logo, the name, a short ruled list and a stub with the seat. The perforation is a row of real holes. It rises 24px into place with a slight tilt that straightens over 900ms on `ease-stage`.
 
-**What you provide:** the name, the date, the time the doors open, the venue and the seat. A reference can run up the edge of the stub in `.tx-ticket__serial`. If there is a QR code, place it below the ticket at no less than 160px.
+**What you provide:** the name, the date, the time the doors open, the venue and the seat. A reference can run up the edge of the stub in `.tx-ticket__serial`. The entry code belongs on the stub, as described below.
 
-**Rules:** the card stays pure white, because the logo sits on it. The ticket holds no red apart from the logo, so the page may still have one red button. Show the entrance once only.
+**States**
+- **With an entry code:** add `tx-ticket--qr` and place the code in the stub as `.tx-ticket__qr`. It is 176px wide, and on phones the stub moves below the ticket so that it never shrinks.
+- **On the waiting list:** the stub shows "Waiting list" and the place in line instead of a seat. Leave the entry code out, because this ticket does not open the door.
+- **Cancelled:** add `tx-ticket--void`. The details are struck through and the stub says "Cancelled". The logo keeps its full colour, since it may never be altered. Remove the entry code here as well.
+- **Printed:** `TEDxStage.printTicket(ticket)` prints the ticket on a page of its own, without the rest of the website.
+
+**Rules:** the card stays pure white, because the logo sits on it. The ticket holds no red apart from the logo, so the page may still have one red button. Show the entrance once only, and never for a cancelled ticket. The code must be made on your server and checked there at the door, because anyone can copy a picture.
 
 **Reduced motion:** the ticket fades in, with no drop or tilt.
 
@@ -3404,9 +3903,26 @@ _Intentional addition: the portal has no public-site equivalent, so we designed 
     <div class="tx-ticket__stub"><span><small>Seat</small><b>B14</b></span><span class="tx-ticket__serial" aria-hidden="true">ADMU-2714</span></div>
   </div>
   <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" data-replay>Replay</button>
+  <p class="tx-cap" style="margin-top:20px">With the entry code, and a button to print it</p>
+  <div class="tx-ticket tx-ticket--qr" id="qr">
+    <div class="tx-ticket__main"><div class="tx-ticket__logo" role="img" aria-label="TEDxAteneodeManilaU"></div><strong class="tx-ticket__name">Juan dela Cruz</strong><dl class="tx-ticket__rows"><div><dt>Date</dt><dd>Saturday, 17 April 2027</dd></div><div><dt>Doors</dt><dd>1:00 PM</dd></div><div><dt>Venue</dt><dd>Leong Hall, Ateneo de Manila University</dd></div></dl></div>
+    <div class="tx-ticket__stub"><img class="tx-ticket__qr" src="[Address of the entry code]" width="176" height="176" alt="Entry code. If it does not load, give your name at the door."><span><small>Seat</small><b>B14</b></span></div>
+  </div>
+  <button class="tx-btn tx-btn--secondary tx-btn--sm" type="button" id="print" style="justify-self:center">Print this ticket</button>
+  <p class="tx-cap" style="margin-top:20px">On the waiting list</p>
+  <div class="tx-ticket tx-ticket--wait">
+    <div class="tx-ticket__main"><div class="tx-ticket__logo" role="img" aria-label="TEDxAteneodeManilaU"></div><strong class="tx-ticket__name">Juan dela Cruz</strong><dl class="tx-ticket__rows"><div><dt>Date</dt><dd>Saturday, 17 April 2027</dd></div><div><dt>Doors</dt><dd>1:00 PM</dd></div><div><dt>Venue</dt><dd>Leong Hall, Ateneo de Manila University</dd></div></dl></div>
+    <div class="tx-ticket__stub"><span><small>Waiting list</small><b>12</b></span></div>
+  </div>
+  <p class="tx-cap" style="margin-top:20px">Cancelled</p>
+  <div class="tx-ticket tx-ticket--void">
+    <div class="tx-ticket__main"><div class="tx-ticket__logo" role="img" aria-label="TEDxAteneodeManilaU"></div><strong class="tx-ticket__name">Juan dela Cruz</strong><dl class="tx-ticket__rows"><div><dt>Date</dt><dd>Saturday, 17 April 2027</dd></div><div><dt>Doors</dt><dd>1:00 PM</dd></div><div><dt>Venue</dt><dd>Leong Hall, Ateneo de Manila University</dd></div></dl></div>
+    <div class="tx-ticket__stub"><span class="tx-ticket__state">Cancelled<small>Not valid for entry</small></span></div>
+  </div>
 </div>
 <script>
 document.querySelector('[data-replay]').onclick = function () { var t = document.getElementById('tk'); t.classList.remove('is-new'); void t.offsetWidth; t.classList.add('is-new'); };
+document.getElementById('print').onclick = function () { TEDxStage.printTicket('#qr'); };
 </script>
 ```
 

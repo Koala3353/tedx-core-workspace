@@ -142,6 +142,21 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Index for a long page | `.tx-index` (+ `--page`) + `TEDxStage.sectionIndex(nav)` |
 | Check-in at the door | `TEDxStage.tearTicket(ticket, { button, onTear })`; always include the button |
 | Site navigation | `.tx-hd` + `TEDxStage.siteHeader(el)` |
+| Whether people can register | `.tx-reg` + `TEDxStage.registrationStatus(el, { opens, closes, left })`, with real seat numbers only |
+| Several people in one registration | `.tx-guests` + `TEDxStage.guestRows(el, { max })`, passed to `validateForm()` in `fields` |
+| A last look before the final step | `.tx-review` + `TEDxStage.review(el, { form, items })`, then `.update()` when the step opens |
+| Drafts of a long form | `TEDxStage.savedLine(el, { form, save })`; "Saved" appears only after `save` succeeds |
+| Ticket states | `.tx-ticket--qr`, `--wait`, `--void`, and `TEDxStage.printTicket(ticket)` |
+| Theme that fills the screen | `.tx-theme` + `TEDxStage.themeStatement(el)`, once on the website |
+| Speaker not yet announced | `.tx-speaker.tx-speaker--tba`, with no silhouette and no stock photograph |
+| Programme filter and changes | `.tx-filter` + `TEDxStage.agendaFilter(filter, list)`; `data-moved` and `data-cancelled` on a row |
+| During and after the event | `.tx-phase` + `TEDxStage.eventPhase(el, { opens, ends })` |
+| Social accounts | `.tx-social`, names and never company logos |
+| Long lists | `TEDxStage.showMore(list, button, { step, noun, note })` |
+| Search | `.tx-search` + `TEDxStage.search(el, { items })`, for more than about 20 entries |
+| Ticket types compared | `.tx-compare`, with `data-label` on every cell |
+| Words of a talk | `details.tx-transcript` below the video, from the approved captions |
+| Consent for tracking | `.tx-consent` + `TEDxStage.privacyChoice(el, { id, onAccept })`, only when the website tracks visitors; both buttons stay equal |
 | News for every visitor | `.tx-notice` + `TEDxStage.notice(el, { id })` |
 | A talk video | `.tx-video` + `TEDxStage.talkVideo(el, { id, title })`; nothing loads from YouTube until it is played |
 | Sponsors, never on the homepage | `.tx-sponsors` |
@@ -161,7 +176,7 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Form validation | `TEDxStage.validateForm(form, { fields, groups, summary })` then `.check()` on submit; `TEDxStage.shake(el)` for a wrong field. Errors are amber, never red, and each one is a full sentence |
 | One-time code | `TEDxStage.otp(el, { length: 6, onComplete })`, `TEDxStage.resend(btn, { seconds: 30 })` |
 | File upload | `TEDxStage.fileDrop(el, { name, accept, maxBytes, maxFiles, upload })` |
-| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
+| Dates and times | `TEDxStage.datePicker(field, { min, max, inline })`, `TEDxStage.dateRangePicker(field)`, `TEDxStage.typedDate(fieldset, { name, birthday: true })` for a date of birth, `TEDxStage.timeSlots(el)`, `TEDxStage.timeField(el, { step: 15 })`, `TEDxStage.timeWheel(el, { step: 5, value, onChange })` for phones, `TEDxStage.formatDate(d)` |
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Text effects | `TEDxStage.scramble(el)`, `TEDxStage.wordRoll(el, words)`, `TEDxStage.odometer(el, value)` |

@@ -27,10 +27,10 @@ VERSION = time.strftime('%Y%m%d%H%M')
 
 BLURB = {
     'Accordion': 'Expandable questions and answers for the FAQ, which open on a soft spring.',
-    'Agenda': "The event programme, in which the session in progress is highlighted.",
+    'Agenda': 'The event programme, with a filter, new times and cancelled sessions.',
     'Button': 'Every job a button does on the website, from the main action to form steps, calendars and icons.',
     'Card': 'Surfaces that group related content, from a resting card up to the hero card.',
-    'Countdown': 'The time remaining until the event, shown as a label, a large figure or rolling digits.',
+    'Countdown': 'The time remaining until the event, and what takes its place on the day and afterwards.',
     'EmptyState': 'A row of empty seats in fine lines and one explanatory sentence, for sections with no content yet.',
     'Logo': 'The supplied lockup on dark and light grounds, with the rules for placing it.',
     'Reveal': 'Five scroll entrances (rise, focus, wipe, down and brighten), together with a word-by-word title.',
@@ -43,7 +43,7 @@ BLURB = {
     'SpeakerCard': 'Speaker portraits that move from black and white to colour under the pointer.',
     'Status': 'Compact labels that pair a mark with a word, so that status never relies on colour alone.',
     'Tabs': 'A segmented control for switching views, and an underlined version for page sections.',
-    'Ticket': 'A printed white ticket with a perforated stub, presented once registration is complete.',
+    'Ticket': 'A printed white ticket with an entry code, together with its waiting list, cancelled and printed forms.',
     'TitleSequence': 'The opening title: the whole logo appears, and a line of marks speaks once below it.',
     'LitText': 'A short passage whose words brighten one after another as the reader scrolls.',
     'LineUp': 'Speaker portraits side by side, in which the chosen one widens and gains its colour.',
@@ -58,9 +58,19 @@ BLURB = {
     'TimeWheel': 'Three wheels for choosing a time by touch, which suit forms on phones.',
     'SiteHeader': 'The site navigation, which becomes a full menu on phones.',
     'NoticeBanner': 'One line above the page for news that every visitor needs, such as a change of time.',
-    'TalkVideo': 'A talk that loads from YouTube only once the visitor chooses to play it.',
+    'TalkVideo': 'A talk that loads from YouTube only when it is played, with its words below.',
     'SponsorList': 'Sponsors by level for the sponsors page, because TEDx does not allow them on the homepage.',
     'VenueBlock': 'The address, directions and access information, with a link to a map.',
+    'GuestRows': 'People added to and removed from one registration, each with a name and an email address.',
+    'CheckAnswers': 'Every answer in one list before the last step, with a way back to each question.',
+    'RegistrationStatus': 'One message for each stage of registration, from opening soon to closed.',
+    'SavedLine': 'A quiet line beside a long form that says when the answers were saved.',
+    'ThemeStatement': 'The theme of the event in type that fills the screen.',
+    'SocialLinks': 'The accounts of the event, written as names, for the footer or the contact page.',
+    'ShowMore': 'A button that adds a few more speakers or talks to a list.',
+    'Search': 'Speakers and talks found while someone types, even without the accents.',
+    'CompareTable': 'Ticket types side by side, and one question at a time on phones.',
+    'PrivacyChoice': 'A consent notice in which both answers weigh the same.',
     'Toaster': 'Brief confirmations that appear at the foot of the screen, stack neatly and then dismiss themselves.',
 }
 
@@ -157,6 +167,7 @@ def sections(src, level='## '):
 def shipped(t):
     """Markup that people copy uses the stage pictures, because the stock photographs stay on this site."""
     t = re.sub(r'<img src="/_sample/(speaker|hall)-(\d)\.webp"([^>]*?) alt="[^"]*"', lambda m: '<img src="stage/%s.webp"%s alt="[Describe the photograph]"' % ('photo-' + m.group(2) if m.group(1) == 'speaker' else 'seats', m.group(3)), t)
+    t = t.replace('/_sample/sample-qr.png', '[Address of the entry code]')
     t = re.sub(r'/_sample/hall-\d', 'stage/seats', t); t = re.sub(r'/_sample/speaker-(\d)', r'stage/photo-\1', t)
     t = re.sub(r' *<p class="tx-cap"[^>]*>[^<]*(?:stock photograph|models in)[^<]*</p>\n?', '', t)
     t = t.replace('This is a stock photograph of another hall, so replace it with a picture of the venue. ', '').replace('This is a stock photograph of another hall. ', '')
@@ -192,7 +203,7 @@ for d in sorted((P / 'components').iterdir()):
     summary = re.split(r'(?<=\.)\s', rtext.split('\n')[0], 1)[0]
     added = 'Intentional addition' in rtext
     comps.append({
-        'id': d.name.lower(), 'name': {'LineUp': 'Speaker line-up', 'TearTicket': 'Tear-off ticket', 'OtpCode': 'One-time code', 'FileDrop': 'File upload', 'ConfirmationEmail': 'Confirmation email', 'VenueBlock': 'Venue'}.get(d.name, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', d.name).capitalize()), 'dir': d.name,
+        'id': d.name.lower(), 'name': {'LineUp': 'Speaker line-up', 'TearTicket': 'Tear-off ticket', 'OtpCode': 'One-time code', 'FileDrop': 'File upload', 'ConfirmationEmail': 'Confirmation email', 'VenueBlock': 'Venue', 'CheckAnswers': 'Check your answers', 'CompareTable': 'Comparison table'}.get(d.name, re.sub(r'(?<=[a-z])(?=[A-Z])', ' ', d.name).capitalize()), 'dir': d.name,
         'group': meta.get('group', 'Content'), 'height': int(meta.get('height', 320)),
         'subtitle': meta.get('subtitle', ''), 'summary': BLURB.get(d.name, summary), 'added': added,
         'guide': md(rtext, 1), 'code': shipped(snippet),

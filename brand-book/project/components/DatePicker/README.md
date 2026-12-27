@@ -14,6 +14,8 @@ The field looks like a text input with a calendar icon, and it opens a calendar 
 
 **In a form:** pass `name` and the answer is submitted with the form. Pass `required`, `disabled`, `emptyMessage` or `validate(value)` as well when you need them. A form reset restores the first value, and the helper returns `value`, `set()`, `reset()`, `disable()`, `validate()` and `destroy()`. A date is sent as `2027-04-17`.
 
+**A typed date:** for a date that people know by heart, such as a date of birth, use `TEDxStage.typedDate(fieldset, { name, min, max, required, birthday: true })`. It has three short fields for the day, the month and the year, and it submits `2005-04-17` in the same way. A whole date may be pasted into any of them. Each message names what is wrong, such as "Please enter a month between 1 and 12." The focus never jumps ahead while someone types. Ask for a date of birth only when the event needs it, and ask for an age group when that is enough.
+
 **Keyboard:** Enter opens the calendar. The arrow keys move by day and week, Home and End go to the ends of the week, Page Up and Page Down change the month, Enter selects, and Escape closes the calendar and returns to the field.
 
 **Reduced motion:** the popover and the sheet fade in place, the month changes with a fade only, and the selected circle appears without the spring.

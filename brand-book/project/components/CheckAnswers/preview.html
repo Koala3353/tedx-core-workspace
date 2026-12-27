@@ -1,0 +1,28 @@
+<!-- @dsCard group="Forms" height=560 subtitle="Every answer on one page, with a way back to each question" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Check your answers</title></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:640px">
+  <div class="tx-review" id="review" role="group" aria-label="Your answers"></div>
+  <p class="tx-cap" id="note" role="status">These are sample answers. Nothing is sent or stored.</p>
+</div>
+<script>
+TEDxStage.review('#review', {
+  values: { name: 'Juan dela Cruz', email: 'juan@example.com', ticket: 'student', needs: '' }, /* On your page, pass form: '#your-form' instead. */
+  items: [
+    { part: 'Your details' },
+    { name: 'name', label: 'Full name' },
+    { name: 'email', label: 'Email address' },
+    { part: 'Your seat' },
+    { name: 'ticket', label: 'Ticket type', format: function (v) { return v === 'student' ? 'Student' : 'General'; } },
+    { name: 'needs', label: 'Access needs', empty: 'None given' }
+  ],
+  onEdit: function (name) {
+    var label = { name: 'Full name', email: 'Email address', ticket: 'Ticket type', needs: 'Access needs' }[name];
+    document.getElementById('note').textContent = 'On your form, this button returns to the question "' + label + '".';
+  }
+});
+</script>
+</body>
+</html>

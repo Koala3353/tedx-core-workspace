@@ -11,8 +11,8 @@ const { minifySync } = await import(pathToFileURL(vite.resolve('rolldown/utils')
 const { transform } = vite('lightningcss');
 const parts = join(book, 'project/components/_parts'), out = join(book, 'ai-kit/tedx-stage/assets');
 const GROUPS = {
-  core: ['footer', 'loader', 'loading', 'overlays', 'photos', 'site', 'zz-modes'],
-  forms: ['inputs', 'pickers', 'validate', 'wheel', 'zz-modes'],
+  core: ['event', 'footer', 'loader', 'loading', 'overlays', 'photos', 'site', 'zz-modes'],
+  forms: ['answers', 'inputs', 'pickers', 'validate', 'wheel', 'zz-modes'],
   scenes: ['finale', 'scenes'],
 };
 const known = new Set(Object.values(GROUPS).flat());

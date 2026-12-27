@@ -45,6 +45,8 @@ interface Toaster {
 interface Dialog extends Handle { el: HTMLElement; open(from?: Element): void; close(value?: string): unknown; toggle(from?: Element): unknown; isOpen(): boolean }
 interface TimeLeft { d: number; h: number; m: number; s: number }
 interface CalendarEvent { title: string; start: string | Date; end?: string | Date; where?: string; note?: string }
+type RegistrationState = 'soon' | 'open' | 'few' | 'waitlist' | 'closed';
+interface SearchItem { title: string; href?: string; note?: string; group?: string; words?: string[] }
 interface Ticket { [detail: string]: unknown }
 
 export interface TEDxStageApi {
@@ -73,6 +75,16 @@ export interface TEDxStageApi {
   accordion(root: Target, options?: { single?: boolean }): Handle & { open(index: number): void; close(index: number): void };
   siteHeader(el: Target): Handle & Popup;
   notice(el: Target, options?: { id?: string; onClose?(): void }): Handle & { close(): void; show(): void };
+  /** Chooses one of five messages from the dates and the seats that remain. */
+  registrationStatus(el: Target, options?: { opens?: string | Date; closes?: string | Date; left?: number; few?: number; waitlist?: boolean; state?: RegistrationState; onChange?(state: RegistrationState): void }): Handle & { readonly state: RegistrationState; update(options: { left?: number; state?: RegistrationState | null; opens?: string | Date; closes?: string | Date }): void };
+  themeStatement(el: Target): Handle & { fit(): void; replay(): void };
+  agendaFilter(filter: Target, list: Target): Handle & { show(session?: string): void };
+  eventPhase(el: Target, options: { opens: string | Date; ends: string | Date; onChange?(phase: 'before' | 'during' | 'after'): void }): Handle & { readonly phase: 'before' | 'during' | 'after'; preview(phase?: 'before' | 'during' | 'after' | null): void };
+  showMore(list: Target, button: Target, options?: { step?: number; start?: number; total?: number; noun?: string; note?: Target; load?(count: number): Promise<HTMLElement[]> }): Handle & { more(): void };
+  search(el: Target, options: { items: SearchItem[]; empty?: string; onSelect?(item: SearchItem): boolean | void }): Handle & { set(items: SearchItem[]): void; find(words: string): void };
+  /** Start tracking only inside onAccept. It also runs on later visits by someone who accepted. */
+  privacyChoice(el: Target, options?: { id?: string; onAccept?(): void; onDecline?(): void }): Handle & { readonly value: 'yes' | 'no' | null; open(): void };
+  printTicket(ticket: Target): void;
   talkVideo(el: Target, options: { id?: string; title: string; start?: number; embed?: string; stopLabel?: string; onPlay?(): void }): Handle & { play(): void; stop(): void };
 
   /* Overlays */
@@ -94,6 +106,11 @@ export interface TEDxStageApi {
 
   /* Form fields */
   field(wrapper: Target, options?: { validate?(value: string): string | null | undefined; required?: boolean; label?: string; emptyMessage?: string }): Handle & { el: HTMLElement; input: HTMLInputElement | HTMLTextAreaElement; set(value: string): void; setError(message?: string): void; disable(off?: boolean): void; validate(): boolean; reset(): void };
+  /** Pass the result to validateForm() in `fields`. */
+  guestRows(el: Target, options?: { min?: number; max?: number; start?: number; title?: string; onChange?(count: number): void }): Handle & { readonly el: HTMLElement; readonly count: number; rows(): unknown[]; add(): void; reset(): void; validate(): boolean };
+  review(el: Target, options: { form?: Target<HTMLFormElement>; values?: Record<string, unknown> | (() => Record<string, unknown>); items: ({ part: string } | { name: string; label: string; format?(value: any, all: Record<string, any>): string; empty?: string })[]; onEdit?(name: string): boolean | void }): Handle & { update(): void };
+  /** "Saved" is shown only after the promise from save() succeeds. */
+  savedLine(el: Target, options: { form: Target<HTMLFormElement>; save(data: FormData): Promise<unknown>; wait?: number; savedAt?: string | Date; idle?: string; failed?: string }): Handle & { save(): Promise<boolean>; readonly unsaved: boolean };
   counter(textarea: Target, options?: { max?: number }): Handle & { over(): boolean };
   phone(input: Target, options?: { text?: Record<string, string> }): Handle & { full(): string; [method: string]: any };
   segmented(fieldset: Target): Handle & { place(): void };
@@ -113,6 +130,7 @@ export interface TEDxStageApi {
   /* Pickers */
   datePicker(field: Target, options?: ControlOptions<Date | null> & { value?: DateLike; min?: DateLike; max?: DateLike; month?: DateLike; inline?: boolean; note?: string; onChange?(date: Date, label: string): void }): Control<Date | null> & Popup & { set(date: DateLike): void; setLimits(min: DateLike, max: DateLike): void };
   dateRangePicker(field: Target, options?: ControlOptions<{ from: Date | null; to: Date | null }> & { value?: [DateLike, DateLike]; min?: DateLike; max?: DateLike; quick?: false | { label: string; from: DateLike; to: DateLike }[]; text?: Record<string, any>; onChange?(from: Date, to: Date, nights: number): void }): Control<{ from: Date | null; to: Date | null }> & Popup & { set(from: DateLike, to: DateLike): void };
+  typedDate(fieldset: Target, options?: ControlOptions<Date | null> & { value?: DateLike; min?: string; max?: string; minMessage?: string; maxMessage?: string; birthday?: boolean }): Control<Date | null> & { set(value: DateLike): void };
   timeSlots(el: Target, options?: ControlOptions<string | null> & { onChange?(value: string, slot?: HTMLElement): void }): Control<string | null> & { set(value: string | null): void; select(slot: HTMLElement): void };
   /** The value is in minutes after midnight, and the form receives `14:30`. */
   timeField(el: Target, options?: ControlOptions<number | null> & { value?: number | string; step?: number; onChange?(minutes: number, label: string): void }): Control<number | null> & Popup & { readonly label: string; set(value: number | string | null): void };

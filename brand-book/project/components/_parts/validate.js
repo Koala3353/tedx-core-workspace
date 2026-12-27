@@ -27,7 +27,7 @@
     return true;
   }
 
-  /* fields: what field(), a picker or fileDrop() returned.
+  /* fields: what field(), a picker, guestRows() or fileDrop() returned.
      groups: [{ el, message, check(el) -> bool, focus(el) -> element, shake(el) -> element }]
      Built-in kinds by markup: anything enhanced by this library, a fieldset of radios, a required
      checkbox, or a wrapper around a native control. Pickers marked required are found by themselves. */
@@ -45,10 +45,12 @@
 
   function validateForm(form, o) {
     form = $(form); o = o || {};
-    var bin = S.bin(form, 'validateForm'), listed = (o.groups || []).map(function (g) { return Object.assign({ must: true }, g); }), fields = [];
-    (o.fields || []).forEach(function (f) { if (f.input) fields.push(f); else listed.push({ el: f.el, must: false }); });
+    var bin = S.bin(form, 'validateForm'), listed = (o.groups || []).map(function (g) { return Object.assign({ must: true }, g); }), own = [], people = [];
+    (o.fields || []).forEach(function (f) { if (f.rows) people.push(f); else if (f.input) own.push(f); else listed.push({ el: f.el, must: false }); });
     [].forEach.call(form.querySelectorAll('*'), function (n) { if (n._txEntry && n._txEntry.required() && !listed.some(function (g) { return $(g.el) === n; })) listed.push({ el: n }); });
     var groups = listed.map(function (g) { var k = kindOf(g); k.message = g.message; k.label = g.label; return k; });
+    /* guestRows() can gain and lose fields, so its list is read again each time. */
+    function every() { return people.reduce(function (a, g) { return a.concat(g.rows()); }, own); }
     function order(a, b) { return a === b ? 0 : a.compareDocumentPosition(b) & 4 ? -1 : 1; }
     var sum = o.summary ? $(o.summary) : null, tried = false;
     function check(g) { var m = g.ok() ? '' : g.text || g.message; if (g.entry) return g.entry.setError(m); return groupError(g.el, g.focus, m); }
@@ -62,7 +64,7 @@
     bin.onReset(form, function () { tried = false; groups.forEach(function (g) { if (g.entry) g.entry.setError(''); else groupError(g.el, g.focus, ''); }); update(); });
     function problems() {
       var out = [];
-      fields.forEach(function (f) { var w = f.input.closest('.tx-tf'); if (w && w.hasAttribute('data-invalid')) out.push({ el: f.input, text: labelOf(w) }); });
+      every().forEach(function (f) { var w = f.input.closest('.tx-tf'); if (w && w.hasAttribute('data-invalid')) out.push({ el: f.input, text: labelOf(w) }); });
       groups.forEach(function (g) { if (g.el.hasAttribute('data-invalid')) out.push({ el: g.focus, text: g.label || labelOf(g.el) }); });
       return out.sort(function (a, b) { return order(a.el, b.el); });
     }
@@ -93,7 +95,7 @@
       check: function () {
         tried = true;
         var bad = [];
-        fields.forEach(function (f) { if (!f.validate()) bad.push({ focus: f.input, target: f.input.closest('.tx-tf') ? f.input.closest('.tx-tf').querySelector('.tx-tf__box') : f.input }); });
+        every().forEach(function (f) { if (!f.validate()) bad.push({ focus: f.input, target: f.input.closest('.tx-tf') ? f.input.closest('.tx-tf').querySelector('.tx-tf__box') : f.input }); });
         groups.forEach(function (g) { if (check(g)) bad.push({ focus: g.focus, target: g.target }); });
         if (o.extra) o.extra().forEach(function (x) { bad.push(x); });
         update(); bad.sort(function (a, b) { return order(a.focus || a.target, b.focus || b.target); });

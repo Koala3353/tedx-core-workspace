@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Guest rows</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271415">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271415">
+<link rel="stylesheet" href="../preview.css?v=202612271415">
+<script src="../assets/stage.js?v=202612271415"></script></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:640px">
+  <form id="f" novalidate style="display:grid;gap:20px">
+    <fieldset class="tx-guests" id="guests">
+      <legend>Your guests</legend>
+      <p class="tx-hint">Each guest receives a separate ticket by email. You may add up to three.</p>
+      <div class="tx-guests__list"></div>
+      <template>
+        <div class="tx-guests__row" role="group" aria-labelledby="guest-{n}-title">
+          <div class="tx-guests__head"><p class="tx-guests__title" id="guest-{n}-title">Guest {n}</p><button class="tx-btn tx-btn--quiet tx-btn--sm tx-guests__remove" type="button" aria-label="Remove guest {n}">Remove</button></div>
+          <div class="tx-guests__fields">
+            <div class="tx-tf"><div class="tx-tf__box"><input class="tx-tf__input" id="guest-{n}-name" name="guest_{n}_name" type="text" autocomplete="off" required data-empty="Please enter this guest's full name."><label class="tx-tf__label" for="guest-{n}-name">Full name</label></div></div>
+            <div class="tx-tf"><div class="tx-tf__box"><input class="tx-tf__input" id="guest-{n}-email" name="guest_{n}_email" type="email" autocomplete="off" required data-empty="Please enter an email address for this guest, because the ticket is sent to it."><label class="tx-tf__label" for="guest-{n}-email">Email address</label></div></div>
+          </div>
+        </div>
+      </template>
+      <div class="tx-guests__foot"><button class="tx-btn tx-btn--secondary tx-btn--sm tx-guests__add" type="button">Add a guest</button><p class="tx-hint tx-guests__note" aria-live="polite"></p></div>
+    </fieldset>
+  </form>
+</div>
+<script>
+TEDxStage.guestRows('#guests', { max: 3, start: 1 });
+/* In your form, pass what guestRows() returns to validateForm() together with the other fields:
+   TEDxStage.validateForm(form, { fields: [name, email, guests] }); */
+</script>
+</body>
+</html>

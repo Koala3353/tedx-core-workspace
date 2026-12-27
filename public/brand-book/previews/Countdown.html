@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Countdown</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271337">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271337">
-<link rel="stylesheet" href="../preview.css?v=202612271337">
-<script src="../assets/stage.js?v=202612271337"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271415">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271415">
+<link rel="stylesheet" href="../preview.css?v=202612271415">
+<script src="../assets/stage.js?v=202612271415"></script></head>
 <body>
 <div class="tx-frame" style="grid-template-columns:minmax(0,1fr);justify-content:stretch;gap:40px;max-width:720px;width:100%;box-sizing:border-box">
   <div id="cd" style="width:100%">
@@ -19,12 +19,22 @@
     <p class="tx-roll__lab" style="margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line)">Doors open at 1:00 PM on Saturday, 17 April 2027, Manila time.</p>
   </div>
   <div class="tx-row" style="gap:24px 48px;justify-self:start"><div class="tx-count"><span class="tx-count__n" id="hero">0</span><span class="tx-count__cap">days until 17 April 2027</span></div><span class="tx-chip"><span class="tx-chip__dot"></span><span id="chip"></span></span></div>
+  <section class="tx-phase" id="phase" aria-label="What the countdown becomes" style="padding-top:32px;border-top:1px solid var(--line)">
+    <div data-phase="before"><h3 class="tx-phase__title">Doors open at 1:00 PM</h3><p class="tx-phase__text">Before the event, the countdown stands here.</p></div>
+    <div data-phase="during"><h3 class="tx-phase__title">The event is on now</h3><p class="tx-phase__text">Registration is at the Leong Hall lobby. The programme shows what is on stage.</p></div>
+    <div data-phase="after"><h3 class="tx-phase__title">Thank you for coming</h3><p class="tx-phase__text">The talks will appear on TED's TEDx channel on YouTube. The date is to be confirmed.</p></div>
+    <div class="tx-filter" role="group" aria-label="Choose a moment to preview"><button type="button" data-p="before">Before</button><button type="button" data-p="during">On the day</button><button type="button" data-p="after">Afterwards</button></div>
+  </section>
 </div>
 <script>
 var S = window.TEDxStage, d = S.timeLeft('2027-04-17T13:00:00+08:00').d;
 document.getElementById('chip').textContent = d === 0 ? 'Event day' : d + (d === 1 ? ' day' : ' days') + ' to go';
 document.getElementById('hero').textContent = d;
 S.countdown('#cd', '2027-04-17T13:00:00+08:00');
+/* Changes by itself at each time. preview() is only for looking at the other messages. */
+var phase = S.eventPhase('#phase', { opens: '2027-04-17T13:00:00+08:00', ends: '2027-04-17T18:00:00+08:00' }), moments = document.querySelectorAll('[data-p]');
+function look(p) { phase.preview(p); moments.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.p === p)); }); }
+moments.forEach(function (b) { b.onclick = function () { look(b.dataset.p); }; }); look('during');
 </script>
 </body>
 </html>

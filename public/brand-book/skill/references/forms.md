@@ -24,6 +24,8 @@ Each helper returns the same methods: `value`, `set()`, `reset()`, `disable(true
 | Time slots, time field and time wheel | `arrival=14:30` |
 | Tags | `talks=First talk` and `talks=Second talk`, one entry for each choice |
 | Stepper | `guests=2` |
+| Guest rows | `guest_1_name=Ana` and `guest_1_email=ana@example.com`, numbered without gaps |
+| Typed date | `birthday=2005-04-17` |
 | Switch | `reminder=yes` when it is on, and nothing when it is off |
 | File upload | The files themselves, or the ids that your `upload` function returned |
 
@@ -42,7 +44,7 @@ form.addEventListener('submit', function (e) {
 });
 ```
 
-- Text fields go in `fields`. Pickers with `required` are found by themselves.
+- Text fields go in `fields`, and so does the result of `guestRows()`. Pickers with `required` are found by themselves.
 - Plain radio groups, checkboxes and native fields go in `groups`, as `{ el, message }`.
 - `fetch` succeeds even when the server answers with an error, so check `response.ok` before you show a confirmation.
 

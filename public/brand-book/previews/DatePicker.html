@@ -3,10 +3,10 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DatePicker</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271337">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271337">
-<link rel="stylesheet" href="../preview.css?v=202612271337">
-<script src="../assets/stage.js?v=202612271337"></script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271415">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271415">
+<link rel="stylesheet" href="../preview.css?v=202612271415">
+<script src="../assets/stage.js?v=202612271415"></script>
 <style>
   .demo { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px 32px; align-items: start; }
   .col { display: grid; gap: 22px; align-content: start; }
@@ -26,6 +26,7 @@
         <div id="dp2" aria-labelledby="l2"></div>
         <p class="tx-hint">If you are unable to attend, you may send a request until 10 April 2027.</p>
       </div>
+      <fieldset class="tx-dob" id="dob"><legend>Date of birth</legend><p class="tx-hint">For example, 17 4 2005.</p></fieldset>
     </div>
     <div class="tx-field">
       <span class="tx-label" id="l3">Rehearsal day in Leong Hall</span>
@@ -41,6 +42,7 @@ S.datePicker('#dp2', {
   max: '2027-04-10', month: '2027-04-01', min: new Date(),
   note: 'Days after 10 April are crossed out, because this sample closes requests a week before the event.'
 });
+S.typedDate('#dob', { name: 'birthday', birthday: true, min: '1900-01-01', max: new Date().toLocaleDateString('en-CA'), maxMessage: 'Please enter a date in the past.' });
 S.datePicker('#dp3', { inline: true, name: 'rehearsal', value: '2027-04-16', month: '2027-04-01', min: new Date() });
 </script>
 </body>

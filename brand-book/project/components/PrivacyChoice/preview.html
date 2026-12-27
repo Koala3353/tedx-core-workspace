@@ -1,0 +1,20 @@
+<!-- @dsCard group="Content" height=360 subtitle="A consent notice in which both answers weigh the same" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Privacy choice</title></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:560px">
+  <section class="tx-consent tx-consent--inline" id="c" aria-labelledby="ct">
+    <div><h2 id="ct">May we measure how this website is used?</h2><p>We would count visits and the pages people read, so that we can improve the website. The website works in the same way if you decline. <a href="#">Read the privacy notice</a></p></div>
+    <div class="tx-consent__acts"><button class="tx-btn tx-btn--secondary" type="button" data-choice="no">Decline</button><button class="tx-btn tx-btn--secondary" type="button" data-choice="yes">Accept</button></div>
+  </section>
+  <button class="tx-btn tx-btn--quiet tx-btn--sm" type="button" id="again" style="justify-self:center">Change your privacy choice</button>
+</div>
+<script>
+try { localStorage.removeItem('tx-privacy-preview'); } catch (e) { /* preview only */ }
+var c = TEDxStage.privacyChoice('#c', { id: 'preview', onAccept: function () { /* start measuring here, and nowhere else */ } });
+document.getElementById('again').onclick = function () { c.open(); };
+document.querySelector('#c a').onclick = function (e) { e.preventDefault(); }; /* preview only */
+</script>
+</body>
+</html>

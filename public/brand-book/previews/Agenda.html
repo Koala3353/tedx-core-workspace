@@ -3,21 +3,24 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Agenda</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612271337">
-<link rel="stylesheet" href="../assets/stage.css?v=202612271337">
-<link rel="stylesheet" href="../preview.css?v=202612271337">
-<script src="../assets/stage.js?v=202612271337"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271415">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271415">
+<link rel="stylesheet" href="../preview.css?v=202612271415">
+<script src="../assets/stage.js?v=202612271415"></script></head>
 <body>
 <div class="tx-frame">
-  <ol class="tx-agenda" aria-label="Programme">
+  <div class="tx-filter" id="filter" role="group" aria-label="Filter the programme"><button type="button">Everything</button><button type="button" data-show="one">Session one</button><button type="button" data-show="two">Session two</button></div>
+  <ol class="tx-agenda" id="list" aria-label="Programme">
     <li data-past><span class="tx-agenda__time">1:00<small>PM</small></span><div><p class="tx-agenda__what">Doors open</p><p class="tx-agenda__who">Registration at the Leong Hall lobby</p></div><span class="tx-status tx-status--line">Done</span></li>
-    <li data-now><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="../assets/samples/speaker-2.webp" width="36" height="36" alt="Speaker two"></span><span><img src="../assets/samples/speaker-1.webp" width="36" height="36" alt="Speaker one"></span><span><img src="../assets/samples/speaker-3.webp" width="36" height="36" alt="Speaker three"></span></div></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
+    <li data-now data-session="one"><span class="tx-agenda__time">2:00<small>PM</small></span><div><p class="tx-agenda__what">Session one: Beginnings</p><p class="tx-agenda__who">Three talks, 18 minutes each</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="../assets/samples/speaker-2.webp" width="36" height="36" alt="Speaker two"></span><span><img src="../assets/samples/speaker-1.webp" width="36" height="36" alt="Speaker one"></span><span><img src="../assets/samples/speaker-3.webp" width="36" height="36" alt="Speaker three"></span></div></div><span class="tx-status tx-status--live"><span class="tx-status__dot"></span>On stage</span></li>
     <li><span class="tx-agenda__time">3:15<small>PM</small></span><div><p class="tx-agenda__what">Break</p><p class="tx-agenda__who">Coffee in the lobby</p></div><span class="tx-status">20 minutes</span></li>
-    <li><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="../assets/samples/speaker-4.webp" width="36" height="36" alt="Speaker four"></span><span><img src="../assets/samples/speaker-5.webp" width="36" height="36" alt="Speaker five"></span></div></div><span class="tx-status">Up next</span></li>
+    <li data-session="two"><span class="tx-agenda__time">3:35<small>PM</small></span><div><p class="tx-agenda__what">Session two: Turning points</p><p class="tx-agenda__who">Four talks and a performance</p><div class="tx-faces" role="group" aria-label="Speakers in this session"><span><img src="../assets/samples/speaker-4.webp" width="36" height="36" alt="Speaker four"></span><span><img src="../assets/samples/speaker-5.webp" width="36" height="36" alt="Speaker five"></span></div></div><span class="tx-status">Up next</span></li>
+    <li data-session="two" data-moved><span class="tx-agenda__time"><s><span class="tx-sr">Previously </span>4:10</s>4:30<small>PM</small></span><div><p class="tx-agenda__what">Performance</p><p class="tx-agenda__who">Performer to be announced</p><p class="tx-agenda__note">This now begins 20 minutes later.</p></div><span class="tx-status">New time</span></li>
+    <li data-session="two" data-cancelled><span class="tx-agenda__time">5:00<small>PM</small></span><div><p class="tx-agenda__what">Workshop</p><p class="tx-agenda__note">This will not take place. The sessions before it are not affected.</p></div><span class="tx-status">Cancelled</span></li>
   </ol>
 </div>
 <script>
-
+TEDxStage.agendaFilter('#filter', '#list');
 </script>
 </body>
 </html>

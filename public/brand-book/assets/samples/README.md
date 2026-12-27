@@ -15,3 +15,5 @@ They come from Pexels, and the Pexels licence allows this use without a credit. 
 | `hall-2.webp` | BBSO | https://www.pexels.com/photo/20733081/ |
 | `hall-3.webp` | King of Concepts | https://www.pexels.com/photo/5182979/ |
 | `hall-4.webp` | Monica Silvestre | https://www.pexels.com/photo/713149/ |
+
+The file `sample-qr.png` is a sample entry code. It opens no door, and your server makes the real ones.

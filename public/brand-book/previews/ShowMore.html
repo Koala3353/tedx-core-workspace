@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Show more</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612271415">
+<link rel="stylesheet" href="../assets/stage.css?v=202612271415">
+<link rel="stylesheet" href="../preview.css?v=202612271415">
+<script src="../assets/stage.js?v=202612271415"></script><style>
+  .list { list-style: none; margin: 0; padding: 0; }
+  .list li + li { border-top: 1px solid var(--line); }
+  .list a { display: flex; justify-content: space-between; gap: 16px; padding: 16px 0; color: var(--ink); text-decoration: none; }
+  .list span { color: var(--muted); }
+</style></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:560px;gap:0">
+  <ul class="list" id="talks" aria-label="Talks"><li><a href="#"><b>Talk one</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk two</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk three</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk four</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk five</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk six</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk seven</b><span>Speaker name</span></a></li><li><a href="#"><b>Talk eight</b><span>Speaker name</span></a></li></ul>
+  <div class="tx-more"><p id="count"></p><button class="tx-btn tx-btn--secondary" type="button" id="more">Show more talks</button></div>
+</div>
+<script>
+TEDxStage.showMore('#talks', '#more', { step: 3, noun: 'talks', note: '#count' });
+document.getElementById('talks').addEventListener('click', function (e) { e.preventDefault(); }); /* preview only */
+</script>
+</body>
+</html>

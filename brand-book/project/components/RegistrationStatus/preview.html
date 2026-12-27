@@ -1,0 +1,25 @@
+<!-- @dsCard group="Content" height=360 subtitle="One message for each stage: soon, open, few seats left, waiting list and closed" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Registration status</title></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:760px;gap:24px">
+  <section class="tx-reg" id="reg" data-state="open" aria-label="Registration">
+    <div data-when="soon"><h3>Registration opens soon</h3><p>Registration opens on <span class="tx-tbc">date to be confirmed</span>. Each registration covers one seat.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--secondary" href="#">Read about the event</a></div></div>
+    <div data-when="open"><h3>Registration is open</h3><p>Seats are given in the order in which registrations arrive.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--primary" href="#">Register to attend</a></div></div>
+    <div data-when="few"><h3>Only <span data-left>a few seats</span> left</h3><p>Once these are taken, new registrations join the waiting list.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--primary" href="#">Register to attend</a></div></div>
+    <div data-when="waitlist"><h3>Every seat is taken</h3><p>You may still join the waiting list. If a seat becomes free, we will write to you in the order in which people joined.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--inverse" href="#">Join the waiting list</a></div></div>
+    <div data-when="closed"><h3>Registration has closed</h3><p>Thank you for your interest. The talks will be published after the event.</p><div class="tx-reg__go"><a class="tx-btn tx-btn--secondary" href="#">Read about the talks</a></div></div>
+  </section>
+  <div class="tx-filter" role="group" aria-label="Choose a state to preview" style="justify-content:center"><button type="button" data-s="soon">Opening soon</button><button type="button" data-s="open">Open</button><button type="button" data-s="few">Few seats left</button><button type="button" data-s="waitlist">Waiting list</button><button type="button" data-s="closed">Closed</button></div>
+</div>
+<script>
+/* On your page, the state follows from the dates and the seats:
+   TEDxStage.registrationStatus('#reg', { opens: '2027-02-01T09:00:00+08:00', closes: '2027-04-10T23:59:00+08:00', left: seatsFromYourServer }); */
+var reg = TEDxStage.registrationStatus('#reg', { state: 'open', left: 6 }), choices = document.querySelectorAll('[data-s]');
+function choose(s) { reg.update({ state: s }); choices.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.s === s)); }); }
+choices.forEach(function (b) { b.onclick = function () { choose(b.dataset.s); }; }); choose('open');
+document.getElementById('reg').addEventListener('click', function (e) { if (e.target.closest('a')) e.preventDefault(); }); /* preview only */
+</script>
+</body>
+</html>

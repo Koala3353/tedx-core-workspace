@@ -20,6 +20,12 @@ Version numbers have three parts. The first changes when existing code may need 
 **Added**
 - **Button** now covers every job on the site: form steps, small jobs inside a form, calendars, icons and reasons. New classes are `--icon`, `--back`, `tx-actions` and `tx-btnnote`.
 - `addToCalendar()` offers Google, Apple and Outlook calendars and a file, and the end of a registration uses it.
+- **Guest rows**, **Check your answers**, **Registration status** and **Saved line**, for registration.
+- **Theme statement**, **Social links**, **Show more**, **Search**, **Comparison table** and **Privacy choice**, for the pages of the website.
+- **Ticket** has an entry code on its stub, a waiting list form, a cancelled form and `printTicket()`.
+- **Agenda** has a filter, new times and cancelled sessions. **Speaker card** has an open place for a speaker who has not been announced.
+- **Countdown** can change into a message for the day and for afterwards, with `eventPhase()`.
+- **Date picker** includes `typedDate()` for dates of birth, and **Talk video** includes a transcript.
 - **SVG library**: the required icons, each with one meaning, together with line graphics and a sprite.
 - **Designing beyond the book**: what stays fixed, what is open, and how to add something new safely.
 - **TEDx rules**: checked again against TED's pages and logo guidelines, with a source for each subject. The complete logo is now required everywhere, and the rule checker reports a logo that is cropped or masked.

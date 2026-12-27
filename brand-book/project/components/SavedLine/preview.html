@@ -1,0 +1,19 @@
+<!-- @dsCard group="Forms" height=300 subtitle="A quiet line beside a long form that says when the answers were saved" -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Saved line</title></head>
+<body>
+<div class="tx-frame" style="width:100%;box-sizing:border-box;max-width:520px">
+  <form id="f" style="display:grid;gap:8px">
+    <div class="tx-tf" id="why"><div class="tx-tf__box"><textarea class="tx-tf__input" id="t" name="why" rows="3"></textarea><label class="tx-tf__label" for="t">Type here to see the line change</label></div></div>
+    <div id="saved"></div>
+  </form>
+  <p class="tx-cap">This preview only waits for a moment. Nothing is sent or stored.</p>
+</div>
+<script>
+TEDxStage.field('#why');
+/* On your page, save() sends the answers to your server and returns that promise. */
+TEDxStage.savedLine('#saved', { form: '#f', save: function () { return new Promise(function (done) { setTimeout(done, 900); }); } });
+</script>
+</body>
+</html>

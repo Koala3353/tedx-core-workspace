@@ -11,6 +11,9 @@ Several components do similar work, so this page says which one suits each situa
 | Something is wrong with an answer | The error line under that field | A toast, because it is far from the problem |
 | A decision cannot be undone | **Dialog** | A popover, because it closes too easily |
 | Extra detail about one item | **Popover** | A tooltip, because it cannot hold a link |
+| Whether registration is open, full or closed | **Registration status** | A notice banner, because it is far from the button |
+| Whether visits may be measured | **Privacy choice** | A dialog, because it blocks the page |
+| That a long form has kept the answers | **Saved line** | A toast after every change |
 | The name of an icon button | A tooltip (see **Popover**) | A popover |
 
 ## Asking for an action
@@ -36,6 +39,8 @@ Several components do similar work, so this page says which one suits each situa
 | Several answers from a list | Checkboxes up to about six, and tags beyond that |
 | Yes or no, saved with the form | A checkbox for consent, and the switch for a preference |
 | A small number | The stepper (see **Number input**) |
+| Several people in one registration | **Guest rows** |
+| A last look at every answer | **Check your answers** |
 | An approximate value | The slider (see **Number input**) |
 
 ## Asking for a date or a time
@@ -43,6 +48,7 @@ Several components do similar work, so this page says which one suits each situa
 | Situation | Use |
 |---|---|
 | One day | **Date picker** |
+| A date that people know by heart, such as a birthday | The typed date (see **Date picker**) |
 | A first and a last day that belong together | **Date range picker** |
 | A few fixed times, some of which may be full | Time slots (see **Time picker**) |
 | Any time, mostly on laptops | The time field (see **Time picker**) |
@@ -59,7 +65,14 @@ Several components do similar work, so this page says which one suits each situa
 | The full programme | **Agenda** |
 | The programme told session by session | **Session stack** |
 | What is on stage now | **Programme board** |
-| A talk to watch | **Talk video** |
+| A talk to watch or to read | **Talk video** |
+| A speaker whose name is not public yet | The open place (see **Speaker card**) |
+| A new time or a cancelled session | The changes in **Agenda** |
+| The day itself, and the days after it | The phases in **Countdown** |
+| The theme of the event | **Theme statement**, or **Lit text** for a longer passage |
+| Two or three ticket types | **Comparison table** |
+| More than about nine entries | **Show more** |
+| An archive of several years | **Search** |
 
 ## Waiting
 
