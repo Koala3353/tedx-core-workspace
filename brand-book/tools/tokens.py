@@ -85,7 +85,7 @@ tokens = {'name':'TEDxAteneodeManilaU Stage','version':1,
 }
 (P/'tokens.json').write_text(json.dumps(tokens, indent=1, ensure_ascii=False))
 # tokens.css as compiled
-L = ['/* TEDxAteneodeManilaU Stage — generated from tokens.json */']
+L = ['/* TEDxAteneodeManilaU Stage, generated from tokens.json */']
 for f in T['fonts']:
   L.append("@font-face { font-family: '%s'; src: url('%s') format('woff2'); font-weight: %s; font-style: %s; font-display: swap; }" % (f['family'], f['file'], f['weight'], f['style']))
 # The Latin subset of Inter has no peso sign, so a 1 KB file carries that one character.
