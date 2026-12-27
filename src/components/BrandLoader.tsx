@@ -144,12 +144,3 @@ export function BootScreen({ label }: { label?: string }) {
   </main>
 }
 
-/** Placeholder rows shaped like list rows: title, meta line and a verb button. */
-export function SkeletonRows({ rows = 3 }: { rows?: number }) {
-  return <ul className="skeleton-rows" aria-hidden="true">
-    {Array.from({ length: rows }, (_, index) => <li key={index} className="skeleton-row">
-      <span className="skeleton-row__text"><span className="skeleton-bar skeleton-bar--title" /><span className="skeleton-bar skeleton-bar--meta" /></span>
-      <span className="skeleton-bar skeleton-bar--verb" />
-    </li>)}
-  </ul>
-}

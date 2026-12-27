@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
 
@@ -13,7 +14,6 @@ export interface CommentsApi {
  candidates(id:string,search:string):Promise<Candidate[]>
  execute(input:CommentInput,key:string):Promise<CommandResult<CommentReceipt>>
 }
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const date = (v:unknown) => typeof v==='string' && Number.isFinite(Date.parse(v))
 const version = (v:unknown) => Number.isSafeInteger(v) && (v as number)>0
 export function createCommentsApi(ready:ReturnType<typeof createSupabaseClient>):CommentsApi {

@@ -9,7 +9,6 @@
 .fr-pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--ink); }
 .fr-wrap { overflow-wrap: anywhere; }
 .fr-hint { margin: var(--sp-2) 0 0; color: var(--muted); font-size: var(--fs-sm); }
-.fr-error { margin: var(--sp-2) 0 0; color: var(--warn); font-size: var(--fs-sm); font-weight: 600; }
 .fr-stack { display: grid; gap: var(--sp-4); padding-top: var(--sp-3); }
 .fr-section { min-width: 0; }
 .fr-actions { display: flex; flex-wrap: wrap; gap: var(--sp-3); }

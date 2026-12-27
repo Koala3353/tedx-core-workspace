@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, CalendarDays, Clock, Eye, FlaskConical, Users } from 'lucide-react'
 import { HeroCard, Row, RowList } from '../components/stage'
-import type { WorkspaceContext } from '../features/auth/gateway'
+import { memberPreviewPath } from './memberPreviewAccess'
 import type { OverviewRow } from '../features/overview/api'
 import { buildSections } from '../features/today/model'
 import { TodaySection } from '../features/today/TodayList'
@@ -12,33 +12,7 @@ import { getMenu, getVisibleNavigation, type NavigationContext } from './navigat
 import '../features/today/today.css'
 
 // The member preview page itself lives in src/features/view-as (loaded on first visit).
-// This module keeps the small pieces the router, the shell and the dev preview need up front.
-
-export const memberPreviewPath = '/member-preview'
-export const isMemberPreviewPath = (path: string) => {
-  const lower = path.toLowerCase()
-  return lower === memberPreviewPath || lower.startsWith(memberPreviewPath + '/')
-}
-/** Heads and admins can preview what a regular member sees (sample data for everyone but full admins). */
-export function canPreviewAsMember(context: WorkspaceContext) {
-  return 'memberId' in context && context.capabilities.some(c => c === 'admin.configure' || c === 'committee.manage')
-}
-/** Full admins (admin.configure and roles.manage) can view any real member. */
-export function isFullAdmin(context: WorkspaceContext) {
-  return 'memberId' in context && context.capabilities.includes('admin.configure') && context.capabilities.includes('roles.manage')
-}
-/**
- * Viewing a real member's data: full admins see anyone; committee heads see the regular members of
- * their own committee only (no PMs, admins or other heads), and never their notifications. The server
- * enforces both and hides any item the head could not open themselves.
- */
-export function canViewRealMember(context: WorkspaceContext) {
-  return isFullAdmin(context) || ('memberId' in context && context.capabilities.includes('committee.manage'))
-}
-/** Admins can also look at the committee head's tabs, with sample data. */
-export function canPreviewAsHead(context: WorkspaceContext) {
-  return 'memberId' in context && context.capabilities.includes('admin.configure')
-}
+// The checks the router and shell need up front are in ./memberPreviewAccess.
 
 export const memberNavigation: NavigationContext = { audience: 'core', capabilities: [] }
 export const headNavigation: NavigationContext = { audience: 'core', capabilities: ['committee.manage'] }

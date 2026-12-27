@@ -32,4 +32,3 @@ export function planReminder(rule:NotificationProposal,work:string,dueOn:string,
  }
  return result.sort((a,b)=>a.at.localeCompare(b.at)||a.key.localeCompare(b.key))
 }
-export function mergePlannedReminders(rows:PlannedReminder[]){return [...new Map(rows.map(r=>[r.key,r])).values()].sort((a,b)=>a.at.localeCompare(b.at)||a.key.localeCompare(b.key))}

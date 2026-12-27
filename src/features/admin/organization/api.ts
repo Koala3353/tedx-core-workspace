@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../../lib/uuid'
 import type {createSupabaseClient} from '../../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../../lib/commands'
 import {readPositionRoster,saveSeat,type PositionRoster,type SeatChange} from './positions'
@@ -18,7 +19,6 @@ export type BatchCommand={term:string;items:BatchItem[];version:number;fingerpri
 /** Published, or rolled back with the rows that failed (nothing is kept when any row fails). */
 export type BatchOutcome={ok:true;version:number;count:number}|{ok:false;stale:boolean;errors:BatchRowError[]}
 export interface OrganizationApi{previewBatch?(term:string,items:BatchItem[]):Promise<BatchPreview>;runBatch?(command:BatchCommand,key:string):Promise<CommandResult<BatchOutcome>>;saveSeat?(change:SeatChange,key:string):Promise<CommandResult<{id:string;version:number}>>;read(term:string):Promise<OrganizationData>;preview(term:string,action:Action,values:Values):Promise<Impact>;run(command:OrganizationCommand,key:string):Promise<CommandResult<{version:number;id:string}>>}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const version=(v:unknown)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=0
 const date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v))
 type Rpc=(name:string,args?:Record<string,unknown>)=>PromiseLike<{data:unknown;error:{code?:string;message?:string}|null}>

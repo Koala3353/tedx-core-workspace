@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {validDate} from '../forms/validation'
@@ -38,7 +39,6 @@ export type InventoryCommand={term:string}&(
   {kind:'finance';item:string;version:number;incident:string|null})
 export type InventoryReceipt={version:number}&({itemId:string}|{loanId:string;reference:string}|{financeRequestId:string})
 
-const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
 const optionalId=(v:unknown)=>v===null||uuid(v)
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0
 const optionalText=(v:unknown)=>v===null||text(v)

@@ -7,7 +7,6 @@
 .hub-countdown { margin-bottom: var(--space-5); }
 .hub-countdown .countdown--overview { margin-bottom: 0; }
 .hub-note { color: var(--color-muted); }
-.hub-work { margin-bottom: var(--space-6); }
 .hub-slot { margin-block: var(--space-5); }
 
 .hub-group { margin-top: var(--gap-section); }
@@ -29,11 +28,6 @@
 .hub-link:active { background: var(--color-surface-subtle); }
 
 /* Work scopes: a quiet segmented control; the active scope gets the ink underline. */
-.scope-tabs { display: flex; gap: 4px; margin-bottom: var(--space-5); overflow-x: auto; scrollbar-width: none; border-bottom: 1px solid var(--color-line); }
-.scope-tabs::-webkit-scrollbar { display: none; }
-.scope-tab { flex: none; min-height: var(--control-min-size); padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; margin-bottom: -1px; background: none; color: var(--color-muted); font-weight: 600; font-size: .9375rem; white-space: nowrap; transition: color 150ms var(--ease-standard), border-color 150ms var(--ease-standard); }
-.scope-tab.is-active { color: var(--color-ink); border-bottom-color: var(--color-ink); }
-@media (hover: hover) and (pointer: fine) { .scope-tab:hover { color: var(--color-ink); } }
 
 @media (max-width: 60rem) {
   .hub-head { align-items: flex-start; }
@@ -43,10 +37,6 @@
 /* Phones: the four scopes don't fit on one line, and a sideways scroll hid "Everything".
    Show them as two rows of two so every scope stays visible. Labels wrap rather than truncate
    (130% text at 320px), so nothing is ever cut to "Between commi…". */
-@media (max-width: 47.99rem) {
-  .scope-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 4px; overflow: visible; }
-  .scope-tab { min-width: 0; padding-inline: 4px; white-space: normal; overflow-wrap: anywhere; line-height: 1.2; text-align: center; }
-}
 
 /* ── Help (members' tab) ───────────────────────────────────────────────────────
  * Prototype "Help" phone: chips first, then the answer card, then My requests, then a new request. */
@@ -94,14 +84,9 @@
 .help-chip--info { color: var(--info, var(--color-info)); }
 .help-chip--warn { color: var(--warn, var(--color-warn)); }
 @media (max-width: 21rem) { .help-row { flex-wrap: wrap; } .help-row__txt { flex-basis: calc(100% - 46px); } .help-chip { margin-left: 46px; } .help-row__chev { display: none; } }
-
-.help-new { margin-top: 28px; }
-.help-new__note { margin: 10px 0 0; text-align: center; font-size: var(--fs-xs, .8125rem); color: var(--muted, var(--color-muted)); text-wrap: balance; }
 .help-new__more { margin: 4px 0 0; text-align: center; font-size: var(--fs-sm, .875rem); }
 .help-new__more a { display: inline-flex; align-items: center; min-height: var(--tap, 44px); color: var(--ink-2, var(--color-ink-secondary)); }
 /* Talent Relations' place under Team: Preview as guest, the speaker tracker, then guest invitations. */
-.talent-tools__bar { display: flex; justify-content: flex-end; margin-bottom: var(--sp-3); }
-.talent-tools__guests { margin-top: var(--sp-7); padding-top: var(--sp-5); border-top: 1px solid var(--line); }
 
 /* Event day: the lists sit side by side on laptops, so the page has no empty right half. */
 @media (min-width: 68rem) {

@@ -2,8 +2,6 @@
 .organization-list{list-style:none;padding:0}.organization-list>li{border-top:1px solid var(--line);padding-block:16px;overflow-wrap:anywhere}
 .organization-editor{display:grid;gap:12px;border:0;padding:0;min-width:0}.organization-editor label{display:grid;gap:8px;min-height:44px}.organization-editor label:has(input[type=checkbox]),.organization-confirm{display:flex;align-items:center;gap:12px;min-height:44px}
 .organization-editor select{width:100%;max-width:100%}.organization-editor input[type=checkbox],.organization-confirm input{width:24px;height:24px;flex-shrink:0}
-.admin-team-setup { margin-bottom: 16px; }
-.admin-team-setup:empty { display: none; }
 /* The editor opens inline, under the row whose button opened it. */
 .organization-inline-editor { margin-top: var(--sp-4); padding: var(--card-pad); border: 0; border-radius: var(--r-lg); background: var(--s2); box-shadow: var(--e2); }
 .organization-inline-editor > .panel { margin-bottom: 0; border-top: 0; padding-top: 0; }
@@ -108,7 +106,7 @@
 .admin-stage .access-editor, .admin-stage .configuration-controls, .admin-stage .organization-editor { display: grid; gap: var(--sp-4); }
 .admin-stage .access-editor > .button, .admin-stage .configuration-controls > .button, .admin-stage .panel > .button, .admin-stage .organization-editor > .button { justify-self: start; }
 .admin-stage label:not(.check-row):not(.configuration-check):not(.st-switch-row) { font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); color: var(--ink); }
-.admin-stage label > select, .admin-stage label > .search-select, .admin-stage label > .person-picker { margin-top: 6px; font-family: var(--font-body); font-weight: 400; font-size: var(--fs-body); }
+.admin-stage label > select, .admin-stage label > .search-select { margin-top: 6px; font-family: var(--font-body); font-weight: 400; font-size: var(--fs-body); }
 .admin-stage .check-row, .admin-stage .configuration-check { font-weight: 400; font-size: var(--fs-body); }
 /* Key and value pairs (review summaries). */
 .admin-stage dl { display: grid; margin: var(--sp-3) 0; border-radius: var(--r-md); background: var(--fill-1); overflow: hidden; }

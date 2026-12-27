@@ -110,7 +110,3 @@ export function contentForCode(code: string): CommitteeContent | null {
   const key = normal(code)
   return committeeContent.find(c => c.codes.some(x => normal(x) === key)) ?? null
 }
-
-export function contentByKey(key: string): CommitteeContent | null {
-  return committeeContent.find(c => c.key === key) ?? null
-}

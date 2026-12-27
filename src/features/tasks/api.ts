@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import {cachedRead} from '../../lib/readCache'
 import {optionalWorkReference,type WorkReferenceValue} from '../work-references/api'
 import type {ReviewApplicability} from '../../components/ReviewGate'
@@ -29,7 +30,6 @@ export interface TasksApi{/** Asking for a later due date. */moreTime?:MoreTimeA
 /** Result of sending one task to every core member. 'missing' means the backend function is not deployed yet. */
 export type CoreTeamResult={ok:true;created:number}|{ok:false;missing:boolean;retryable:boolean;message:string}
 type UntypedRpc=(name:string,args?:Record<string,unknown>)=>Promise<{data:unknown;error:{code?:string;message?:string}|null}>
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 function task(v:unknown,detail=false):boolean{
  if(!v||typeof v!=='object')return false;const t=v as TaskItem
  return optionalWorkReference(t.reference,'task')&&(t.progressActions===undefined||Array.isArray(t.progressActions)&&t.progressActions.every(a=>['todo','in_progress','blocked','ready_for_review','done','cancelled'].includes(a)))&&(t.reviewGates===undefined||!!t.reviewGates&&['finance','publicity'].every(k=>['not_required','pending_assessment','verified','pending'].includes(t.reviewGates![k as 'finance'|'publicity'])))&&(t.dependencyBlocked===undefined||typeof t.dependencyBlocked==='boolean')&&(t.canCompleteDirectly===undefined||typeof t.canCompleteDirectly==='boolean')&&(t.needsReassignment===undefined||typeof t.needsReassignment==='boolean')&&(t.reviewers===undefined||Array.isArray(t.reviewers)&&t.reviewers.every(r=>!!r&&uuid.test(r.id)&&typeof r.name==='string'))&&(t.reviewRoute===undefined||t.reviewRoute===null||t.reviewRoute==='head'||t.reviewRoute==='pm')&&uuid.test(t.id)&&Number.isInteger(t.version)&&t.version>0&&typeof t.title==='string'&&typeof t.summary==='string'&&typeof t.overdue==='boolean'&&(t.assigneeName===null||typeof t.assigneeName==='string')&&['todo','in_progress','blocked','ready_for_review','done','cancelled'].includes(t.state)&&[t.dueOn,t.dueAt].every(d=>d===null||typeof d==='string')

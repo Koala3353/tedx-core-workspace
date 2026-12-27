@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import { mapCommandError,type CommandResult } from '../../lib/commands'
 import type { createSupabaseClient } from '../../lib/supabase'
 import type { WorkReferenceValue } from '../work-references/api'
@@ -46,7 +47,6 @@ export const bookingProblem:Record<Extract<BookingOutcome,{reason:string}>['reas
   slot_unavailable:'The reservation did not change. Choose another time or room.',
 }
 
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const boundedNumber=(v:unknown,min:number,max:number)=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max
 const text=(v:unknown,max:number):v is string=>typeof v==='string'&&v.trim().length>0&&v.length<=max
 const equipment=(v:unknown)=>Array.isArray(v)&&v.length<=12&&new Set(v).size===v.length

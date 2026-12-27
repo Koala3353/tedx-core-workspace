@@ -127,12 +127,6 @@ export function parseQuickAdd(input: string, committees: readonly Committee[], n
   return { title: tidy(rest), committee, dueOn: date?.dueOn ?? null, dueText: date?.text.replace(/^(?:by|due|on|before|until)\s+/i, '') ?? null }
 }
 
-/** True when the text reads like a task to add rather than a search. */
-export function looksLikeQuickAdd(input: string, committees: readonly Committee[]): boolean {
-  const parsed = parseQuickAdd(input, committees)
-  return parsed.title.length >= 3 && (!!parsed.committee || !!parsed.dueOn)
-}
-
 export type Person = { id: string; name: string }
 /** "for Pia" at the end, or "@Pia" anywhere, in a quick-add title. */
 export type PersonMention = { text: string; name: string; person: Person | null; rest: string }

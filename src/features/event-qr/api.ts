@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
 import type { createSupabaseClient } from '../../lib/supabase'
 
@@ -6,7 +7,6 @@ export type CheckInReceipt = { checkedInAt: string; already: boolean; name: stri
 export type CrewPerson = { membershipId: string; name: string; committee: string | null; committeeCode: string | null; checkedInAt: string | null }
 export type CrewArrivals = { generation: number | null; rotatedAt: string | null; people: CrewPerson[] }
 
-const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
 const stamp = (v: unknown) => v === null || (typeof v === 'string' && Number.isFinite(Date.parse(v)))
 const optText = (v: unknown) => v === null || typeof v === 'string'
 const token = (v: unknown) => v === null || (typeof v === 'string' && /^[0-9a-f]{64}$/.test(v))

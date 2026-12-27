@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 import type {DriveApi} from '../integrations/drive/api'
@@ -7,7 +8,6 @@ export type Manifest={id:string;sha256:string;size_bytes:number;created_at:strin
 export type FilesPage={assets:Asset[];manifests:Manifest[];workVersion:number;canEdit:boolean}
 export type FileAction={kind:'upload';workId:string;version:number;file:File;sourceId:string|null;sourceVersion:number|null}|{kind:'finalize';workId:string;version:number;assetIds:string[]}|{kind:'link';workId:string;assetId:string|null;version:number;url:string;name:string;notes:string;label:string}
 export interface FilesApi{drive?:DriveApi;read(id:string):Promise<FilesPage|null>;execute(input:FileAction,key:string):Promise<CommandResult<Record<string,unknown>>>;download(workId:string,assetId:string):Promise<Blob>;open(workId:string,assetId:string):Promise<string>}
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const hash=/^[0-9a-f]{64}$/
 function entry(e:ManifestEntry){return e&&uuid.test(e.assetId)&&hash.test(e.sha256)&&Number.isInteger(e.size)&&e.size>0&&['application/pdf','image/jpeg','image/png'].includes(e.mime)&&['ordinary','restricted'].includes(e.classification)&&(e.source===null||e.source&&uuid.test(e.source.assetId)&&Number.isInteger(e.source.version)&&e.source.version>0&&typeof e.source.url==='string'&&typeof e.source.label==='string'&&typeof e.source.accessNotes==='string')}
 export function createFilesApi(ready:ReturnType<typeof createSupabaseClient>,drive?:DriveApi):FilesApi{

@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
 
@@ -24,7 +25,6 @@ export interface CommitteeLinksApi {
   reorderLinks(termId: string, unitId: string, order: string[], requestId: string): Promise<CommandResult<CommitteeLinks>>
 }
 
-const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const stamp = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse(v))
 

@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 
 /**
@@ -22,7 +23,6 @@ export type Board = { today: string; refreshedAt: string; units: BoardUnit[]; de
 /** Thrown when the server function is not deployed yet, so pages can say so plainly. */
 export class BoardUnavailable extends Error {}
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const day = /^\d{4}-\d{2}-\d{2}$/
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const id = (v: unknown): v is string => typeof v === 'string' && uuid.test(v)

@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import {optionalWorkReference,type WorkReferenceValue} from '../work-references/api'
 import {readinessCategories,type ReadinessCategory} from './readiness-api'
 import type { createSupabaseClient } from '../../lib/supabase'
@@ -42,7 +43,6 @@ function validTask(v: unknown): v is DeliverableTask {
   return !!t && typeof t.id === 'string' && uuid.test(t.id) && typeof t.title === 'string' && taskStates.includes(t.state as string) && typeof t.overdue === 'boolean'
     && ['assigneeId', 'assigneeName', 'dueOn', 'dueAt'].every(k => t[k] === null || typeof t[k] === 'string')
 }
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function parseFilters(search: string): Filters {
   const p = new URLSearchParams(search); const page = Number(p.get('page') ?? 1)
   const unit = p.get('unit') ?? ''; const sort = p.get('sort') ?? ''

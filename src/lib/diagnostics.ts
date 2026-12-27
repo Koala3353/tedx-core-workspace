@@ -366,6 +366,3 @@ export function parseDiagnostics(v: unknown): Diagnostics | null {
     console: list(v.console, x => { const message = str(x.message, 400); return message ? { at: str(x.at, 40) ?? '', level: x.level === 'warn' ? 'warn' as const : 'error' as const, message } : null }, MAX_CONSOLE),
   }
 }
-
-/** For tests and harnesses. */
-export function diagnosticsBuffers() { return { errors: errors.slice(), calls: calls.slice(), routes: routes.slice(), console: consoleLines.slice() } }

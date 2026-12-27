@@ -231,7 +231,6 @@
 .plan-muted { color: var(--muted); font-weight: 400; }
 .plan-late { color: var(--accent-ink); font-weight: 600; }
 .plan-ic { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2px; }
-.plan-committee { display: flex; align-items: center; gap: 8px; min-width: 0; color: var(--ink-2); }
 .plan-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .plan-link { color: var(--ink); text-decoration: none; }
 .plan-link:hover { text-decoration: underline; }

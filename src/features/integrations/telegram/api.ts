@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../../lib/uuid'
 import type { createSupabaseClient } from '../../../lib/supabase'
 
 export type TelegramTestState='waiting'|'sending'|'sent'|'skipped'|'relink'|'failed'|'uncertain'
@@ -24,8 +25,6 @@ export interface TelegramApi {
 export class TelegramUiError extends Error {
   constructor(readonly code:'permission'|'restart'|'retry'|'rate_limited'|'not_linked'|'no_bot'){super(code)}
 }
-/** Kept for the older two-step link (code typed back into the workspace). */
-export const telegramConfirmCode=/^[A-Za-z0-9_-]{24}$/
 export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
 
 export const telegramStartCode=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
@@ -36,7 +35,6 @@ export async function telegramProofHash(proof:string){
   return Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('')
 }
 
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const tests=['waiting','sending','sent','skipped','relink','failed','uncertain']
 
 /**

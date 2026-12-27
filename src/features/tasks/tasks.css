@@ -37,8 +37,6 @@
 .td-note { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 12px 14px; border-radius: var(--r-md); background: var(--fill-1); color: var(--ink-2); font-size: var(--fs-sm); line-height: 1.45; }
 .td-note > svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--muted); }
 .td-note p { margin: 0; }
-.td-note--warn { background: var(--warn-soft); color: var(--ink); }
-.td-note--warn > svg { color: var(--warn); }
 
 .td-block { padding: 14px 14px 8px; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); min-width: 0; }
 .td-block:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }

@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult,type WorkReceipt} from '../../lib/commands'
 export type Dependency={id:string;predecessorId:string;predecessorVersion:number;title:string;state:string;archived:boolean;type:'finish_to_start'|'informational';required:boolean;canRemove:boolean}
@@ -5,7 +6,6 @@ export type DependencyView={workItemId:string;version:number;canManage:boolean;b
 export type DependencyInput=({command:'add';predecessorId:string;successorId:string;type:'finish_to_start'|'informational';required:boolean}|{command:'remove';dependencyId:string;scopeException:boolean})&{predecessorVersion:number;successorVersion:number;reason:string}
 export type DependencyReceipt=WorkReceipt&{dependencyId:string}
 export interface DependenciesApi{read(id:string,search?:string):Promise<DependencyView|null>;execute(input:DependencyInput,key:string):Promise<CommandResult<DependencyReceipt>>}
-const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const version=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>0
 function valid(value:unknown):value is DependencyView{const r=value as DependencyView;return !!r&&uuid(r.workItemId)&&version(r.version)&&['canManage','blocked','restricted','restrictedNextSteps'].every(k=>typeof r[k as keyof DependencyView]==='boolean')&&Array.isArray(r.items)&&r.items.every(d=>d&&uuid(d.id)&&uuid(d.predecessorId)&&version(d.predecessorVersion)&&typeof d.title==='string'&&['todo','in_progress','blocked','ready_for_review','done','cancelled'].includes(d.state)&&typeof d.archived==='boolean'&&['finish_to_start','informational'].includes(d.type)&&typeof d.required==='boolean'&&!(d.type==='informational'&&d.required)&&typeof d.canRemove==='boolean')&&Array.isArray(r.nextSteps)&&r.nextSteps.every(n=>n&&uuid(n.id)&&typeof n.title==='string'&&['todo','in_progress','blocked','ready_for_review','done','cancelled'].includes(n.state)&&['finish_to_start','informational'].includes(n.type)&&typeof n.required==='boolean')&&Array.isArray(r.options)&&r.options.every(o=>o&&uuid(o.id)&&typeof o.name==='string'&&version(o.version))&&Array.isArray(r.history)&&r.history.every(h=>h&&['add','remove','scope_exception'].includes(h.operation)&&typeof h.reason==='string'&&Number.isFinite(Date.parse(h.recordedAt)))}
 export function createDependenciesApi(ready:ReturnType<typeof createSupabaseClient>):DependenciesApi{return{

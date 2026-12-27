@@ -54,7 +54,6 @@
 .request-payload > div { margin-block: var(--sp-3); }
 .request-payload dt { color: var(--muted); font-size: var(--fs-sm); }
 .request-payload dd { margin-inline: 0; overflow-wrap: anywhere; }
-.request-actions { display: grid; gap: var(--sp-3); }
 .request-files { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: grid; gap: var(--sp-2); }
 .request-files li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); justify-content: space-between; }
 .request-files li span { min-width: 0; overflow-wrap: anywhere; }

@@ -64,15 +64,9 @@
 @media (min-width: 40rem) { .pv-kv--two { grid-template-columns: 1fr 1fr; } }
 
 /* Tables that must stay tables (retention rules): scroll inside the card, never the page. */
-.pv-scroll { overflow-x: auto; margin-inline: calc(var(--card-pad) * -1); padding-inline: var(--card-pad); }
-.pv-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.pv-table th, .pv-table td { padding: 10px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
-.pv-table th { color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-xs); }
 .pv-mono { font-variant-numeric: tabular-nums; font-size: var(--fs-xs); word-break: break-all; color: var(--ink-2); }
 
 /* A checkbox row */
-.pv-check { display: flex; align-items: center; gap: 10px; min-height: var(--tap); cursor: pointer; }
-.pv-check input { width: 22px; height: 22px; flex: none; }
 
 /* How this works sits flush in the stack */
 .pv .how-this-works { margin: 0; }

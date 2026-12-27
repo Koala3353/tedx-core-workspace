@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {Authorization} from './authority-api'
 import type {createSupabaseClient} from '../../lib/supabase'
 import type {Json} from '../../lib/database.types'
@@ -12,7 +13,6 @@ export type FinanceSubmission={id:string;values:FormValues;requestedOn:string|nu
 /** total follows the search and status filter; unfilteredTotal and facets are absent from older backends. */
 export type FinanceList={page:number;pageSize:20;total:number;items:{id:string;title:string;state:string;trackingId:string|null;revision:number}[];unfilteredTotal?:number;facets?:{states?:Record<string,number>}}
 export interface FinanceApi{read(term:string,id:string,revision?:number):Promise<FinanceIntake|null>;list(term:string,page:number,filters?:ServerFilters):Promise<FinanceList>;submit(input:FinanceSubmission,key:string):Promise<CommandResult<RequestReceipt&{financeRevisionId:string;requestRevisionId:string}>>;gate(term:string,id:string):Promise<{state:'pending'|'not_verified'|'authorized'}|null>}
-const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const int=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>=0
 const cents=(v:unknown)=>typeof v==='string'&&/^(0|[1-9]\d{0,15})$/.test(v)&&BigInt(v)<=9007199254740991n
 const hash=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v)

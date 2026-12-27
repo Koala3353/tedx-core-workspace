@@ -35,7 +35,5 @@ function CenterBody({api,term,children}:{api:NotificationsApi;term:string;childr
   void api.run({kind:'read',id:n.id,read:true,version:n.version,snapshot:n.snapshot},crypto.randomUUID()).then(r=>{if(r.ok)refresh()}).catch(()=>undefined)},[pathname,value,api,refresh]);
  return <Context.Provider value={{api,term,page,setPage,value,error:current?.error??false,refresh,patch}}>{children}</Context.Provider>
 }
-/** Unread count from the already-loaded notification page; null when unavailable. No extra request. */
-export function useUnreadCount():number|null{const c=useContext(Context);return c?.value?.unread??null}
 export function NotificationBadge(){const c=useContext(Context);if(!c)return null;const unread=c.value?.unread
  return <Link className="icon-button" to="/notifications" aria-label={c.value?`Notifications · ${c.value.unread} unread`:'Notifications'} title="Notifications"><Bell className="icon" size={20} strokeWidth={1.5} aria-hidden="true"/>{unread?<span className="icon-button__count" aria-hidden="true">{unread>99?'99+':unread}</span>:null}</Link>}

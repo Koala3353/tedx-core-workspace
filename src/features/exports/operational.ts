@@ -1,10 +1,10 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { spreadsheetCsv } from '../imports/csv'
 
 export type OperationalKind = 'task' | 'deliverable'
 
 const headers = ['term_id', 'term', 'work_id', 'reference', 'title', 'due_on', 'due_at_utc', 'original_due_on', 'original_due_at_utc']
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function csvRow(value: unknown, kind: OperationalKind, termId: string, termLabel: string) {
   if (!value || typeof value !== 'object') throw new Error()

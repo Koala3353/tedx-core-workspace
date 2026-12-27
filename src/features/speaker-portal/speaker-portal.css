@@ -1,7 +1,7 @@
 /* Speaker portal: a warm single column for guests, a working list for TalRec. Stage tokens only. */
 .speaker-page { width: 100%; max-width: 40rem; margin-inline: auto; display: grid; gap: var(--sp-6); min-width: 0; align-content: start; }
 .speaker-page--wide { max-width: none; gap: var(--gap-head); }
-.speaker-page > .st-seg, .speaker-page > [role=tablist] { justify-self: start; }
+.speaker-page > [role=tablist] { justify-self: start; }
 
 .speaker-head { display: grid; gap: 6px; }
 .speaker-head__event { margin: 0; color: var(--muted); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; }

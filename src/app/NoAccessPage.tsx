@@ -1,6 +1,6 @@
 import { Link, useSearchParams } from 'react-router'
 import { NoAccessState } from '../components/stage/states'
-import { memberPreviewPath } from './MemberPreview'
+import { memberPreviewPath } from './memberPreviewAccess'
 
 type Area = { name: string; forWhom: string; ask: string }
 

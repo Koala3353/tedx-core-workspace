@@ -1,6 +1,8 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { sessionMemory, type ListFilterDef, type ListFilterState } from '../../components/list'
+import { sessionMemory } from '../../components/list/fold'
+import type { ListFilterDef, ListFilterState } from '../../components/list/useListFilter'
 import type { createSupabaseClient } from '../../lib/supabase'
 
 /**
@@ -18,7 +20,6 @@ export type UnitFacet = { id: string; name: string; count: number }
 /** What a paged list RPC accepts in p_filters. */
 export type ServerFilters = { q?: string; units?: string[]; states?: string[]; sort?: string }
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const count = (v: unknown) => Number.isSafeInteger(v) && (v as number) >= 0
 
 /** Facet and total fields are optional so the page keeps working against the previous backend. */

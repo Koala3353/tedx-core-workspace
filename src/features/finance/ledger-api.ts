@@ -1,10 +1,10 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 export type LedgerCommand={kind:'actual';id:string;type:'expense'|'revenue';amount:string;evidence:string;reference:string;on:string;reason:string;version:number}|{kind:'reconcile';id:string;action:'book'|'reverse';reason:string;version:number}|{kind:'release';id:string;reason:string;version:number}
 export type LedgerRecord={id:string;kind:'expense'|'revenue';amountCentavos:string;reference:string;recordedOn:string;evidenceAssetId:string;evidenceSha256:string;state:'booked'|'requires_review'|'reversed'}
 export type Ledger={id:string;version:number;authorizationId:string|null;authorizationState:string|null;downloadContext:string|null;requestedCentavos:string|null;ceilingCentavos:string|null;bookedExpenseCentavos:string;actualRevenueCentavos:string;canRecord:boolean;commitments:{id:string;revision:number;reservedCentavos:string;state:string}[];budget:{id:string;fundSource:string;ceilingCentavos:string;availableCentavos:string;reservedCentavos:string}|null;records:LedgerRecord[];evidence:{id:string;name:string;sha256:string}[];entries:{id:string;kind:string;reservedDelta:string;expenseDelta:string;revenueDelta:string;reversesEntryId:string|null}[]}
 export interface LedgerApi{read(term:string,id:string):Promise<Ledger|null>;run(command:LedgerCommand,key:string):Promise<CommandResult<{version:number}>>}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const money=(v:unknown)=>typeof v==='string'&&/^(0|[1-9]\d{0,30})$/.test(v)
 const signed=(v:unknown)=>typeof v==='string'&&/^-?(0|[1-9]\d{0,30})$/.test(v)
 export function createLedgerApi(ready:ReturnType<typeof createSupabaseClient>):LedgerApi{return{

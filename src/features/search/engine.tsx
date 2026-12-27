@@ -248,7 +248,3 @@ export function rememberQuery(member: string | null | undefined, query: string) 
   store.queries = [q, ...store.queries.filter(x => x.toLowerCase() !== q.toLowerCase())].slice(0, 5)
   writeRecents(member, store)
 }
-export function forgetRecents(member: string | null | undefined) {
-  if (!member) return
-  try { window.localStorage.removeItem(recentKey(member)) } catch { /* nothing to clear */ }
-}

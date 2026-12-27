@@ -13,16 +13,14 @@ import type { CalendarEvent } from '../calendar/api'
 import type { TasksApi } from '../tasks/api'
 import { NextMoveButton } from '../tasks/TaskQuickMenu'
 import { lazyExport } from '../../lib/appUpdate'
-import { MyCommitteeLinks } from '../committee-links'
+import { MyCommitteeLinks } from '../committee-links/MyCommitteeLinks'
 import { InstallBanner } from '../install/InstallBanner'
-import { ReachCard } from '../reach/ReachCard'
 import { replayTour } from '../tutorial/events'
 import { onPageReturn } from '../../lib/pageReturn'
 import { buildSections, type TodayItem, type TodaySections } from './model'
 import { announcementsRead, comingUpRead, okDeliverablesRead, overviewRead, usePageRead, type OkRow } from './reads'
 import { TodaySection } from './TodayList'
 import { LayoutSections } from '../overview/widgets'
-import { CustomizeSheet } from '../overview/CustomizeSheet'
 import { useMyLayout } from '../overview/useMyLayout'
 import './today.css'
 
@@ -32,6 +30,8 @@ type MemberContext = Extract<WorkspaceContext, { memberId: string }>
 /** Today: what needs you now, lit by one "Next up" card. Route "/". */
 // Only opened from "Add a personal task", so it loads on demand instead of with Today.
 const TaskEditor = lazyExport(() => import('../tasks/TaskEditor'), 'TaskEditor')
+const ReachCard = lazyExport(() => import('../reach/ReachCard'), 'ReachCard')
+const CustomizeSheet = lazyExport(() => import('../overview/CustomizeSheet'), 'CustomizeSheet')
 
 export function TodayPage() {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
@@ -148,6 +148,9 @@ function TodayBody({ context }: { context: MemberContext }) {
   const [epoch, setEpoch] = useState(0)
   const [adding, setAdding] = useState(false)
   const [customizing, setCustomizing] = useState(false)
+  // Mounted from the first time it opens, so closing it still animates.
+  const customizeOpened = useRef(false)
+  if (customizing) customizeOpened.current = true
   const ackKeys = useRef(new Map<string, string>())
   const overview = gateway?.overview, announcements = gateway?.announcements, calendar = gateway?.calendar
   const head = context.capabilities.includes('committee.manage')
@@ -250,7 +253,7 @@ function TodayBody({ context }: { context: MemberContext }) {
             </div>
             <div className="today-side">
               <ToRead items={sections.toRead} onRead={acknowledge} />
-              {next || sections.week.length || sections.overdue.length ? <ReachCard where="today" urgent={urgent} /> : null}
+              {next || sections.week.length || sections.overdue.length ? <Suspense fallback={null}><ReachCard where="today" urgent={urgent} /></Suspense> : null}
               <TodaySection title="Happening now" items={live} />
               <LayoutSections layout={mine.layout} items={data.overview?.items ?? []} label="Your sections"
                 waiting={sections.waiting.length ? <TodaySection title="Waiting on others" items={sections.waiting} /> : null}
@@ -260,8 +263,8 @@ function TodayBody({ context }: { context: MemberContext }) {
           </>}
     </div>
     <InstallBanner />
-    <CustomizeSheet open={customizing} onClose={() => setCustomizing(false)} mine={mine} audience="member" accountApi={overview?.layouts}
-      term={termId} identity={'member:' + context.termMembershipId} canSetDefaults={manager} />
+    {customizeOpened.current ? <Suspense fallback={null}><CustomizeSheet open={customizing} onClose={() => setCustomizing(false)} mine={mine} audience="member" accountApi={overview?.layouts}
+      term={termId} identity={'member:' + context.termMembershipId} canSetDefaults={manager} /></Suspense> : null}
   </div>
 }
 

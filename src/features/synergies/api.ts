@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 
@@ -19,7 +20,6 @@ export type ContributionView={id:string;agreementId:string;revision:number;owner
 export type SynergyList={agreements:AgreementView[];contributions:ContributionView[];hasMore:boolean;page:number}
 export type SynergyOptions={parentVersion:number;receivers:Named[];sourceOptions:Named[]}
 export interface SynergiesApi{propose(input:ProposeSynergy):Promise<CommandResult<AgreementReceipt>>;respond(input:RespondToSynergy):Promise<CommandResult<AgreementReceipt>>;read(agreementId:string):Promise<AgreementView|null>;contribution(workId:string):Promise<ContributionView|null>;list(termId:string,view:string,parentId?:string,page?:number):Promise<SynergyList|null>;options(termId:string,parentId:string):Promise<SynergyOptions|null>}
-const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const nullableUuid=(v:unknown)=>v===null||uuid(v)
 const positive=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>0
 const date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v))

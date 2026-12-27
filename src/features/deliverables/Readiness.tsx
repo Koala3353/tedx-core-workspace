@@ -10,7 +10,6 @@ import type {WorkspaceContext} from '../auth/gateway'
 import type {FilesApi,FilesPage} from '../files/api'
 import {useFinDecision} from '../finance/DecisionMemory'
 import type {ReadinessApi,Readiness,ReadinessCommand} from './readiness-api'
-export const readinessLabel=(v:string)=>({not_started:'Not started',in_progress:'In progress',blocked:'Blocked',ready_for_acceptance:'Ready for acceptance',accepted:'Accepted',cancelled:'Cancelled',blocked_provisional:'Blocked',pending_gate_verification:'Waiting on a sign-off'}as Record<string,string>)[v]??'Not checked yet'
 const labels:Record<string,string>={owner:'It has an owner on the team',criteria:'The plan has an outcome, a due date and what counts as done',tasks:'Its tasks are done',contributions:'Other committees finished what they agreed to do',handoffs:'Handovers were accepted',dependencies:'Nothing its tasks wait on is still open',finance:'The budget is approved',publicity:'Publicity approved it',external:'Any outside approval it needs is saved',policy:'A head or PM who isn\'t the owner can accept it',recordedBlocker:'Nothing else is in the way'}
 export function ReadinessPanel({api,files,id,onChanged}:{api:ReadinessApi;files?:FilesApi;id:string;onChanged:()=>void}){
  const c=useRouteLoaderData('workspace')as WorkspaceContext,[epoch,setEpoch]=useState(0),key=refreshKey(id+('memberId'in c?c.memberId:c.guestAccessId),epoch),[state,setState]=useState<{key:string;value:Readiness|null;files:FilesPage|null;error:boolean}|null>(null);

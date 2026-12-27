@@ -45,10 +45,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Check
-        run: |
-          pnpm typecheck
-          pnpm typecheck:files
-          pnpm lint
+        run: pnpm check
 
       - name: Build for Pages
         env:

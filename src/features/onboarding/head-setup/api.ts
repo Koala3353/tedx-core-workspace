@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../../lib/uuid'
 import type { createSupabaseClient } from '../../../lib/supabase'
 
 /**
@@ -55,7 +56,6 @@ export class SetupUnavailable extends Error {}
 /** Not a head or PM of that committee. */
 export class SetupDenied extends Error {}
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const obj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === 'object' && !Array.isArray(v)
 const id = (v: unknown): v is string => typeof v === 'string' && uuid.test(v)
 const text = (v: unknown): v is string => typeof v === 'string'

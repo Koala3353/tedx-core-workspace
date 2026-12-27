@@ -124,6 +124,5 @@
 }
 
 /* The next task can be moved along right here; the main button still opens it. */
-.today-next__quick { flex: 0 0 auto; }
 .today-row > .overflow-menu { flex: none; margin-right: 6px; }
 @media (max-width: 40rem) { .today-next__progress:empty { display: none; } .today-next__row > .st-morph, .today-next__go { flex: 1 1 0; } }

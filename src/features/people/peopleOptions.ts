@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import { useCallback, useEffect, useState } from 'react'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { useShellServices } from '../../app/shellServices'
@@ -20,7 +21,6 @@ export type PersonOption = {
 export interface PeopleOptionsApi { read(termId: string): Promise<PersonOption[]> }
 
 type Rpc = (name: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>
-const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const strings = (v: unknown): v is string[] => Array.isArray(v) && v.every(x => typeof x === 'string')
 
 export function parsePeopleOptions(value: unknown): PersonOption[] | null {

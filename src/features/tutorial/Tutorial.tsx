@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
-import { RotateCcw } from 'lucide-react'
 import { Button } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
 import { tabSetFor, type NavigationCapability, type TabSet } from '../../app/navigation'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
-import { replayEvent, replayTour, setTourActive, tutorialVersion } from './events'
+import { replayEvent, setTourActive, tutorialVersion } from './events'
 import './tutorial.css'
 
 type Stop = { id: string; anchor: string; path?: string; title: string; body: string; capability?: string; optional?: boolean; set?: TabSet
@@ -241,7 +240,3 @@ function CoachMark({ stop, position, total, onBack, onNext, onClose }: {
   </>
 }
 
-/** "Replay tour" for Account or any menu. Starts the tour again from Today. */
-export function ReplayTourButton({ className }: { className?: string }) {
-  return <Button variant="secondary" className={className} icon={<RotateCcw />} onClick={replayTour}>Replay the tour</Button>
-}

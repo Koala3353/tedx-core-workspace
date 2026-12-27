@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
 
@@ -25,7 +26,6 @@ export interface EventBoardsApi {
   setItemBoards(workItemId: string, boards: BoardId[], version: number, requestId: string): Promise<CommandResult<{ boards: BoardId[]; version: number }>>
 }
 
-const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const optText = (v: unknown, max: number) => v === null || (typeof v === 'string' && v.length <= max)
 const stamp = (v: unknown) => v === null || (typeof v === 'string' && Number.isFinite(Date.parse(v)))
 const day = (v: unknown) => v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))

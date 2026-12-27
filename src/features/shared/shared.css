@@ -48,19 +48,6 @@
 .setup-checklist__done { color: var(--ok-ink); }
 .setup-checklist__missing { color: var(--color-warn); }
 
-.status-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-block: 0 40px; padding: 0; list-style: none; }
-.status-card { display: grid; gap: 6px; align-content: start; padding: 16px; border: 0; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); color: var(--ink); text-decoration: none; min-height: 44px; transition: box-shadow var(--d-fast) var(--ease-out), transform var(--d-press) var(--ease-out); }
-@media (hover: hover) and (pointer: fine) { .status-card:hover { box-shadow: var(--e2); text-decoration: none; } }
-.status-card:active { transform: scale(.98); }
-@media (prefers-reduced-motion: reduce) { .status-card:active { transform: none; } }
-.status-card__title { font-family: var(--font-display); font-weight: 600; }
-.status-card__status { display: inline-flex; align-items: center; gap: 6px; color: var(--color-ink-secondary); font-size: .9375rem; }
-.status-card__status--warn { color: var(--color-warn); }
-
-.paired-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; align-items: end; }
-.paired-field .share-toggle { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; white-space: nowrap; font-size: .9375rem; }
-@media (max-width: 520px) { .paired-field { grid-template-columns: minmax(0, 1fr); } }
-
 .check-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: start; min-height: 44px; }
 .check-row input { margin-top: 3px; }
 

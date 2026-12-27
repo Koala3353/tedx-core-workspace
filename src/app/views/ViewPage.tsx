@@ -18,9 +18,6 @@ export function ViewActions({ children }: { children: ReactNode }) {
   return scoped ? slot ? createPortal(children, slot) : null : <>{children}</>
 }
 
-/** True inside a ViewPage panel. */
-export function useInView(): boolean { return useContext(ViewScope) }
-
 /**
  * Drop-in for react-router's useSearchParams in pages that can be shown inside a ViewPage.
  * Outside a view it is the same hook. Inside, the page reads and writes its own `view` as `tab`,

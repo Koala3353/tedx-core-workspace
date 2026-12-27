@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 import type {createSupabaseClient} from '../../lib/supabase'
 
@@ -55,7 +56,6 @@ export type EvaluationCommand={term:string}&(
   {kind:'grantExport';caseId:string;version:number;member:string;expiresAt:string;purposeReference:string}|
   {kind:'revokeExport';grant:string;version:number})
 
-const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
 const text=(v:unknown):v is string=>typeof v==='string'&&v.trim().length>0
 const int=(v:unknown,min=1,max=2147483647):v is number=>typeof v==='number'&&Number.isSafeInteger(v)&&v>=min&&v<=max
 const optionalText=(v:unknown)=>v===null||text(v)

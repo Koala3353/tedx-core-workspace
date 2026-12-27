@@ -13,7 +13,7 @@ import { findUnit, leadContacts, roleLabel, type Board, type BoardAsk, type Boar
 import { committeeContent, contentForCode, type CommitteeContent } from './content'
 import { useBoard } from './useBoard'
 import type { CommitteePagesApi } from './api'
-import { QuickLinks } from '../committee-links'
+import { QuickLinks } from '../committee-links/QuickLinks'
 import { askFor, groupRole, joinNames, leadGroup, messageHref } from '../who-to-ask/askPerson'
 import { MessageLinks } from '../who-to-ask/MessageLinks'
 import { useProjectManagers } from '../who-to-ask/useAsk'

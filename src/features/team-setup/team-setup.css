@@ -93,7 +93,6 @@
 .ts-result p { margin: 0; }
 .ts-result__list { margin: 0; padding-left: 18px; }
 .ts-result__list li { margin-bottom: 4px; }
-.ts-scroll { overflow-x: auto; max-width: 100%; }
 .ts-issues { margin: 6px 0 0; padding-left: 18px; color: var(--accent-ink); font-size: var(--fs-xs); }
 .ts-issues--warn { color: var(--ink-2); }
 .ts-preview-cards { display: grid; margin: 0; padding: 0; list-style: none; gap: var(--sp-2); }

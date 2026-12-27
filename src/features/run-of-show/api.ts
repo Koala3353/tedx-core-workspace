@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
 import type { createSupabaseClient } from '../../lib/supabase'
 
@@ -33,7 +34,6 @@ export type LiveAction = 'go' | 'hold' | 'next' | 'plus' | 'minus' | 'skip'
 
 export const segmentKinds: SegmentKind[] = ['talk', 'performance', 'host', 'break', 'tech']
 
-const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(v)
 const hhmm = (v: unknown) => v === null || (typeof v === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(v))
 const stamp = (v: unknown) => v === null || (typeof v === 'string' && Number.isFinite(Date.parse(v)))
 const optText = (v: unknown) => v === null || typeof v === 'string'

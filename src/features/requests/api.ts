@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 import type {Json} from '../../lib/database.types'
@@ -15,7 +16,6 @@ export type RequestView={governedKind?:'general'|'fin'|'mcd';id:string;termId:st
  revisionHeaders:{revision:number;title:string;requestedOn:string|null;submittedAt:string}[];history:{page:number;pageSize:25;total:number;items:{action:string;revision:number;actor:string;reason:string;at:string}[]}}
 export type RequestList={page:number;pageSize:20;total:number;items:{id:string;termId:string;title:string;state:RequestState;trackingId:string|null;typeLabel:string;revision:number;requestedOn:string|null;acceptedOn:string|null;updatedAt:string}[]}
 export interface RequestsApi{run(command:RequestCommand,key:string):Promise<CommandResult<RequestReceipt>>;read(termId:string,id:string,revision?:number,page?:number):Promise<RequestView|null>;list(termId:string,page:number):Promise<RequestList|null>;previewMigration?:(id:string,version:number)=>Promise<MigrationComparison>;prepareMigration?:(id:string,version:number)=>Promise<PreparedMigration>;reviewMigration?:(id:string,version:number,target:string,values:FormValues)=>Promise<MigrationReview>;reviewMigrationUndo?:(id:string,version:number)=>Promise<MigrationReview>}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const integer=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>=0
 const state=(v:unknown)=>['draft','revision_draft','paused','in_review','needs_revision','approved','rejected','completed','cancelled'].includes(String(v))
 const object=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)

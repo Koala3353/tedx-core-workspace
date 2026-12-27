@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { mapCommandError, type CommandResult } from '../../lib/commands'
 import { isTaskItem, type TaskItem } from '../tasks/api'
@@ -52,7 +53,6 @@ export interface SpeakerPortalApi {
 
 const kinds: readonly string[] = ['bio', 'headshot', 'outline', 'script', 'slides', 'rehearsal_rsvp', 'other']
 const statuses: readonly string[] = ['not_started', 'submitted', 'changes_requested', 'done']
-const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const text = (v: unknown, max = 4000): v is string => typeof v === 'string' && v.length <= max
 const optText = (v: unknown, max = 4000) => v === null || text(v, max)
 const day = (v: unknown) => v === null || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v))

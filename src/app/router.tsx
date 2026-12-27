@@ -12,13 +12,13 @@ import type { FinanceApi } from '../features/finance/api'
 import { openPalette } from '../features/palette/events'
 import { AppShell } from './AppShell'
 import { NoAccessPage } from './NoAccessPage'
-import { SampleToday, canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from './MemberPreview'
+import { canPreviewAsMember, isMemberPreviewPath, memberPreviewPath } from './memberPreviewAccess'
 import { movedHref, navigationItems, tabSetFor, type NavigationCapability } from './navigation'
 import { ShellServicesProvider } from './shellServices'
 import { TodayPage } from '../features/today/Today'
 import { BootScreen } from '../components/BrandLoader'
 import { createAuthGateway, isGuest, type AuthGateway, type WorkspaceContext } from '../features/auth/gateway'
-import { AccountPage, AuthRevalidator, CallbackPage, LoginPage, ProtectedShell } from '../features/auth/pages'
+import { AccountPage, AuthRevalidator, CallbackPage, ProtectedShell } from '../features/auth/pages'
 // Already in the first-load bundle through the shell (badge, hub card, account page),
 // so these stay static imports.
 const Notifications = lazyExport(() => import('../features/notifications/NotificationsPage'), 'Notifications')
@@ -58,6 +58,8 @@ function lazyPage<C extends (props: never) => ReactNode>(load: () => Promise<C>)
   return Object.assign(LazyPage, { preload: fetchPage }) as unknown as C & { preload: Preload }
 }
 
+const LoginPage = lazyPage(() => import('../features/auth/LoginPage').then(m => m.LoginPage))
+const SampleToday = lazyPage(() => import('./MemberPreview').then(m => m.SampleToday))
 // The hubs and Team setup were first-load code; they now load on first visit like other pages.
 const CommitteeTasksHub = lazyPage(() => import('./hubs/Hubs').then(m => m.CommitteeTasksHub))
 const EventHub = lazyPage(() => import('./hubs/Hubs').then(m => m.EventHub))
@@ -612,6 +614,8 @@ export function createAppRouter() {
     VITE_VAPID_PUBLIC_KEY: import.meta.env.VITE_VAPID_PUBLIC_KEY,
     VITE_INVENTORY_SHEET_ENABLED: import.meta.env.VITE_INVENTORY_SHEET_ENABLED,
   })
+  // Signed-out visitors go straight to sign-in, so its code downloads while the session check runs.
+  if (!hadSession()) void LoginPage.preload().catch(() => undefined)
   const router = createBrowserRouter(createAppRoutes(environment), { basename: basePath || '/' })
   // From Today the likely next stops are the hub pages (they share a chunk) and Calendar.
   installRoutePrefetch(prefetchRules, [ApproveHub.preload, CalendarPage.preload, TasksPage.preload, TaskDetail.preload], prefetchPageData)

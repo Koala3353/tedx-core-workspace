@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { mapCommandError, type CommandResult, type WorkReceipt } from '../../lib/commands'
 import type { Named } from './api'
@@ -12,7 +13,6 @@ export type AuthoringCommand =
 export interface DeliverableCommands { read(termId:string,id?:string):Promise<AuthoringContext|null>; execute(input:AuthoringCommand,key:string):Promise<CommandResult<WorkReceipt>> }
 const states=['proposed','draft','in_progress','submitted','accepted','cancelled']
 const actions=['approve_proposal','start','submit','accept','revise','cancel']
-const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const object=(v:unknown):v is Record<string,unknown>=>!!v&&typeof v==='object'
 const named=(v:unknown)=>object(v)&&typeof v.id==='string'&&uuid.test(v.id)&&typeof v.name==='string'
 function data(v:unknown):boolean {return object(v)&&['title','summary','body','ownerId','leadUnitId','phase','outcome','criteria','classification','reason'].every(k=>typeof v[k]==='string')&&['dueOn','dueAt'].every(k=>v[k]===null||typeof v[k]==='string')}

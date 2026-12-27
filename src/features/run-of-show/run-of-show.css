@@ -3,7 +3,6 @@
 
 .ros-offline { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn); font-weight: 600; font-size: var(--fs-sm); }
 .ros-error { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink); font-weight: 600; font-size: var(--fs-sm); }
-.ros-late { color: var(--accent-ink); font-weight: 700; }
 
 
 .ros-start { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }

@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 export type HandoffState='proposed'|'changes_requested'|'declined'|'cancelled'|'accepted'
@@ -17,7 +18,6 @@ export type HandoffView={senderName?:string;receiverName?:string;receiverUnitNam
 /** Hand off to a committee head and create their task in the same step (no task on their side yet). */
 export type SubmitWithTask=Omit<SubmitHandoff,'nextTaskId'|'expectedNextVersion'|'resubmission'>
 export interface HandoffsApi{submitWithTask?(input:SubmitWithTask):Promise<CommandResult<HandoffReceipt>|'missing'>;list(termId:string,view:'incoming'|'outgoing'|'work',workId:string|null,page:number):Promise<HandoffList|null>;options(sourceId:string,handoffId?:string):Promise<SubmissionOptions|null>;submit(input:SubmitHandoff):Promise<CommandResult<HandoffReceipt>>;respond(input:RespondHandoff):Promise<CommandResult<HandoffReceipt>>;accept(input:AcceptHandoff):Promise<CommandResult<HandoffReceipt>>;read(id:string):Promise<HandoffView|null>}
-const uuid=(v:unknown):v is string=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const nullable=(v:unknown)=>v===null||uuid(v),positive=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>0
 const hash=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v),date=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v))
 const state=(v:unknown)=>['proposed','changes_requested','declined','cancelled','accepted'].includes(String(v))

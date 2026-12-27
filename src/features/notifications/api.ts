@@ -1,7 +1,8 @@
-import {createNotificationRulesApi,type NotificationRulesApi} from '../admin/notifications/rules-api'
+import { isUuid as uuid } from '../../lib/uuid'
+import type {NotificationRulesApi} from '../admin/notifications/rules-api'
+import {lazyApi} from '../../lib/lazyApi'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {createTelegramApi,telegramBotName,type TelegramApi} from '../integrations/telegram/api'
-import {createAlertPlanApi} from './alertPlan'
 import type {EmailDigestApi} from '../integrations/email/api'
 import type {PushApi} from './push'
 import{mapCommandError,type CommandResult}from '../../lib/commands'
@@ -39,7 +40,6 @@ export interface AlertPlanApi{
 export interface NotificationsApi{plan?:AlertPlanApi;rules?:NotificationRulesApi;kinds?:NotificationKindsApi;telegram?:TelegramApi;email?:EmailDigestApi;push?:PushApi;read(term:string,page:number):Promise<NotificationPage>;failures(term:string):Promise<Failure[]>;problems?(term:string):Promise<DeliveryProblems>;run(command:NotificationCommand,key:string):Promise<CommandResult<{version:number}>>;
  /** Mark every unread update read (ids omitted), or Undo: mark exactly these ids unread. Migration 20261208150000. */
  markAll?(term:string,read:boolean,ids:string[]|null,key:string):Promise<CommandResult<{ids:string[];count:number}>>}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const validProblem=(p:DeliveryProblem)=>!!p&&['email','telegram','device'].includes(p.channel)&&typeof p.reason==='string'&&/^[a-z_]{1,40}$/.test(p.reason)
  &&Number.isSafeInteger(p.count)&&p.count>0&&Number.isSafeInteger(p.people)&&p.people>0&&Number.isFinite(Date.parse(p.lastAt))
  &&(p.names===null||Array.isArray(p.names)&&p.names.length<=5&&p.names.every(n=>typeof n==='string'&&n.length<=200))
@@ -61,8 +61,8 @@ const knownLabels=['Committee agreement update','Handoff update','Restricted req
 const validLabel=(n:NotificationRow)=>knownLabels.includes(n.label)||(typeof n.kind==='string'&&/^[a-z_]{2,20}(\.[a-z_]{2,30})?$/.test(n.kind)&&typeof n.label==='string'&&n.label.length>0&&n.label.length<=120)
 const kindGroups:readonly NotificationKindGroup[]=['requests','reviews','handoffs','announcements','feature_requests','developer']
 export function createNotificationsApi(ready:ReturnType<typeof createSupabaseClient>,telegram?:TelegramApi,email?:EmailDigestApi,push?:PushApi):NotificationsApi{const serverTelegram=telegram?()=>telegram:runtimeTelegram(ready);return{
- rules:createNotificationRulesApi(ready),
- plan:createAlertPlanApi(ready),
+ rules:lazyApi<NotificationRulesApi>(()=>import('../admin/notifications/rules-api').then(m=>m.createNotificationRulesApi(ready))),
+ plan:lazyApi<AlertPlanApi>(()=>import('./alertPlan').then(m=>m.createAlertPlanApi(ready))),
  kinds:{
   async read(term){const c=await ready;if(!c)throw Error();const{data,error}=await c.rpc('read_notification_kinds' as never,{p_term_id:term} as never);const r=data as unknown as{groups?:NotificationKindSetting[]};if(error||!r||!Array.isArray(r.groups)||!r.groups.every(g=>kindGroups.includes(g.group)&&typeof g.enabled==='boolean'))throw Error();return r.groups},
   async set(term,group,enabled){const c=await ready;if(!c)throw Error();const{data,error}=await c.rpc('set_notification_kind' as never,{p_term_id:term,p_group:group,p_enabled:enabled} as never);const r=data as unknown as{group?:string;enabled?:boolean};if(error||!r||r.group!==group||r.enabled!==enabled)throw Error()},

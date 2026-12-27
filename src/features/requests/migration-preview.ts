@@ -1,5 +1,5 @@
+import { isUuid as uuid } from '../../lib/uuid'
 export type MigrationComparison={requestId:string;version:number;sourceFormVersionId:string;sourceVersion:number;targetFormVersionId:string;targetVersion:number;readOnly:true;changed:boolean;changes:{fromLabel:string|null;toLabel:string|null;action:'added'|'kept'|'manual'|'removed';hasSavedAnswer:boolean}[];issues:{label:string;code:string}[];issuesTruncated:boolean}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const positive=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>0
 const label=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<=200
 export function checkMigrationComparison(data:unknown,id:string,version:number):MigrationComparison{

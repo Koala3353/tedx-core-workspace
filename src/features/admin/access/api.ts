@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../../lib/uuid'
 import type {createSupabaseClient} from '../../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../../lib/commands'
 export type Permission={capability:string;scope:string}
@@ -11,7 +12,6 @@ export type AccessCommand={term:string;action:Action;values:Values;version:numbe
 export type Preflight={withinCeiling:boolean;mutationAvailable:false;constraints:string[];notice?:string}
 export type Synthetic={synthetic:true;allowsRealAccess:false;scenario:string;fixture:string;explanation:string}
 export interface AccessApi{read(term:string):Promise<AccessData>;preflight(term:string,values:Record<string,string|null>):Promise<Preflight>;synthetic(term:string,values:{scenario:string;permissions:Permission[]}):Promise<Synthetic>;preview(term:string,action:Action,values:Values):Promise<Impact>;run(command:AccessCommand,key:string):Promise<CommandResult<{id:string;version:number}>>}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const named=(v:{id:string;name:string})=>v&&uuid(v.id)&&typeof v.name==='string'
 const perm=(v:Permission)=>v&&typeof v.capability==='string'&&['own','unit','term','work'].includes(v.scope)
 export function createAccessApi(ready:ReturnType<typeof createSupabaseClient>):AccessApi{return{

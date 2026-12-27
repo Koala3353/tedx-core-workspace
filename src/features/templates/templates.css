@@ -51,7 +51,7 @@
 .tp-list { display: grid; gap: var(--sp-3); justify-items: start; }
 .tp-list > ol { width: 100%; }
 .tp-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.tp-actions > .button--danger, .tp-actions > :last-child:nth-child(3) { margin-left: auto; }
+.tp-actions > :last-child:nth-child(3) { margin-left: auto; }
 @media (max-width: 40rem) {
   .tp-step__set { grid-template-columns: minmax(0, 1fr); }
   .tp-steps--edit .tp-step__line { flex-wrap: wrap; justify-content: space-between; }

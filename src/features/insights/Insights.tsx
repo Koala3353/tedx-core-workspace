@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { ChartCard, ChartGrid, HeatMap, RankedBars, Stats, TrendChart, type Series } from '../../components/charts'
@@ -14,7 +15,6 @@ import { blocks, days, many, nameOf, sayAnswers, sayCommittees, sayDue, sayFlow,
 import './insights.css'
 
 const periods = [4, 8, 12, 26]
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const state: Series[] = [{ key: 'late', label: 'Late', slot: 2 }, { key: 'open', label: 'Open', slot: 1 }, { key: 'done', label: 'Done', slot: 3 }]
 const load: Series[] = [{ key: 'late', label: 'Late', slot: 2 }, { key: 'open', label: 'Not late', slot: 1 }]
 const wait: Series[] = [{ key: 'old', label: 'Over a week', slot: 2 }, { key: 'week', label: '2 to 7 days', slot: 1 }, { key: 'fresh', label: 'Under 2 days', slot: 3 }]

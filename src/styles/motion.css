@@ -14,7 +14,7 @@
 
 /* ── Press feedback ─────────────────────────────────────────
  * Every pressable thing dips on press so the UI visibly hears the click, then springs back. */
-.button, .icon-button, .view-tabs__tab, .status-card, .menu__item, .toast__close, .update-toast button, .press {
+.button, .icon-button, .view-tabs__tab, .menu__item, .toast__close, .update-toast button, .press {
   transition-property: background-color, border-color, color, opacity, transform, box-shadow;
   transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--d-snappy), var(--motion-hover);
   transition-timing-function: ease, ease, ease, ease, var(--spring-snappy), ease;
@@ -24,11 +24,10 @@
   transition-timing-function: ease, ease, ease, ease, var(--ease-out), ease;
 }
 .icon-button:active:not(:disabled) { transform: scale(0.92); transition-duration: var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--motion-hover), var(--d-press), var(--motion-hover); transition-timing-function: ease, ease, ease, ease, var(--ease-out), ease; }
-.status-card:active, .press--row:active:not(:disabled) { transform: scale(0.985); }
+.press--row:active:not(:disabled) { transform: scale(0.985); }
 
 /* Hover: a subtle lift for cards, a background shift for quiet buttons. Fine pointers only. */
 @media (hover: hover) and (pointer: fine) {
-  .status-card:hover { transform: translateY(-1px); border-color: var(--color-line-strong); }
   .button--quiet:hover:not(:disabled) { background: var(--color-surface-subtle); }
   .view-tabs__tab:hover:not([aria-selected="true"]) { color: var(--color-ink); }
 }
@@ -73,12 +72,8 @@ button[aria-busy="true"], button[data-pending] { cursor: progress; opacity: .8; 
 @keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes motion-sheet { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .reveal-enter { animation: motion-rise var(--motion-enter) var(--ease-out) both; }
-.ts-overlay { animation: motion-fade 180ms ease-out both; }
-.ts-dialog { animation: motion-pop 200ms var(--ease-out) both; }
-.ts-dialog--sheet { animation: motion-sheet 220ms var(--ease-out) both; }
 /* Inline status lines and alerts that appear after an action. */
-.workspace-main [role="alert"], .inline-status { animation: motion-rise 180ms var(--ease-out) both; }
-.inline-status { display: flex; align-items: center; gap: 8px; color: var(--color-ok); font-weight: 600; }
+.workspace-main [role="alert"] { animation: motion-rise 180ms var(--ease-out) both; }
 
 /* details/summary: content fades in when opened. */
 details[open] > :not(summary) { animation: motion-fade 180ms ease-out both; }
@@ -101,18 +96,12 @@ summary { transition: color var(--motion-hover) ease; }
 .refreshing-hint .pending-spinner { width: 12px; height: 12px; border-width: 1.5px; }
 
 /* ── Skeletons: a soft sweep rather than a blink ──────────── */
-.skeleton-bar {
-  background: linear-gradient(90deg, var(--color-surface-subtle) 0%, var(--color-line) 50%, var(--color-surface-subtle) 100%);
-  background-size: 200% 100%;
-  animation: motion-sweep 1.4s linear infinite;
-}
 @keyframes motion-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .reveal-enter, .ts-dialog, .ts-dialog--sheet, .list-enter > li, .workspace-main [role="alert"], .inline-status, details[open] > :not(summary) { animation: none !important; }
-  .button:active:not(:disabled):not([aria-busy='true']), .view-tabs__tab:active, .status-card:active, .status-card:hover, .icon-button:active:not(:disabled), .press:active:not(:disabled) { transform: none; }
+  .reveal-enter, .list-enter > li, .workspace-main [role="alert"], details[open] > :not(summary) { animation: none !important; }
+  .button:active:not(:disabled):not([aria-busy='true']), .view-tabs__tab:active, .icon-button:active:not(:disabled), .press:active:not(:disabled) { transform: none; }
   .pending-spinner { animation: pending-spin 1.2s linear infinite !important; }
-  .skeleton-bar { animation: none !important; }
 }
 
 /* ── Phones: long unbroken words (emails, references, URLs) wrap instead of widening the page ── */
@@ -120,5 +109,3 @@ summary { transition: color var(--motion-hover) ease; }
 .button { max-width: 100%; overflow-wrap: anywhere; }
 
 /* A background refresh failed: the last good copy stays, with a quiet line and a retry. */
-.refresh-failed { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 0 0 var(--space-4); color: var(--color-muted); font-size: .9375rem; }
-.refresh-failed .button { min-height: 36px; padding-block: 4px; }

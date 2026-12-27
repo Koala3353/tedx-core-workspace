@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 import type {RequestReceipt} from '../requests/api'
@@ -10,7 +11,6 @@ export type TransitionRequest={requestId:string;assignmentId:string;revision:num
 export type ReviewPackage={title:string;classification:'ordinary'|'restricted';form:FormDefinition;values:FormValues;snapshots:Record<string,Choice[]>;requestedCentavos:number|null;manifestHash:string;downloadContext:string;files:{id:string;name:string;sha256:string;size:number}[]}
 export type WorkflowView=WorkflowReceipt&{effectivePaused:boolean;effectivePauseReason:string|null;canManage:boolean;canAct:boolean;reviewMode:'none'|'one'|'all';assignments:{id:string;name:string;expiresAt:string;current:boolean;isMe:boolean}[];decisions:{id:string;stageKey:string;generation:number;action:'approve'|'reject'|'request_revision';name:string;reason:string|null;at:string}[];package:ReviewPackage|null}
 export interface ApprovalsApi{activate(input:ActivateWorkflow):Promise<CommandResult<WorkflowReceipt>>;transition(input:TransitionRequest):Promise<CommandResult<WorkflowReceipt>>;read(termId:string,requestId:string):Promise<WorkflowView|null>}
-const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const count=(v:unknown)=>Number.isSafeInteger(v)&&(v as number)>=0
 const object=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)
 const hash=(v:unknown)=>typeof v==='string'&&/^[0-9a-f]{64}$/.test(v)

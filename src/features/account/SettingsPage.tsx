@@ -5,7 +5,7 @@ import { Avatar, Button, ChoiceCards, RowList, Row, Sheet, SheetActions, confirm
 import { appPath } from '../../lib/basePath'
 import { setThemeChoice, useShellServices, useTheme, type ThemeChoice } from '../../app/shellServices'
 import { InstallWorkspace, isStandalone } from '../../app/InstallWorkspace'
-import { canPreviewAsMember, memberPreviewPath } from '../../app/MemberPreview'
+import { canPreviewAsMember, memberPreviewPath } from '../../app/memberPreviewAccess'
 import { InstallSteps } from '../install/InstallBanner'
 import { isGuest, type AuthGateway, type WorkspaceContext } from '../auth/gateway'
 import { AlertSettings, alertSummary } from '../notifications/AlertSettings'

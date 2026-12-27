@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import { safeStorage } from '../../lib/clientState'
 import { isStandalone } from '../../app/InstallWorkspace'
@@ -16,7 +17,6 @@ export interface PushApi {
   test(term: string): Promise<{ devices: number; sentNow: boolean }>
 }
 
-const uuid = (v: unknown) => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const validDevice = (d: PushDevice) => uuid(d.id) && (d.label === null || typeof d.label === 'string' && d.label.length <= 60)
   && Number.isFinite(Date.parse(d.createdAt)) && (d.lastSuccessAt === null || Number.isFinite(Date.parse(d.lastSuccessAt)))
   && typeof d.failing === 'boolean' && /^[a-f0-9]{64}$/.test(d.endpointHash)

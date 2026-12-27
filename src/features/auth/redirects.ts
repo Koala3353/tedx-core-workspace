@@ -1,3 +1,4 @@
+import { uuidPattern } from '../../lib/uuid'
 import { basePath } from '../../lib/basePath'
 import {parseTimelineQuery,timelineSearch} from '../timeline/filters'
 import { navigationItems } from '../../app/navigation'
@@ -8,8 +9,6 @@ export const isDeliverablePath = (path: string) => /^\/deliverables\/[0-9a-f]{8}
 export const isTaskPath = (path: string) => /^\/tasks\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)
 export const isAnnouncementPath=(path:string)=>/^\/announcements(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(path)
 export const isPrivacyPath=(path:string)=>/^\/privacy(?:\/requests\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(path)
-export const isHandoffPath=(path:string)=>/^\/working-together\/handoffs(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(path)
-export const isAgreementPath = (path: string) => /^\/working-together\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)
 export function callbackUrl(origin: string, configuredOrigin?: string): string | null {
   const allowed = configuredOrigin ? origin === configuredOrigin : authOrigins.some(value => value === origin)
   return allowed ? `${origin}${basePath}/auth/callback` : null
@@ -20,7 +19,6 @@ const knownRoots = new Set(['admin', 'requests', 'reviews', 'finance', 'publicit
 const safeSegment = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,127}$/
 // Crew door QR codes: /event/check-in/<token>. Only this exact shape may survive sign-in.
 const checkInPath = /^\/event\/check-in\/[A-Za-z0-9_-]{16,128}$/
-const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 // Paths that keep a validated `term` (and, for People/Resources, one focus id) across sign-in.
 function keepsQuery(path: string): boolean {
   const parts = path.split('/')

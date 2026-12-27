@@ -1,3 +1,4 @@
+import { isUuid as uuid } from '../../../lib/uuid'
 import type { createSupabaseClient } from '../../../lib/supabase'
 import { mapCommandError, type CommandResult } from '../../../lib/commands'
 
@@ -42,7 +43,6 @@ export class VisibilityError extends Error {
   constructor(code: 'denied' | 'unavailable') { super(code); this.name = 'VisibilityError'; this.code = code }
 }
 
-const uuid = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(v)
 const isKey = (v: unknown): v is SettingKey => settingKeys.includes(v as SettingKey)
 const word = (v: unknown): v is string => typeof v === 'string' && /^[a-z]{1,20}$/.test(v)
 const time = (v: unknown): v is string => typeof v === 'string' && Number.isFinite(Date.parse(v))

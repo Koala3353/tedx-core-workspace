@@ -9,9 +9,7 @@
 /* Keyboard open: the tab bar goes away and "the bottom of the screen" is the top of the keyboard.
  * Safe-area padding is not needed: the home indicator is under the keyboard. */
 :root[data-keyboard] { --bottom-bar-h: 0px; --bottom-inset: var(--kb); }
-:root[data-keyboard] .spot-bar,
-:root[data-keyboard] .mobile-navigation,
-:root[data-keyboard] .mobile-more { visibility: hidden; transform: translateY(110%); transition: none; }
+:root[data-keyboard] .spot-bar { visibility: hidden; transform: translateY(110%); transition: none; }
 
 /* Room to scroll the lowest field on a page up above the keyboard. */
 :root[data-keyboard] body { padding-bottom: var(--kb); }

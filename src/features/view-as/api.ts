@@ -1,3 +1,4 @@
+import { uuidPattern as uuid } from '../../lib/uuid'
 import type { createSupabaseClient } from '../../lib/supabase'
 import type { OverviewResult } from '../overview/api'
 import type { OwnedTask } from '../tasks/api'
@@ -36,7 +37,6 @@ export interface ViewAsApi {
 type RpcError = { code?: string; message?: string } | null
 type Rpc = (name: string, args?: Record<string, unknown>) => PromiseLike<{ data: unknown; error: RpcError }>
 
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const isNullableString = (v: unknown): v is string | null => v === null || v === undefined || typeof v === 'string'
 const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 

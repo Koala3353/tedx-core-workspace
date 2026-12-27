@@ -31,7 +31,6 @@ export function setReadCacheOwner(id: string): void {
   entries.clear()
   generation++
 }
-export const readCacheOwner = () => owner
 export function clearReadCache(): void { setReadCacheOwner('') }
 
 /** Called after any write: nothing cached is fresh any more, and in-flight reads aren't joined. */
