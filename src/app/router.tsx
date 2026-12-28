@@ -26,7 +26,9 @@ import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverab
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
 import { clearReadCache, setReadCacheOwner } from '../lib/readCache'
-import { announcementsRead, comingUpRead, overviewRead, prefetchPageRead } from '../features/today/reads'
+import { announcementsRead, comingUpRead, overviewRead, prefetchPageRead, type PageRead } from '../features/today/reads'
+import { addDays, manilaDay, windowFor } from '../features/timeline/dates'
+import { uuidPattern } from '../lib/uuid'
 import { EmptyTasks } from '../components/illustrations'
 
 /**
@@ -216,14 +218,47 @@ function warmRoute(path: string) {
 // Who is signed in and with which API, for link-intent data prefetch. Set by the workspace loader.
 let intentScope: { gateway: AuthGateway; context: WorkspaceContext } | null = null
 
+/** The first reads of the busiest pages, with the same names and arguments the pages themselves use. */
+function pageReads(gateway: AuthGateway, termId: string, path: string): PageRead<unknown>[] {
+  const { overview, calendar, announcements, tasks, people } = gateway
+  const reads: PageRead<unknown>[] = []
+  if (overview && ['/', '/approve', '/committee'].includes(path)) reads.push(overviewRead(overview, termId))
+  if (calendar && (path === '/' || path === '/event')) reads.push(comingUpRead(calendar, termId))
+  if (announcements && path === '/') reads.push(announcementsRead(announcements, termId))
+  if (calendar && path === '/calendar') {
+    const { start, end } = windowFor(manilaDay(new Date().toISOString()), 'month'), to = addDays(end, 1)
+    reads.push({ name: 'calendar.read', args: [termId, start, to, null, 1], load: () => calendar.read(termId, start, to, null, 1) })
+  }
+  if (tasks?.list && path === '/tasks') reads.push({ name: 'task.list', args: [termId, 1, 'assigned', {}], load: () => tasks.list!(termId, 1, 'assigned', {}) })
+  if (people && path === '/people') reads.push({ name: 'people.read', args: [termId], load: () => people.read(termId) })
+  return reads
+}
+
+/**
+ * Opening the app: the access check and the page's own reads used to run one after the other. The
+ * term this browser last opened (an id, no personal data) lets both start together. The server
+ * checks access on each read, the results are only used once the access check says yes for the same
+ * term, and a wrong guess costs one refused read. Identical requests share one trip (requestDedupe).
+ */
+const lastTermKey = 'tedx-last-term'
+function rememberTerm(termId: string) { try { if (localStorage.getItem(lastTermKey) !== termId) localStorage.setItem(lastTermKey, termId) } catch { /* Storage optional. */ } }
+function forgetTerm() { try { localStorage.removeItem(lastTermKey) } catch { /* Storage optional. */ } }
+function startEarlyReads(gateway: AuthGateway, path: string) {
+  let term: string | null = null
+  try { term = localStorage.getItem(lastTermKey) } catch { /* Storage optional. */ }
+  if (!term || !uuidPattern.test(term) || !hadSession()) return
+  const early: (() => Promise<unknown> | undefined)[] = pageReads(gateway, term, path).map(read => read.load)
+  // Today's smaller parts, which would otherwise be a second round after the first.
+  if (path === '/') early.push(() => gateway.tasks?.myUnits?.(term), () => gateway.overview?.layouts?.read(term), () => gateway.committeePages?.readMyLinks(term, 4))
+  for (const load of early) { try { load()?.catch(() => undefined) } catch { /* Optional. */ } }
+}
+
 /** Link intent (pointer rests, finger lands) on a page whose first reads are known: start them. */
 function prefetchPageData(path: string) {
   const scope = intentScope
   if (!scope || isGuest(scope.context)) return
   const { gateway, context: { termId } } = scope
-  if (path === '/' || path === '/approve' || path === '/committee') { if (gateway.overview) prefetchPageRead(overviewRead(gateway.overview, termId)) }
-  if (path === '/' || path === '/event') { if (gateway.calendar) prefetchPageRead(comingUpRead(gateway.calendar, termId)) }
-  if (path === '/' && gateway.announcements) prefetchPageRead(announcementsRead(gateway.announcements, termId))
+  for (const read of pageReads(gateway, termId, path)) prefetchPageRead(read)
   const task = /^\/tasks\/([0-9a-f-]{36})\/?$/i.exec(path)
   // Read through the gateway's shared task cache, so the record check and the page reuse it.
   if (task && gateway.tasks?.detail) void gateway.tasks.detail(task[1]).catch(() => undefined)
@@ -435,7 +470,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         // last two minutes (same signed-in user and term, not expired). The background checker
         // forces a full check every few minutes and on any sign-in change (forceNextAccessCheck).
         // Every page RPC still checks access on the server, so reuse only affects what is shown.
-        let result = await gateway.readContext(request.signal,term,lastContext?{maxAgeMs:120_000}:undefined)
+        // First open: the page's reads leave right behind the access check instead of waiting for it.
+        let result = await gateway.readContext(request.signal,term,lastContext?{maxAgeMs:120_000}:term?undefined:{onSent:()=>startEarlyReads(gateway,pagePath)})
         // A check that failed or timed out (weak signal, waking tab) keeps the person on the page
         // with the access they already had. Every page RPC still checks access on the server.
         if (result.state === 'error' && lastContext && (!term || lastContext.termId === term) && Date.parse(lastContext.expiresAt) > Date.now()) result = lastContext
@@ -444,6 +480,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
           setReadCacheOwner(ownerOf(result))
           intentScope = { gateway, context: result }
           rememberSession()
+          if (!term && !isGuest(result)) rememberTerm(result.termId)
           const path=stripBase(new URL(request.url).pathname)
           if(isGuest(result) && !isDeliverablePath(path) && !isTaskPath(path) && !isAnnouncementPath(path) && !isPrivacyPath(path) && !navigationItems.some(item=>item.href===path && item.audiences.includes('guest')))return redirect('/my-part')
           // Gated pages say who they are for instead of silently opening Today (a pasted link shouldn't look broken).
@@ -471,7 +508,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         lastContext = null
         intentScope = null
         clearReadCache()
-        if (result.state === 'signed_out') forgetSession()
+        if (result.state === 'signed_out') { forgetSession(); forgetTerm() }
         return redirect(`/login?${reason ? `reason=${reason}&` : ''}returnTo=${encodeURIComponent(safeReturnPath(appUrlPath+url.search))}`)
       // Page RPCs recheck scope themselves. Explicit focus/expiry checks and path changes still revalidate.
       }, shouldRevalidate: shouldRevalidateWorkspace, children: [

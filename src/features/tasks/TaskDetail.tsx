@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { peekRead } from '../../lib/readCache'
 import { Link, useParams, useRouteLoaderData, useSearchParams } from 'react-router'
 import { CalendarDays, Clock3, FileText, History, Info, Layers, Link2, ListChecks, Pencil, ShieldCheck, Trash2, UserRoundX } from 'lucide-react'
 import { Button, Checklist, CopyButton, Disclosure, StatusPill, confirmSheet, toast } from '../../components/stage'
@@ -59,7 +60,7 @@ export function TaskDetail({ process, api, comments, files, synergies, dependenc
   const [dependencyEpoch, setDependencyEpoch] = useState(0)
   const [conflict, setConflict] = useState(false)
   const key = refreshKey(taskId + ':' + me, reload)
-  const [state, setState] = useState<{ key: string; item: TaskItem | null; error: boolean } | null>(null)
+  const [state, setState] = useState<{ key: string; item: TaskItem | null; error: boolean } | null>(() => { const last = peekRead<TaskItem | null>('task.detail', [taskId]); return last ? { key, item: last, error: false } : null })
   const [refreshFailed, setRefreshFailed] = useState<string | null>(null)
   const [options, setOptions] = useState<TaskOptions | null>(null)
   const boardsApi = useBoardsApi()

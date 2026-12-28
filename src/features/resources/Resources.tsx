@@ -1,4 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
+import { followRead } from '../../lib/readCache'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { Check, ExternalLink, Footprints, Hand, Plus, Sparkles, Users } from 'lucide-react'
 import { appPath, stripBase } from '../../lib/basePath'
@@ -50,10 +51,8 @@ function ResourcesHub({ api, people, term, identity, role }: { api: ResourcesApi
   const [state, setState] = useState<{ key: string; value: ResourcePage | null; error: boolean } | null>(null)
   const key = refreshKey(term + identity + '|' + alias, epoch)
   useEffect(() => {
-    let live = true
-    void api.read(term, alias).then(value => { if (live) setState({ key, value, error: false }) }).catch(() => { if (live) setState({ key, value: null, error: true }) })
-    return () => { live = false }
-  }, [api, term, alias, key])
+    return followRead('resources.read', [term, alias], () => api.read(term, alias), value => setState({ key, value, error: false }), () => setState({ key, value: null, error: true }), epoch)
+  }, [api, term, alias, key, epoch])
   const refresh = () => setEpoch(n => n + 1)
   useAutoRefresh(refresh, { intervalMs: 30_000 })
   const current = settled(state, key), page = current?.value ?? null

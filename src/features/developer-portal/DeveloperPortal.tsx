@@ -1,3 +1,4 @@
+import { cachedRead, peekRead } from '../../lib/readCache'
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { PageHeading } from '../../components/Page'
@@ -55,10 +56,10 @@ const NotYet = () => <StageEmptyState framed art="noRequests" title="Not switche
 function PortalBody({ api, requests, termId }: { api: DeveloperPortalApi; requests?: FeatureRequestsApi; termId: string }) {
   const [params, setParams] = useSearchParams()
   const view = views.find(v => v === params.get('view')) ?? 'overview'
-  const [status, setStatus] = useState<{ data?: DeveloperStatus; error?: unknown }>({})
+  const [status, setStatus] = useState<{ data?: DeveloperStatus; error?: unknown }>(() => ({ data: peekRead<DeveloperStatus>('developer.status', [termId]) }))
 
   const refresh = useCallback(async () => {
-    try { setStatus({ data: await api.overview(termId) }) } catch (error) { setStatus(s => ({ ...s, error })) }
+    try { setStatus({ data: await cachedRead('developer.status', [termId], () => api.overview(termId)) }) } catch (error) { setStatus(s => ({ ...s, error })) }
   }, [api, termId])
   useEffect(() => { void refresh() }, [refresh])
 

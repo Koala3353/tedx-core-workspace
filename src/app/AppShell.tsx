@@ -22,6 +22,7 @@ import { pageTitleFor } from './pageTitle'
 import { useShellServices, useTheme } from './shellServices'
 import { appPath } from '../lib/basePath'
 import { useDelayedFlag } from '../lib/useDelayedFlag'
+import { usePageScroll } from './usePageScroll'
 import { openPalette } from '../features/palette/events'
 import { useWelcomeSettled } from '../features/welcome/settled'
 
@@ -262,6 +263,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   useEffect(() => { document.title = `${title.title} · TEDx workspace` }, [title.title])
   useEffect(() => { if (live) countVisit() }, [live])
   useInstalledReport()
+  usePageScroll()
 
   // "Edit site wording" lives in the avatar menu; its editor opens above the page content.
   useEffect(() => {

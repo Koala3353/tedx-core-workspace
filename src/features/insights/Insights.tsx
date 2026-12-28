@@ -1,5 +1,6 @@
 import { uuidPattern as uuid } from '../../lib/uuid'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { cachedRead, peekRead } from '../../lib/readCache'
 import { Link, useSearchParams } from 'react-router'
 import { ChartCard, ChartGrid, HeatMap, RankedBars, Stats, TrendChart, type Series } from '../../components/charts'
 import { Button, Row, RowList, StatusPill } from '../../components/stage'
@@ -38,12 +39,17 @@ export function Insights({ read, onMissing }: { read: (unit: string | null, week
   useEffect(() => { missing.current = onMissing })
   const reload = useCallback(async () => {
     const call = ++latest.current
-    const result = await read(unit || null, weeks)
+    const result = await cachedRead('reports.insights', [unit || null, weeks], () => read(unit || null, weeks))
     if (call !== latest.current) return
     if (result.kind === 'missing') { missing.current(); return }
     // A failed refresh keeps the numbers already on screen; a failed change of filter does not.
     setData(old => result.kind === 'ok' ? { key, value: result.value, problem: null } : { key, value: old.key === key ? old.value : null, problem: result.kind as 'denied' | 'failed' })
   }, [read, unit, weeks, key])
+  // The last numbers for this choice show at once while the fresh ones load.
+  useEffect(() => {
+    const last = peekRead<Awaited<ReturnType<typeof read>>>('reports.insights', [unit || null, weeks])
+    if (last?.kind === 'ok') setData(old => old.key === key && old.value ? old : { key, value: last.value, problem: null })
+  }, [unit, weeks, key])
   useEffect(() => { void reload(); return () => { latest.current++ } }, [reload])
   useAutoRefresh(() => void reload(), { intervalMs: 5 * 60_000 })
   const change = (name: string, value: string) => { const next = new URLSearchParams(params); if (value) next.set(name, value); else next.delete(name); setParams(next, { replace: true }) }

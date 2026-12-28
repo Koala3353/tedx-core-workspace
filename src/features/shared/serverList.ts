@@ -1,3 +1,4 @@
+import { followRead, peekRead } from '../../lib/readCache'
 import { uuidPattern as uuid } from '../../lib/uuid'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -66,12 +67,10 @@ export function readMyUnits(ready: Ready, termId: string): Promise<MyUnit[]> {
 
 /** Loads the viewer's committees. `ready` turns true once known (or once the read fails). */
 export function useMyUnits(load: ((termId: string) => Promise<MyUnit[]>) | undefined, termId: string) {
-  const [state, setState] = useState<{ termId: string; units: MyUnit[] } | null>(null)
+  const [state, setState] = useState<{ termId: string; units: MyUnit[] } | null>(() => { const last = peekRead<MyUnit[]>('units.mine', [termId]); return last ? { termId, units: last } : null })
   useEffect(() => {
     if (!load) return
-    let live = true
-    load(termId).then(units => { if (live) setState({ termId, units }) }).catch(() => { if (live) setState({ termId, units: [] }) })
-    return () => { live = false }
+    return followRead('units.mine', [termId], () => load(termId), units => setState({ termId, units }), () => setState({ termId, units: [] }))
   }, [load, termId])
   const units = useMemo(() => state?.termId === termId ? state.units : [], [state, termId])
   return { units, ready: !load || state?.termId === termId }

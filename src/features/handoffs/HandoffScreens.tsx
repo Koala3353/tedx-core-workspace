@@ -5,6 +5,7 @@ import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/state
 import {ArrowRightLeft,ExternalLink,History,Link2,PackageCheck} from 'lucide-react'
 import {refreshKey,settled} from '../shared/settled'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
+import{followRead}from '../../lib/readCache'
 import {Link,useNavigate,useParams,useRouteLoaderData} from 'react-router'
 // Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
 import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
@@ -135,7 +136,7 @@ export function HandoffPage({api,files}:{api:HandoffsApi;files?:FilesApi}){
 }
 function HandoffRows({api,termId,view,workId}:{api:HandoffsApi;termId:string;view:'incoming'|'outgoing'|'work';workId:string|null}){
  const[params,setParams]=useSearchParams(),n=Number(params.get('page')??1),page=Number.isSafeInteger(n)&&n>0&&n<=10000?n:1,[epoch,setEpoch]=useState(0),[state,setState]=useState<{key:string;r:HandoffList|null;error:boolean}>(),key=refreshKey(termId+view+workId+':'+page,epoch)
- useEffect(()=>{let live=true;void api.list(termId,view,workId,page).then(r=>{if(live)setState({key,r,error:false})}).catch(()=>{if(live)setState({key,r:null,error:true})});return()=>{live=false}},[api,termId,view,workId,page,key])
+ useEffect(()=>followRead('handoffs.list',[termId,view,workId,page],()=>api.list(termId,view,workId,page),r=>setState({key,r,error:false}),()=>setState({key,r:null,error:true}),epoch),[api,termId,view,workId,page,key,epoch])
  useAutoRefresh(()=>setEpoch(n=>n+1))
  const current=settled(state,key)
  if(!current)return <Skeleton rows={2} label="Loading handovers"/>

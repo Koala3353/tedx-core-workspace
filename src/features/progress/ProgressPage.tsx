@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
+import { followRead } from '../../lib/readCache'
 import { useRouteLoaderData } from 'react-router'
 import { Link2, Pencil, Trash2 } from 'lucide-react'
 import { Button, CopyLine, SelectField, Sheet, TextAreaField, TextField, confirmSheet, toast } from '../../components/stage'
@@ -35,11 +36,9 @@ function ProgressContent({ api, termId }: { api: ProgressApi; termId: string }) 
   const [revision, setRevision] = useState(0)
   const [editing, setEditing] = useState<Stage | null>(null)
   useEffect(() => {
-    let active = true
-    void api.readProgress(termId)
-      .then(read => { if (active) setLoad(read.kind === 'ok' ? { state: 'ready', data: read.value } : { state: 'missing' }) })
-      .catch(() => { if (active) setLoad(current => current.state === 'ready' ? current : { state: 'error' }) })
-    return () => { active = false }
+    return followRead('progress.read', [termId], () => api.readProgress(termId),
+      read => setLoad(read.kind === 'ok' ? { state: 'ready', data: read.value } : { state: 'missing' }),
+      () => setLoad(current => current.state === 'ready' ? current : { state: 'error' }), revision)
   }, [api, termId, revision])
 
   if (load.state === 'loading') return <LoadingState title="Loading project progress" />

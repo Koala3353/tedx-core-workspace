@@ -5,6 +5,7 @@ import { buildSections } from '../features/today/model'
 import { okDeliverablesRead, overviewRead, usePageRead } from '../features/today/reads'
 import { moreTimeRead } from '../features/tasks/moreTime'
 import { onPageReturn } from '../lib/pageReturn'
+import { cachedRead, PREFETCH_FRESH_MS } from '../lib/readCache'
 import type { MenuUnits } from './navigation'
 
 /** The viewer's committees, for naming the menu's committee group. The last answer shows at once on the next visit. */
@@ -14,7 +15,8 @@ export function useShellUnits(read: ((termId: string) => Promise<MyUnit[]>) | un
   useEffect(() => {
     if (!read || !termId) return
     let live = true
-    read(termId).then(list => {
+    // The same cached answer the pages use to pick your committee, so they never wait for it again.
+    cachedRead('units.mine', [termId], () => read(termId), { maxAgeMs: PREFETCH_FRESH_MS }).then(list => {
       const units = list.map(unit => ({ name: unit.name }))
       try { sessionStorage.setItem(key, JSON.stringify(units)) } catch { /* storage off: read again next time */ }
       if (live) setState({ key, units })

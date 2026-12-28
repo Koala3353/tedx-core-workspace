@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useState } from 'react'
+import { followRead } from '../../lib/readCache'
 import { Link } from 'react-router'
 import { BellRing, Check, Inbox, Mic, Phone, Plus, Star } from 'lucide-react'
 import { Button, Card, Row, RowList, StatusPill, toast } from '../../components/stage'
@@ -33,11 +34,8 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
   const [creating, setCreating] = useState(false)
   const refresh = useCallback(() => setRevision(n => n + 1), [])
   useEffect(() => {
-    let live = true
-    void Promise.all([api.readDashboard(termId), api.readTracker(termId).catch(() => null)])
-      .then(([data, speakers]) => { if (live) setLoad(data ? { state: 'ready', data, speakers } : { state: 'missing' }) })
-      .catch(() => { if (live) setLoad({ state: 'error' }) })
-    return () => { live = false }
+    return followRead('talent.dashboard', [termId], () => Promise.all([api.readDashboard(termId), api.readTracker(termId).catch(() => null)]),
+      ([data, speakers]) => setLoad(data ? { state: 'ready', data, speakers } : { state: 'missing' }), () => setLoad({ state: 'error' }), revision)
   }, [api, termId, revision])
 
   const head = <header className="talent-head">

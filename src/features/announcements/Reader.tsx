@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
+import{followRead}from '../../lib/readCache'
 import {ChevronLeft,FileText,Pin,SquarePen} from 'lucide-react'
 import {useAutoRefresh} from '../shared/useAutoRefresh'
 import {Link,useParams,useRouteLoaderData} from 'react-router'
@@ -58,11 +59,11 @@ function AnnouncementList({api,context}:{api:AnnouncementsApi;context:WorkspaceC
  // Required reads from the unfiltered first page; kept while you search or page through older posts.
  const[toRead,setToRead]=useState<Announcement[]>([]),[read,setRead]=useState<Set<string>>(()=>new Set())
  const acknowledge=useAcknowledge(api,term)
- useEffect(()=>{let live=true;const timer=setTimeout(()=>{setError(false);void api.list(term,page,query.trim()).then(v=>{if(!live)return;setResult(v);if(page===1&&!query.trim())setToRead(v.items.filter(needsRead))}).catch(()=>{if(live)setError(true)})},query?200:0);return()=>{live=false;clearTimeout(timer)}},[api,term,page,query,epoch,context])
+ useEffect(()=>{const q=query.trim();let stop=()=>{};const start=()=>{setError(false);stop=followRead('announcements.search',[term,page,q],()=>api.list(term,page,q),v=>{setResult(v);if(page===1&&!q)setToRead(v.items.filter(needsRead))},()=>setError(true),epoch)};if(!q){start();return()=>stop()}const timer=setTimeout(start,200);return()=>{clearTimeout(timer);stop()}},[api,term,page,query,epoch,context])
  // Background refresh: the list stays on screen until the new one arrives.
  useAutoRefresh(()=>setEpoch(n=>n+1))
  const canManage=!isGuest(context)&&context.capabilities.some(c=>['admin.configure','committee.manage'].includes(c)),[canPublish,setCanPublish]=useState(false)
- useEffect(()=>{let live=true;if(canManage)void api.options(term).then(o=>{if(live)setCanPublish(o.targets.length>0)}).catch(()=>{if(live)setCanPublish(false)});return()=>{live=false}},[api,term,canManage])
+ useEffect(()=>{if(!canManage)return;return followRead('announcements.options',[term],()=>api.options(term),o=>setCanPublish(o.targets.length>0),()=>setCanPublish(false))},[api,term,canManage])
  const search=(value:string)=>{setResult(null);setPage(1);setQuery(value)}
  const pending=toRead.filter(row=>!read.has(row.id)),top=pending[0]
  async function readTop(row:Announcement){

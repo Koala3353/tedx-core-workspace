@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { PREFETCH_FRESH_MS, cachedRead, peekRead } from '../../lib/readCache'
 import { BoardUnavailable, type Board } from './board'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 
@@ -21,7 +22,10 @@ export function useBoard(load: ((termId: string) => Promise<Board>) | undefined,
     if (!load || !termId) { setLoading(false); setUnavailable(true); return }
     const call = ++latest.current
     setLoading(true)
-    load(termId).then(
+    // A return visit shows the last board at once; the read below replaces it.
+    const last = tick === 0 ? peekRead<Board>('committees.board', [termId]) : undefined
+    if (last) setBoard(last)
+    cachedRead('committees.board', [termId], () => load(termId), { maxAgeMs: tick === 0 ? PREFETCH_FRESH_MS : 0 }).then(
       value => { if (call === latest.current) { setBoard(value); setError(null); setUnavailable(false); setLoading(false) } },
       (e: unknown) => {
         if (call !== latest.current) return

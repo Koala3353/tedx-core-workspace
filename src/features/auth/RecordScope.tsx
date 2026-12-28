@@ -1,4 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react'
+import{peekRead}from'../../lib/readCache'
+import{useDelayedFlag}from'../../lib/useDelayedFlag'
+import{LoadingState}from'../../components/FeedbackState'
 import {recordAuthority,useRecordAuthority,type RecordAuthority} from './draftScope'
 import {Link,useLocation,useRouteLoaderData} from 'react-router'
 import type {AuthGateway,WorkspaceContext} from './gateway'
@@ -32,7 +35,8 @@ export function RecordScope({id,read,children,denied,onView}:{id:string;read:()=
  const latest=useRef(read);latest.current=read
  const {observe,epoch}=useRecordAuthority(id)
  const [state,setState]=useState<'checking'|'allowed'|'denied'|'error'>('checking')
- const [opened,setOpened]=useState(false)
+ // A record opened a moment ago shows again at once; it stays paused (inert) until this check passes.
+ const [opened,setOpened]=useState(()=>!!peekRead('task.detail',[id])||!!peekRead('deliverables.detail',[id])),slow=useDelayedFlag(state==='checking',600)
  const [reload,setReload]=useState(0)
  useEffect(()=>{
   let live=true,sequence=0,timer:number|undefined
@@ -50,5 +54,5 @@ export function RecordScope({id,read,children,denied,onView}:{id:string;read:()=
   void check(false);timer=window.setTimeout(tick,pollDelay(120_000))
   return()=>{live=false;window.clearTimeout(timer);stopReturn()}
  },[id,observe,reload])
- return <><WorkView allowed={state==='allowed'} record={onView}/>{state==='checking'?<p role="status">Checking your access to this record. Your edits stay here while actions are paused.</p>:null}{state==='denied'?<>{denied}<p role="alert">Your current account can't open this record. Its private drafts have been cleared.</p></>:null}{state==='error'?<p role="alert">Record access could not be checked, but your inputs are kept. Reconnect and then check again.</p>:null}{state==='error'||state==='denied'?<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Check record access again</button>:null}{opened?<div key={epoch} inert={state!=='allowed'} hidden={state==='error'}>{children}</div>:null}</>
+ return <><WorkView allowed={state==='allowed'} record={onView}/>{state==='checking'?opened?slow?<p role="status">Checking your access to this record. Your edits stay here while actions are paused.</p>:null:<LoadingState title="Opening this page"/>:null}{state==='denied'?<>{denied}<p role="alert">Your current account can't open this record. Its private drafts have been cleared.</p></>:null}{state==='error'?<p role="alert">Record access could not be checked, but your inputs are kept. Reconnect and then check again.</p>:null}{state==='error'||state==='denied'?<button className="button button--secondary" onClick={()=>setReload(n=>n+1)}>Check record access again</button>:null}{opened?<div key={epoch} inert={state!=='allowed'} hidden={state==='error'}>{children}</div>:null}</>
 }

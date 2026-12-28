@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useState } from 'react'
+import { followRead } from '../../lib/readCache'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import { ArrowRight, BookOpen, Clock, Contact, LayoutTemplate, ListChecks, Search, Send, Share2, Shield, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { TurnoverLinks } from '../admin/turnover/TurnoverPage'
@@ -67,7 +68,7 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
   const mine = useMyLayout({ org: context.organizationId, term: termId, subject, audience, api: guest ? undefined : api.layouts })
   const manager = !guest && context.capabilities?.some(c => ['admin.configure', 'committee.manage'].includes(c))
 
-  useEffect(() => { let live = true; void api.read(termId).then(r => { if (live) { setResult(r); setError(false) } }).catch(() => { if (live) { setResult(null); setError(true) } }); return () => { live = false } }, [api, termId, reload])
+  useEffect(() => followRead('overview.read', [termId], () => api.read(termId), r => { setResult(r); setError(false) }, () => { setResult(null); setError(true) }, reload), [api, termId, reload])
   useEffect(() => { const refresh = () => setReload(n => n + 1), visible = () => { if (document.visibilityState === 'visible') refresh() }; window.addEventListener('focus', refresh); document.addEventListener('visibilitychange', visible); return () => { window.removeEventListener('focus', refresh); document.removeEventListener('visibilitychange', visible) } }, [])
 
   const actionable = result?.items.filter(i => i.lane === 'actionable') ?? []

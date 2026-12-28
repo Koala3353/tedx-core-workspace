@@ -1,3 +1,4 @@
+import { followRead } from '../../lib/readCache'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Link2 } from 'lucide-react'
@@ -28,16 +29,13 @@ export function CommitteeLinksPage({ api, tasks, termId }: { api?: CommitteeLink
   const options = tasks?.options
   useEffect(() => {
     if (!api) return
-    let live = true
     // The committees a PM or head can manage come from the task form's options; without them the
     // page still shows the viewer's own committees.
-    void Promise.all([api.readMyLinks(termId, 1), options ? options(termId).catch(() => null) : null]).then(([mine, form]) => {
-      if (!live) return
+    return followRead('links.choices', [termId], () => Promise.all([api.readMyLinks(termId, 1), options ? options(termId).catch(() => null) : null]), ([mine, form]) => {
       const own = (mine?.units ?? []).map(u => ({ id: u.unitId, name: u.name, mine: true, canManage: u.canManage }))
       const managed = (form?.units ?? []).filter(u => u.canManage && !own.some(o => o.id === u.id)).map(u => ({ id: u.id, name: u.name, mine: false, canManage: true }))
       setState({ choices: [...own, ...managed.sort((a, b) => a.name.localeCompare(b.name))] })
-    }, () => { if (live) setState({ choices: null }) })
-    return () => { live = false }
+    }, () => setState({ choices: null }), attempt)
   }, [api, options, termId, attempt])
 
   const choices = state?.choices

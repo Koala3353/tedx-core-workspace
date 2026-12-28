@@ -180,7 +180,7 @@ export interface AuthGateway {
    * from this browser session's same signed-in user and term, read within that many ms and not
    * past its expiry, is reused without a network round trip (page-to-page navigation).
    */
-  readContext: (signal?: AbortSignal,termId?:string,options?:{maxAgeMs?:number}) => Promise<AuthResult>
+  readContext: (signal?: AbortSignal,termId?:string,options?:{maxAgeMs?:number;onSent?:()=>void}) => Promise<AuthResult>
   beginGoogle: (returnTo: string) => Promise<void>
   requestEmailCode: (email: string) => Promise<void>
   verifyEmailCode: (email: string, code: string) => Promise<void>
@@ -254,8 +254,8 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
   // The last authorized context, for navigation between pages (see readContext's maxAgeMs).
   // Cleared on sign-out, on any identity change event, and whenever a full check says no.
   let recent: { userId: string; termId: string; at: number; context: WorkspaceContext } | null = null
-  async function readContextOnce(signal?: AbortSignal, termId?: string): Promise<AuthResult> {
-    const result = await checkContext(signal, termId)
+  async function readContextOnce(signal?: AbortSignal, termId?: string, onSent?: () => void): Promise<AuthResult> {
+    const result = await checkContext(signal, termId, onSent)
     if (result.state === 'authorized') {
       recent = { userId: result.userId, termId: termId ?? '', at: Date.now(), context: result.context }
       return result.context
@@ -276,7 +276,7 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       return !error && data.session?.user.id === kept.userId && recent === kept ? kept.context : null
     } catch { return null }
   }
-  async function checkContext(signal?: AbortSignal, termId?: string): Promise<Exclude<AuthResult, WorkspaceContext> | { state: 'authorized'; context: WorkspaceContext; userId: string }> {
+  async function checkContext(signal?: AbortSignal, termId?: string, onSent?: () => void): Promise<Exclude<AuthResult, WorkspaceContext> | { state: 'authorized'; context: WorkspaceContext; userId: string }> {
     const client = await clientReady
     if (!client || !redirectTo) return { state: 'unavailable' }
     try {
@@ -304,6 +304,8 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       // network round trip to every access check without deciding anything the database doesn't.
       // Only when the database rejects the token do we ask the auth server (after one refresh).
       const pending = start()
+      // Someone is signed in and their access check is on its way: the page's own reads may follow it.
+      if (onSent) setTimeout(onSent)
       let identity = { user: session.session.user }
       signal?.throwIfAborted()
       const deny = (): DeniedResult => { const provider = identity.user.app_metadata?.provider; return { state: 'denied', email: identity.user.email || undefined, method: provider === 'google' ? 'google' : provider === 'email' ? 'email' : undefined } }
@@ -420,8 +422,8 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
       forceFullCheck = false
       const maxAgeMs = forced ? 0 : options?.maxAgeMs ?? 0
       const check = maxAgeMs > 0
-        ? reuseContext(termId, maxAgeMs).then(kept => kept ?? readContextOnce(signal, termId))
-        : readContextOnce(signal,termId)
+        ? reuseContext(termId, maxAgeMs).then(kept => kept ?? readContextOnce(signal, termId, options?.onSent))
+        : readContextOnce(signal, termId, options?.onSent)
       return settleWithin(check, signal, contextTimeoutMs)
     },
     async requestEmailCode(email) {

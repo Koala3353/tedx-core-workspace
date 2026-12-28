@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { copyFileSync, readFileSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { loadEnv } from 'vite'
 import { defineConfig } from 'vite'
 import { readClientEnvironment } from './src/lib/env.ts'
@@ -97,6 +98,8 @@ export default defineConfig(({ command, mode }) => {
 
   return {
     base,
+    // Unused by the portal; see src/lib/realtimeStub.ts.
+    resolve: { alias: { '@supabase/realtime-js': fileURLToPath(new URL('./src/lib/realtimeStub.ts', import.meta.url)) } },
     plugins: [react(), {
       name: 'nominate-config',
       configureServer(server) {

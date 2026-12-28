@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarPlus } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
+import { followRead } from '../../lib/readCache'
 import type { TeamCalendar } from '../../lib/clientState'
 import './reach.css'
 
@@ -16,9 +17,7 @@ export function useTeamCalendar(term: string | undefined): TeamCalendar | null |
   const [value, setValue] = useState<TeamCalendar | null | undefined>(undefined)
   useEffect(() => {
     if (!term || !clientState?.teamCalendar) { setValue(null); return }
-    let live = true
-    void clientState.teamCalendar(term).then(result => { if (live) setValue(result) }, () => { if (live) setValue(null) })
-    return () => { live = false }
+    return followRead('calendar.team', [term], () => clientState.teamCalendar!(term), setValue, () => setValue(null))
   }, [term, clientState])
   return value
 }

@@ -3,6 +3,7 @@ import {formatDateTime,formatDay,formatRange} from '../shared/dates'
 import{useAutoRefresh}from'../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
 import{useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent,type ReactNode}from 'react'
+import{followRead}from '../../lib/readCache'
 import{CalendarDays,CalendarRange,ChevronLeft,ChevronRight,LayoutGrid,ListOrdered,MapPin,Plus,Radio,SlidersHorizontal,Trophy}from 'lucide-react'
 import{Link,useLocation,useRouteLoaderData,useSearchParams}from 'react-router'
 import{ErrorState}from '../../components/FeedbackState'
@@ -79,7 +80,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
  try{calendarDay(month+'-01');const r=windowFor(month+'-01','month');from=r.start;to=addDays(r.end,1)}catch{inputError='Choose a valid month.'}
  const identity='memberId'in c?c.memberId:c.guestAccessId,member='memberId'in c,scope=JSON.stringify([c.termId,identity,month,unit,page]),key=refreshKey(scope,epoch)
  const[state,setState]=useState<{key:string;scope:string;value:CalendarResult|null;error:boolean}|null>(null),[good,setGood]=useState<{scope:string;value:CalendarResult}|null>(null)
- useEffect(()=>{if(inputError)return;let live=true;void api.read(c.termId,from,to,unit||null,page).then(value=>{if(live){setState({key,scope,value,error:false});setGood({scope,value})}}).catch(()=>{if(live)setState({key,scope,value:null,error:true})});return()=>{live=false}},[api,c.termId,from,to,unit,page,key,scope,inputError])
+ useEffect(()=>{if(inputError)return;return followRead('calendar.read',[c.termId,from,to,unit||null,page],()=>api.read(c.termId,from,to,unit||null,page),value=>{setState({key,scope,value,error:false});setGood({scope,value})},()=>setState({key,scope,value:null,error:true}),epoch)},[api,c.termId,from,to,unit,page,key,scope,inputError,epoch])
  useAutoRefresh(()=>setEpoch(n=>n+1),{intervalMs:60_000})
  const current=settled(state,key),v=current?.value,{hash}=useLocation()
  const days=useMemo(()=>inputError?[]:monthDays(month),[month,inputError])

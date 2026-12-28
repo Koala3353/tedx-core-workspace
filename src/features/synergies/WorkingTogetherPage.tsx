@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import{followRead}from '../../lib/readCache'
 import {refreshKey,settled} from '../shared/settled'
 import {Link,useRouteLoaderData} from 'react-router'
 // Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
@@ -21,7 +22,7 @@ export function CommitteeWork({api,termId,view,parentId,headingLevel=2}:{api:Syn
  const [params,setParams]=useSearchParams(),[reload,setReload]=useState(0)
  const n=Number(params.get('page')??1),page=Number.isInteger(n)&&n>=1&&n<=10000?n:1,key=refreshKey(termId+view+parentId+':'+page,reload)
  const [state,setState]=useState<{key:string;result:SynergyList|null;error:boolean}|null>(null)
- useEffect(()=>{let live=true;void api.list(termId,view,parentId,page).then(result=>{if(live)setState({key,result,error:false})}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}},[api,termId,view,parentId,page,key])
+ useEffect(()=>followRead('synergies.list',[termId,view,parentId??null,page],()=>api.list(termId,view,parentId,page),result=>setState({key,result,error:false}),()=>setState({key,result:null,error:true}),reload),[api,termId,view,parentId,page,key,reload])
  const current=settled(state,key)
  useAutoRefresh(()=>setReload(n=>n+1))
  if(!current)return <Skeleton rows={2} label="Loading requests"/>

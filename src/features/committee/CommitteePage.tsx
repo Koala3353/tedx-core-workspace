@@ -4,7 +4,7 @@ import { Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { TasksApi, TaskSummary } from '../tasks/api'
-import { NoDueDate, readUndated } from '../tasks/NoDueDate'
+import { NoDueDate, readUndated, undated } from '../tasks/NoDueDate'
 import type { Deliverable, DeliverablesApi, Filters } from '../deliverables/api'
 import type { HandoffsApi, HandoffView } from '../handoffs/api'
 import { dateLabel } from '../deliverables/DeliverableFacts'
@@ -19,6 +19,7 @@ import { Avatar, Row, RowList, StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { useShellServices } from '../../app/shellServices'
 import { buildSections } from '../today/model'
+import { followRead } from '../../lib/readCache'
 import { okDeliverablesRead, overviewRead, usePageRead } from '../today/reads'
 import './committee.css'
 
@@ -46,9 +47,7 @@ function useLoaded<T>(scope: string, epoch: number, load: (() => Promise<T>) | n
   const [state, setState] = useState<Loaded<T> | null>(null)
   useEffect(() => {
     if (!load) return
-    let live = true
-    load().then(value => { if (live) setState({ key, value, error: false }) }, () => { if (live) setState({ key, value: null, error: true }) })
-    return () => { live = false }
+    return followRead('committee.part', [scope], load, value => setState({ key, value, error: false }), () => setState({ key, value: null, error: true }), epoch)
     // The key identifies the request; the loader closure is recreated every render.
   }, [key])
   return settled(state, key)
@@ -75,6 +74,10 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
   const readOptions = tasks?.options
   const again = () => setReload(n => n + 1)
   const units = useLoaded(termId + ':units', reload, readOptions ? () => readOptions(termId).then(o => (o?.units ?? []).filter(u => u.canManage).map(({ id, name }) => ({ id, name }))) : null)
+  // The sections load side by side but appear together, so nothing jumps while you start reading.
+  const list = tasks?.list
+  const open = useLoaded(termId + ':tasks', reload, list ? () => readOpenTasks(list, termId) : null)
+  const settling = !!list && !open
   const heading = <PageHeading title="Your committee" description="Who is doing what, and what needs you." />
   if (!readOptions) return <div className="committee-shell">{heading}<StageEmptyState framed art="offline" title="Couldn't load your committee" description="The connection isn't available right now. Please try again later." action={<Link className="button button--secondary" to="/">Go to Today</Link>} /></div>
   if (!units) return <div className="committee-shell">{heading}<Skeleton rows={4} label="Loading your committees" /></div>
@@ -84,7 +87,8 @@ function CommitteeBody({ tasks, deliverables, handoffs, links, termId }: Apis & 
   return <div className="committee-shell">
     <PageHeading title={managed.length === 1 ? managed[0].name : 'Your committees'} description={managed.length === 1 ? 'Who is doing what, and what needs you.' : `You lead ${managed.map(u => u.name).join(', ')}.`}
       actions={<Link className="button button--secondary" to="/committee/tasks?new=1">Assign a task</Link>} />
-    <div className="committee-two">
+    {settling ? <Skeleton rows={6} label="Loading your committee" /> : null}
+    <div className="committee-two" hidden={settling}>
       <div className="committee-page">
         <NeedsYourOk epoch={reload} termId={termId} />
         <FixFirst epoch={reload} onSaved={again} api={tasks} termId={termId} />
@@ -156,14 +160,18 @@ function NeedsYourOk({ termId, epoch }: { termId: string; epoch: number }) {
 }
 
 /** Who is doing what: open, late and stuck per person, from up to 100 open tasks. */
+/** Every open committee task (up to 100) and the ones without a date. Two sections share this one read. */
+async function readOpenTasks(list: NonNullable<TasksApi['list']>, termId: string) {
+  const read = (page: number) => list(termId, page, 'unit', { states: ['todo', 'in_progress', 'blocked', 'ready_for_review'] })
+  const [first, second] = await Promise.all([read(1), read(2)])
+  const rest = await Promise.all(Array.from({ length: Math.min(3, Math.max(0, Math.ceil(first.total / 20) - 2)) }, (_, i) => read(i + 3)))
+  const items = [...new Map([first, second, ...rest].flatMap(page => page.items).map(task => [task.id, task])).values()]
+  return { total: first.total, items, undated: items.length >= first.total ? items.filter(undated) : await readUndated(list, termId) }
+}
+
 function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: TasksApi; termId: string }) {
   const list = api?.list
-  const result = useLoaded(termId + ':tasks', epoch, list ? async () => {
-    const read = (page: number) => list(termId, page, 'unit', { states: ['todo', 'in_progress', 'blocked', 'ready_for_review'] })
-    const first = await read(1)
-    const rest = await Promise.all(Array.from({ length: Math.min(4, Math.max(0, Math.ceil(first.total / 20) - 1)) }, (_, i) => read(i + 2)))
-    return { total: first.total, items: [first, ...rest].flatMap(page => page.items) }
-  } : null)
+  const result = useLoaded(termId + ':tasks', epoch, list ? () => readOpenTasks(list, termId) : null)
   const items = result?.value?.items ?? []
   const people = owes(items)
   return <Section title="Who is doing what" count={people.length || undefined} action={people.length ? <Link to="/committee/tasks">Open the board</Link> : undefined}>
@@ -188,15 +196,14 @@ function CommitteeTasks({ api, termId, epoch, onRetry }: Section & { api?: Tasks
 /** Tasks that can't move yet: nobody is doing them, or nobody gets a reminder about them. */
 function FixFirst({ api, termId, epoch, onSaved }: { api?: TasksApi; termId: string; epoch: number; onSaved: () => void }) {
   const list = api?.list
-  const undated = useLoaded(termId + ':undated', epoch, list ? () => readUndated(list, termId) : null)
-  const first = useLoaded(termId + ':unassigned', epoch, list ? () => list(termId, 1, 'unit', { states: ['todo', 'in_progress', 'blocked'] }) : null)
-  const nobody = (first?.value?.items ?? []).filter(t => !t.assigneeName).slice(0, 5)
-  if (!api || (!undated?.value?.length && !nobody.length)) return null
+  const open = useLoaded(termId + ':tasks', epoch, list ? () => readOpenTasks(list, termId) : null)?.value
+  const nobody = (open?.items ?? []).filter(t => !t.assigneeName && t.state !== 'ready_for_review').slice(0, 5)
+  if (!api || !open || (!open.undated.length && !nobody.length)) return null
   return <>
     {nobody.length ? <Section title="No one is doing these" count={nobody.length}>
       <RowList label="Tasks without a person">{nobody.map(t => <Row key={t.id} title={t.title} meta={dueText(t)} value={<Link className="button button--secondary button--sm" to={`/tasks/${t.id}?assign=1`} aria-label={`Assign ${t.title}`}>Assign</Link>} />)}</RowList>
     </Section> : null}
-    {undated?.value?.length ? <NoDueDate tasks={undated.value} api={api} termId={termId} onSaved={onSaved} /> : null}
+    {open.undated.length ? <NoDueDate tasks={open.undated} api={api} termId={termId} onSaved={onSaved} /> : null}
   </>
 }
 

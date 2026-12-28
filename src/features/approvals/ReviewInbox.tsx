@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react'
+import{followRead}from '../../lib/readCache'
 import {useRouteLoaderData} from 'react-router'
 // Inside a view page (src/app/views) this page's own ?view= is read and written as ?tab=.
 import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPage'
@@ -35,7 +36,7 @@ export function ReviewInbox({api}:{api:InboxApi}){
  const[state,setState]=useState<{key:string;result:InboxResult|null;error:boolean}|null>(null)
  const[counts,setCounts]=useState<InboxResult['counts']|null>(null)
  useAutoRefresh(()=>setReload(n=>n+1))
- useEffect(()=>{if(waiting)return;let live=true;void api.list(c.termId,view,page,JSON.parse(signature) as ServerFilters).then(result=>{if(live){setState({key,result,error:false});if(result)setCounts(result.counts)}}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}},[api,c.termId,view,page,key,signature,waiting])
+ useEffect(()=>{if(waiting)return;return followRead('inbox.list',[c.termId,view,page,signature],()=>api.list(c.termId,view,page,JSON.parse(signature) as ServerFilters),result=>{setState({key,result,error:false});if(result)setCounts(result.counts)},()=>setState({key,result:null,error:true}),reload)},[api,c.termId,view,page,key,signature,waiting,reload])
  const current=settled(state,key)
  const result=current?.result??null
  const showLane=(v:InboxLane)=>setParams(prev=>{const next=new URLSearchParams(prev);next.set('view',v);next.delete('page');return next})

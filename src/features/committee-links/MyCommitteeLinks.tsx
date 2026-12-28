@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, ExternalLink, Plus } from 'lucide-react'
 import { Card } from '../../components/stage'
+import { followRead } from '../../lib/readCache'
 import { refreshKey, settled } from '../shared/settled'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 import type { CommitteeLinksApi, MyCommitteeLinks } from './api'
@@ -19,9 +20,7 @@ export function MyCommitteeLinks({ api, termId, limit = 4 }: { api?: CommitteeLi
   const key = refreshKey(termId + ':' + limit, epoch)
   useEffect(() => {
     if (!api) return
-    let live = true
-    api.readMyLinks(termId, limit).then(value => { if (live) setState({ key, value }) }, () => { if (live) setState({ key, value: null }) })
-    return () => { live = false }
+    return followRead('links.mine', [termId, limit], () => api.readMyLinks(termId, limit), value => setState({ key, value }), () => setState({ key, value: null }), epoch)
   }, [key])
   const current = settled(state, key)
   // Members can't add links, so an empty list would only be noise for them.

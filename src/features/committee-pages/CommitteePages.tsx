@@ -1,3 +1,4 @@
+import { followRead } from '../../lib/readCache'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useRouteLoaderData } from 'react-router'
 import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, Send, Target } from 'lucide-react'
@@ -251,9 +252,7 @@ function useLoad<T>(load: (() => Promise<T>) | null, key: string): { value: T | 
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!load) return
-    let live = true
-    load().then(value => { if (live) setState({ key, value, failed: false }) }, () => { if (live) setState({ key, value: null, failed: true }) })
-    return () => { live = false }
+    return followRead('committee.upcoming', [key], load, value => setState({ key, value, failed: false }), () => setState({ key, value: null, failed: true }), attempt)
     // The key identifies the request; the loader closure is recreated each render.
   }, [key, attempt])
   return state?.key === key ? { ...state, retry: () => { setState(null); setAttempt(n => n + 1) } } : null

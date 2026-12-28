@@ -1,3 +1,4 @@
+import { followRead } from '../../lib/readCache'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, Link2, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, confirmSheet, toast } from '../../components/stage'
@@ -49,9 +50,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false, ope
   useAutoRefresh(() => setEpoch(n => n + 1), { paused: editing !== null || busy })
   useEffect(() => {
     if (!api) return
-    let live = true
-    api.readLinks(termId, unitId).then(read => { if (live) setState({ key, read, failed: false }) }, () => { if (live) setState({ key, read: null, failed: true }) })
-    return () => { live = false }
+    return followRead('links.unit', [termId, unitId], () => api.readLinks(termId, unitId), read => setState({ key, read, failed: false }), () => setState({ key, read: null, failed: true }), epoch)
     // The key identifies the request; the api object is stable.
   }, [key])
   const current = settled(state, key)

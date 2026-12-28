@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { Avatar, StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { formatDue } from '../shared/dates'
+import { followRead } from '../../lib/readCache'
 import type { ServerFilters } from '../shared/serverList'
 import { TaskQuickMenu } from './TaskQuickMenu'
 import type { TaskSummary, TasksApi } from './api'
@@ -19,9 +20,10 @@ const pageSize = 20, maxPages = 6
 /** Every open committee task, up to 120, so the board and the people view are not cut off at one page. */
 async function readOpen(list: NonNullable<TasksApi['list']>, termId: string, filters: ServerFilters) {
   const read = (page: number) => list(termId, page, 'unit', { ...filters, states: filters.states?.length ? filters.states : openStates })
-  const first = await read(1)
+  // Most committees fit in two pages, so the second is asked for along with the first.
+  const [first, second] = await Promise.all([read(1), read(2)])
   const pages = Math.min(maxPages, Math.ceil(first.total / pageSize))
-  const rest = await Promise.all(Array.from({ length: Math.max(0, pages - 1) }, (_, i) => read(i + 2)))
+  const rest = [second, ...await Promise.all(Array.from({ length: Math.max(0, pages - 2) }, (_, i) => read(i + 3)))]
   const seen = new Map<string, TaskSummary>()
   for (const page of [first, ...rest]) for (const task of page.items) seen.set(task.id, task)
   return { items: [...seen.values()], total: first.total }
@@ -48,9 +50,7 @@ export function CommitteeBoard({ layout, api, termId, filters, epoch, onChanged 
   const [state, setState] = useState<{ items: TaskSummary[]; total: number } | 'error' | null>(null)
   const list = api.list!
   useEffect(() => {
-    let live = true
-    readOpen(list, termId, JSON.parse(signature) as ServerFilters).then(value => { if (live) setState(value) }, () => { if (live) setState(old => old && old !== 'error' ? old : 'error') })
-    return () => { live = false }
+    return followRead('task.open', [termId, signature], () => readOpen(list, termId, JSON.parse(signature) as ServerFilters), setState, () => setState(old => old && old !== 'error' ? old : 'error'), epoch)
   }, [list, termId, signature, epoch])
   if (!state) return <Skeleton rows={5} label="Loading your committee's tasks" />
   if (state === 'error') return <InlineError title="Couldn't load your committee's tasks" description="Check your connection, then try again." onRetry={onChanged} />

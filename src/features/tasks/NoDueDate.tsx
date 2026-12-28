@@ -11,7 +11,7 @@ const openStates = ['todo', 'in_progress', 'blocked', 'ready_for_review']
 const pageSize = 20, maxPages = 5
 const shownFirst = 5
 
-const undated = (t: UndatedTask) => !t.dueOn && !t.dueAt && openStates.includes(t.state)
+export const undated = (t: UndatedTask) => !t.dueOn && !t.dueAt && openStates.includes(t.state)
 
 /**
  * Every open committee task without a due date. The server sorts those last, so this reads the first page

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { followRead } from '../../lib/readCache'
 import { EmptyResults, ListToolbar, PersonPicker } from '../../components/list'
 import { Link, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
 import { PageHeading } from '../../components/Page'
@@ -79,18 +80,15 @@ export function DeliverablesPage({ api, commands, termId, exportControl, everyon
   const request = JSON.stringify(filters)
   useEffect(()=>{
     if (waiting) return
-    let active=true
-    void api.list(termId,JSON.parse(request) as Filters).then(data=>{if(active)setState({key,data,error:false})}).catch(()=>{if(active)setState({key,data:null,error:true})})
-    return()=>{active=false}
-  },[api,termId,request,key,waiting])
+    return followRead('deliverables.list',[termId,request],()=>api.list(termId,JSON.parse(request) as Filters),data=>setState({key,data,error:false}),()=>setState({key,data:null,error:true}),reload)
+  },[api,termId,request,key,waiting,reload])
   const current = settled(state, key); const data = current?.data ?? null
   const [counts, setCounts] = useState<Record<string, DeliverableProgress>>({})
   const shownIds = data?.items.map(d => d.id).join(',') ?? ''
   useEffect(() => {
     if (!shownIds || !api.progress) return
-    let live = true
-    void api.progress(shownIds.split(',')).then(rows => { if (live) setCounts(Object.fromEntries(rows.map(r => [r.id, r]))) }).catch(() => undefined)
-    return () => { live = false }
+    const progress = api.progress
+    return followRead('deliverables.progress', [shownIds], () => progress(shownIds.split(',')), rows => setCounts(Object.fromEntries(rows.map(r => [r.id, r]))), () => undefined, reload)
   }, [api, shownIds, reload])
   const formFiltered = !!(filters.phase||filters.owner||filters.blocked||filters.overdue||filters.mine||filters.review)
   const filtered = formFiltered || filter.active

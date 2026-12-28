@@ -1,4 +1,5 @@
 import {useEffect,useState,useSyncExternalStore,type ReactNode} from 'react'
+import{followRead}from '../../lib/readCache'
 import {Link,useRouteLoaderData,useSearchParams} from 'react-router'
 import {CalendarRange,ChevronDown,Handshake,Info,ListChecks,Package,SlidersHorizontal} from 'lucide-react'
 import {PersonPicker} from '../../components/list'
@@ -86,7 +87,7 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  // The planning chart opens on the viewer's own committee ("Committee chart"), like the planning sheet.
  const needsDefault=(head||plan)&&!q.units.length&&!q.allUnits&&!params.has('unit')
  const[mine,setMine]=useState<MyUnit[]|null>(null)
- useEffect(()=>{if(!myUnitsApi||(!head&&!plan)){setMine([]);return}let live=true;void myUnitsApi(termId).then(u=>{if(live)setMine(u)},()=>{if(live)setMine([])});return()=>{live=false}},[myUnitsApi,termId,head,plan])
+ useEffect(()=>{if(!myUnitsApi||(!head&&!plan)){setMine([]);return}return followRead('units.mine',[termId],()=>myUnitsApi(termId),setMine,()=>setMine([]))},[myUnitsApi,termId,head,plan])
  const headOf=mine?.filter(u=>u.head).map(u=>u.id)??[]
  const ownUnits=plan?(headOf.length?headOf.slice(0,1):(mine??[]).slice(0,1).map(u=>u.id)):headOf
  useEffect(()=>{if(needsDefault&&ownUnits.length)setParams(withView(timelineSearch({...q,units:[...ownUnits].sort()})).slice(1),{replace:true})})
@@ -100,10 +101,10 @@ function TimelineBody({api,termId,head,memberId,canPlan,lockedView}:{api:Timelin
  const[sheet,setSheet]=useState<'range'|'filters'|'info'|null>(null)
  const[custom,setCustom]=useState({from:q.anchor,to:q.to||addDays(q.anchor,29)}),[picking,setPicking]=useState(false)
  const refresh=()=>setEpoch(n=>n+1)
- useEffect(()=>{if(waitingForDefault||(plan&&!term))return;let live=true;const f={units:q.units,...(!q.overdue?{from:window.start}:{}),to:q.overdue?today:window.end,includeUnscheduled:plan||q.includeUnscheduled,blocked:q.blocked,overdue:q.overdue,...(q.owner?{owner:q.owner}:{}),...(q.phase?{phase:q.phase}:{}),...(q.type?{type:q.type}:{})};const all=q.view!=='list'
+ useEffect(()=>{if(waitingForDefault||(plan&&!term))return;const f={units:q.units,...(!q.overdue?{from:window.start}:{}),to:q.overdue?today:window.end,includeUnscheduled:plan||q.includeUnscheduled,blocked:q.blocked,overdue:q.overdue,...(q.owner?{owner:q.owner}:{}),...(q.phase?{phase:q.phase}:{}),...(q.type?{type:q.type}:{})};const all=q.view!=='list'
  // Calendar and gantt draw everything in range at once, so they read every page (up to maxPages) instead of paging.
  const load=async()=>{const first=await api.read(termId,f,all?1:q.page);if(!first||!all)return first;const items=[...first.items],dependencies=[...first.dependencies];for(let page=2;page<=maxPages&&items.length<first.total;page++){const next=await api.read(termId,f,page);if(!next||next.items.length===0)break;for(const i of next.items)if(!items.some(x=>x.id===i.id))items.push(i);for(const d of next.dependencies)if(!dependencies.some(x=>x.id===d.id))dependencies.push(d)}return{...first,items,dependencies}}
- void load().then(result=>{if(live)setState({key,result,error:false})}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}
+ return followRead('timeline.read',[termId,query,window.start,window.end],load,result=>setState({key,result,error:false}),()=>setState({key,result:null,error:true}),epoch)
  // The canonical URL is the dependency for every validated filter and calendar field.
  },[api,termId,key,waitingForDefault,plan&&!term])
  // Teammates' changes show up on return to the tab and about once a minute while visible (slower

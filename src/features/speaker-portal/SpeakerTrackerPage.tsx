@@ -1,5 +1,6 @@
 import { ViewActions } from '../../app/views/ViewPage'
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent } from 'react'
+import { followRead } from '../../lib/readCache'
 import { Link, useRouteLoaderData } from 'react-router'
 import { Copy, Link2, Pencil, Plus, UserPlus } from 'lucide-react'
 import { Avatar, Button, Card, Checkbox, SelectField, Sheet, StatusPill, TextField, confirmSheet, prefersReducedMotion, toast } from '../../components/stage'
@@ -33,11 +34,7 @@ function TrackerContent({ api, termId }: { api: SpeakerPortalApi; termId: string
   const [revision, setRevision] = useState(0)
   const [adding, setAdding] = useState(false)
   useEffect(() => {
-    let active = true
-    void api.readTracker(termId)
-      .then(data => { if (active) setLoad(data ? { state: 'ready', data } : { state: 'missing' }) })
-      .catch(() => { if (active) setLoad({ state: 'error' }) })
-    return () => { active = false }
+    return followRead('speakers.tracker', [termId], () => api.readTracker(termId), data => setLoad(data ? { state: 'ready', data } : { state: 'missing' }), () => setLoad({ state: 'error' }), revision)
   }, [api, termId, revision])
   const refresh = () => setRevision(v => v + 1)
 

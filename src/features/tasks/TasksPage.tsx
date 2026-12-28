@@ -12,7 +12,7 @@ import { formatDay, formatDue } from '../shared/dates'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
 import { refreshKey, settled } from '../shared/settled'
 import { committeeChips, compactFilters, resolveUnits, stateChips, toolbarState, useMyUnits, useServerFilters, type ServerFilters } from '../shared/serverList'
-import { peekRead } from '../../lib/readCache'
+import { followRead, peekRead } from '../../lib/readCache'
 import { Pager } from '../shared/Pager'
 import { OverflowMenu } from '../shared/OverflowMenu'
 import { TaskEditor } from './TaskEditor'
@@ -163,9 +163,7 @@ function MyDeliverables({ termId, memberId }: { termId: string; memberId: string
   const [items, setItems] = useState<{ list: Deliverable[]; total: number } | null>(null)
   useEffect(() => {
     if (!api) return
-    let live = true
-    void api.list(termId, { ...parseFilters('owner=' + memberId) }).then(r => { if (live) setItems({ list: r.items.slice(0, 3), total: r.total }) }).catch(() => { if (live) setItems(null) })
-    return () => { live = false }
+    return followRead('deliverables.owned', [termId, memberId], () => api.list(termId, { ...parseFilters('owner=' + memberId) }), r => setItems({ list: r.items.slice(0, 3), total: r.total }), () => setItems(null))
   }, [api, termId, memberId])
   if (!api || !items) return null
   const all = '/deliverables?owner=' + memberId

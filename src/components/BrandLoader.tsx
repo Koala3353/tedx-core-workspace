@@ -14,13 +14,13 @@ import { useEffect, useLayoutEffect, useState } from 'react'
  * data loads (BootScreen), then crossfades it out:
  *   - the artwork has not started to appear yet (fast load): faded out at once, nothing flashes;
  *   - the artwork is revealing: held until the reveal has finished, never longer, then crossfaded;
- *   - repeat visits play the short version (about half a second), so the app is not held back.
+ *   - repeat visits never hold a ready app: whatever the short version is showing fades out at once.
  */
 
 const LOGO_SRC = `${import.meta.env.BASE_URL}brand/tedx-logo-on-dark.png`
 const SEEN_KEY = 'tedx-boot-intro-seen'
-/** Time from the start gate until the logo is fully revealed, per version (see public/boot.css). */
-const REVEAL_END = { full: 1650, short: 800, reduced: 500 } as const
+/** Time from the start gate until the logo is fully revealed on a first visit (see public/boot.css). */
+const REVEAL_END = { full: 1650 } as const
 /** When the artwork starts to appear, per version. Before this only the empty stage has shown. */
 const LOGO_START = { full: 550, short: 250, reduced: 250 } as const
 /** Never hold a ready app back by more than this, whatever the sequence is doing. */
@@ -52,10 +52,11 @@ function releaseStaticBoot() {
   const version = reduced ? 'reduced' : state.mode
   // Only a sequence whose artwork has begun to appear is worth finishing; otherwise get out of the way.
   const started = state.start >= 0 && now >= state.start + LOGO_START[version]
-  if (!started) { fadeOut(element, state.start >= 0 && now >= state.start + 250 ? 220 : 140, reduced); return }
+  if (!started) { fadeOut(element, 100, reduced); return }
+  if (version !== 'full') { fadeOut(element, 120, reduced); return }
   const revealEnd = state.start + REVEAL_END[version]
   const wait = Math.min(MAX_HOLD, Math.max(0, revealEnd - now))
-  if (state.mode === 'full' && !reduced) {
+  if (!reduced) {
     try { window.localStorage.setItem(SEEN_KEY, '1') } catch { /* Storage optional. */ }
   }
   window.setTimeout(() => fadeOut(element, 420, reduced), wait)

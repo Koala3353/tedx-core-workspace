@@ -20,6 +20,9 @@ function whenIdle(task: () => void, timeout = 4000) {
   else window.setTimeout(task, 1500)
 }
 
+/** Pages most people open next: their first read runs once ahead of time, when the browser is idle. */
+const idleData = ['/tasks', '/calendar']
+
 const warmed = new Set<Preload>()
 function warm(preload: Preload) {
   if (warmed.has(preload)) return
@@ -44,6 +47,22 @@ export function installRoutePrefetch(rules: readonly Rule[], onIdle: readonly Pr
   const options = { passive: true, capture: true } as const
   for (const type of ['pointerover', 'focusin', 'touchstart'] as const) document.addEventListener(type, onIntent, options)
   // Signed-out visitors on the sign-in pages don't need workspace pages yet.
-  whenIdle(() => { if (!constrained() && !/^\/(?:login|auth|guest)(?:\/|$)/.test(stripBase(window.location.pathname))) onIdle.forEach(warm) })
+  whenIdle(() => {
+    if (constrained() || /^\/(?:login|auth|guest)(?:\/|$)/.test(stripBase(window.location.pathname))) return
+    onIdle.forEach(warm)
+    // Then every page in this person's own menu, one at a time, and the data of the busiest ones.
+    window.setTimeout(() => {
+      const paths = [...new Set([...document.querySelectorAll<HTMLAnchorElement>('nav a[href]')].filter(link => link.origin === window.location.origin).map(link => stripBase(link.pathname)))]
+      const next = () => whenIdle(() => {
+        const path = paths.shift()
+        if (path === undefined || document.visibilityState === 'hidden') return
+        const preload = forPath(path)
+        if (preload) warm(preload)
+        if (onData && idleData.includes(path)) { try { onData(path) } catch { /* Prefetch is optional. */ } }
+        next()
+      })
+      next()
+    }, 1500)
+  })
   return () => { for (const type of ['pointerover', 'focusin', 'touchstart'] as const) document.removeEventListener(type, onIntent, options) }
 }

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { followRead } from '../../lib/readCache'
 import { useRouteLoaderData } from 'react-router'
 import { Download, EyeOff, Eye, Search, Trash2 } from 'lucide-react'
 import { Button, CopyLine, TextField, confirmSheet, toast } from '../../components/stage'
@@ -47,11 +48,9 @@ function NominationsContent({ api, termId }: { api: NominationsApi; termId: stri
   const [revision, setRevision] = useState(0)
   const [query, setQuery] = useState('')
   useEffect(() => {
-    let active = true
-    void api.read(termId)
-      .then(read => { if (active) setLoad(read.kind === 'ok' ? { state: 'ready', data: read.value } : { state: read.kind === 'denied' ? 'denied' : 'missing' }) })
-      .catch(() => { if (active) setLoad(current => current.state === 'ready' ? current : { state: 'error' }) })
-    return () => { active = false }
+    return followRead('nominations.read', [termId], () => api.read(termId),
+      read => setLoad(read.kind === 'ok' ? { state: 'ready', data: read.value } : { state: read.kind === 'denied' ? 'denied' : 'missing' }),
+      () => setLoad(current => current.state === 'ready' ? current : { state: 'error' }), revision)
   }, [api, termId, revision])
 
   const all = load.state === 'ready' ? load.data.items : []

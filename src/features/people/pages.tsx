@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { followRead } from '../../lib/readCache'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { Search, Settings2 } from 'lucide-react'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
@@ -44,9 +45,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
   const [committee, setCommittee] = useState(ALL)
   const [open, setOpen] = useState<string | null>(focusId ?? null)
   useEffect(() => {
-    let active = true
-    void api.read(termId).then(result => { if (active) { setData(result); setError(false) } }).catch(() => { if (active) setError(true) })
-    return () => { active = false }
+    return followRead('people.read', [termId], () => api.read(termId), result => { setData(result); setError(false) }, () => setError(true), attempt)
   }, [api, termId, attempt])
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
   const selfIds = [context && 'memberId' in context ? context.memberId : null, context && 'termMembershipId' in context ? (context as { termMembershipId?: string }).termMembershipId : null].filter((id): id is string => !!id)

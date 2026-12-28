@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { followRead } from '../../lib/readCache'
 import { Link, useLocation, useParams, useRouteLoaderData } from 'react-router'
 import { CalendarDays, ClipboardCheck, FileText, Info, ListChecks, Pencil, ShieldCheck, User, Users } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
@@ -54,10 +55,8 @@ export function DeliverablePage({ process, api, commands, comments, files, syner
   const [boardEpoch, setBoardEpoch] = useState(0)
   const boards = useItemBoards(guest ? undefined : boardsApi, deliverableId, boardEpoch)
   useEffect(() => {
-    let active = true
-    void api.read(deliverableId).then(data => { if (active) setState({ key, data, error: false }) }).catch(() => { if (active) setState(prev => prev?.data ? prev : { key, data: null, error: true }) })
-    return () => { active = false }
-  }, [api, deliverableId, key])
+    return followRead('deliverables.detail', [deliverableId], () => api.read(deliverableId), data => setState({ key, data, error: false }), () => setState(prev => prev?.data ? prev : { key, data: null, error: true }), reload)
+  }, [api, deliverableId, key, reload])
   useEffect(() => {
     if (!commands || !member || !context) return
     let live = true

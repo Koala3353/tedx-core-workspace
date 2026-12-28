@@ -84,6 +84,23 @@ export function prefetchRead<T>(name: string, args: readonly unknown[], load: ()
 /** A prefetched or just-loaded result this young is used without reading again on mount. */
 export const PREFETCH_FRESH_MS = 10_000
 
+/**
+ * For pages that keep their own state: hands `onValue` the last result at once (a return visit),
+ * then the fresh one. `epoch` > 0 is a refresh: it always reads from the server and never replays
+ * an older result over what is on screen. When a refresh fails after a cached result was shown,
+ * that result stays; `onError` runs only when there was nothing to show. Returns the cleanup.
+ */
+export function followRead<T>(name: string, args: readonly unknown[], load: () => Promise<T>, onValue: (value: T) => void, onError: (error: unknown) => void, epoch = 0): () => void {
+  let live = true
+  const last = epoch > 0 ? undefined : peekRead<T>(name, args)
+  const kept = last !== undefined && last !== null
+  if (kept) onValue(last)
+  cachedRead(name, args, load, { maxAgeMs: epoch > 0 ? 0 : PREFETCH_FRESH_MS }).then(
+    value => { if (live && (!kept || value !== last)) onValue(value) },
+    (error: unknown) => { if (live && !kept) onError(error) })
+  return () => { live = false }
+}
+
 export type CachedState<T> = { value: T | undefined; error: boolean }
 
 /**

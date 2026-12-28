@@ -2,6 +2,7 @@ import {recordAuthority,useRecordAuthority,forgetRecordDrafts} from '../auth/dra
 import {refreshKey,settled} from '../shared/settled'
 import {stateLabel} from '../../components/Status'
 import {useEffect,useRef,useState,type ReactNode} from 'react'
+import{followRead}from '../../lib/readCache'
 import {Link,Navigate,useNavigate,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
 import {ArrowLeft,FileText,History,Send} from 'lucide-react'
 import {PageHeading} from '../../components/Page'
@@ -92,7 +93,7 @@ function NewDraft({api,termId,typeId,entry,unavailable,retry,prefill}:{api:Reque
 export function MyRequestsPage({api}:{api:RequestsApi}){
  const c=useRouteLoaderData('workspace')as WorkspaceContext,[params,setParams]=useSearchParams(),page=number(params.get('page')),[reload,setReload]=useState(0),key=refreshKey(c.termId+subject(c)+':'+page,reload);
  const[state,setState]=useState<{key:string;result:RequestList|null;error:boolean}|null>(null);useAutoRefresh(()=>setReload(n=>n+1));
- useEffect(()=>{let live=true;void api.list(c.termId,page).then(result=>{if(live)setState({key,result,error:false})}).catch(()=>{if(live)setState({key,result:null,error:true})});return()=>{live=false}},[api,c.termId,page,key]);const current=settled(state,key);
+ useEffect(()=>followRead('requests.mine',[c.termId,page],()=>api.list(c.termId,page),result=>setState({key,result,error:false}),()=>setState({key,result:null,error:true}),reload),[api,c.termId,page,key,reload]);const current=settled(state,key);
  const items=current?.result?.items??[]
  return <div className="request-page"><PageHeading title="My requests" description="This lists what you've asked other committees for and where each one stands. Drafts stay private until you submit them."/>
   {items.length?<nav className="request-nav" aria-label="Requests"><Link className="button button--secondary button--sm" to="/requests"><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Request from another committee</Link></nav>:null}
