@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useRouteLoaderData } from 'react-router'
-import { Bell, CalendarPlus, Clapperboard, Send, Eye, EyeOff, Cloud, Compass, Download, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
+import { Bell, CalendarPlus, Clapperboard, Send, Eye, EyeOff, Cloud, Compass, Download, Fingerprint, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
 import { Avatar, Button, ChoiceCards, RowList, Row, Sheet, SheetActions, confirmSheet, toast } from '../../components/stage'
 import { appPath } from '../../lib/basePath'
 import { setThemeChoice, useShellServices, useTheme, type ThemeChoice } from '../../app/shellServices'
@@ -19,16 +19,17 @@ import { replayTour } from '../tutorial/events'
 import { replayHeadOnboarding } from '../onboarding/head-setup'
 import { openSetup } from '../setup-wizard/gate'
 import { openDeveloperMessage } from '../developer-message/request'
+import { PasskeySheet } from './PasskeySheet'
 import { ProfileEditor } from './ProfileEditor'
 import { GuestContactEditor } from './GuestContactEditor'
 import './settings.css'
 
-type SheetId = 'profile' | 'appearance' | 'alerts' | 'install' | 'start' | 'drive' | 'telegram' | 'calendar' | 'help' | 'session'
+type SheetId = 'profile' | 'appearance' | 'alerts' | 'install' | 'start' | 'drive' | 'telegram' | 'calendar' | 'help' | 'session' | 'passkey'
 
 /** Old section anchors (#install, #drive-connection, …) still open the matching sheet. */
 const anchors: Record<string, SheetId> = {
   profile: 'profile', 'guest-contacts': 'profile', appearance: 'appearance', alerts: 'alerts', notifications: 'alerts', install: 'install',
-  tour: 'start', start: 'start', connections: 'drive', 'drive-connection': 'drive', drive: 'drive', telegram: 'telegram', calendar: 'calendar', 'team-calendar': 'calendar', help: 'help', session: 'session',
+  tour: 'start', start: 'start', connections: 'drive', 'drive-connection': 'drive', drive: 'drive', telegram: 'telegram', calendar: 'calendar', 'team-calendar': 'calendar', help: 'help', session: 'session', passkey: 'passkey',
 }
 
 const looks: { value: ThemeChoice; label: string; hint: string }[] = [
@@ -78,6 +79,14 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     return () => { live = false }
   }, [clientState, guest])
 
+  const passkeys = guest ? undefined : gateway.passkeys
+  const [canPasskey, setCanPasskey] = useState(false)
+  useEffect(() => {
+    let live = true
+    void passkeys?.available().then(on => { if (live) setCanPasskey(on) })
+    return () => { live = false }
+  }, [passkeys])
+
   const close = useCallback(() => {
     setOpen(null)
     if (hash) void navigate({ hash: '' }, { replace: true, preventScrollReset: true })
@@ -117,6 +126,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     </RowList> : null}
     <div className="settings__last"><RowList label="Account">
       <Row icon={<LogOut />} title="Signed in" meta={context?.displayName ? `As ${context.displayName}` : undefined} onClick={show('session')} />
+      {canPasskey ? <Row icon={<Fingerprint />} title="Face ID or fingerprint" meta="Sign in without waiting for a code" onClick={show('passkey')} /> : null}
     </RowList></div>
     </div><div className="settings__col">
     <RowList label="Look and the app">
@@ -198,6 +208,7 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
     </Sheet>
 
     {/* Signed in */}
+    {passkeys && canPasskey ? <PasskeySheet api={passkeys} open={open === 'passkey'} onClose={close} /> : null}
     <SessionSheet open={open === 'session'} onClose={close} gateway={gateway} name={context?.displayName} guest={guest} />
   </div>
 }
@@ -208,7 +219,7 @@ function SessionSheet({ open, onClose, gateway, name, guest }: { open: boolean; 
     setError('')
     try {
       await gateway.signOut({ everywhere: how === 'everywhere' })
-      if (how === 'switch') await gateway.beginGoogle('/')
+      if (how === 'switch' && guest) await gateway.beginGoogle('/')
       else window.location.replace(appPath('/login'))
       return false
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Couldn\'t sign you out. Check your connection and try again.'); return false }
@@ -224,7 +235,7 @@ function SessionSheet({ open, onClose, gateway, name, guest }: { open: boolean; 
     description={name ? <>As <strong>{name}</strong>. Your work stays when you sign out.</> : 'Your work stays when you sign out.'}
     footer={<SheetActions>
       <Button block pendingLabel="Signing out…" onClick={() => leave('out')} icon={<LogOut />}>Sign out</Button>
-      <Button block variant="secondary" pendingLabel="Opening Google…" onClick={() => leave('switch')} icon={<UserRound />}>Switch Google account</Button>
+      <Button block variant="secondary" pendingLabel={guest ? 'Opening Google…' : 'Signing out…'} onClick={() => leave('switch')} icon={<UserRound />}>{guest ? 'Switch Google account' : 'Use a different account'}</Button>
       <Button block variant="danger" onClick={everywhere}>Sign out of all devices</Button>
     </SheetActions>}>
     {error ? <p className="settings-error" role="alert">{error}</p> : null}

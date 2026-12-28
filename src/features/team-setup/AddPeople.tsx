@@ -31,7 +31,7 @@ function ResultSummary({ result }: { result: AddResult }) {
       ? `Welcome email queued for ${queued === 1 ? 'them' : `all ${queued}`}. It goes out from 8 AM Manila time.`
       : queued > 0
         ? `Welcome email queued for ${queued} of ${result.added.length}. The rest will see the app when they sign in with Google.`
-        : 'No welcome email was queued (email sending is off for this term). Tell them to sign in with their school Google account.'}</p> : null}
+        : 'No welcome email was queued (email sending is off for this term). Tell them to sign in with their school email.'}</p> : null}
     {result.skipped.length ? <>
       <p><Status state="returned" tone="warn" label={`${result.skipped.length} skipped`} /></p>
       <ul className="ts-result__list">{result.skipped.map((s, i) => <li key={s.email + i}><span className="ts-mono">{s.email || 'Row without email'}</span> · {skipReason(s.reason)}</li>)}</ul>
@@ -89,7 +89,7 @@ export function AddPersonDialog({ api, termId, committees, openPositions, roster
     </Dialog>
   }
 
-  return <Dialog title="Add a person" description="They get a welcome email and can sign in with their school Google account." onClose={onClose}
+  return <Dialog title="Add a person" description="They get a welcome email and can sign in with their school email." onClose={onClose}
     footer={<SheetActions><Button block type="submit" form="ts-add-person" pending={busy} pendingLabel="Adding…">Add person</Button><Button block variant="quiet" onClick={onClose}>Cancel</Button></SheetActions>}>
     <form id="ts-add-person" className="ts-form" onSubmit={submit} noValidate>
       <div className="form-field">

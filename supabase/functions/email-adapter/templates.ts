@@ -253,15 +253,15 @@ export function reminderMail(base:WorkspaceLink,content:unknown):Mail|null {
     case 'welcome':
       return compose(type as ReminderType,'Welcome to the TEDxAteneodeManilaU core workspace',
         ['You have been added to the TEDxAteneodeManilaU core workspace, where the team keeps its tasks, dates, files and announcements.',
-          'Sign in with your school Google account, and a short setup will show you around.','If your phone offers to install it, say yes. It then opens like any other app.'],link,
-        {preheader:'Sign in with your school Google account to get started.',eyebrow:{label:'Core team'},heading:'Welcome to the core workspace',
+          'Sign in with your school email, and a short setup will show you around.','If your phone offers to install it, say yes. It then opens like any other app.'],link,
+        {preheader:'Sign in with your school email to get started.',eyebrow:{label:'Core team'},heading:'Welcome to the core workspace',
           body:['This is where the team keeps its tasks, dates, files and announcements.'],
-          detail:{kind:'steps',items:['Sign in with your school Google account.','Follow the short setup, which shows you around.','If your phone offers to install it, say yes. It then opens like any other app.']},button:'Sign in'})
+          detail:{kind:'steps',items:['Sign in with your school email.','Follow the short setup, which shows you around.','If your phone offers to install it, say yes. It then opens like any other app.']},button:'Sign in'})
     case 'nudge_sign_in':
       return compose(type as ReminderType,'Your team is already in the core workspace',
-        ['Your team is already working in the TEDxAteneodeManilaU core workspace, and your place in it is ready.','Sign in with your school Google account to see your tasks and announcements.'],link,
+        ['Your team is already working in the TEDxAteneodeManilaU core workspace, and your place in it is ready.','Sign in with your school email to see your tasks and announcements.'],link,
         {preheader:'Your place in it is ready.',eyebrow:{label:'Getting set up'},heading:'Your team is already in the workspace',
-          body:['Your place in it is ready. Sign in with your school Google account to see your tasks and announcements.'],button:'Sign in'})
+          body:['Your place in it is ready. Sign in with your school email to see your tasks and announcements.'],button:'Sign in'})
     case 'nudge_install':
       return compose(type as ReminderType,'Add the workspace to your home screen',
         ['Open the workspace on your phone and choose Install. On an iPhone, choose Share and then Add to Home Screen.','After that, you can open your tasks and announcements from your home screen.'],link,

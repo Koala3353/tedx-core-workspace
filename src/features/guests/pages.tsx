@@ -2,11 +2,10 @@ import { appPath } from '../../lib/basePath'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLoaderData, useNavigate, useRouteLoaderData } from 'react-router'
 import { PageHeading } from '../../components/Page'
-import { Avatar, Button, Card, confirmSheet, CopyLine, InlineError, Row, RowList, Skeleton, StageEmptyState, StageLight, StatusPill, toast } from '../../components/stage'
+import { Avatar, Button, Card, confirmSheet, CopyLine, InlineError, Row, RowList, Skeleton, StageEmptyState, StatusPill, toast } from '../../components/stage'
 import { FileText, ListChecks } from 'lucide-react'
-import { eventName, licenseLine } from '../../components/TedxLockup'
-import { GoogleG } from '../auth/SignInCountdown'
-import '../auth/signin.css'
+import { GoogleG } from '../auth/GoogleG'
+import { SignInFrame } from '../auth/SignInFrame'
 import './guests.css'
 import { TextField } from '../../components/TextField'
 import { EmptyResults, ListToolbar, useListFilter } from '../../components/list'
@@ -165,13 +164,8 @@ export function RedeemPage({gateway}:{gateway:AuthGateway}) {
     try {await gateway.signOut();await gateway.beginGoogle('/guest/redeem')}
     catch {setError('Couldn\'t start Google sign-in. Try again, or ask the organizer who invited you.');setBusy('')}
   }
-  return <div className="signin stage">
-    <StageLight haze={10} />
-    <div className="si-grain" aria-hidden="true" />
-    <main className="si-main">
-      <div className="si si--single">
+  return <SignInFrame>
         <div className="si-card">
-          <img className="si-logo si-logo--card" src={`${import.meta.env.BASE_URL}brand/tedx-logo-on-dark.png`} width={2087} height={322} alt={`${eventName}, x = independently organized TED event`} />
           <h1>Accept your guest invitation</h1>
           <p>Sign in with the Google account the invite was sent to. It doesn't have to be a school account. You'll see only the work shared with you, until your invitation ends.</p>
           {!token?<p className="si-note" role="status">Open the invite link again after signing in, and accept it here. If you lost the link, ask the organizer who invited you for a new one.</p>:null}
@@ -179,13 +173,10 @@ export function RedeemPage({gateway}:{gateway:AuthGateway}) {
           {error?<p className="si-note si-note--alert" role="alert">{error}</p>:null}
           {token?<button type="button" className="si-btn si-btn--primary" aria-disabled={!!busy||!gateway.guests||['unavailable','signed_out','error'].includes(auth.state)||undefined} aria-busy={busy==='redeem'||undefined}
             onClick={()=>{if(!busy&&gateway.guests&&!['unavailable','signed_out','error'].includes(auth.state))void redeem()}}>{busy==='redeem'?<><span className="si-spin" aria-hidden="true"/>Accepting…</>:'Accept invitation'}</button>:null}
-          <button type="button" className={token?'si-btn si-btn--glass':'si-btn si-btn--primary'} aria-disabled={!!busy||auth.state==='unavailable'||undefined} aria-busy={busy==='signin'||undefined}
+          <button type="button" className={token?'si-btn si-btn--line':'si-btn si-btn--primary'} aria-disabled={!!busy||auth.state==='unavailable'||undefined} aria-busy={busy==='signin'||undefined}
             onClick={()=>{if(!busy&&auth.state!=='unavailable')void signIn()}}>{busy==='signin'?<><span className="si-spin" aria-hidden="true"/>Opening Google…</>:<><span className="si-g"><GoogleG/></span>Sign in or switch Google account</>}</button>
-          {otherShared?<Link className="si-btn si-btn--glass" to="/shared">Open work already shared with you</Link>:null}
+          {otherShared?<Link className="si-btn si-btn--line" to="/shared">Open work already shared with you</Link>:null}
           <Link className="si-guest" to="/login">Back to sign-in</Link>
         </div>
-      </div>
-    </main>
-    <p className="si-foot">{licenseLine}</p>
-  </div>
+  </SignInFrame>
 }

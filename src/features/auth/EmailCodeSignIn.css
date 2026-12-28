@@ -1,6 +1,5 @@
-/* Email code sign-in: a glass toggle under "Continue with Google" opens a small form. */
+/* Email code sign-in: the main way in, so its form is always open. */
 .email-code { display: grid; gap: var(--sp-3); min-width: 0; }
-.email-code__body { display: grid; gap: var(--sp-3); }
 .email-code__form { display: grid; gap: var(--sp-3); min-width: 0; }
 .email-code__form p { margin: 0; overflow-wrap: anywhere; }
 .email-code__form input { width: 100%; min-height: var(--tap); box-sizing: border-box; }

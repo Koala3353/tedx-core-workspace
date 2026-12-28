@@ -36,3 +36,12 @@
   .settings .st-row__val { order: 3; flex: 1 0 100%; max-width: none; padding-left: 46px; text-align: left; }
   .settings .st-row__title { overflow-wrap: normal; }
 }
+
+/* Devices that can sign in with a face or fingerprint */
+.settings-keys { list-style: none; margin: 0; padding: 0; }
+.settings-keys li { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); min-height: var(--tap); padding: var(--sp-3) 0; }
+.settings-keys li + li { border-top: 1px solid var(--line); }
+.settings-keys span { min-width: 0; display: grid; gap: 2px; overflow-wrap: anywhere; }
+.settings-keys .button { flex: none; white-space: nowrap; }
+.settings-keys small { color: var(--ink-2); font-size: var(--fs-sm); }
+.settings-keys__none { margin: 0; color: var(--ink-2); }

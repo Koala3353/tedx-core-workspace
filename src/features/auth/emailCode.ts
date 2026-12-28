@@ -1,4 +1,4 @@
-// busy: the project-wide auth email cap (Supabase Auth > Rate Limits, 30 an hour) is used up.
+// busy: the project-wide auth email cap (Supabase Auth > Rate Limits) is used up.
 // cooldown: this address asked for a code moments ago; Auth says how many seconds to wait.
 // daily_limit: the Apps Script relay has no MailApp quota left today (send-auth-email answers 429).
 // rate_limited: any other 429, such as too many code checks from this network.
@@ -27,3 +27,11 @@ export function emailCodeErrorFrom(error: unknown): EmailCodeError {
   return new EmailCodeError('unavailable', message)
 }
 
+
+/** People may type only the part before the @; the school ending is filled in for them. */
+export function schoolEmail(value: string): string {
+  const email = value.trim().toLowerCase()
+  if (!email) return ''
+  const at = email.indexOf('@')
+  return at < 0 ? email + '@student.ateneo.edu' : at === email.length - 1 ? email + 'student.ateneo.edu' : email
+}

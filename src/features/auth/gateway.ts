@@ -1,4 +1,5 @@
 import { emailCodeErrorFrom } from './emailCode'
+import { createPasskeysApi, type PasskeysApi } from './passkeys'
 import type { FreeTimeApi } from '../free-time/api'
 import type { TemplatesApi } from '../templates/api'
 import type { NotesApi } from '../meeting-notes/api'
@@ -184,6 +185,8 @@ export interface AuthGateway {
   beginGoogle: (returnTo: string) => Promise<void>
   requestEmailCode: (email: string) => Promise<void>
   verifyEmailCode: (email: string, code: string) => Promise<void>
+  /** Face ID, fingerprint or device PIN sign-in. Absent in previews. */
+  passkeys?: PasskeysApi
   exchange: (code: string) => Promise<void>
   /** `everywhere` ends every session for this account (all devices), not just this browser's. */
   signOut: (options?: { everywhere?: boolean }) => Promise<void>
@@ -426,6 +429,7 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
         : readContextOnce(signal, termId, options?.onSent)
       return settleWithin(check, signal, contextTimeoutMs)
     },
+    passkeys: createPasskeysApi(clientReady, environment),
     async requestEmailCode(email) {
       const client = await clientReady
       if (!client) throw emailCodeErrorFrom(new Error('unavailable'))
