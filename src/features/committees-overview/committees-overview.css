@@ -2,7 +2,7 @@
 .co-table { width: 100%; border-collapse: collapse; border-radius: var(--r-md); background: var(--s1); box-shadow: var(--e1); font-size: .9375rem; }
 .co-table th, .co-table td { padding: var(--row-y) var(--row-x); text-align: left; vertical-align: middle; }
 .co-table thead th { color: var(--muted); font-size: var(--fs-sm); font-weight: 500; white-space: nowrap; }
-.co-table tbody tr { border-top: 1px solid var(--line); }
+.co-table tbody tr { border-top: 1px solid var(--line); cursor: pointer; }
 .co-table tbody th { font-family: var(--font-display); font-weight: 600; }
 .co-table a { color: var(--ink); text-decoration: none; }
 .co-table a:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
@@ -31,6 +31,11 @@
   .co-table tbody td[data-label="Next"]::before, .co-table tbody td[data-label="Late"]::after { color: var(--muted); }
   .co-table tbody td[data-label="Next"]::before { content: 'Next: '; }
   .co-table tbody td[data-label="Late"]::after { content: ' late'; }
+  /* The whole card opens the committee; the links inside it keep their own spot on top. */
+  .co-table tbody tr { position: relative; }
+  .co-table tbody th a::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+  .co-table tbody td a { position: relative; z-index: 1; }
+  .co-table tbody tr:active { background: var(--s2); }
   .co-table .co-bar { display: none; }
   .co-table .co-day { display: inline; margin-left: 6px; }
   .co-table .co-late { display: inline-block; position: relative; }

@@ -1,4 +1,4 @@
-import { Link, useRouteLoaderData } from 'react-router'
+import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import { StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
@@ -30,6 +30,7 @@ export function committeeLines(board: Board): Line[] {
 /** All committees > Status. */
 export function CommitteesStatus({ api }: { api?: WarRoomApi }) {
   const context = useRouteLoaderData('workspace') as WorkspaceContext | undefined
+  const navigate = useNavigate()
   const { board, error, unavailable, reload } = useBoard(api?.board, context && !isGuest(context) ? context.termId : null)
   if (!board) return unavailable ? <StageEmptyState framed art="offline" title="Committee status isn't available" description="The connection isn't available right now. Please try again later." />
     : error ? <InlineError title="Couldn't load the committees" description={error} onRetry={reload} /> : <Skeleton rows={8} label="Loading every committee" />
@@ -41,8 +42,10 @@ export function CommitteesStatus({ api }: { api?: WarRoomApi }) {
     <thead><tr><th scope="col">Committee</th><th scope="col">Head</th><th scope="col">Work done</th><th scope="col">Late</th><th scope="col">Next deliverable</th><th scope="col">Status</th></tr></thead>
     <tbody>{lines.map(line => {
       const percent = line.total ? Math.round(line.done / line.total * 100) : 0
-      return <tr key={line.unit.id}>
-        <th scope="row"><Link to={'/team/committees/' + encodeURIComponent(line.unit.code)}>{line.unit.name}</Link></th>
+      const page = '/team/committees/' + encodeURIComponent(line.unit.code)
+      // Anywhere on the row opens the committee; the name stays the real link for keyboards and new tabs.
+      return <tr key={line.unit.id} onClick={event => { if (!(event.target as Element).closest('a') && !window.getSelection()?.toString()) void navigate(page) }}>
+        <th scope="row"><Link to={page}>{line.unit.name}</Link></th>
         <td data-label="Head">{line.heads || <span className="co-warn">No head yet</span>}</td>
         <td data-label="Work done">{line.total ? <span className="co-done"><span className="co-bar" aria-hidden="true"><i style={{ width: percent + '%' }} /></span><span className="tnum">{line.done} of {line.total}</span></span> : <span className="co-none">Nothing yet</span>}</td>
         <td data-label="Late" className="tnum">{line.late ? <Link className="co-late" to={'/deliverables?overdue=1&unit=' + line.unit.id}>{line.late}</Link> : <span className="co-none">0</span>}</td>

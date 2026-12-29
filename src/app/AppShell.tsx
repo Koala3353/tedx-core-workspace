@@ -238,7 +238,10 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const counts: Record<string, number> = { approve: approving, developer: developerBadge.attention }
   const [allPages, setAllPages] = useState(false)
   const guestItems = guest ? getGuestNavigation(context).map(item => items.find(x => x.id === item.id) ?? item) : []
-  const title = pageTitleFor(path, worded)
+  const pageTitle = pageTitleFor(path, worded)
+  // A committee opened from the Committees tab goes back to that tab, not to People.
+  const title = /^\/team\/committees\/[^/]+$/.test(path) && menu.some(group => group.entries.some(entry => entry.id === 'committees'))
+    ? { ...pageTitle, parent: { label: 'All committees', href: '/committees' } } : pageTitle
   const admin = context.capabilities.includes('admin.configure')
   // Contacting the developer happens on Request a feature (/feature-requests) for every core member. Guests, the
   // development shell preview and "View as member" cannot open it, so "Contact the developer" opens an email there.

@@ -1,4 +1,4 @@
-import { followRead } from '../../lib/readCache'
+import { followRead, peekRead } from '../../lib/readCache'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, Link2, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, confirmSheet, toast } from '../../components/stage'
@@ -46,7 +46,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false, ope
   const [editing, setEditing] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const key = refreshKey(termId + ':' + unitId, epoch)
-  const [state, setState] = useState<Loaded | null>(null)
+  const [state, setState] = useState<Loaded | null>(() => { const last = peekRead<LinksRead>('links.unit', [termId, unitId]); return last ? { key, read: last, failed: false } : null })
   useAutoRefresh(() => setEpoch(n => n + 1), { paused: editing !== null || busy })
   useEffect(() => {
     if (!api) return

@@ -199,7 +199,9 @@ const placeOf: [RegExp, string[]][] = [
   [/^\/(?:help|requests|team\/ask)(?:\/|$)/, ['help']],
   [/^\/(?:speakers|guest-preview)(?:\/|$)/, ['speakers', 'event']],
   [/^\/(?:event|inventory)(?:\/|$)/, ['event']],
-  [/^\/(?:people|team\/committees)(?:\/|$)/, ['people']],
+  // The Committees tab leads here, so it stays lit; everyone else comes from People.
+  [/^\/team\/committees(?:\/|$)/, ['committees', 'people']],
+  [/^\/people(?:\/|$)/, ['people']],
   [/^\/resources(?:\/|$)/, ['resources']],
   [/^\/reports(?:\/|$)/, ['reports']],
   [/^\/finance(?:\/|$)/, ['finance']],

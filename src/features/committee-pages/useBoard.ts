@@ -10,7 +10,7 @@ export type BoardState = { board: Board | null; error: string | null; unavailabl
  * so the projector view never flashes empty. Refreshes on focus like other pages.
  */
 export function useBoard(load: ((termId: string) => Promise<Board>) | undefined, termId: string | null): BoardState {
-  const [board, setBoard] = useState<Board | null>(null)
+  const [board, setBoard] = useState<Board | null>(() => termId ? peekRead<Board>('committees.board', [termId]) ?? null : null)
   const [error, setError] = useState<string | null>(null)
   const [unavailable, setUnavailable] = useState(false)
   const [loading, setLoading] = useState(true)

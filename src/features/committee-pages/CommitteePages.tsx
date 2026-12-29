@@ -1,7 +1,7 @@
-import { followRead } from '../../lib/readCache'
+import { PREFETCH_FRESH_MS, cachedRead, followRead, peekRead } from '../../lib/readCache'
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useParams, useRouteLoaderData } from 'react-router'
-import { ArrowLeft, ArrowRight, BookOpen, CalendarDays, Check, Send, Target } from 'lucide-react'
+import { ArrowRight, BookOpen, CalendarDays, Check, Send, Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { Avatar, Card, Row, RowList, StatusPill } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
@@ -98,6 +98,27 @@ function CommitteeIndexBody({ api, termId }: { api?: CommitteePagesApi; termId: 
   }}</BoardGate>
 }
 
+/** The reads of one committee's page, under the names the page itself uses, so it finds them ready. */
+export async function readCommitteePage(api: CommitteePagesApi, termId: string, code: string): Promise<void> {
+  // Something seen before opens straight away; the page refreshes it in the background.
+  const read = <T,>(name: string, args: unknown[], load: () => Promise<T>) => {
+    const fresh = cachedRead(name, args, load, { maxAgeMs: PREFETCH_FRESH_MS })
+    if (peekRead(name, args) === undefined) return fresh
+    fresh.catch(() => undefined)
+    return Promise.resolve()
+  }
+  const last = await read('committees.board', [termId], () => api.board(termId))
+  const board = last ?? peekRead<Board>('committees.board', [termId])
+  if (!board) return
+  const unit = findUnit(board.units, [code])
+  if (!unit) return
+  await Promise.allSettled([
+    read('links.unit', [termId, unit.id], () => api.readLinks(termId, unit.id)),
+    read('committee.upcoming', [termId + unit.id + board.today], () => api.upcoming(termId, unit.id, board.today)),
+    read('committee.upcoming', [termId + unit.id], () => api.pinned(termId, unit.id)),
+  ])
+}
+
 // ── One committee ────────────────────────────────────────────────────────
 
 export function CommitteePage({ api }: { api?: CommitteePagesApi }) {
@@ -107,13 +128,11 @@ export function CommitteePage({ api }: { api?: CommitteePagesApi }) {
   return <CommitteeBody key={member.termId + code} api={api} termId={member.termId} viewerId={'memberId' in member ? member.memberId : null} code={code} />
 }
 
-const backLink = <nav className="cp-nav" aria-label="Committees"><Link className="button button--quiet button--sm" to="/team/committees"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true" />All committees</Link></nav>
-
 function CommitteeBody({ api, termId, viewerId, code }: { api?: CommitteePagesApi; termId: string; viewerId: string | null; code: string }) {
   const state = useBoard(api?.board, termId)
-  return <BoardGate state={state} title={<>{backLink}<PageHeading title="Committee" /></>}>{board => {
+  return <BoardGate state={state} title={<PageHeading title="Committee" />}>{board => {
     const unit = findUnit(board.units, [code])
-    if (!unit) return <div className="cp-page">{backLink}<PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed. Pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
+    if (!unit) return <div className="cp-page"><PageHeading title="Committee not found" /><StageEmptyState framed art="noMatches" title={`No committee called "${code}" this term`} description="It may have been renamed. Pick one from the list." action={<Link className="button button--secondary" to="/team/committees">All committees</Link>} /></div>
     return <CommitteeOnePager api={api} termId={termId} viewerId={viewerId} board={board} unit={unit} />
   }}</BoardGate>
 }
@@ -148,7 +167,6 @@ function CommitteeOnePager({ api, termId, viewerId, board, unit }: { api?: Commi
   const unitName = (id: string | null) => board.units.find(u => u.id === id)?.name ?? 'another committee'
 
   return <article className="cp-page cp-one">
-    {backLink}
     <header className="cp-head">
       <p className="cp-head__code">{unit.code}</p>
       <h1>{unit.name}</h1>
@@ -248,7 +266,7 @@ function askState(a: BoardAsk): string {
 }
 
 function useLoad<T>(load: (() => Promise<T>) | null, key: string): { value: T | null; failed: boolean; retry: () => void } | null {
-  const [state, setState] = useState<{ key: string; value: T | null; failed: boolean } | null>(null)
+  const [state, setState] = useState<{ key: string; value: T | null; failed: boolean } | null>(() => { const last = peekRead<T>('committee.upcoming', [key]); return last === undefined ? null : { key, value: last, failed: false } })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     if (!load) return

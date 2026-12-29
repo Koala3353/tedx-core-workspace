@@ -1,9 +1,6 @@
 /* Committee index and one-pagers (Stage). Kit tokens only. */
 .cp-page { display: grid; gap: var(--sp-6); min-width: 0; max-width: 60rem; overflow-wrap: anywhere; }
 .cp-page > .page-heading { margin-bottom: 0; }
-.cp-page > .cp-nav + .page-heading, .cp-page > .cp-nav + .cp-head { margin-top: calc(-1 * var(--sp-4)); }
-.cp-nav { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
-.cp-nav .button { margin-left: calc(-1 * var(--sp-3)); }
 
 /* Index: one lit card per committee, the whole card is the link. */
 .cp-index { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--sp-3); }

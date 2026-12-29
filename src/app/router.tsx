@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, type ComponentType, type ReactNode } from 'react'
+import { isValidElement, lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { basePath, stripBase } from '../lib/basePath'
 import { announceUpdate, chunkLoaded, lazyExport, reloadOnceForMissingChunk } from '../lib/appUpdate'
 import { Countdown } from '../components/Countdown'
@@ -39,8 +39,9 @@ import { EmptyTasks } from '../components/illustrations'
  */
 function lazyPage<C extends (props: never) => ReactNode>(load: () => Promise<C>): C & { preload: Preload } {
   // One download shared by prefetch and render. A failure is not cached, so the next try refetches.
-  let loading: Promise<C> | undefined
-  const fetchPage = () => loading ??= load().catch((error: unknown) => { loading = undefined; throw error })
+  let loading: Promise<C> | undefined, ready: ComponentType<Record<string, unknown>> | undefined
+  const keep = (component: C) => { if (typeof component === 'function') ready = component as unknown as ComponentType<Record<string, unknown>>; return component }
+  const fetchPage = () => loading ??= load().then(keep).catch((error: unknown) => { loading = undefined; throw error })
   const Lazy = lazy(async () => {
     try {
       const component = await fetchPage()
@@ -55,7 +56,10 @@ function lazyPage<C extends (props: never) => ReactNode>(load: () => Promise<C>)
     }
   })
   function LazyPage(props: Parameters<C>[0]) {
-    return <Suspense fallback={<LoadingState />}><Lazy {...(props as Record<string, unknown>)} /></Suspense>
+    // A page whose code is already here renders at once. React holds a lazy one back for about 300 ms even then,
+    // which showed as an empty flash. The choice stays for as long as the page is open.
+    const [Page] = useState(() => ready)
+    return Page ? <Page {...(props as Record<string, unknown>)} /> : <Suspense fallback={<LoadingState />}><Lazy {...(props as Record<string, unknown>)} /></Suspense>
   }
   return Object.assign(LazyPage, { preload: fetchPage }) as unknown as C & { preload: Preload }
 }
@@ -176,6 +180,7 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/reports\/?$/, Reports.preload],
   [/^\/resources\/?$/, ResourcesPage.preload],
   [/^\/committee\/?$/, CommitteePage.preload],
+  [/^\/team\/committees\/[^/]+\/?$/, CommitteeOnePage.preload],
   [/^\/publicity\/?$/, PublicityDesk.preload],
   [/^\/finance\/?$/, FinanceDesk.preload],
   [/^\/inventory/, InventoryPage.preload],
@@ -205,6 +210,35 @@ function warmRoute(path: string) {
   const preload = prefetchRules.find(([pattern]) => pattern.test(path))?.[1]
   if (preload) preload().catch(() => undefined)
 }
+
+/** The pages inside a route's element (some sit in a wrapper or beside a strip of links). */
+function pagesIn(node: ReactNode): Preload[] {
+  if (Array.isArray(node)) return node.flatMap(pagesIn)
+  if (!isValidElement<{ children?: ReactNode }>(node)) return []
+  const preload = (node.type as { preload?: Preload }).preload
+  return [...(preload ? [preload] : []), ...pagesIn(node.props.children)]
+}
+/**
+ * A route opens once its page's code is here, so the current page and the loader (PageLoader) stay up
+ * until there is something to show. A failed download is left to lazyPage, which knows how to recover.
+ */
+function openWhenReady(routes: RouteObject[]): RouteObject[] {
+  return routes.map(route => {
+    if (route.children) return { ...route, children: openWhenReady(route.children) }
+    const pages = pagesIn(route.element)
+    if (!pages.length || route.loader) return route
+    return { ...route, loader: () => Promise.all(pages.map(load => load())).then(() => null, () => null), shouldRevalidate: () => false } as RouteObject
+  })
+}
+
+/** A committee's page with its links and dates, so it opens in one piece. A slow read never holds it back for long. */
+function readCommittee(code: string): Promise<unknown> {
+  const scope = intentScope, api = scope?.gateway.committeePages
+  if (!scope || !api || isGuest(scope.context)) return Promise.resolve()
+  const { termId } = scope.context
+  return import('../features/committee-pages/CommitteePages').then(m => m.readCommitteePage(api, termId, code)).catch(() => undefined)
+}
+const atMost = (work: Promise<unknown>, ms: number) => Promise.race([work, new Promise(resolve => window.setTimeout(resolve, ms))])
 
 // Who is signed in and with which API, for link-intent data prefetch. Set by the workspace loader.
 let intentScope: { gateway: AuthGateway; context: WorkspaceContext } | null = null
@@ -250,6 +284,8 @@ function prefetchPageData(path: string) {
   if (!scope || isGuest(scope.context)) return
   const { gateway, context: { termId } } = scope
   for (const read of pageReads(gateway, termId, path)) prefetchPageRead(read)
+  const committee = /^\/team\/committees\/([^/]+)\/?$/.exec(path)
+  if (committee) void readCommittee(decodeURIComponent(committee[1]))
   const task = /^\/tasks\/([0-9a-f-]{36})\/?$/i.exec(path)
   // Read through the gateway's shared task cache, so the record check and the page reuse it.
   if (task && gateway.tasks?.detail) void gateway.tasks.detail(task[1]).catch(() => undefined)
@@ -502,7 +538,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         if (result.state === 'signed_out') { forgetSession(); forgetTerm() }
         return redirect(`/login?${reason ? `reason=${reason}&` : ''}returnTo=${encodeURIComponent(safeReturnPath(appUrlPath+url.search))}`)
       // Page RPCs recheck scope themselves. Explicit focus/expiry checks and path changes still revalidate.
-      }, shouldRevalidate: shouldRevalidateWorkspace, children: [
+      }, shouldRevalidate: shouldRevalidateWorkspace, children: openWhenReady([
       // One pathless layer so any page error renders inside the shell (header and bottom bar stay).
       { errorElement: <ShellRouteError />, children: [
       {path:memberPreviewPath.slice(1)+'/*',element:<ViewAsPage api={gateway.viewAs}/>},
@@ -560,7 +596,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       { path: 'developer/requests/:requestId', element: <FeatureRequestDetail api={gateway.featureRequests} inboxFirst/> },
       { path: 'feature-requests/:requestId', element: <FeatureRequestDetail api={gateway.featureRequests}/> },
       { path: 'team/committees', element: <MovedToView/> },
-      { path: 'team/committees/:code', element: <CommitteeOnePage api={gateway.committeePages}/> },
+      { path: 'team/committees/:code', loader: ({ params }) => atMost(Promise.all([CommitteeOnePage.preload(), readCommittee(params.code ?? '')]).catch(() => null), 2500).then(() => null), shouldRevalidate: ({ currentUrl, nextUrl }) => currentUrl.pathname !== nextUrl.pathname, element: <CommitteeOnePage api={gateway.committeePages}/> },
       { path: 'my-part/:view?', element: <MyPartPage api={gateway.speakerPortal}/> },
       { path: 'event/war-room', element: <MovedToView/> },
       { path: 'event/online-contest', element: <ContestBoardPage api={gateway.eventBoards}/> },
@@ -618,7 +654,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       ...(import.meta.env.DEV ? [{ path: '__error-preview', element: <ErrorPreview /> }] : []),
       { path: '*', element: <ShellNotFound /> },
       ] },
-      ] },
+      ]) },
       { path: '*', element: <main className="standalone-page"><StageNotFound address={window.location.pathname} /></main> },
     ] },
     {path:'/privacy-notice/:noticeRoute?',loader:()=>redirect('/login')},
