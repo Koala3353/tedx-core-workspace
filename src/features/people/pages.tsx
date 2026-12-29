@@ -143,7 +143,7 @@ function NameEditor({ person, save, onSaved }: { person: Person; save: (name: st
     } catch (e) { setError(e instanceof Error ? e.message : "Couldn't save.") } finally { setBusy(false) }
   }
   return <form className="people-rename people-rename--open" onSubmit={e => void submit(e)}>
-    <TextField id="people-rename" label="Name shown in the workspace" hint="Use the name or nickname people know them by. Past records still keep the old name." value={value} maxLength={120} autoFocus
+    <TextField placeholder="Example: Juan dela Cruz" id="people-rename" label="Name shown in the workspace" hint="Use the name or nickname people know them by. Past records still keep the old name." value={value} maxLength={120} autoFocus
       error={error || undefined} onChange={e => { setValue(e.target.value); setError(''); setRequestId(crypto.randomUUID()) }} />
     <div className="people-rename__actions">
       <Button variant="primary" size="sm" type="submit" pending={busy} pendingLabel="Saving">Save name</Button>

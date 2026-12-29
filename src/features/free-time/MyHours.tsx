@@ -144,7 +144,7 @@ export function MyHours({ api, termId, onSaved }: { api: FreeTimeApi; termId: st
         <SelectField id="ft-day" label="Day" value={editing.day} onChange={e => setEditing({ ...editing, day: Number(e.target.value), error: undefined })}>{dayNames.map((d, i) => <option key={d} value={i + 1}>{d}</option>)}</SelectField>
         <div className="ft-pair"><TextField id="ft-start" label="Starts" type="time" step={300} value={editing.start} onChange={e => setEditing({ ...editing, start: e.target.value, error: undefined })} />
           <TextField id="ft-end" label="Ends" type="time" step={300} value={editing.end} error={editing.error} onChange={e => setEditing({ ...editing, end: e.target.value, error: undefined })} /></div>
-        <TextField id="ft-name" label="Class name (optional)" maxLength={60} value={editing.label} hint="Only you see this." onChange={e => setEditing({ ...editing, label: e.target.value })} />
+        <TextField placeholder="Example: MATH 31.1" id="ft-name" label="Class name (optional)" maxLength={60} value={editing.label} hint="Only you see this." onChange={e => setEditing({ ...editing, label: e.target.value })} />
       </div> : null}
     </Sheet>
     <Sheet open={pasting} onClose={() => setPasting(false)} title="Paste your schedule" description="Copy the table from AISIS, or type one class on each line."

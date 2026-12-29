@@ -26,6 +26,7 @@ import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverab
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
 import { clearReadCache, recentReads, restoreReads, setReadCacheOwner } from '../lib/readCache'
+import { firstCheck } from '../features/auth/firstCheck'
 import { checkBehind, forgetLastVisit, keepLastVisit, readLastVisit } from '../lib/lastVisit'
 import { announcementsRead, comingUpRead, overviewRead, prefetchPageRead, type PageRead } from '../features/today/reads'
 import { addDays, manilaDay, windowFor } from '../features/timeline/dates'
@@ -368,6 +369,8 @@ function ShellNotFound() {
   return <StageNotFound address={location.pathname} onSearch={() => openPalette()} />
 }
 
+const noAnswer = 'The workspace did not answer in time'
+
 /**
  * Errors before the shell exists (the sign-in check itself failed). No shell to keep, so a plain page.
  * "Message the developer" opens an email here: the Request a feature page needs the workspace.
@@ -378,7 +381,7 @@ function RouteErrorPage() {
     <main className="standalone-page standalone-page--error">
       <ReportRouteError />
       {isRouteErrorResponse(error) && error.status === 404 ? <StageNotFound address={window.location.pathname} />
-        : <ErrorPage error={error} code="E-START-LOAD" doing="Opening the workspace" onRetry={() => window.location.reload()} />}
+        : <ErrorPage error={error} {...(error instanceof Error && error.message === noAnswer ? { title: "The workspace didn't answer.", body: 'You are still signed in and your work is safe. Check your connection, and then try again.' } : {})} code="E-START-LOAD" doing="Opening the workspace" onRetry={() => window.location.reload()} />}
     </main>
   )
 }
@@ -488,6 +491,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         const result = await gateway.readContext(request.signal,new URL(returnTo,request.url).searchParams.get('term')??undefined)
         // Someone else may sign in here next, so nothing of the last person's stays for their first page.
         if (result.state !== 'authorized' && result.state !== 'error') forgetLastVisit()
+        window.__tedxBoot?.reach?.(2)
         const returnPath=new URL(returnTo,request.url).pathname
         return result.state === 'authorized' ? redirect(isGuest(result)&&!isDeliverablePath(returnPath)&&!isTaskPath(returnPath)&&!isAnnouncementPath(returnPath)&&!navigationItems.some(item=>item.href===returnPath&&item.audiences.includes('guest'))?'/my-part':returnTo) : result
       }, element: <LoginPage gateway={gateway} /> },
@@ -521,7 +525,9 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
           // The real access check leaves now; when it answers, this loader runs again with its result.
           checkBehind(gateway.readContext())
         }
-        let result = last ? { ...last.context, expiresAt: new Date(Date.now() + 300_000).toISOString() } : await gateway.readContext(request.signal,term,lastContext?{maxAgeMs:120_000}:term?undefined:{onSent:()=>startEarlyReads(gateway,pagePath)})
+        let result = last ? { ...last.context, expiresAt: new Date(Date.now() + 300_000).toISOString() } : lastContext ? await gateway.readContext(request.signal, term, { maxAgeMs: 120_000 })
+          : await firstCheck(() => gateway.readContext(request.signal, term, term ? undefined : { onSent: () => startEarlyReads(gateway, pagePath) }))
+        window.__tedxBoot?.reach?.(2)
         // A check that failed or timed out (weak signal, waking tab) keeps the person on the page
         // with the access they already had. Every page RPC still checks access on the server.
         if (result.state === 'error' && lastContext && (!term || lastContext.termId === term) && Date.parse(lastContext.expiresAt) > Date.now()) result = lastContext
@@ -553,6 +559,9 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
             try{if(await gateway.turnover.record(current.termId,retained[1])){const{archivePath}=await import('../features/admin/turnover/ArchivePage');return redirect(archivePath(current.termId,retained[1]))}}catch{/* The original denied result remains authoritative. */}
           }
         }
+        // Nobody answered while the app was opening. That is a connection problem and says nothing about the
+        // person's access, so they get an error with Try again and not the sign-in page.
+        if (result.state === 'error' && !lastContext && hadSession()) throw new Error(noAnswer)
         // Only say a session ended when this browser actually had one; first visits get no notice.
         const reason = result.state === 'denied' ? 'denied' : result.state === 'signed_out' && hadSession() ? 'expired' : null
         lastContext = null

@@ -26,7 +26,7 @@ export function createCommitteePagesApi(ready: ReturnType<typeof createSupabaseC
     async upcoming(termId, unitId, today) {
       const result = await calendar.read(termId, today, addDays(today, 60), unitId, 1)
       return result.items
-        .filter(e => e.state === 'confirmed' && (e.unitId === unitId || e.unitId === null))
+        .filter(e => e.state === 'confirmed' && !e.done && (e.unitId === unitId || e.unitId === null))
         .sort((a, b) => start(a).localeCompare(start(b)))
         .slice(0, 5)
     },

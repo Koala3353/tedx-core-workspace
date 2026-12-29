@@ -81,7 +81,7 @@ function AddTask({ open, item, api, termId, onClose, onAdded }: { open: boolean;
   return <Sheet open={open} onClose={onClose} title="Add a task" description={`It goes under ${item.title}.`} initialFocus={field}
     footer={<SheetActions><Button block disabled={!options} pendingLabel="Adding…" onClick={() => save(false)}>Add the task</Button><Button block variant="secondary" disabled={!options} pendingLabel="Adding…" onClick={() => save(true)}>Add it and start another</Button></SheetActions>}>
     <div className="dv-sheet">
-      <TextField ref={field} id={id + '-title'} label="What needs doing?" required maxLength={240} value={title} error={error || undefined} onChange={e => { setTitle(e.target.value); setError('') }} />
+      <TextField placeholder="Example: Measure the stage" ref={field} id={id + '-title'} label="What needs doing?" required maxLength={240} value={title} error={error || undefined} onChange={e => { setTitle(e.target.value); setError('') }} />
       {options && manages ? <div className="form-field"><label htmlFor={id + '-who'}>Who's doing it?</label>
         <PersonPicker id={id + '-who'} defaultValue={who || options.actorId} onChange={setWho} options={personOptions(labelPeople(options.members, people, 'memberId'), { selfId: options.actorId, firstGroup: item.leadUnit?.name })} /></div>
         : options ? <p className="field-hint">This task is for you, because only a head of the lead committee or a PM can give it to someone else.</p> : null}

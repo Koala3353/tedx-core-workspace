@@ -7,6 +7,7 @@ The label floats up and shrinks on `spring-snappy` when the field has focus or a
 **What you provide:** a `.tx-tf` wrapper with a `.tx-tf__box` that holds the `.tx-tf__input`, then the `.tx-tf__label` after it, and optional `.tx-tf__tools` for a clear button, a show toggle or the tick. Add a `.tx-hint` under the box. Then call `TEDxStage.field(wrapper, { validate, emptyMessage })`, `TEDxStage.counter(textarea, { max })` and `TEDxStage.phone(input)`, whose `check()` you can pass to `validate`.
 
 **Rules**
+- Give every field sample text in `placeholder`, such as "Example: Juan dela Cruz", so people see the kind of answer you expect. It appears in grey when the field has focus, after the label has moved up, and it disappears once they type. Never put a rule or an instruction only there, because it is gone when they need it.
 - The label is the field's name, while the hint answers the question the field raises in one full sentence.
 - Errors say what to do next, such as "Please enter your full name as it should appear on your ticket." They show after blur, then clear the moment the value is fixed.
 - Use the "Show" toggle for access codes and other short secrets, and never for a real password on the public site.
@@ -26,7 +27,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
   <form id="f" novalidate style="display:grid;gap:16px">
     <div class="tx-tf" id="tf-name">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="name" autocomplete="name" required>
+        <input class="tx-tf__input" id="name" placeholder="Example: Juan dela Cruz" autocomplete="name" required>
         <label class="tx-tf__label" for="name">Full name</label>
         <span class="tx-tf__tools"><button class="tx-tf__clear" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
       </div>
@@ -34,7 +35,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
     </div>
     <div class="tx-tf" id="tf-email">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="email" type="email" autocomplete="email" required>
+        <input class="tx-tf__input" id="email" type="email" placeholder="Example: juan@gmail.com" autocomplete="email" required>
         <label class="tx-tf__label" for="email">Email address</label>
         <span class="tx-tf__tools"><span class="tx-tf__ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
       </div>
@@ -50,7 +51,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
     </div>
     <div class="tx-tf" id="tf-code">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="code" type="password" autocomplete="off" spellcheck="false">
+        <input class="tx-tf__input" id="code" type="password" placeholder="Example: LION-2027" autocomplete="off" spellcheck="false">
         <label class="tx-tf__label" for="code">Access code</label>
         <span class="tx-tf__tools"><button class="tx-tf__show" type="button" aria-label="Show access code">Show</button></span>
       </div>
@@ -58,7 +59,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
     </div>
     <div class="tx-tf" id="tf-why">
       <div class="tx-tf__box">
-        <textarea class="tx-tf__input" id="why" rows="3"></textarea>
+        <textarea class="tx-tf__input" id="why" rows="3" placeholder="Example: I would like to hear how other students started their projects."></textarea>
         <label class="tx-tf__label" for="why">Why do you want to attend?</label>
       </div>
       <div class="tx-tf__meta"><p class="tx-hint">This is optional, although it assists us in planning the programme.</p><p class="tx-tf__count"></p></div>

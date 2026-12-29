@@ -90,9 +90,14 @@ export interface TEDxStageApi {
   steps(el: Target): Handle & { el: HTMLElement; go(index: number): unknown; next(): unknown; back(): unknown; index(): number };
 
   /* Loading */
-  particles(el: Target, options?: { label?: string | false }): Handle & { done(): Promise<void> };
+  /** mood 'broken' and 'lost' are for error pages. */
+  particles(el: Target, options?: { label?: string | false; mood?: 'turning' | 'broken' | 'lost' }): Handle & { done(): Promise<void> };
+  /** For a list or a section. Three rows or more get the ring, and one or two get a short wave of dots. */
+  sectionLoader(el: Target, options?: { rows?: number; label?: string; wait?: number }): Handle & { done(): void };
+  /** Dots that form a picture. An icon is a 24 by 24 line <svg>, its selector or its markup. */
+  dotShape(el: Target, options?: { picture?: 'ring' | 'done' | string | SVGElement; motion?: 'breathe' | 'swing' | 'float' | 'none'; enter?: 'gather' | 'rise'; rest?: number; dots?: number }): Handle & { show(picture: 'ring' | 'done' | string | SVGElement, motion?: 'breathe' | 'swing' | 'float' | 'none'): void; pulse(): void };
   /** Call start() on every page change. The ring appears only when the wait is noticeable. */
-  pageLoader(options?: { label?: string; within?: Target; wait?: number; stay?: number }): Handle & { start(): void; stop(): void };
+  pageLoader(options?: { label?: string; within?: Target; icon?: string | SVGElement; wait?: number; stay?: number }): Handle & { start(): void; stop(): void };
   /** The check forms only after onConfirm resolves. Reject, or resolve false, when the work was not saved. */
   slide(button: Target<HTMLButtonElement>, options: { action: string; doneLabel?: string; cover?: Target; onConfirm(): Promise<unknown> | boolean | void; onDone?(): void; onError?(error: unknown): void }): Handle & { reset(): void; confirm(): void };
   finish(from: Target, options?: { label?: string; cover?: Target }): Handle & { gather(): Promise<void>; back(): void; leave(): void };

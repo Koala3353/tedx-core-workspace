@@ -71,8 +71,8 @@ export function DeliverableActionSheet({ api, id, context, action, open, onClose
       <Button block variant="quiet" onClick={onClose}>Back</Button>
     </SheetActions>}>
     <div className="dv-sheet">
-      <TextField id={fid + '-note'} label="Note" hint="This shows in the history so others can follow." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
-      {needsEvidence ? <TextAreaField id={fid + '-evidence'} label="What was delivered" hint="Add links, with a line about each one." maxLength={4000} value={evidence} onChange={e => { setEvidence(e.target.value); setError('') }} /> : null}
+      <TextField placeholder="Example: Please check the last two pages" id={fid + '-note'} label="Note" hint="This shows in the history so others can follow." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
+      {needsEvidence ? <TextAreaField placeholder="Example: The final floor plan, with the stage and seat numbers" id={fid + '-evidence'} label="What was delivered" hint="Add links, with a line about each one." maxLength={4000} value={evidence} onChange={e => { setEvidence(e.target.value); setError('') }} /> : null}
       {action === 'accept' ? <Checkbox checked={ack} onChange={e => { setAck(e.target.checked); setError('') }} label="I checked the final work against every &quot;what counts as done&quot; item." /> : null}
       {error ? <p className="field-error" role="alert"><AlertTriangle aria-hidden="true" />{error}</p> : null}
     </div>
@@ -205,13 +205,13 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
         {d?.phase && !phases.list.includes(d.phase) ? <option value={d.phase}>{d.phase}</option> : null}
         {phases.list.map(p => <option key={p} value={p}>{p}{p === phases.current ? ' (current)' : ''}</option>)}
       </SelectField>
-      : <TextField id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-production, Event week." />
+      : <TextField placeholder="Example: Pre-event" id="deliverable-phase" name="phase" label="Phase" required maxLength={80} defaultValue={d?.phase} error={errors.phase} hint="For example: Pre-production, Event week." />
   const fields = <fieldset disabled={busy || !editable || schedulePending}>
     {context.queue.length ? <div className="td-note"><AlertTriangle aria-hidden="true" /><div><p><b>These need a new owner:</b></p>
       <ul className="dv-queue">{context.queue.map(q => <li key={q.id}><Link to={'/deliverables/' + q.id}>{q.title}</Link></li>)}</ul></div></div> : null}
-    <TextField id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
-    <TextAreaField id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="Write one item per line. The head checks the finished work against this list." />
-    <TextAreaField id="deliverable-outcome" name="outcome" label="What is it for?" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="Say what the event gets when this is finished." />
+    <TextField placeholder="Example: Venue floor plan" id="deliverable-title" name="title" label="Title" required maxLength={240} defaultValue={d?.title} error={errors.title} />
+    <TextAreaField placeholder="Example: Approved by the venue and saved in our folder" id="deliverable-criteria" name="criteria" label="What counts as done" required maxLength={8000} defaultValue={d?.criteria} error={errors.criteria} hint="Write one item per line. The head checks the finished work against this list." />
+    <TextAreaField placeholder="Example: The stage crew will use it to plan the setup" id="deliverable-outcome" name="outcome" label="What is it for?" required maxLength={4000} defaultValue={d?.outcome} error={errors.outcome} hint="Say what the event gets when this is finished." />
     <TextField id="deliverable-due" name="dueOn" type="date" label="Due date" required={!d?.dueAt} disabled={!!d?.dueAt} defaultValue={d?.dueOn ?? ''} error={errors.dueOn}
       hint={d?.dueAt ? 'This deliverable has an exact due time, which stays as it is.' : 'Any time that day counts, up to 11:59 PM Manila time.'} />
     <SelectField id="deliverable-lead" name="leadUnitId" label="Lead committee" required value={lead} disabled={!!id && !context.manager} onChange={e => { leadTouched.current = true; setLead(e.target.value) }}>
@@ -225,8 +225,8 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
     {id && !context.manager ? <input type="hidden" name="ownerId" value={d?.ownerId} /> : null}
     {id ? <>
     {phaseField}
-    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
-    <TextAreaField id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
+    <TextField placeholder="Example: Floor plan for the main hall" id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
+    <TextAreaField placeholder="Example: Waiting for the exact stage size from the venue" id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
     {!id ? <SelectField id="deliverable-visibility" name="classification" label="Who can see it" defaultValue="restricted" hint="Heads and PMs can always see it.">
       <option value="restricted">Only the people working on it</option><option value="ordinary">All core members</option>
     </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
@@ -237,14 +237,14 @@ function Form({ api, termId, id, context, onSaved, onCancel, timeline, onPending
       {phases?.list.length ? null : phaseField}
       <div className="te-more"><Disclosure title="More options" flush><div className="te-stack">
         {phases?.list.length ? phaseField : null}
-    <TextField id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
-    <TextAreaField id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
+    <TextField placeholder="Example: Floor plan for the main hall" id="deliverable-summary" name="summary" label="Short description" maxLength={2000} defaultValue={d?.summary} hint="This is shown to everyone who can see this deliverable." />
+    <TextAreaField placeholder="Example: Waiting for the exact stage size from the venue" id="deliverable-body" name="body" label="Working notes" maxLength={20000} defaultValue={d?.body} />
     {!id ? <SelectField id="deliverable-visibility" name="classification" label="Who can see it" defaultValue="restricted" hint="Heads and PMs can always see it.">
       <option value="restricted">Only the people working on it</option><option value="ordinary">All core members</option>
     </SelectField> : <p className="muted dv-vis">Who can see it: {d?.classification === 'ordinary' ? 'All core members' : 'Only the people working on it'}</p>}
       </div></Disclosure></div>
     </>}
-    {id ? <TextField id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="Add a reason when you change the date, the owner or what counts as done. The others see it in the history." /> : null}
+    {id ? <TextField placeholder="Example: The venue changed the hall" id="deliverable-reason" name="reason" label="Why are you changing it?" maxLength={2000} error={errors.reason} hint="Add a reason when you change the date, the owner or what counts as done. The others see it in the history." /> : null}
   </fieldset>
 
   if (!id) return <section className="tl-create dv-create" aria-label="New deliverable"><h2>New deliverable</h2>

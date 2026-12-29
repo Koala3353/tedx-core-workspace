@@ -391,7 +391,7 @@ function QuickAddConfirm({ draft, committees, actor, termId, people, managed, on
 
   return <form className="palette__confirm" onSubmit={event => { event.preventDefault() }}>
     <p className="palette__confirm-title">New task</p>
-    <label className="palette__field"><span>Title</span><input ref={first} value={title} maxLength={240} required onChange={event => setTitle(event.target.value)} /></label>
+    <label className="palette__field"><span>Title</span><input placeholder="Example: Book the sound check" ref={first} value={title} maxLength={240} required onChange={event => setTitle(event.target.value)} /></label>
     {mentionNote ? <p className={`palette__hint palette__hint--note${mention && canAssign && !picked ? ' is-warn' : ''}`} role="status">{mentionNote}</p> : null}
     <div className="palette__chips">
       <label className="palette__field"><span>Committee</span>

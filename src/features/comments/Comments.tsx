@@ -141,11 +141,11 @@ function Composer({ api, workId, item, onSaved }: { api: CommentsApi; workId: st
     <fieldset disabled={locked}>
       <TextAreaField id={fieldId + '-body'} label={item ? 'Update' : 'What changed?'} value={body} maxLength={8000} readOnly={!canWrite} autoFocus={!item}
         error={bodyError || undefined} onChange={e => { setBody(e.target.value); setBodyError('') }} />
-      {item && (canWrite || item.canRedact) ? <TextField id={fieldId + '-reason'} label="Why are you changing it?" value={reason} maxLength={2000} onChange={e => setReason(e.target.value)} /> : null}
+      {item && (canWrite || item.canRedact) ? <TextField placeholder="Example: Fixed the wrong date" id={fieldId + '-reason'} label="Why are you changing it?" value={reason} maxLength={2000} onChange={e => setReason(e.target.value)} /> : null}
       {canWrite ? <div className="cm-form__more"><Disclosure title={item ? 'Mentions' : 'Mentions and drafts'} meta={[draft ? 'Draft' : '', mentions.length ? `${mentions.length} picked` : ''].filter(Boolean).join(' · ') || undefined} flush>
         {!item ? <Checkbox checked={draft} onChange={e => setDraft(e.target.checked)} label="Save as a draft" hint="Only you can see it until you publish it." /> : null}
         <div className="cm-form__search">
-          <TextField id={fieldId + '-search'} label="Mention someone" value={search} maxLength={100} onChange={e => setSearch(e.target.value)}
+          <TextField placeholder="Type a name" id={fieldId + '-search'} label="Mention someone" value={search} maxLength={100} onChange={e => setSearch(e.target.value)}
             onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); find() } }} />
           <Button variant="secondary" size="sm" pending={finding} pendingLabel="Searching…" onClick={() => find()}>Search</Button>
         </div>

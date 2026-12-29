@@ -136,7 +136,7 @@ function SubmitSheet({ open, item, readiness, api, onClose, onConflict, onDone }
   return <Sheet open={open} onClose={onClose} title="Send for checking" description={`${item.leadUnit ? `A head of ${item.leadUnit.name} or a PM` : 'A head or a PM'} compares it with what counts as done.`}
     footer={<SheetActions><Button block pendingLabel="Sending…" successLabel="Sent" onClick={go}>Send for checking</Button><Button block variant="quiet" onClick={onClose}>Not yet</Button></SheetActions>}>
     <div className="dv-sheet"><Criteria item={item} />
-      <TextAreaField id={id} label="What did you finish?" hint="Paste the links here, with a short line about each one." maxLength={4000} value={text} onChange={e => { setText(e.target.value); setError('') }} />
+      <TextAreaField placeholder="Example: The poster is final and uploaded to our folder" id={id} label="What did you finish?" hint="Paste the links here, with a short line about each one." maxLength={4000} value={text} onChange={e => { setText(e.target.value); setError('') }} />
       <ErrorLine text={error} /></div>
   </Sheet>
 }
@@ -162,7 +162,7 @@ function ReviewSheet({ open, item, readiness, api, comments, files, onClose, onC
     footer={back ? <SheetActions><Button block pendingLabel="Sending…" successLabel="Sent back" onClick={sendBack}>Send it back</Button><Button block variant="quiet" onClick={() => { setBack(false); setError('') }}>Go back to checking</Button></SheetActions>
       : <SheetActions><SlideConfirm action="accept" doneLabel="Accepted" onConfirm={accept} onDone={() => onDone(true)} /><Button block variant="secondary" onClick={() => { setBack(true); setError('') }}>Send it back</Button></SheetActions>}>
     <div className="dv-sheet">
-      {back ? <TextAreaField id={id} label="What needs to change?" maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
+      {back ? <TextAreaField placeholder="Example: Please use the new logo and add the date" id={id} label="What needs to change?" maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
         : <><Criteria item={item} />
           <div className="dv-crit"><h3>What {item.owner.name} sent</h3><p className="record-text">{readiness.submittedEvidence ?? 'They didn\'t leave a note, but you can look at the files and updates.'}</p></div>
           {files}
@@ -187,6 +187,6 @@ function ReopenSheet({ open, takeBack, item, readiness, api, comments, onClose, 
   const label = takeBack ? 'Take it back' : 'Reopen it'
   return <Sheet open={open} onClose={onClose} title={label} description="It goes back to being worked on, and then someone checks it again."
     footer={<SheetActions><Button block pendingLabel="Saving…" successLabel="Open again" onClick={go}>{label}</Button><Button block variant="quiet" onClick={onClose}>Leave it as it is</Button></SheetActions>}>
-    <div className="dv-sheet"><TextAreaField id={id} label="Why?" hint="This also shows under Updates." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} /><ErrorLine text={error} /></div>
+    <div className="dv-sheet"><TextAreaField placeholder="Example: The plan changed, so we no longer need this" id={id} label="Why?" hint="This also shows under Updates." maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} /><ErrorLine text={error} /></div>
   </Sheet>
 }

@@ -34,13 +34,17 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | Loading logo | the logo stays still while a short red run travels along the dots below it; `done()` fades it out | 1.6s a run, loops | `loader(el, { label, short })` |
 | Loading logo, measured | the dots fill with red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
 | Particle loader | 84 red and white dots gather into a ring, and a bright arc runs round it | waits 180ms, gathers in 500ms, stays for at least 360ms, leaves in 220ms | `pageLoader({ label })`, `particles(el)` |
+| Section loader | the same ring, or five dots passing a wave for one or two rows | waits 300ms | `sectionLoader(el, { rows, label })` |
+| Small loader | light runs round eight dots | 900ms a turn, loops | `.tx-dotring`, and built into **Button** and **Toaster** |
+| Dot pictures | 340 dots form an icon, and the same dots fly into the next one | about 700ms a change | `dotShape(el, { picture })` |
 | Finish | the red bar breaks into 620 particles that circle while the work is saved, then settle into a red circle; a white check is drawn, and one ripple runs through | about 2.6s in all | `slide(btn, { onConfirm })`, `finish(el)` |
 
 ### The particle standard
 
-- Particles mean one of two things: something is opening, or something final has been saved. They are never decoration.
+- Particles mean one of three things: something is loading, something has been saved, or this step deserves attention (one **Dot picture** in a view). They are never background decoration.
 - They are small round dots in the accent red, with about one in seven in the text colour. There is no glow, no trail and no other colour.
-- They always form a circle, in the centre of what they cover, and they come to rest or disappear.
+- They always form a clear shape, which is a ring, a circle, a short row or one icon. They never drift freely across a page, and they never form the logo or a letter.
+- Every loader comes from this family, so a plain spinner is never used.
 - They are drawn on one canvas, and they stop when the work ends.
 
 The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the dots below it, outside the clear space.
@@ -50,7 +54,7 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 | Name | Motion | Helper |
 |---|---|---|
 | Press | scale 0.97 in 110ms, spring back | built into `.tx-btn` |
-| Button morph | button collapses to a circle with a conic spinner, then springs out green with a drawn tick and label, holds 1.4s | `morph(btn, promise)` |
+| Button morph | button collapses to a circle where light runs round eight dots, then springs out green with a drawn tick and label, holds 1.4s | `morph(btn, promise)` |
 | Nudge | 4px left, right, back in 240ms | `nudge(el)` |
 | Checkbox | green fill pops from 0.4 on `spring-pop`, tick draws in 320ms | `.tx-check` |
 | Switch | knob stretches to 33px while pressed, lands on `spring-settle` | `.tx-switch` |
@@ -78,6 +82,6 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
 - Entrances become a short fade, and bars appear at full length.
 - Skeleton sweeps are hidden, while confetti and nudges are skipped.
-- The particle ring stands still, and the finish is replaced by a plain check.
+- The particle ring and dot pictures stand still, and the finish is replaced by a plain check.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.

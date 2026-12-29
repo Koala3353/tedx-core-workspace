@@ -230,14 +230,14 @@ function LinkForm({ api, termId, unitId, link, onDone }: { api: CommitteeLinksAp
     <div className="form-field">
       <label htmlFor={id + '-title'}>Name</label>
       {link ? null : <p className="field-hint" id={id + '-title-hint'}>If you leave this empty, we name it after the kind of link.</p>}
-      <input id={id + '-title'} maxLength={TITLE_MAX} value={title} aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? id + '-title-error' : link ? undefined : id + '-title-hint'}
+      <input placeholder="Example: Logistics master tracker" id={id + '-title'} maxLength={TITLE_MAX} value={title} aria-invalid={titleError ? true : undefined} aria-describedby={titleError ? id + '-title-error' : link ? undefined : id + '-title-hint'}
         onChange={e => { titleTouched.current = true; setTitle(e.target.value); if (titleError) setTitleError('') }} />
       {titleError ? <p className="field-error" id={id + '-title-error'}>{titleError}</p> : null}
     </div>
     <div className="form-field">
       <label htmlFor={id + '-note'}>Note (optional)</label>
       <p className="field-hint" id={id + '-note-hint'}>Say what it's for, or who keeps it up to date.</p>
-      <input id={id + '-note'} maxLength={NOTE_MAX} value={note} aria-describedby={id + '-note-hint'} onChange={e => setNote(e.target.value)} />
+      <input placeholder="Example: Update this every Friday" id={id + '-note'} maxLength={NOTE_MAX} value={note} aria-describedby={id + '-note-hint'} onChange={e => setNote(e.target.value)} />
     </div>
     <label className="quick-links__check"><input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} /> Pin to the top</label>
     {error ? <p className="field-error" role="alert">{error}</p> : null}

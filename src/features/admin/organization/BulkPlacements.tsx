@@ -126,7 +126,7 @@ export function BulkEditor({ v, ctx, selected, change, close, done, leaveOut }: 
       <details className="organization-bulk-rows"><summary>{rows.length === 1 ? '1 change' : rows.length + ' changes'} to publish</summary>
         <ol>{rows.map((r, i) => <li key={i}>{r.label}</li>)}</ol></details>
       <fieldset className="organization-editor" disabled={locked}>
-        <TextField id="organization-bulk-reason" label="Change reason" required maxLength={1000} value={reason}
+        <TextField placeholder="Example: New members joined this term" id="organization-bulk-reason" label="Change reason" required maxLength={1000} value={reason}
           hint="This is saved with every change in this batch." onChange={e => { setReason(e.target.value); setConfirmed(false) }} />
         <Button variant="secondary" pending={previewing} pendingLabel="Checking impact…" disabled={!rows.length} onClick={() => void check()}>Preview impact</Button>
       </fieldset>

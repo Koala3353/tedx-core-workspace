@@ -112,7 +112,7 @@ export function ProfileEditor({ api, termId, onDirtyChange, onSaved }: {
   if (!current) return <div className="profile-editor"><SectionLoader rows={4} /></div>
 
   return <form ref={form} className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>
-    {canRename ? <TextField id="profile-display-name" label="Display name" maxLength={160} autoComplete="name" value={name}
+    {canRename ? <TextField placeholder="Example: Juan dela Cruz" id="profile-display-name" label="Display name" maxLength={160} autoComplete="name" value={name}
       hint="This is how your name shows on tasks, the directory and pickers, but older records keep the name used at the time."
       error={touched && problems.name ? problems.name : undefined}
       onChange={event => { setName(event.target.value); setError('') }} /> : null}

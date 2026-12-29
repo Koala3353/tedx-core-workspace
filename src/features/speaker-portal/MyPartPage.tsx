@@ -164,7 +164,7 @@ function SubmitForm({ api, termId, item, onCancel, onSaved }: { api: SpeakerPort
     </div>}
     <div className="form-field">
       <label htmlFor={id + '-note'}>{rsvp ? 'Note (optional)' : 'Anything we should know? (optional)'}</label>
-      <textarea id={id + '-note'} rows={2} maxLength={500} value={note} onChange={event => setNote(event.target.value)} />
+      <textarea placeholder="Example: I will send the final slides on Monday" id={id + '-note'} rows={2} maxLength={500} value={note} onChange={event => setNote(event.target.value)} />
     </div>
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     <div className="speaker-form__actions">

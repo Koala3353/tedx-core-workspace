@@ -15,42 +15,71 @@
     // Set by src/features/auth/redirects.ts once someone has signed in on this device.
     known = window.localStorage.getItem('tedx-workspace-had-session') === '1'
   } catch { /* Storage optional. */ }
-  var state = { mode: short ? 'short' : 'full', start: -1, released: false, progress: progress }
+  var state = { mode: short ? 'short' : 'full', start: -1, released: false, step: 0, since: 0, progress: progress, reach: reach }
   window.__tedxBoot = state
   root.setAttribute('data-boot', state.mode)
   root.classList.add('boot-wait')
 
-  // The status line follows the time a load usually takes, not the load itself: it slows down as it
-  // nears the end and never says it is finished until the app is. The slow and offline lines are real.
-  var steps = known
-    ? [[0, 'Opening the workspace'], [0.2, 'Checking your sign-in'], [0.45, 'Getting your tasks'], [0.68, 'Loading the calendar'], [0.86, 'Almost ready']]
-    : [[0, 'Opening the workspace'], [0.35, 'Loading the fonts'], [0.6, 'Getting the sign-in page'], [0.86, 'Almost ready']]
-  var SLOW_MS = 8000
+  // The bar follows three real steps: the app's code is loading, the sign-in is being checked, and the
+  // page is being filled. main.tsx and router.tsx report each one with reach(). Inside a step it only
+  // creeps towards that step's limit, so it can never race ahead and then stand still near the end.
+  var LIMITS = [0.42, 0.74, 0.95], CREEP_MS = 2600, SLOW_MS = 7000, STUCK_MS = 13000
+  var words = ['Opening the workspace', known ? 'Checking your sign-in' : 'Getting the sign-in page', known ? 'Getting your tasks' : 'Almost ready']
+  var failed = false
+  function reach(step) { if (step > state.step) { state.step = step; state.since = performance.now() } }
 
   /** Runs the dots, the text and the count inside a boot screen. Returns a function that ends them. */
-  function progress(screen, pace) {
+  function progress(screen) {
     var box = screen && screen.querySelector('.boot-progress')
     if (!box) return function () {}
     var text = box.querySelector('.boot-progress__text'), count = box.querySelector('.boot-progress__count')
-    var began = performance.now(), timer = 0
-    function show(part, words) {
+    var began = performance.now(), timer = 0, shown = 0, last = began, again = null
+    function show(part, line) {
       box.style.setProperty('--boot-p', part.toFixed(3))
       count.textContent = Math.round(part * 100) + '%'
-      if (text.textContent !== words) text.textContent = words
+      if (text.textContent !== line) text.textContent = line
+    }
+    // A way out, in case something really has stalled.
+    function offerRetry() {
+      if (again) return
+      again = document.createElement('button')
+      again.type = 'button'
+      again.className = 'boot-retry'
+      again.textContent = 'Try again'
+      again.addEventListener('click', function () { window.location.reload() })
+      box.parentNode.appendChild(again)
     }
     function tick() {
-      var time = performance.now() - began
-      var part = 0.97 * (1 - Math.exp(-time / pace))
-      var words = steps[0][1]
-      for (var i = 0; i < steps.length; i++) if (part >= steps[i][0]) words = steps[i][1]
-      if (time > SLOW_MS) words = window.navigator.onLine === false ? 'You seem to be offline' : 'Still loading, your connection may be slow'
-      show(part, words)
+      var now = performance.now(), time = now - began, step = state.step
+      var from = step ? LIMITS[step - 1] : 0, inStep = now - Math.max(state.since, began)
+      var goal = from + (LIMITS[step] - from) * (1 - Math.exp(-inStep / CREEP_MS))
+      // Catch up smoothly when a step finishes early.
+      shown = Math.max(shown, shown + (goal - shown) * Math.min(1, (now - last) / 260))
+      last = now
+      var line = words[step]
+      if (failed) line = 'Part of the workspace could not load'
+      else if (window.navigator.onLine === false) line = 'You seem to be offline'
+      else if (time > STUCK_MS) line = 'This is taking too long'
+      else if (time > SLOW_MS) line = 'This is taking a little longer than usual'
+      if (failed || time > STUCK_MS) offerRetry()
+      show(shown, line)
     }
     tick()
     // Uneven steps, the way real loading moves.
-    ;(function next() { timer = window.setTimeout(function () { tick(); next() }, 60 + Math.random() * 130) })()
-    return function (done) { window.clearTimeout(timer); if (done) show(1, 'Ready') }
+    ;(function next() { timer = window.setTimeout(function () { tick(); next() }, 60 + Math.random() * 110) })()
+    return function (done) { window.clearTimeout(timer); if (again) again.remove(); if (done) show(1, 'Ready') }
   }
+
+  // An old copy of the page asks for app files that a new version has replaced. Without this, the
+  // screen would stay up for good. Fetch the page fresh once, and then say so and offer the button.
+  window.addEventListener('error', function (event) {
+    var tag = event.target && event.target.tagName
+    if (state.released || state.step > 0 || tag !== 'SCRIPT') return
+    var tried = true
+    try { tried = window.sessionStorage.getItem('tedx-boot-retry') === '1'; window.sessionStorage.setItem('tedx-boot-retry', '1') } catch { /* Storage optional: offer the button instead. */ }
+    if (tried || window.navigator.onLine === false) { failed = true; return }
+    window.location.reload()
+  }, true)
 
   var decoded = false
   function go() {
@@ -58,7 +87,7 @@
     if (document.visibilityState === 'hidden') return
     state.start = performance.now()
     root.classList.remove('boot-wait')
-    state.finish = progress(document.getElementById('boot'), short ? 550 : 1100)
+    state.finish = progress(document.getElementById('boot'))
   }
   function ready() { decoded = true; go() }
 

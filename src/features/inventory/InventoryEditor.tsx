@@ -119,7 +119,7 @@ export function InventoryEditor({choice,api,term,workspace,item,loan,checking,al
     }else setLocalError('Fill in the required fields.')
   }
   const input=(name:string,nameLabel:string,options:Omit<ComponentProps<typeof TextField>,'id'|'label'|'value'|'onChange'>={})=>
-    <TextField id={id+name} label={nameLabel} value={fields[name]} onChange={e=>field(name,e.target.value)}
+    <TextField placeholder={{name:'Example: Extension cord, 5 meters',location:'Example: Org room, second shelf',quantity:'Example: 4'}[name]} id={id+name} label={nameLabel} value={fields[name]} onChange={e=>field(name,e.target.value)}
       error={fieldError?.field===name?fieldError.message:undefined} {...options}/>
   const conditionFields=<fieldset className="inventory-condition"><legend>Condition (required)</legend>
     <label><input name={id+'condition'} type="radio" value="usable" checked={fields.condition==='usable'}

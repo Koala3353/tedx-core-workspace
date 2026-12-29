@@ -182,7 +182,7 @@ export function buildSections(rows: OverviewRow[], announcements: Announcement[]
   const shown = new Set(rows.map(hrefFor))
   sections.comingUp = events
     .filter(event => !(event.href && shown.has(event.href)))
-    .filter(event => event.state !== 'cancelled' && Number.isFinite(eventStart(event)) && (eventEnd(event) > now.getTime() || eventStart(event) >= now.getTime()))
+    .filter(event => event.state !== 'cancelled' && !event.done && Number.isFinite(eventStart(event)) && (eventEnd(event) > now.getTime() || eventStart(event) >= now.getTime()))
     .sort((a, b) => eventStart(a) - eventStart(b))
     .slice(0, 2)
     .map(event => fromEvent(event, now))

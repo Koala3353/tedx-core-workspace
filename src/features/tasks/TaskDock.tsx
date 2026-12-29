@@ -261,7 +261,7 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
         <Button block variant="quiet" onClick={() => setStuckOpen(false)}>Cancel</Button>
       </SheetActions>}>
       <RadioGroup label="Reason" value={reason} onChange={setReason} options={reasons.map(r => ({ value: r.value, label: r.label }))} />
-      <TextAreaField id={`stuck-${item.id}`} label={<>Anything {tell.short} should know? <span className="muted">Optional</span></>} maxLength={1500} value={stuckNote} onChange={e => setStuckNote(e.target.value)} />
+      <TextAreaField placeholder="Example: The files are in our shared folder" id={`stuck-${item.id}`} label={<>Anything {tell.short} should know? <span className="muted">Optional</span></>} maxLength={1500} value={stuckNote} onChange={e => setStuckNote(e.target.value)} />
     </Sheet>
 
     <Sheet open={reviewOpen} onClose={() => setReviewOpen(false)} title="Send for review"
@@ -270,7 +270,7 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
         <Button block pendingLabel="Sending…" successLabel="Sent for review" onClick={() => sendForReview()}>Send for review</Button>
         <Button block variant="quiet" onClick={() => setReviewOpen(false)}>Cancel</Button>
       </SheetActions>}>
-      <TextAreaField id={`review-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
+      <TextAreaField placeholder="Example: Booked the room and saved the receipt in our folder" id={`review-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
         value={reviewNote_} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
     </Sheet>
 
@@ -284,7 +284,7 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
         <SlideConfirm action="mark done" onConfirm={finishWithNote} onDone={() => { setFinishOpen(false); onChanged(finished.current, 'Marked done. Nice work.', 'done') }} />
         <Button block variant="quiet" onClick={() => setFinishOpen(false)}>Cancel</Button>
       </SheetActions>}>
-      <TextAreaField id={`finish-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
+      <TextAreaField placeholder="Example: Booked the room and saved the receipt in our folder" id={`finish-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
         value={reviewNote_} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
     </Sheet>
   </div>

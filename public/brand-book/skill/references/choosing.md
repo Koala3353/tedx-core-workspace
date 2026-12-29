@@ -72,9 +72,11 @@ Several components do similar work, so this page says which one suits each situa
 | Situation | Use |
 |---|---|
 | A button is working | The busy state of **Button** |
-| The page or a section is loading, and its layout is known | **Skeleton** |
+| A list or a section is loading | **Particle loader**, with `sectionLoader()` |
+| An article or a form is loading, and its exact layout matters | **Skeleton** |
 | The length of the wait is known | **Progress** |
-| Another page is opening, or the layout is not known | **Particle loader** |
+| Another page is opening | **Particle loader**, with `pageLoader()` |
+| A welcome step, the end of a process or the main empty page | **Dot pictures** |
 | The first visit, when the whole site is loading | **Loading logo** |
 
 ## How many at once

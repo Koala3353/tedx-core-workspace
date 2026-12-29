@@ -8,7 +8,7 @@ import type{CalendarSyncApi}from '../integrations/calendar/api'
 export type RedactedField='title'|'location'|'description'
 /** full: every detail the viewer may see; title: title and time only; busy: a "Busy" block (another committee's event). */
 export type EventDetail='full'|'title'|'busy'
-export type CalendarEvent=ExportEvent&{visibility:'core'|'unit'|'restricted';unitId:string|null;source:'local'|'start'|'deadline'|'booking';href:string|null;canEdit:boolean;detail?:EventDetail;redacted?:RedactedField[];hiddenBy?:'committee'|'owner'|'org'|null}
+export type CalendarEvent=ExportEvent&{visibility:'core'|'unit'|'restricted';unitId:string|null;source:'local'|'start'|'deadline'|'booking';href:string|null;canEdit:boolean;/** A task or deliverable date whose work is finished. */done?:boolean;detail?:EventDetail;redacted?:RedactedField[];hiddenBy?:'committee'|'owner'|'org'|null}
 export type CalendarResult={items:CalendarEvent[];total:number;hasMore:boolean;units:{id:string;name:string}[];managedUnits:{id:string;name:string}[];canCreate:boolean;canPublishCore:boolean;refreshedAt:string}
 export type CalendarCommand={term:string;id:string|null;version:number;values:Record<string,string|boolean|null>}
 export interface CalendarApi{sync?:CalendarSyncApi;read(term:string,from:string,to:string,unit:string|null,page:number):Promise<CalendarResult>;one(term:string,key:string):Promise<CalendarEvent|null>;run(command:CalendarCommand,key:string):Promise<CommandResult<{workItemId:string;version:number;key:string}>>}

@@ -253,7 +253,7 @@ function ReplyBox({ api, data, inbox, developerName, next, setNext, onChange, on
     onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); button.current?.click() } }}>
     {inbox ? <SegmentedTabs as="radio" size="sm" label="Who sees this" value={mode} onChange={setMode}
       options={[{ value: 'reply', label: `Reply to ${data.viewer.requester ? 'yourself' : them}` }, { value: 'internal', label: 'Private note' }]} /> : null}
-    <TextAreaField id={`fr-reply-${data.id}`} label={internal ? 'Private note, only developers see it' : inbox ? 'Your reply' : data.status === 'needs_info' ? `Answer ${developerName}` : `Reply to ${developerName}`}
+    <TextAreaField placeholder={internal ? 'Example: Only happens on older iPhones' : 'Example: Thank you! This is fixed now. Please refresh the page.'} id={`fr-reply-${data.id}`} label={internal ? 'Private note, only developers see it' : inbox ? 'Your reply' : data.status === 'needs_info' ? `Answer ${developerName}` : `Reply to ${developerName}`}
       rows={3} maxLength={4000} value={body} onChange={e => write(e.currentTarget.value)} error={error} />
     <div className="fr-reply__tools">
       <ImagePicker picker={picker} compact />

@@ -138,16 +138,16 @@ function FileEditor({ api, workId, page, onSaved, uploadsOnly, guardPending }: {
     <fieldset disabled={locked} className="fl__fs">
       {!uploadsOnly ? <div className="fl__quick">
         <div className="fl__quickrow">
-          <TextField id={fid + '-url'} name="url" type="url" inputMode="url" maxLength={2048} label="Add a link" hint="Paste a link to a Drive folder or file, a Google Doc, Sheet or Form, or a Canva design, then press Add link." onChange={() => setError('')} />
-          <TextField id={fid + '-name'} name="name" maxLength={160} label="Name it (optional)" hint="For example Run sheet. If you leave this empty, we use the file type." />
+          <TextField placeholder="https://drive.google.com/..." id={fid + '-url'} name="url" type="url" inputMode="url" maxLength={2048} label="Add a link" hint="Paste a link to a Drive folder or file, a Google Doc, Sheet or Form, or a Canva design, then press Add link." onChange={() => setError('')} />
+          <TextField placeholder="Example: Sponsor list" id={fid + '-name'} name="name" maxLength={160} label="Name it (optional)" hint="For example Run sheet. If you leave this empty, we use the file type." />
         </div>
         <Disclosure title="More details" flush>
           <div className="fl__stack">
             <SelectField id={fid + '-existing'} name="existing" label="Is this a new version of a link already here?" onChange={e => setSourceVersion(page.assets.find(a => a.id === e.target.value)?.version ?? null)}>
               <option value="">No, it's a new link</option>{page.assets.filter(a => a.kind === 'working_link' && a.origin_work_item_id === workId).map(a => <option key={a.id} value={a.id}>{a.filename} · version {a.version}</option>)}
             </SelectField>
-            <TextAreaField id={fid + '-notes'} name="notes" maxLength={2000} label="Who owns it and who can open it" hint="If you leave this empty, it says the file's own sharing settings apply." />
-            <TextField id={fid + '-label'} name="label" maxLength={120} label="Version label" hint="For example Final v3. If you leave this empty, it says Working copy." />
+            <TextAreaField placeholder="Example: Logistics owns it, and the core team can open it" id={fid + '-notes'} name="notes" maxLength={2000} label="Who owns it and who can open it" hint="If you leave this empty, it says the file's own sharing settings apply." />
+            <TextField placeholder="Example: Final, 12 March" id={fid + '-label'} name="label" maxLength={120} label="Version label" hint="For example Final v3. If you leave this empty, it says Working copy." />
           </div>
         </Disclosure>
         <div><Button variant="secondary" icon={<Link2 size={18} aria-hidden="true" />} pending={busy === 'link'} pendingLabel="Adding…" onClick={() => act('link')}>Add link</Button></div>

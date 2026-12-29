@@ -7,6 +7,7 @@ The label floats up and shrinks on `spring-snappy` when the field has focus or a
 **What you provide:** a `.tx-tf` wrapper with a `.tx-tf__box` that holds the `.tx-tf__input`, then the `.tx-tf__label` after it, and optional `.tx-tf__tools` for a clear button, a show toggle or the tick. Add a `.tx-hint` under the box. Then call `TEDxStage.field(wrapper, { validate, emptyMessage })`, `TEDxStage.counter(textarea, { max })` and `TEDxStage.phone(input)`, whose `check()` you can pass to `validate`.
 
 **Rules**
+- Give every field sample text in `placeholder`, such as "Example: Juan dela Cruz", so people see the kind of answer you expect. It appears in grey when the field has focus, after the label has moved up, and it disappears once they type. Never put a rule or an instruction only there, because it is gone when they need it.
 - The label is the field's name, while the hint answers the question the field raises in one full sentence.
 - Errors say what to do next, such as "Please enter your full name as it should appear on your ticket." They show after blur, then clear the moment the value is fixed.
 - Use the "Show" toggle for access codes and other short secrets, and never for a real password on the public site.

@@ -158,6 +158,8 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Placeholders | `.tx-skel` with `TEDxStage.skeleton(el).done(content)` |
 | A page or section is opening | `TEDxStage.pageLoader({ label })` with `.start()` and `.stop()`, or `TEDxStage.particles(el, { label })` inside an element |
+| A list or section is loading | `TEDxStage.sectionLoader(el, { rows, label })`, then `.done()`. Inside text, `<span class="tx-dotring">`. Buttons and toasts already have it |
+| A picture made of dots | `.tx-dotpic` + `TEDxStage.dotShape(el, { picture: svg, motion })`, `.show(next)`, `.pulse()`. One in each view |
 | A final step | a normal button that opens a dialog holding `<button class="tx-slide">` + `TEDxStage.slide(btn, { action, onConfirm, onDone, doneLabel, onError })`. Never leave the slider on the page |
 | Email | templates in `assets/email/`, with the rules in `references/email.md` |
 | Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, `.say(text)` for the line below it, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |

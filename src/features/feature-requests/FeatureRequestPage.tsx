@@ -142,9 +142,9 @@ const kinds = [
   { value: 'feature' as const, label: <span className="fr-kind"><Lightbulb size={18} aria-hidden="true" />I have an idea</span>, hint: 'Something new, or something that could work better.' },
 ]
 const words = {
-  bug: { label: 'What happened?', hint: 'Say what you tapped and what you saw. A few words are enough.' },
-  idea: { label: 'What would help?', hint: 'Describe it in your own words, and say what you would use it for. New ideas can take up to 7 days.' },
-  message: { label: 'What would you like to ask?', hint: 'The answer comes here, under My reports.' },
+  bug: { label: 'What happened?', hint: 'Say what you tapped and what you saw. A few words are enough.', sample: 'Example: I tapped Save on a task and nothing happened' },
+  idea: { label: 'What would help?', hint: 'Describe it in your own words, and say what you would use it for. New ideas can take up to 7 days.', sample: 'Example: A way to copy a task, so I can reuse it every week' },
+  message: { label: 'What would you like to ask?', hint: 'The answer comes here, under My reports.', sample: 'Example: How do I add someone to my committee?' },
 }
 
 function ReportForm({ api, termId, memberId, developer, prefill, role, mine, basePath, onSent }: {
@@ -272,7 +272,7 @@ function ReportForm({ api, termId, memberId, developer, prefill, role, mine, bas
       {kind ? <>
         {restored ? <p className="fr-callout fr-restored" role="status"><span>Your draft is still here from last time.</span>
           <button type="button" className="fr-textbtn" onClick={startOver}>Start over</button></p> : null}
-        <TextAreaField id="fr-details" label={w.label} hint={w.hint} rows={4} maxLength={4000} value={details} error={error}
+        <TextAreaField placeholder={w.sample} id="fr-details" label={w.label} hint={w.hint} rows={4} maxLength={4000} value={details} error={error}
           onChange={e => { setDetails(e.currentTarget.value); if (error) setError(undefined) }} />
         {similar.length ? <div className="fr-similar" role="status">
           <p>You already sent something like this. Replying there keeps it in one place.</p>
@@ -283,7 +283,7 @@ function ReportForm({ api, termId, memberId, developer, prefill, role, mine, bas
 
         <Disclosure title="What we attach" meta="See or change" onOpenChange={open => { if (open) setPreview(snapshot()) }}>
           <div className="fr-stack fr-tech">
-            <TextField id="fr-page" label="Page it is about" value={pagePath} maxLength={400} onChange={e => setPagePath(e.currentTarget.value)}
+            <TextField placeholder="Example: Calendar" id="fr-page" label="Page it is about" value={pagePath} maxLength={400} onChange={e => setPagePath(e.currentTarget.value)}
               hint="Change this if it happened somewhere else." />
             <SwitchRow title="Include recent activity" checked={includeLogs} onChange={next => { setIncludeLogs(next); setPreview(snapshot()) }}
               onText={activityLine(preview)} offText="Only the page, device and app version are sent." />

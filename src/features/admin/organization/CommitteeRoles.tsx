@@ -145,7 +145,7 @@ function RoleEditor({ save, data, positions, selection, term, identity, initialR
         <TextField id="seat-to" label="Ends · Manila time" type="datetime-local" required value={f.to} onChange={event => change({ to: event.target.value })} />
         {role?.administrator && <p>This role grants access to workspace Administration and role assignment.</p>}
       </>}
-      <TextField id="seat-reason" label="Why are you changing this?" required maxLength={1000} value={f.reason} onChange={event => change({ reason: event.target.value })} />
+      <TextField placeholder="Example: The committee added a deputy head" id="seat-reason" label="Why are you changing this?" required maxLength={1000} value={f.reason} onChange={event => change({ reason: event.target.value })} />
       <label><input type="checkbox" checked={reviewed} onChange={event => setReviewed(event.target.checked)} /> I reviewed this assignment change.</label>
     </fieldset>
     {command.error && <p role="alert">{command.error}</p>}

@@ -51,4 +51,4 @@ function FinanceBody({data,api,requests,files,member,technical,historical,refres
  <HowThisWorks><p>Finance (FIN) approval covers the exact plan, conditions and expiry. Sending or approving a plan never records a payment.</p><p>New receipts don't change the approved plan, because Finance records each actual expense separately.</p><p>Cancelling keeps earlier versions and tracking IDs, but school requirements still apply.</p></HowThisWorks>
  </>
 }
-function TextFieldForCancel({value,locked,change}:{value:string;locked:boolean;change:(value:string)=>void}){return <div className="form-field"><label htmlFor="finance-cancel">Cancellation reason</label><input id="finance-cancel" maxLength={2000} value={value} disabled={locked} onChange={e=>change(e.target.value)}/></div>}
+function TextFieldForCancel({value,locked,change}:{value:string;locked:boolean;change:(value:string)=>void}){return <div className="form-field"><label htmlFor="finance-cancel">Cancellation reason</label><input placeholder="Example: A sponsor will cover this cost" id="finance-cancel" maxLength={2000} value={value} disabled={locked} onChange={e=>change(e.target.value)}/></div>}

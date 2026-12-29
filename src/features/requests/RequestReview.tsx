@@ -30,10 +30,10 @@ import './requests.css'
 
 type Kind='activate'|'approve'|'reject'|'request_revision'|'note'|'accepted_date'|'completed'
 type Ask='reject'|'request_revision'|'note'
-const asks:Record<Ask,{title:string;label:string;hint:string;confirm:string;done:string}>={
- request_revision:{title:'Ask for changes',label:'What needs to change?',hint:'The requester sees this and can send a new version.',confirm:'Send back for changes',done:'Sent back'},
- reject:{title:'Decline this request',label:'Why are you declining it?',hint:'The requester sees this, and declining ends this request.',confirm:'Decline request',done:'Declined'},
- note:{title:'Add a note',label:'Note',hint:'The requester, reviewers and the service head can read this. Keep personal or money details out of it.',confirm:'Add note',done:'Added'},
+const asks:Record<Ask,{title:string;label:string;sample:string;hint:string;confirm:string;done:string}>={
+ request_revision:{title:'Ask for changes',label:'What needs to change?',sample:'Example: Please add the event date and the size you need',hint:'The requester sees this and can send a new version.',confirm:'Send back for changes',done:'Sent back'},
+ reject:{title:'Decline this request',label:'Why are you declining it?',sample:'Example: We are fully booked that week',hint:'The requester sees this, and declining ends this request.',confirm:'Decline request',done:'Declined'},
+ note:{title:'Add a note',label:'Note',sample:'Example: Waiting for the file from the requester',hint:'The requester, reviewers and the service head can read this. Keep personal or money details out of it.',confirm:'Add note',done:'Added'},
 }
 const identity=(c:WorkspaceContext)=>c.termId+('memberId'in c?c.memberId:c.guestAccessId)
 
@@ -125,7 +125,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
     <Checkbox id="review-confirm" label="I checked this version and its files" checked={reviewed} aria-describedby={confirmError?'review-confirm-error':undefined} onChange={e=>{setReviewed(e.target.checked);if(e.target.checked)setConfirmError('')}}/>
     {confirmError?<p id="review-confirm-error" className="field-error" role="alert">{confirmError}</p>:null}
     {r.externalEvidenceRequired?<Checkbox label="Attach these files to the decision record" checked={m.fields.evidence==='yes'} onChange={e=>m.change({...m.fields,evidence:e.target.checked?'yes':''})}/>:null}
-    {r.actions.includes('approve')?<TextAreaField id="review-reason" label="Note for the requester (optional)" rows={2} maxLength={2000} value={m.fields.reason} onChange={e=>m.change({...m.fields,reason:e.target.value})} hint="This is sent with your approval. Keep personal or money details out of it."/>:null}
+    {r.actions.includes('approve')?<TextAreaField placeholder="Example: Approved. We will send the files on Friday." id="review-reason" label="Note for the requester (optional)" rows={2} maxLength={2000} value={m.fields.reason} onChange={e=>m.change({...m.fields,reason:e.target.value})} hint="This is sent with your approval. Keep personal or money details out of it."/>:null}
     <div className="rq-review__actions">
      {r.actions.includes('approve')?<Button pendingLabel="Saving…" successLabel="Done" onClick={e=>{if(needsConfirm())return Promise.resolve(false);return command('approve',m.fields.reason,e.currentTarget)}}>{approveLabel(r)}</Button>:null}
      {r.actions.includes('request_revision')?<Button variant="secondary" onClick={()=>openAsk('request_revision')}>Ask for changes</Button>:null}
@@ -153,7 +153,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
 
   <Sheet open={!!ask} onClose={()=>setAsk(null)} title={ask?asks[ask].title:''} initialFocus={askField}
    footer={ask?<SheetActions><Button block variant={ask==='reject'?'danger':'primary'} pendingLabel="Sending…" successLabel={asks[ask].done} onClick={e=>sendAsk(e.currentTarget)}>{asks[ask].confirm}</Button><Button block variant="quiet" onClick={()=>setAsk(null)}>Cancel</Button></SheetActions>:null}>
-   {ask?<TextAreaField ref={askField} id="review-ask-note" label={asks[ask].label} required rows={4} maxLength={2000} value={askNote} error={askError||undefined} hint={asks[ask].hint} onChange={e=>{setAskNote(e.target.value);if(e.target.value.trim())setAskError('')}}/>:null}
+   {ask?<TextAreaField placeholder={asks[ask].sample} ref={askField} id="review-ask-note" label={asks[ask].label} required rows={4} maxLength={2000} value={askNote} error={askError||undefined} hint={asks[ask].hint} onChange={e=>{setAskNote(e.target.value);if(e.target.value.trim())setAskError('')}}/>:null}
   </Sheet>
  </div>
 }

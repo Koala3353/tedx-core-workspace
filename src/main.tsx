@@ -20,6 +20,10 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}workspace-sw.js`, { updateViaCache: 'none' }).catch(() => {})
 }
 
+// The app's code is here: the opening screen moves on, and its one automatic reload is available again.
+window.__tedxBoot?.reach?.(1)
+try { sessionStorage.removeItem('tedx-boot-retry') } catch { /* Storage optional. */ }
+
 startDiagnostics()
 watchForStaleBuild()
 watchForNewBuilds()

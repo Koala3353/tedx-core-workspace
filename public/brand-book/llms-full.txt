@@ -158,6 +158,8 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Placeholders | `.tx-skel` with `TEDxStage.skeleton(el).done(content)` |
 | A page or section is opening | `TEDxStage.pageLoader({ label })` with `.start()` and `.stop()`, or `TEDxStage.particles(el, { label })` inside an element |
+| A list or section is loading | `TEDxStage.sectionLoader(el, { rows, label })`, then `.done()`. Inside text, `<span class="tx-dotring">`. Buttons and toasts already have it |
+| A picture made of dots | `.tx-dotpic` + `TEDxStage.dotShape(el, { picture: svg, motion })`, `.show(next)`, `.pulse()`. One in each view |
 | A final step | a normal button that opens a dialog holding `<button class="tx-slide">` + `TEDxStage.slide(btn, { action, onConfirm, onDone, doneLabel, onError })`. Never leave the slider on the page |
 | Email | templates in `assets/email/`, with the rules in `references/email.md` |
 | Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, `.say(text)` for the line below it, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |
@@ -817,9 +819,11 @@ Several components do similar work, so this page says which one suits each situa
 | Situation | Use |
 |---|---|
 | A button is working | The busy state of **Button** |
-| The page or a section is loading, and its layout is known | **Skeleton** |
+| A list or a section is loading | **Particle loader**, with `sectionLoader()` |
+| An article or a form is loading, and its exact layout matters | **Skeleton** |
 | The length of the wait is known | **Progress** |
-| Another page is opening, or the layout is not known | **Particle loader** |
+| Another page is opening | **Particle loader**, with `pageLoader()` |
+| A welcome step, the end of a process or the main empty page | **Dot pictures** |
 | The first visit, when the whole site is loading | **Loading logo** |
 
 ## How many at once
@@ -894,6 +898,7 @@ useEffect(() => {
 
 ## Rules
 
+- Show sample text in every field that people type in. Start it with "Example:" unless it is a link or a number pattern, and keep the label and the hint as well.
 - Repeat every check on the server, because anyone can bypass checks in a browser.
 - Ask only for what the event needs, state why, and request consent where the Data Privacy Act requires it.
 - Never state a price, a capacity or a deadline that the organising team has not confirmed.
@@ -997,13 +1002,17 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 | Loading logo | the logo stays still while a short red run travels along the dots below it; `done()` fades it out | 1.6s a run, loops | `loader(el, { label, short })` |
 | Loading logo, measured | the dots fill with red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
 | Particle loader | 84 red and white dots gather into a ring, and a bright arc runs round it | waits 180ms, gathers in 500ms, stays for at least 360ms, leaves in 220ms | `pageLoader({ label })`, `particles(el)` |
+| Section loader | the same ring, or five dots passing a wave for one or two rows | waits 300ms | `sectionLoader(el, { rows, label })` |
+| Small loader | light runs round eight dots | 900ms a turn, loops | `.tx-dotring`, and built into **Button** and **Toaster** |
+| Dot pictures | 340 dots form an icon, and the same dots fly into the next one | about 700ms a change | `dotShape(el, { picture })` |
 | Finish | the red bar breaks into 620 particles that circle while the work is saved, then settle into a red circle; a white check is drawn, and one ripple runs through | about 2.6s in all | `slide(btn, { onConfirm })`, `finish(el)` |
 
 ### The particle standard
 
-- Particles mean one of two things: something is opening, or something final has been saved. They are never decoration.
+- Particles mean one of three things: something is loading, something has been saved, or this step deserves attention (one **Dot picture** in a view). They are never background decoration.
 - They are small round dots in the accent red, with about one in seven in the text colour. There is no glow, no trail and no other colour.
-- They always form a circle, in the centre of what they cover, and they come to rest or disappear.
+- They always form a clear shape, which is a ring, a circle, a short row or one icon. They never drift freely across a page, and they never form the logo or a letter.
+- Every loader comes from this family, so a plain spinner is never used.
 - They are drawn on one canvas, and they stop when the work ends.
 
 The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the dots below it, outside the clear space.
@@ -1013,7 +1022,7 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 | Name | Motion | Helper |
 |---|---|---|
 | Press | scale 0.97 in 110ms, spring back | built into `.tx-btn` |
-| Button morph | button collapses to a circle with a conic spinner, then springs out green with a drawn tick and label, holds 1.4s | `morph(btn, promise)` |
+| Button morph | button collapses to a circle where light runs round eight dots, then springs out green with a drawn tick and label, holds 1.4s | `morph(btn, promise)` |
 | Nudge | 4px left, right, back in 240ms | `nudge(el)` |
 | Checkbox | green fill pops from 0.4 on `spring-pop`, tick draws in 320ms | `.tx-check` |
 | Switch | knob stretches to 33px while pressed, lands on `spring-settle` | `.tx-switch` |
@@ -1041,7 +1050,7 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
 - Entrances become a short fade, and bars appear at full length.
 - Skeleton sweeps are hidden, while confetti and nudges are skipped.
-- The particle ring stands still, and the finish is replaced by a plain check.
+- The particle ring and dot pictures stand still, and the finish is replaced by a plain check.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.
 
@@ -1734,6 +1743,65 @@ document.getElementById('d3f').onsubmit = function (e) {
 ```
 
 
+# Dot pictures
+
+The dots of the **Particle loader** may also form a picture: any line icon, the turning ring, or the red circle with a white check. When the picture changes, the same dots fly into the next one.
+
+Use it for a moment that deserves attention, such as a step of a welcome tour, the end of a process or the main empty page. Everyday lists use **Empty state** with a line drawing.
+
+**What you provide:** an empty `<div class="tx-dotpic">` and a 24 by 24 line icon from the **SVG library**. Then call `var art = TEDxStage.dotShape(el, { picture: '#icon-bell', motion: 'swing' })`. The picture may be a selector, an `<svg>` element or its markup, or the words `'ring'` and `'done'`.
+
+| Option | Values |
+|---|---|
+| `motion` | `breathe` (default), `swing` for something that hangs, `float` for something light, `none` |
+| `enter` | `gather` comes in from all around (default), and `rise` comes up from below |
+| `rest` | Seconds until the picture stands still. Set it for pictures that stay on a page, for example 4 |
+
+- `art.show(picture, motion)` changes the picture.
+- `art.pulse()` sends one ripple through it, when something went well.
+- The size is the width of `.tx-dotpic`, which is 112px by default. Leave free space of about a third around it.
+
+**Rules**
+- Show one dot picture in each view, and never next to a turning ring.
+- Write the message in text as well, because the picture is hidden from screen readers.
+- Use `'done'` only after the work has really been saved.
+- Never form the TEDx logo, its "x" or a letter from dots.
+- Never recolour the dots, and never add a glow.
+
+**Reduced motion:** the picture is complete from the start, and it changes at once.
+
+## Working markup
+
+```html
+<style>
+.demo-pic { display: grid; justify-items: center; gap: 8px; padding: 56px 16px 24px; text-align: center; }
+.demo-pic .tx-dotpic { width: 132px; margin-bottom: 36px; }
+.demo-pic h3, .demo-pic p { margin: 0; }
+.demo-icons { display: none; }
+</style>
+<div class="tx-frame">
+  <div class="tx-card demo-pic">
+    <div class="tx-dotpic" id="art"></div>
+    <h3 class="tx-h" id="name">Reminders</h3>
+    <p class="tx-cap">The same dots move from one picture to the next.</p>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="next">Next picture</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="pulse">Send a ripple</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="done">Finish</button>
+  </div>
+  <div class="demo-icons"><div id="i-bell"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/></svg></div><div id="i-calendar"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/></svg></div><div id="i-map-pin"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg></div><div id="i-mail"><svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></svg></div></div>
+</div>
+<script>
+var list = [['bell', 'Reminders', 'swing'], ['calendar', 'Dates', 'float'], ['map-pin', 'Venue', 'float'], ['mail', 'Email', 'breathe']], at = 0;
+var title = document.getElementById('name'), art = TEDxStage.dotShape('#art', { picture: '#i-bell svg', motion: 'swing' });
+document.getElementById('next').onclick = function () { at = (at + 1) % list.length; art.show('#i-' + list[at][0] + ' svg', list[at][2]); title.textContent = list[at][1]; };
+document.getElementById('pulse').onclick = function () { art.pulse(); };
+document.getElementById('done').onclick = function () { art.show('done'); title.textContent = 'Everything is set'; };
+</script>
+```
+
+
 # Email
 
 The standard layout for every email that the event sends: the whole logo beside red dots, one card, and one red button. It is the layout that the core team dashboard sends with, prepared for the event website.
@@ -2298,21 +2366,33 @@ The page header states where the reader is, what the state is and what they can 
 
 # Particle loader
 
-A ring of small red and white dots gathers in the centre and turns while the next page or a section opens. It is the loader of the core team dashboard, and its dots are the same ones that finish **Slide to confirm**.
+One family of red and white dots covers every wait. The largest is a ring that gathers in the centre and turns while the next page or a section opens. It is the loader of the core team dashboard, and its dots are the same ones that finish **Slide to confirm**.
 
-Use it when a page change or a section takes a noticeable moment and the layout is not known. When the layout is known, use **Skeleton**, and for the first load of the whole site, use **Loading logo**.
+| What is loading | Use |
+|---|---|
+| The whole site, on the first visit | **Loading logo** |
+| The next page | `pageLoader()`, the ring in the centre of the screen |
+| A list or a section | `sectionLoader()`, the ring in the space that the content will fill |
+| One or two rows | `sectionLoader(el, { rows: 1 })`, a short wave of dots |
+| A line of text or a field | `<span class="tx-dotring" aria-hidden="true"></span>`, which takes the size and colour of the text |
+| A button or a toast | Built in, so nothing needs to be added |
 
 **Over a page:** create one with `var loader = TEDxStage.pageLoader({ label })`, call `loader.start()` when someone selects a link, and call `loader.stop()` when the new page is ready. Pass `within` to cover one section, which needs `position: relative`.
 
 - A page that opens within 180ms never shows it, and once it appears it stays for at least 360ms. It therefore never flickers, so call `start()` every time and let the helper decide.
+- Pass `icon` with a line icon from the **SVG library**, and the ring turns into the icon of the page that is opening whenever the wait lasts longer than 1.3 seconds.
 - The page behind dims a little, and it still accepts taps, so a visitor may change their mind.
+
+**In a list or a section:** call `var wait = TEDxStage.sectionLoader(el, { rows: 5, label: 'Loading the tasks' })` on an empty element, and then `wait.done()` before the content is added. It waits 300ms before it draws anything, and it holds the space open so that nothing jumps.
+
+**On an error page:** pass `mood: 'broken'` to `particles()` when something failed, or `mood: 'lost'` when the page does not exist. Hide the label with `label: false` and write the message beside it.
 
 **Inside an element:** call `TEDxStage.particles(el, { label })` on an empty element, and then `done()` when the content arrives. Add `tx-ptc--sm` (64px) for a card or `tx-ptc--lg` (200px) for an empty page. The label is shown below the ring, and `label: false` hides it from sight while screen readers still announce the wait.
 
 **Rules**
-- Show one ring at a time, always in the centre of what is loading.
+- Show one large ring at a time, always in the centre of what is loading.
 - The dots are the accent red with a few in the text colour. Never recolour them, add a glow or place the logo inside the ring.
-- Never use it inside a button, because **Button** has its own busy state.
+- Only the button that was pressed shows its loader. The others wait without one.
 - Never keep it on screen for effect. It disappears as soon as the content is ready.
 
 **Reduced motion:** the ring appears complete and stands still.
@@ -2324,6 +2404,11 @@ Use it when a page change or a section takes a noticeable moment and the layout 
 .demo-sizes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 48px; }
 .demo-page { position: relative; min-height: 236px; display: grid; align-content: start; gap: 6px; }
 .demo-page h3, .demo-page p { margin: 0; }
+.demo-two > .tx-card { display: grid; grid-template-rows: auto 1fr; }
+.demo-list { align-self: center; }
+.demo-line { display: flex; align-items: center; gap: 10px; margin: 0; }
+.demo-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+.demo-two h3 { margin: 0; }
 </style>
 <div class="tx-frame">
   <div class="demo-sizes">
@@ -2339,12 +2424,25 @@ Use it when a page change or a section takes a noticeable moment and the layout 
     <button class="tx-btn tx-btn--secondary" type="button" id="slow">Open a slow page</button>
     <button class="tx-btn tx-btn--quiet" type="button" id="fast">Open a fast page</button>
   </div>
-  <p class="tx-cap">The fast page opens within 180ms, so the ring never appears.</p>
+  <p class="tx-cap">The fast page opens within 180ms, so the ring never appears. The slow page turns the ring into its own icon.</p>
+  <div class="demo-two">
+    <div class="tx-card"><h3 class="tx-h">A list</h3><div class="demo-list" id="list"></div></div>
+    <div class="tx-card"><h3 class="tx-h">One or two rows</h3><div class="demo-list" id="rows"></div></div>
+  </div>
+  <p class="demo-line"><span class="tx-dotring" aria-hidden="true"></span> Checking the code</p>
+  <div class="tx-row"><button class="tx-btn" type="button" id="save">Save changes</button><button class="tx-btn tx-btn--secondary" type="button">Cancel</button></div>
+  <div class="demo-two">
+    <div class="tx-card"><div id="broken"></div><h3 class="tx-h">This page did not load</h3></div>
+    <div class="tx-card"><div id="lost"></div><h3 class="tx-h">This page does not exist</h3></div>
+  </div>
 </div>
 <script>
 var S = window.TEDxStage;
 S.particles('#small', { label: false }); S.particles('#medium', { label: 'Opening the page' }); S.particles('#large', { label: false });
-var loader = S.pageLoader({ within: '#page', label: 'Opening the page' }), venue = false;
+S.sectionLoader('#list', { rows: 4, label: 'Loading the tasks', wait: 0 }); S.sectionLoader('#rows', { rows: 1, label: 'Loading the comments', wait: 0 });
+S.particles('#broken', { label: false, mood: 'broken' }); S.particles('#lost', { label: false, mood: 'lost' });
+document.getElementById('save').onclick = function () { S.morph(this, new Promise(function (ok) { setTimeout(ok, 1800); })); };
+var loader = S.pageLoader({ within: '#page', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>', label: 'Opening the page' }), venue = false;
 /* The waits here are only an example. On a real page, call stop() when the new page is ready. */
 function open(ms) {
   loader.start();
@@ -2355,7 +2453,7 @@ function open(ms) {
     loader.stop();
   }, ms);
 }
-document.getElementById('slow').onclick = function () { open(2200); };
+document.getElementById('slow').onclick = function () { open(3200); };
 document.getElementById('fast').onclick = function () { open(90); };
 </script>
 ```
@@ -2618,7 +2716,7 @@ S.tags('#tags', { name: 'talks', max: 3, noun: ['talk', 'talks'], listLabel: 'Se
 
 A skeleton shows placeholders in the shape of the content that is on its way, while a soft band sweeps across them every 1.7s.
 
-It suits lists, cards, articles and forms, because people can see what is coming and nothing moves when it arrives.
+It suits articles, cards and forms whose exact layout matters, because nothing moves when the content arrives. For most lists and sections, use the section loader in **Particle loader** instead, so that every wait looks the same.
 
 **Rows in three sizes:** `.tx-skel__row` is 64px tall. Add `tx-skel__row--sm` for 48px and `tx-skel__row--lg` for 84px, together with the matching avatar, `tx-skel__av--sm` or `tx-skel__av--lg`.
 
@@ -2862,6 +2960,7 @@ The label floats up and shrinks on `spring-snappy` when the field has focus or a
 **What you provide:** a `.tx-tf` wrapper with a `.tx-tf__box` that holds the `.tx-tf__input`, then the `.tx-tf__label` after it, and optional `.tx-tf__tools` for a clear button, a show toggle or the tick. Add a `.tx-hint` under the box. Then call `TEDxStage.field(wrapper, { validate, emptyMessage })`, `TEDxStage.counter(textarea, { max })` and `TEDxStage.phone(input)`, whose `check()` you can pass to `validate`.
 
 **Rules**
+- Give every field sample text in `placeholder`, such as "Example: Juan dela Cruz", so people see the kind of answer you expect. It appears in grey when the field has focus, after the label has moved up, and it disappears once they type. Never put a rule or an instruction only there, because it is gone when they need it.
 - The label is the field's name, while the hint answers the question the field raises in one full sentence.
 - Errors say what to do next, such as "Please enter your full name as it should appear on your ticket." They show after blur, then clear the moment the value is fixed.
 - Use the "Show" toggle for access codes and other short secrets, and never for a real password on the public site.
@@ -2881,7 +2980,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
   <form id="f" novalidate style="display:grid;gap:16px">
     <div class="tx-tf" id="tf-name">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="name" autocomplete="name" required>
+        <input class="tx-tf__input" id="name" placeholder="Example: Juan dela Cruz" autocomplete="name" required>
         <label class="tx-tf__label" for="name">Full name</label>
         <span class="tx-tf__tools"><button class="tx-tf__clear" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
       </div>
@@ -2889,7 +2988,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
     </div>
     <div class="tx-tf" id="tf-email">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="email" type="email" autocomplete="email" required>
+        <input class="tx-tf__input" id="email" type="email" placeholder="Example: juan@gmail.com" autocomplete="email" required>
         <label class="tx-tf__label" for="email">Email address</label>
         <span class="tx-tf__tools"><span class="tx-tf__ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
       </div>
@@ -2905,7 +3004,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
     </div>
     <div class="tx-tf" id="tf-code">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="code" type="password" autocomplete="off" spellcheck="false">
+        <input class="tx-tf__input" id="code" type="password" placeholder="Example: LION-2027" autocomplete="off" spellcheck="false">
         <label class="tx-tf__label" for="code">Access code</label>
         <span class="tx-tf__tools"><button class="tx-tf__show" type="button" aria-label="Show access code">Show</button></span>
       </div>
@@ -2913,7 +3012,7 @@ _Intentional addition: the portal has no floating-label field, so we designed th
     </div>
     <div class="tx-tf" id="tf-why">
       <div class="tx-tf__box">
-        <textarea class="tx-tf__input" id="why" rows="3"></textarea>
+        <textarea class="tx-tf__input" id="why" rows="3" placeholder="Example: I would like to hear how other students started their projects."></textarea>
         <label class="tx-tf__label" for="why">Why do you want to attend?</label>
       </div>
       <div class="tx-tf__meta"><p class="tx-hint">This is optional, although it assists us in planning the programme.</p><p class="tx-tf__count"></p></div>

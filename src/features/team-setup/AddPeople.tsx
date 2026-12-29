@@ -94,7 +94,7 @@ export function AddPersonDialog({ api, termId, committees, openPositions, roster
     <form id="ts-add-person" className="ts-form" onSubmit={submit} noValidate>
       <div className="form-field">
         <label htmlFor="ts-name">Name</label>
-        <input id="ts-name" data-autofocus value={name} maxLength={200} autoComplete="off" onChange={e => setName(e.target.value)}
+        <input placeholder="Example: Juan dela Cruz" id="ts-name" data-autofocus value={name} maxLength={200} autoComplete="off" onChange={e => setName(e.target.value)}
           aria-invalid={emailTouched && nameError ? true : undefined} aria-describedby={emailTouched && nameError ? 'ts-name-error' : undefined} />
         {emailTouched && nameError ? <p className="field-error" id="ts-name-error">{nameError}</p> : null}
       </div>

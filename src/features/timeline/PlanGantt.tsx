@@ -269,8 +269,8 @@ export function PlanGantt({rows,term,today,canEdit,deps,units,scope,committee,pl
    if(col==='owner')return <select {...common} className="plan-input" value={draft} onChange={e=>setDraft(e.target.value)}>{!options?<option value={draft}>Loading people</option>:null}{(options?.members??[]).some(m=>m.id===draft)?null:<option value={draft}>{row.owner.name}</option>}{(options?.members??[]).map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>
    if(col==='status')return <select {...common} className="plan-input" value={draft} onChange={e=>setDraft(e.target.value)}>{taskStatuses.map(s=><option key={s} value={s}>{statusLabel[s]}</option>)}</select>
    if(col==='start'||col==='end')return <input {...common} className="plan-input" type="date" min={col==='end'?row.plannedStartOn??'0001-01-01':'0001-01-01'} max={col==='start'?row.dueOn??'9999-12-31':'9999-12-31'} value={draft} onChange={e=>setDraft(e.target.value)}/>
-   if(col==='progress')return <input {...common} className="plan-input" type="number" inputMode="numeric" min={0} max={100} step={5} value={draft} onChange={e=>setDraft(e.target.value)}/>
-   return <input {...common} className="plan-input" maxLength={col==='notes'?500:240} value={draft} onChange={e=>setDraft(e.target.value)}/>
+   if(col==='progress')return <input placeholder="Example: 50" {...common} className="plan-input" type="number" inputMode="numeric" min={0} max={100} step={5} value={draft} onChange={e=>setDraft(e.target.value)}/>
+   return <input placeholder={col==='notes'?'Example: Waiting for the venue':'Example: Book the sound check'} {...common} className="plan-input" maxLength={col==='notes'?500:240} value={draft} onChange={e=>setDraft(e.target.value)}/>
   }
   const ed=editing&&canEditCell(row,col)
   switch(col){

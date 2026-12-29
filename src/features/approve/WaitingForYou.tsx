@@ -159,7 +159,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
       {task.checklist.length ? <div><dt>Checklist</dt><dd>{ticked} of {task.checklist.length} done</dd></div> : null}
       {task.evidence ? <div><dt>Their note</dt><dd>{task.evidence}</dd></div> : null}
     </dl>
-    {returning ? <TextAreaField id="approve-note" label="What should change?" rows={3} maxLength={300} value={note} onChange={event => setNote(event.target.value)} hint="They see this in the task's history." /> : null}
+    {returning ? <TextAreaField placeholder="Example: Please use the new logo and add the date" id="approve-note" label="What should change?" rows={3} maxLength={300} value={note} onChange={event => setNote(event.target.value)} hint="They see this in the task's history." /> : null}
     <div className="approve__acts">
       {returning ? <>
         <Button pendingLabel="Sending back…" successLabel="Sent back" onClick={() => answer('in_progress')}>Send back</Button>

@@ -2,7 +2,7 @@
 
 A skeleton shows placeholders in the shape of the content that is on its way, while a soft band sweeps across them every 1.7s.
 
-It suits lists, cards, articles and forms, because people can see what is coming and nothing moves when it arrives.
+It suits articles, cards and forms whose exact layout matters, because nothing moves when the content arrives. For most lists and sections, use the section loader in **Particle loader** instead, so that every wait looks the same.
 
 **Rows in three sizes:** `.tx-skel__row` is 64px tall. Add `tx-skel__row--sm` for 48px and `tx-skel__row--lg` for 84px, together with the matching avatar, `tx-skel__av--sm` or `tx-skel__av--lg`.
 

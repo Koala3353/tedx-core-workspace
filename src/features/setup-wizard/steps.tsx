@@ -140,7 +140,7 @@ export function YouStep({ headingId, registerCommit, api, termId, name, role, pl
     </StepHeading>
     <div className="setup-you">
       <Avatar name={draft || name} size="lg" />
-      {editing ? <div className="setup-you__edit"><TextField id="setup-name" label="Your name" hint="What people on the team call you." value={draft} maxLength={120} autoComplete="name"
+      {editing ? <div className="setup-you__edit"><TextField placeholder="Example: Juan dela Cruz" id="setup-name" label="Your name" hint="What people on the team call you." value={draft} maxLength={120} autoComplete="name"
         error={nameProblem || undefined} onBlur={() => setTouched(true)} onChange={event => setDraft(event.target.value)} autoFocus /></div>
         : <><span className="setup-you__text"><strong>{draft || name}</strong><span>{[role === 'pm' ? 'Project manager' : leads ? 'Head' : null, committee].filter(Boolean).join(' · ') || 'Core team'}</span></span>
           {canRename ? <Button variant="quiet" size="sm" icon={<Pencil />} aria-label="Change your name" onClick={() => setEditing(true)}>Edit</Button> : null}</>}

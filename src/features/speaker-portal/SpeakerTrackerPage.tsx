@@ -177,11 +177,11 @@ function SpeakerForm({ api, termId, data, speaker, onDone }: { api: SpeakerPorta
     if (result.ok) { r.clear(); onDone(true) } else setError(failure(result))
   }
   return <form className="speaker-form speaker-form--sheet" onSubmit={event => void save(event)} noValidate>
-    <TextField id={id + '-name'} label="Name" required maxLength={200} value={name} error={missing.name ? 'Enter the speaker\'s name.' : undefined} onChange={e => setName(e.target.value)} />
-    <TextField id={id + '-talk'} label="Talk topic" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
-    <TextField id={id + '-phone'} label="Contact number" hint="Only Talent Management and PMs can see this." type="tel" inputMode="tel" maxLength={30} autoComplete="off" value={phone}
+    <TextField placeholder="Example: Maria Santos" id={id + '-name'} label="Name" required maxLength={200} value={name} error={missing.name ? 'Enter the speaker\'s name.' : undefined} onChange={e => setName(e.target.value)} />
+    <TextField placeholder="Example: Why small towns need libraries" id={id + '-talk'} label="Talk topic" maxLength={240} value={talk} onChange={e => setTalk(e.target.value)} />
+    <TextField placeholder="Example: 0917 123 4567" id={id + '-phone'} label="Contact number" hint="Only Talent Management and PMs can see this." type="tel" inputMode="tel" maxLength={30} autoComplete="off" value={phone}
       error={missing.phone ? 'Use digits, spaces and + ( ) - only, like +63 917 123 4567.' : undefined} onChange={e => setPhone(e.target.value)} />
-    <TextField id={id + '-email'} label="Email (optional)" hint="You'll need this later to invite them to their speaker page." type="email" maxLength={254} autoComplete="off" value={email}
+    <TextField placeholder="Example: maria.santos@gmail.com" id={id + '-email'} label="Email (optional)" hint="You'll need this later to invite them to their speaker page." type="email" maxLength={254} autoComplete="off" value={email}
       error={missing.email ? 'Enter an email like name@example.com.' : undefined} onChange={e => setEmail(e.target.value)} />
     <fieldset className="speaker-assign">
       <legend>Assigned to</legend>
@@ -300,7 +300,7 @@ function RequirementEditor({ api, termId, item, onDone }: { api: SpeakerPortalAp
       </SelectField>
       <TextField id={id + '-due'} label="Due" type="date" value={due} onChange={e => setDue(e.target.value)} />
     </div>
-    <TextField id={id + '-note'} label="Note to the speaker" maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
+    <TextField placeholder="Example: Please send your slides by Friday" id={id + '-note'} label="Note to the speaker" maxLength={500} value={note} onChange={e => setNote(e.target.value)} />
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     <div className="speaker-form__actions">
       <Button type="submit" block pending={busy} pendingLabel="Saving…" disabled={!dirty && !busy}>Save</Button>
@@ -336,7 +336,7 @@ function RequirementForm({ api, termId, speakerId, onDone }: { api: SpeakerPorta
     <SelectField id={id + '-kind'} label="Type" value={kind} onChange={e => { const next = e.target.value as RequirementKind; setKind(next); setLabel(kindLabel(next)) }}>
       {requirementKinds.map(k => <option key={k.kind} value={k.kind}>{k.label}</option>)}
     </SelectField>
-    <TextField id={id + '-label'} label="What the speaker sees" required maxLength={120} value={label} error={missing ? 'Give the item a name.' : undefined} onChange={e => setLabel(e.target.value)} />
+    <TextField placeholder="Example: Send your final slides" id={id + '-label'} label="What the speaker sees" required maxLength={120} value={label} error={missing ? 'Give the item a name.' : undefined} onChange={e => setLabel(e.target.value)} />
     <TextField id={id + '-due'} label="Due" type="date" value={due} onChange={e => setDue(e.target.value)} />
     {error ? <p className="field-error" role="alert">{error}</p> : null}
     <div className="speaker-form__actions">

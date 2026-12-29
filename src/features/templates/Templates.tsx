@@ -92,7 +92,7 @@ function UseTemplate({ api, termId, from, mine, options, units, freeTime, onBack
       return <li key={r.key} data-off={!r.on || undefined}>
         <Checkbox checked={r.on} onChange={e => change(i, { on: e.target.checked })} label={<span className="visually-hidden">Create this task</span>} />
         <div className="tp-step">
-          <input className="tp-step__title" aria-label={`Task ${i + 1} name`} value={r.title} maxLength={200} disabled={!r.on} onChange={e => change(i, { title: e.target.value })} />
+          <input placeholder="Example: Send the invitation" className="tp-step__title" aria-label={`Task ${i + 1} name`} value={r.title} maxLength={200} disabled={!r.on} onChange={e => change(i, { title: e.target.value })} />
           {r.notes ? <p className="tp-step__notes">{r.notes}</p> : null}
           {r.on ? <div className="tp-step__set">
             <input type="date" aria-label={`Due date for ${r.title}`} value={day ?? ''} onChange={e => change(i, { date: e.target.value || null })} />
@@ -137,13 +137,13 @@ function EditTemplate({ api, termId, mine, from, units, onBack, onSaved }: { api
     <div className="tp-fields">
       <TextField id="tp-name" label="Name" value={name} maxLength={80} placeholder="Committee meeting" onChange={e => edit(() => setName(e.target.value))} />
       {units.length > 1 && !mine ? <SelectField id="tp-for" label="Committee" value={unit} onChange={e => edit(() => setUnit(e.target.value))}>{units.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}</SelectField> : null}
-      <TextAreaField id="tp-about" label="What is it for? (optional)" rows={2} maxLength={280} value={about} onChange={e => edit(() => setAbout(e.target.value))} />
+      <TextAreaField placeholder="Example: Every step for inviting a speaker" id="tp-about" label="What is it for? (optional)" rows={2} maxLength={280} value={about} onChange={e => edit(() => setAbout(e.target.value))} />
     </div>
     <section className="tp-list"><h3>Tasks</h3><p className="tp-note">Day 1 is the first day. The real dates are filled in when you use the template.</p>
       <ol ref={list} className="tp-steps tp-steps--edit">{steps.map((s, i) => <li key={s.key}><div className="tp-step">
         <div className="tp-step__line"><input className="tp-step__title" aria-label={`Task ${i + 1} name`} placeholder="What needs doing?" value={s.title} maxLength={200} onChange={e => change(i, { title: e.target.value })} />
-          <label className="tp-day">Day <input type="number" inputMode="numeric" min={1} max={366} value={s.day + 1} onChange={e => change(i, { day: Math.min(365, Math.max(0, Math.trunc(Number(e.target.value) || 1) - 1)) })} /></label></div>
-        <div className="tp-step__tools"><Disclosure title={s.notes ? 'Notes' : 'Add notes'} flush><textarea aria-label={`Notes for task ${i + 1}`} rows={3} maxLength={2000} value={s.notes ?? ''} onChange={e => change(i, { notes: e.target.value })} /></Disclosure>
+          <label className="tp-day">Day <input placeholder="Example: 3" type="number" inputMode="numeric" min={1} max={366} value={s.day + 1} onChange={e => change(i, { day: Math.min(365, Math.max(0, Math.trunc(Number(e.target.value) || 1) - 1)) })} /></label></div>
+        <div className="tp-step__tools"><Disclosure title={s.notes ? 'Notes' : 'Add notes'} flush><textarea placeholder="Example: Ask for the technician's name and number" aria-label={`Notes for task ${i + 1}`} rows={3} maxLength={2000} value={s.notes ?? ''} onChange={e => change(i, { notes: e.target.value })} /></Disclosure>
           <span><button type="button" className="tp-x" aria-label={`Move task ${i + 1} up`} disabled={!i} onClick={() => move(i, -1)}><ArrowUp size={18} strokeWidth={1.75} aria-hidden="true" /></button>
             <button type="button" className="tp-x" aria-label={`Move task ${i + 1} down`} disabled={i === steps.length - 1} onClick={() => move(i, 1)}><ArrowDown size={18} strokeWidth={1.75} aria-hidden="true" /></button>
             <button type="button" className="tp-x" aria-label={`Remove task ${i + 1}`} disabled={steps.length === 1} onClick={() => edit(() => setSteps(steps.filter((_, n) => n !== i)))}><X size={18} strokeWidth={1.75} aria-hidden="true" /></button></span></div>

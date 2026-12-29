@@ -27,6 +27,9 @@ const titleFor=(q:GrowthEdit)=>q.kind==='goal'?q.goal?'Edit goal':'Add a goal':
 const sendFor=(q:GrowthEdit)=>q.kind==='goal'?'Save goal':q.kind==='share'?'Share goal':q.kind==='schedule'?
   'Save check-in':q.kind==='note'?'Save check-in note':'Approve assignment'
 
+/** Faded sample text, so each box shows what to type. */
+const SAMPLES:Record<string,string>={title:'Example: Lead one meeting on my own',target:'Example: I ran a meeting from start to finish',next:'Example: Draft the agenda by Friday',approval:'Example: OSA-2027-0142'}
+
 export function GrowthEditor({api,term,edit,checking,refresh,saved,close}:{
   api:GrowthApi;term:string;edit:GrowthEdit;checking:boolean;refresh:()=>void;saved:(notice:string)=>void;close:()=>void
 }){
@@ -52,7 +55,7 @@ export function GrowthEditor({api,term,edit,checking,refresh,saved,close}:{
   useEffect(()=>{if(error&&form.current)focusFirstInvalid(form.current)},[error])
   function change(name:string,value:string){m.change({...fields,[name]:value});setDirty(true);setError(null)}
   const err=(name:string)=>error?.field===name?error.message:undefined
-  const input=(name:string,label:string,options:InputOptions={})=><TextField id={id+name} label={label}
+  const input=(name:string,label:string,options:InputOptions={})=><TextField id={id+name} label={label} placeholder={SAMPLES[name]}
     value={fields[name]} onChange={event=>change(name,event.target.value)} error={err(name)} {...options}/>
   async function send(command?:GrowthCommand){
     if(running.current)return
@@ -131,7 +134,7 @@ export function GrowthEditor({api,term,edit,checking,refresh,saved,close}:{
         </>:null}
         {edit.kind==='note'?<>
           <p className="growth-muted">You and your mentor or mentee can both read this note. It's kept in the mentee's history with your name on it.</p>
-          <TextAreaField id={id+'body'} label="Note" value={fields.body} error={err('body')} onChange={e=>change('body',e.target.value)} maxLength={2000} rows={3}/>
+          <TextAreaField placeholder="Example: Finished the first draft this week" id={id+'body'} label="Note" value={fields.body} error={err('body')} onChange={e=>change('body',e.target.value)} maxLength={2000} rows={3}/>
           {input('next','Next step',{maxLength:1000,hint:'Write a note, a next step, or both.'})}
         </>:null}
         {edit.kind==='assignment'?<>
@@ -203,7 +206,7 @@ export function GoalProgress({goal,api,term,checking,refresh,saved}:{
     {stale&&!m.pending?<div role="alert" className="growth-note"><p>The goal changed while you were editing.</p><Button variant="secondary" size="sm" disabled={checking}
       onClick={()=>{setBase(goal.version);m.change(m.fields)}}>Keep my progress and continue</Button></div>:null}
     <form className="growth-inline" onSubmit={event=>{event.preventDefault();void update()}}>
-      <TextField id={id} type="number" label={'Progress for '+goal.title+' (%)'} min={0} max={100}
+      <TextField placeholder="Example: 50" id={id} type="number" label={'Progress for '+goal.title+' (%)'} min={0} max={100}
         disabled={checking||m.locked||stale} value={value} error={invalid?'Enter a whole number from 0 to 100.':undefined}
         onChange={event=>{setInvalid(false);setBase(v=>v??goal.version);m.change({progress:event.target.value})}}/>
       {m.pending?<Button variant="secondary" pending={m.busy} pendingLabel="Retrying…" disabled={checking} onClick={()=>update(true)}>Retry</Button>:

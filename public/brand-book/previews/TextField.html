@@ -3,16 +3,16 @@
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TextField</title>
 <meta name="robots" content="noindex">
 <script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
-<link rel="stylesheet" href="../assets/tokens.css?v=202612291519">
-<link rel="stylesheet" href="../assets/stage.css?v=202612291519">
-<link rel="stylesheet" href="../preview.css?v=202612291519">
-<script src="../assets/stage.js?v=202612291519"></script></head>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612291816">
+<link rel="stylesheet" href="../assets/stage.css?v=202612291816">
+<link rel="stylesheet" href="../preview.css?v=202612291816">
+<script src="../assets/stage.js?v=202612291816"></script></head>
 <body>
 <div class="tx-frame" style="max-width:460px">
   <form id="f" novalidate style="display:grid;gap:16px">
     <div class="tx-tf" id="tf-name">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="name" autocomplete="name" required>
+        <input class="tx-tf__input" id="name" placeholder="Example: Juan dela Cruz" autocomplete="name" required>
         <label class="tx-tf__label" for="name">Full name</label>
         <span class="tx-tf__tools"><button class="tx-tf__clear" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></span>
       </div>
@@ -20,7 +20,7 @@
     </div>
     <div class="tx-tf" id="tf-email">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="email" type="email" autocomplete="email" required>
+        <input class="tx-tf__input" id="email" type="email" placeholder="Example: juan@gmail.com" autocomplete="email" required>
         <label class="tx-tf__label" for="email">Email address</label>
         <span class="tx-tf__tools"><span class="tx-tf__ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path pathLength="18" d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></span>
       </div>
@@ -36,7 +36,7 @@
     </div>
     <div class="tx-tf" id="tf-code">
       <div class="tx-tf__box">
-        <input class="tx-tf__input" id="code" type="password" autocomplete="off" spellcheck="false">
+        <input class="tx-tf__input" id="code" type="password" placeholder="Example: LION-2027" autocomplete="off" spellcheck="false">
         <label class="tx-tf__label" for="code">Access code</label>
         <span class="tx-tf__tools"><button class="tx-tf__show" type="button" aria-label="Show access code">Show</button></span>
       </div>
@@ -44,7 +44,7 @@
     </div>
     <div class="tx-tf" id="tf-why">
       <div class="tx-tf__box">
-        <textarea class="tx-tf__input" id="why" rows="3"></textarea>
+        <textarea class="tx-tf__input" id="why" rows="3" placeholder="Example: I would like to hear how other students started their projects."></textarea>
         <label class="tx-tf__label" for="why">Why do you want to attend?</label>
       </div>
       <div class="tx-tf__meta"><p class="tx-hint">This is optional, although it assists us in planning the programme.</p><p class="tx-tf__count"></p></div>

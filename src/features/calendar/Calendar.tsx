@@ -4,7 +4,7 @@ import{useAutoRefresh}from'../shared/useAutoRefresh'
 import {refreshKey,settled} from '../shared/settled'
 import{useEffect,useId,useLayoutEffect,useMemo,useRef,useState,type KeyboardEvent,type ReactNode}from 'react'
 import{followRead}from '../../lib/readCache'
-import{CalendarDays,CalendarRange,ChevronLeft,ChevronRight,LayoutGrid,ListOrdered,MapPin,Plus,Radio,SlidersHorizontal,Trophy}from 'lucide-react'
+import{Check,CalendarDays,CalendarRange,ChevronLeft,ChevronRight,LayoutGrid,ListOrdered,MapPin,Plus,Radio,SlidersHorizontal,Trophy}from 'lucide-react'
 import{Link,useLocation,useRouteLoaderData,useSearchParams}from 'react-router'
 import{ErrorState}from '../../components/FeedbackState'
 import{TextField}from '../../components/TextField'
@@ -229,7 +229,7 @@ function MonthGrid({month,items,selected,canCreate,onCreate,onSelect,onOpen}:{mo
      <button type="button" className="mcal-cell__day" aria-pressed={on} aria-label={`${formatDayLabel(date)}${isToday?', today':''}, ${list.length?list.length+(list.length===1?' event':' events'):'nothing on'}`} onClick={()=>onSelect(date)}><span className="tnum">{n}</span></button>
      {canCreate?<button type="button" className="mcal-cell__add" aria-label={'Add event on '+formatDayLabel(date)} onClick={()=>onCreate(date)}><Plus aria-hidden="true"/></button>:null}
     </div>
-    {shown.length?<ul className="mcal-cell__chips">{shown.map(e=><li key={e.key}><a className={'mcal-ev-chip'+(e.state==='cancelled'?' is-cancelled':'')+(e.source==='deadline'?' is-deadline':'')} href={'#'+anchor(e)} title={(e.state==='cancelled'?'Cancelled: ':'')+e.title} onClick={ev=>{ev.preventDefault();onSelect(date);onOpen(e.key)}}>{!e.allDay&&eventDay(e)===date?<span className="mcal-ev-chip__time tnum">{formatTime(e.startsAt!)}</span>:null}{e.state==='cancelled'?<span className="visually-hidden">Cancelled: </span>:null}{e.title}</a></li>)}</ul>:null}
+    {shown.length?<ul className="mcal-cell__chips">{shown.map(e=><li key={e.key}><a className={'mcal-ev-chip'+(e.state==='cancelled'?' is-cancelled':'')+(e.done?' is-done':e.source==='deadline'?' is-deadline':'')} href={'#'+anchor(e)} title={(e.state==='cancelled'?'Cancelled: ':e.done?'Done: ':'')+e.title} onClick={ev=>{ev.preventDefault();onSelect(date);onOpen(e.key)}}>{!e.allDay&&eventDay(e)===date?<span className="mcal-ev-chip__time tnum">{formatTime(e.startsAt!)}</span>:null}{e.state==='cancelled'?<span className="visually-hidden">Cancelled: </span>:e.done?<><Check className="mcal-ev-chip__check" aria-hidden="true"/><span className="visually-hidden">Done: </span></>:null}{e.done?plainTitle(e):e.title}</a></li>)}</ul>:null}
     {more?<button type="button" className="mcal-cell__more" aria-label={`Show all ${list.length} events on ${formatDayLabel(date)}`} onClick={()=>onSelect(date)}>{more} more</button>:null}
    </>:null}
   </td>})}</tr>)}</tbody></table></div>
@@ -261,17 +261,21 @@ function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:
 }
 const LATER_DAYS=3
 
+/** The server puts "Deadline" or "Planned start" before the title, and the card already says so below it. */
+const plainTitle=(e:CalendarEvent)=>e.source==='local'?e.title:e.title.replace(/^(Deadline|Planned start) · /,'')
+
 function EventCard({event:e,day,todayKey,onOpen}:{event:CalendarEvent;day:string;todayKey:string;onOpen:(key:string)=>void}){
- const going=continuing(e,day,todayKey),cancelled=e.state==='cancelled'
+ const going=e.done?'':continuing(e,day,todayKey),cancelled=e.state==='cancelled'
  let time:ReactNode
- if(e.source==='deadline')time=<>Due<small>{e.allDay?'end of day':formatTime(e.startsAt!)}</small></>
+ if(e.done)time=<span className="mcal-ev__done"><Check aria-hidden="true"/><small>Done</small></span>
+ else if(e.source==='deadline')time=<>Due<small>{e.allDay?'end of day':formatTime(e.startsAt!)}</small></>
  else if(e.allDay||going)time=<>All<small>day</small></>
  else{const t=formatTime(e.startsAt!),cut=t.lastIndexOf(' ');time=<>{t.slice(0,cut)}<small>{t.slice(cut+1)}</small></>}
  return <li id={anchor(e)}>
-  <button type="button" className={'mcal-ev press'+(e.source==='deadline'?' mcal-ev--deadline':'')+(cancelled?' mcal-ev--cancelled':'')+(e.detail==='busy'?' mcal-ev--busy':'')} onClick={()=>onOpen(e.key)} aria-haspopup="dialog">
+  <button type="button" className={'mcal-ev press'+(e.done?' mcal-ev--done':e.source==='deadline'?' mcal-ev--deadline':'')+(cancelled?' mcal-ev--cancelled':'')+(e.detail==='busy'?' mcal-ev--busy':'')} onClick={()=>onOpen(e.key)} aria-haspopup="dialog">
    <span className="mcal-ev__tm tnum">{time}</span>
    <span className="mcal-ev__txt">
-    <span className="mcal-ev__ttl">{cancelled?<span className="mcal-tag">Cancelled</span>:null}<span className={cancelled?'mcal-struck':undefined}>{e.title}</span></span>
+    <span className="mcal-ev__ttl">{cancelled?<span className="mcal-tag">Cancelled</span>:null}<span className={cancelled||e.done?'mcal-struck':undefined}>{plainTitle(e)}</span></span>
     {going?<span className="mcal-ev__now">{going}</span>:null}
     {e.location?<span className="mcal-where"><MapPin aria-hidden="true"/>{e.location}</span>:hides(e,'location')&&e.detail!=='busy'?<span className="mcal-where"><MapPin aria-hidden="true"/><HiddenField by={e.hiddenBy} label="Location" compact/></span>:null}
     <span className="mcal-ev__meta">{e.detail==='busy'?'Another committee is busy':`${sourceLabel(e)} · ${visibilityLabel(e)}`}</span>
@@ -305,6 +309,7 @@ function EventSheet({api,term,event:e,sync,identity,onEdit,onClose,onDeleted}:{a
     shown.location?{label:'Where',value:<>{shown.location}{shown.source==='booking'?'':<span className="mcal-muted"> (not a room booking)</span>}</>}:hides(shown,'location')&&shown.detail!=='busy'?{label:'Where',value:<HiddenField by={shown.hiddenBy} label="Location"/>}:null,
     {label:'For',value:visibilityLabel(shown)},
     {label:'Type',value:sourceLabel(shown)},
+    shown.done?{label:'Status',value:'Done'}:null,
    ]}/>
    {shown.detail==='busy'?<p className="mcal-detail__desc mcal-muted">Another committee has something on at this time. Its head keeps the details private.</p>:shown.detail==='title'?<p className="mcal-detail__desc mcal-muted">This is another committee's event. Only the title and time are shared with you.</p>:null}
    {shown.description?<p className="mcal-detail__desc">{shown.description}</p>:hides(shown,'description')&&shown.detail!=='busy'?<div className="mcal-detail__desc"><HiddenField by={shown.hiddenBy} label="Notes"/></div>:null}
@@ -356,9 +361,12 @@ function startsFor(r:CalendarResult):{visibility:CalendarEvent['visibility'];uni
  return{visibility:r.canPublishCore?'core':'restricted',unit:''}
 }
 
+/** Faded sample text, so each box shows what to type. */
+const SAMPLES:Record<string,string>={"title": "Example: Logistics weekly meeting", "location": "Example: Leong Hall, Room 201", "reason": "Example: The room was not available"}
+
 function CalendarEditor({api,term,result:r,event:e,month,day,time,onClose,onSaved}:{api:CalendarApi;term:string;result:CalendarResult;event?:CalendarEvent;month:string;day:string|null;time?:DraftTime|null;onClose:()=>void;onSaved:(key:string)=>void}){
  const first=day??month+'-01',formId=useId(),own=time&&r.managedUnits.some(u=>u.id===time.unit)?time.unit:'',m=useFinDecision(api,'calendar:'+term+':'+(e?.key??'new'+(day?':'+day:'')+(time?':'+time.at+time.until:'')),{title:e?.title??'',description:e?.description??'',location:e?.location??'',visibility:e?.visibility??(own?'unit':startsFor(r).visibility),unit:e?.unitId??(own||startsFor(r).unit),allDay:e?.allDay===false||time?'no':'yes',startOn:e?.startOn??first,lastOn:e?.endOn?addDays(e.endOn,-1):first,startsAt:time?first+'T'+time.at:datetime(e?.startsAt??null),endsAt:time?first+'T'+time.until:datetime(e?.endsAt??null),state:e?.state??'confirmed',reason:'',coreSafe:''}),[error,setError]=useState(''),[landing,setLanding]=useState(false),[open,setOpen]=useState(true)
- const field=(name:string,label:string,type='text',max=2000,hint?:string)=><TextField id={'event-'+name} label={label} type={type} value={m.fields[name]} maxLength={max} disabled={m.locked} hint={hint} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}/>
+ const field=(name:string,label:string,type='text',max=2000,hint?:string)=><TextField id={'event-'+name} placeholder={SAMPLES[name]} label={label} type={type} value={m.fields[name]} maxLength={max} disabled={m.locked} hint={hint} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}/>
  const select=(name:string,label:string,options:ReactNode)=><div className="form-field"><label htmlFor={'event-'+name}>{label}</label><select id={'event-'+name} disabled={m.locked} value={m.fields[name]} onChange={ev=>m.change({...m.fields,[name]:ev.target.value})}>{options}</select></div>
  const busy=m.busy||landing
  async function save(retry=false,from?:HTMLElement|null){setError('');let command:CalendarCommand|undefined;if(!retry){try{const f=m.fields,allDay=f.allDay==='yes',reason=f.reason.trim()||(e?'':'Added to the schedule');if(!f.title.trim()||!reason||(f.visibility==='unit'&&!f.unit)||(f.visibility==='core'&&f.coreSafe!=='yes'))throw Error();command={term,id:e?.key.split(':')[1]??null,version:e?.version??0,values:{title:f.title,description:f.description,location:f.location,visibility:f.visibility,unitId:f.visibility==='unit'?f.unit||null:null,allDay,startOn:allDay?calendarDay(f.startOn):null,endOn:allDay?addDays(calendarDay(f.lastOn),1):null,startsAt:allDay?null:new Date(f.startsAt+':00+08:00').toISOString(),endsAt:allDay?null:new Date(f.endsAt+':00+08:00').toISOString(),state:f.state,coreSafe:f.coreSafe==='yes',reason}}}catch{const f=m.fields,miss=!f.title.trim()?'event-title':f.visibility==='unit'&&!f.unit?'event-unit':f.visibility==='core'&&f.coreSafe!=='yes'?'event-coreSafe':e&&!f.reason.trim()?'event-reason':f.allDay==='yes'?'event-startOn':'event-startsAt';setError(miss==='event-title'?'Give the event a title first.':miss==='event-unit'?'Choose which committee this event is for.':miss==='event-coreSafe'?'Tick the box to confirm this event is fine for everyone to see.':miss==='event-reason'?'Say why you are changing this, because people see it in the event history.':'Check the start and end, because one of them is missing or not a valid date.');requestAnimationFrame(()=>{const el=document.getElementById(miss);el?.scrollIntoView({block:'center'});el?.focus({preventScroll:true})});return false}}const receipt=await m.run(command);if(!receipt)return false;setLanding(true);await celebrate(from,'save');setOpen(false);onSaved(receipt.key);return true}
@@ -375,7 +383,7 @@ function CalendarEditor({api,term,result:r,event:e,month,day,time,onClose,onSave
    {m.fields.visibility==='unit'?select('unit','Committee',<><option value="">Choose a committee</option>{r.managedUnits.map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</>):null}
    {m.fields.visibility==='core'?<label className="mcal-check"><input id="event-coreSafe" type="checkbox" disabled={m.locked} checked={m.fields.coreSafe==='yes'} onChange={ev=>m.change({...m.fields,coreSafe:ev.target.checked?'yes':''})}/><span>I checked that this is fine for everyone to see, with nothing private from Finance, feedback or mentoring.</span></label>:null}
    {field('location','Location','text',1000,'People can see this, but it does not reserve a room.')}
-   <div className="form-field"><label htmlFor="event-description">Description <span className="mcal-muted">Optional</span></label><textarea id="event-description" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>
+   <div className="form-field"><label htmlFor="event-description">Description <span className="mcal-muted">Optional</span></label><textarea placeholder="Example: Agenda, what to bring, and who to look for" id="event-description" rows={3} maxLength={4000} disabled={m.locked} value={m.fields.description} onChange={ev=>m.change({...m.fields,description:ev.target.value})}/></div>
    {e?select('state','Status',<><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled (hidden from the calendar)</option></>):null}
    {e?field('reason','Why are you changing this?','text',2000,'This is kept in the event history.'):null}
   </form>

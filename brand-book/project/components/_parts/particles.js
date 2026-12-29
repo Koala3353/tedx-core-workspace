@@ -1,6 +1,8 @@
 /* Red particles, exactly as in the core team dashboard.
    particles(el, { label }): a turning ring of dots inside an element.
-   pageLoader({ label, within }): the same ring over a page, shown only when the wait is noticeable.
+   pageLoader({ label, within, icon }): the same ring over a page, shown only when the wait is noticeable.
+   sectionLoader(el, { rows, label }): the ring, or a short wave of dots, in the space a list will fill.
+   dotShape(el, { picture, motion }): dots that form an icon, a ring or the finished check, and fly between them.
    slide(el, { action, onConfirm, onDone, doneLabel }): slide to confirm, for the few actions that are final.
    finish(el, { label }): the particles that settle into a red circle with a check. slide() plays it for you. */
 (function () {
@@ -22,25 +24,31 @@
   }
 
   /* ---------- the ring ---------- */
-  function ring(canvas) {
+  /* mood: 'turning' while something opens. 'broken' and 'lost' are for error pages, where the ring came apart or misses a piece. */
+  function ring(canvas, mood) {
+    mood = mood || 'turning'; var moving = mood === 'turning';
     var ctx = canvas.getContext('2d'), side = canvas.clientWidth, id = 0, began = performance.now(), dots = [], n, off;
     if (!ctx || !side) return function () {};
     var ratio = Math.min(window.devicePixelRatio || 1, 2), mid = side / 2, radius = side * 0.29, unit = Math.max(0.42, side / 132);
     canvas.width = canvas.height = Math.round(side * ratio); ctx.scale(ratio, ratio);
     n = side < 70 ? 42 : 84;
-    for (var i = 0; i < n; i++) dots.push({
-      angle: i / n * TAU, far: radius * (i % 6 ? rand(0.94, 1.08) : rand(1.14, 1.44)),
-      size: rand(0.9, 2.1) * unit, start: rand(0.5, 1.6), sway: rand(0, TAU), red: i % 7
-    });
+    for (var i = 0; i < n; i++) {
+      var angle = i / n * TAU, gap = !moving && angle > TAU * 0.8 && angle < TAU * 0.97;
+      if (gap && mood === 'lost') continue;
+      dots.push({
+        angle: angle, gap: gap, far: radius * (gap ? rand(1.2, 1.5) : i % 6 ? rand(0.94, 1.08) : rand(1.14, 1.44)),
+        size: rand(0.9, 2.1) * unit, start: rand(0.5, 1.6), sway: rand(0, TAU), red: i % 7
+      });
+    }
     function draw(now) {
       var still = S.reduced(), t = still ? 1 : (now - began) / 1000, gather = 1 - Math.pow(1 - Math.min(1, t / 0.5), 3);
       var red = token(canvas, '--accent', '#eb0028'), ink = token(canvas, '--ink', '#f5f5f2');
       ctx.clearRect(0, 0, side, side);
       dots.forEach(function (d) {
         /* A bright arc runs round the ring, so it reads as moving even at a glance. */
-        var turn = still ? 0 : t * 1.5, lead = still ? 1 : (((d.angle - t * 2.6) / TAU) % 1 + 1) % 1;
-        var r = d.far * (1 + d.start * (1 - gather)) + (still ? 0 : Math.sin(t * 3 + d.sway) * 1.6 * unit);
-        ctx.globalAlpha = gather * (0.28 + 0.72 * lead * lead); ctx.fillStyle = d.red ? red : ink;
+        var turn = still || mood === 'broken' ? 0 : t * (moving ? 1.5 : 0.5), lead = still ? 1 : !moving ? 0.6 : (((d.angle - t * 2.6) / TAU) % 1 + 1) % 1;
+        var r = d.far * (1 + d.start * (1 - gather)) + (still ? 0 : Math.sin(t * (moving ? 3 : 1.2) + d.sway) * 1.6 * unit);
+        ctx.globalAlpha = gather * (moving ? 0.28 + 0.72 * lead * lead : d.gap ? 0.5 : 0.9); ctx.fillStyle = d.red ? red : ink;
         ctx.beginPath(); ctx.arc(mid + Math.cos(d.angle + turn) * r, mid + Math.sin(d.angle + turn) * r, d.size * (0.75 + 0.6 * lead), 0, TAU); ctx.fill();
       });
       id = still ? 0 : requestAnimationFrame(draw);
@@ -56,13 +64,125 @@
     el.classList.add('tx-ptc'); el.setAttribute('role', 'status');
     el.innerHTML = '<canvas aria-hidden="true"></canvas><span class="' + (o.label === false ? 'tx-sr' : 'tx-ptc__label') + '"></span>';
     el.lastChild.textContent = o.label || 'Loading';
-    b.add(ring(el.firstChild));
+    b.add(ring(el.firstChild, o.mood));
     b.add(function () { el.classList.remove('tx-ptc', 'is-leaving'); el.removeAttribute('role'); });
     return {
       destroy: b.destroy,
       /* Fades the ring out and then removes what the helper added. */
       done: function () { return gone || (gone = new Promise(function (ok) { el.classList.add('is-leaving'); setTimeout(function () { b.destroy(); ok(); }, S.reduced() ? 0 : 220); })); }
     };
+  }
+
+  /* ---------- the pictures ---------- */
+  /* Points along the strokes of an icon, two dots wide, in its own 24 by 24 units. */
+  function strokePoints(svg, gap) {
+    var out = [];
+    svg.querySelectorAll('path, circle, rect, line, polyline, polygon, ellipse').forEach(function (line) {
+      var length = line.getTotalLength(), steps = Math.max(1, Math.round(length / gap)), side = gap * 0.42;
+      for (var i = 0; i <= steps; i++) {
+        var at = i / steps * length, p = line.getPointAtLength(at), a = line.getPointAtLength(Math.max(0, at - 0.1)), c = line.getPointAtLength(Math.min(length, at + 0.1));
+        var dx = c.x - a.x, dy = c.y - a.y, long = Math.hypot(dx, dy) || 1;
+        out.push([p.x - dy / long * side, p.y + dx / long * side], [p.x + dy / long * side, p.y - dx / long * side]);
+      }
+    });
+    return out;
+  }
+
+  /* picture: 'ring', 'done', or a 24 by 24 line icon (an <svg>, a selector or its markup).
+     motion: 'breathe', 'swing', 'float' or 'none'. enter: 'gather' or 'rise'. rest: seconds until it stands still. */
+  function dotShape(el, o) {
+    el = $(el); o = o || {};
+    var b = S.bin(el, 'dotShape', true), count = o.dots || 340, LOOSE = 22, plan = { kind: 'ring', points: [], since: 0, motion: 'breathe' };
+    var added = !el.classList.contains('tx-dotpic');
+    el.classList.add('tx-dotpic'); el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<canvas></canvas><span class="tx-dotpic__plan"></span><svg class="tx-dotpic__check" viewBox="0 0 24 24"><path d="M6.5 12.5 10.3 16.2 17.5 8.6"/></svg>';
+    var canvas = el.children[0], holder = el.children[1], ctx = canvas.getContext('2d');
+    var side = el.clientWidth || 112, size = side * 1.7, mid = size / 2, R = side * 0.4, gap = R * Math.sqrt(Math.PI / count), scale = Math.max(0.75, Math.min(1.5, side / 120));
+    var ratio = Math.min(window.devicePixelRatio || 1, 2), id = 0, began = performance.now(), last = began, awake = began, clock = 0, wave = -9, dots = [];
+    canvas.width = canvas.height = Math.round(size * ratio);
+    for (var i = 0; i < count; i++) {
+      var seed = Math.random(), a = i / count * TAU + seed, far = mid * (0.7 + seed * 0.3), rise = o.enter === 'rise';
+      dots.push({ seed: seed, vx: 0, vy: 0, r: 1, a: 0, gx: mid, gy: mid, gr: 1, ga: 0,
+        x: rise ? mid + (seed - 0.5) * side * 1.3 : mid + Math.cos(a) * far, y: rise ? size + seed * side * 0.4 : mid + Math.sin(a) * far });
+    }
+    function aim(d, i, t) {
+      var age = t - plan.since, wait = i / count * 0.22 + d.seed * 0.08, x = 0, y = 0, tone = 1, r = 1;
+      if (plan.since && age < wait) return;
+      if (plan.kind === 'ring') {
+        var a = i / count * TAU, lead = (((a - t * 2.6) / TAU) % 1 + 1) % 1, far = R * (i % 6 ? 0.94 + d.seed * 0.13 : 1.1 + d.seed * 0.24);
+        x = Math.cos(a + t * 1.5) * far; y = Math.sin(a + t * 1.5) * far; tone = 0.28 + 0.72 * lead * lead; r = (0.9 + d.seed * 1.1) * scale * (0.75 + 0.6 * lead);
+      } else if (plan.kind === 'done') {
+        var ur = Math.sqrt((i + 0.5) / count);
+        x = Math.cos(i * GOLDEN) * ur * R; y = Math.sin(i * GOLDEN) * ur * R; r = gap * (ur > 0.66 ? 1.05 - (ur - 0.66) * 2.1 : 1.05);
+      } else if (plan.points.length) {
+        var p = plan.points[Math.floor(i / (count - LOOSE) * plan.points.length) % plan.points.length];
+        x = (p[0] - 12) / 24 * side * 0.84; y = (p[1] - 12) / 24 * side * 0.84; r = (0.95 + d.seed * 0.5) * scale;
+        if (i >= count - LOOSE) { var o2 = i * 2.4 + t * (0.25 + d.seed * 0.3), f = side * (0.55 + d.seed * 0.12); x = Math.cos(o2) * f; y = Math.sin(o2) * f; tone = 0.5; r = 0.9 * scale; }
+        else if (plan.motion === 'swing') {
+          var top = -side * 0.36, g = Math.sin(t * 5.2) * 0.17 * Math.max(0, Math.sin(t * 0.9)), c = Math.cos(g), s = Math.sin(g), yy = y - top, xx = x;
+          x = xx * c - yy * s; y = top + xx * s + yy * c;
+        } else if (plan.motion === 'float') y += Math.sin(t * 1.5) * side * 0.03;
+        else if (plan.motion === 'breathe') { var k = 1 + Math.sin(t * 1.7) * 0.025; x *= k; y *= k; }
+      }
+      if (t - wave < 1.1) { var push = Math.exp(-Math.pow((Math.hypot(x, y) - (t - wave) * side * 1.5) / (side * 0.1), 2)) * 0.22; x *= 1 + push; y *= 1 + push; r *= 1 + push * 3; }
+      d.gx = mid + x; d.gy = mid + y; d.gr = r; d.ga = tone; d.light = plan.kind !== 'done' && i % 7 === 0;
+      d.pull = plan.kind === 'ring' ? 130 : 150; d.drag = plan.kind === 'done' ? 22 : 17;
+      /* On the way to the next picture the dots lean into a turn. */
+      if (plan.since && age < wait + 0.3) { var ex = d.x - mid, ey = d.y - mid; d.vx += -ey * 0.55; d.vy += ex * 0.55; }
+    }
+    function draw(now) {
+      var calm = S.reduced(), dt = Math.min((now - last) / 1000, 1 / 30), t = clock = calm ? 99 : (now - began) / 1000; last = now;
+      var red = token(canvas, '--accent', '#eb0028'), ink = token(canvas, '--ink', '#f5f5f2');
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.clearRect(0, 0, size, size);
+      dots.forEach(function (d, i) {
+        if (calm) plan.since = 0;
+        aim(d, i, t);
+        if (calm) { d.x = d.gx; d.y = d.gy; d.r = d.gr; d.a = d.ga; d.vx = d.vy = 0; }
+        else {
+          d.vx += (-d.pull * (d.x - d.gx) - d.drag * d.vx) * dt || 0; d.vy += (-d.pull * (d.y - d.gy) - d.drag * d.vy) * dt || 0; d.x += d.vx * dt; d.y += d.vy * dt;
+          var ease = Math.min(1, dt * 9); d.r += (d.gr - d.r) * ease; d.a += (d.ga - d.a) * ease;
+        }
+        if (d.a < 0.01) return;
+        ctx.globalAlpha = Math.min(1, d.a); ctx.fillStyle = d.light ? ink : red;
+        ctx.beginPath(); ctx.arc(d.x, d.y, Math.max(0.1, d.r), 0, TAU); ctx.fill();
+      });
+      id = calm || (o.rest && now - awake > o.rest * 1000) ? 0 : requestAnimationFrame(draw);
+    }
+    function wake() { awake = performance.now(); if (!id) { last = awake; id = requestAnimationFrame(draw); } }
+    function show(picture, motion) {
+      var kind = picture === 'ring' || picture === 'done' ? picture : 'icon', svg;
+      if (kind === 'icon') {
+        holder.innerHTML = typeof picture === 'string' && picture.trim()[0] === '<' ? picture : $(picture).outerHTML; svg = holder.querySelector('svg');
+        plan.points = strokePoints(svg, 24 * Math.max(2.9, side / 38) / side); holder.textContent = '';
+      }
+      plan.kind = kind; plan.motion = motion || o.motion || 'breathe'; plan.since = clock;
+      el.toggleAttribute('data-done', kind === 'done'); wake();
+    }
+    show(o.picture || 'ring');
+    b.add(S.onReduced(function () { cancelAnimationFrame(id); id = 0; began = performance.now(); wake(); }));
+    b.add(function () { cancelAnimationFrame(id); el.textContent = ''; el.removeAttribute('data-done'); if (added) el.classList.remove('tx-dotpic'); });
+    return { show: show, pulse: function () { wave = clock; wake(); }, destroy: b.destroy };
+  }
+
+  /* The ring becomes the icon of the page that is opening, then a ring again, until the page is ready. */
+  function turns(el, icon) {
+    var shape = dotShape(el, { picture: 'ring', dots: 200 }), on = false, t = setInterval(function () { on = !on; shape.show(on ? icon : 'ring'); }, 1300);
+    return function () { clearInterval(t); shape.destroy(); };
+  }
+
+  /* For a list or a section. Three rows or more get the ring and hold their space open, and one or two get a short wave. */
+  function sectionLoader(el, o) {
+    el = $(el); o = o || {};
+    var b = S.bin(el, 'sectionLoader', true), rows = o.rows == null ? 3 : o.rows, label = o.label || 'Loading', t, old = el.style.minHeight;
+    el.classList.add('tx-secload'); el.setAttribute('role', 'status'); el.setAttribute('aria-busy', 'true');
+    el.style.minHeight = Math.min(320, rows * 64) + 'px';
+    el.innerHTML = '<span class="tx-sr"></span>'; el.firstChild.textContent = label;
+    t = setTimeout(function () {
+      el.innerHTML = (rows > 2 ? '<canvas aria-hidden="true"></canvas>' : '<span class="tx-dotwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>') + '<span class="tx-ptc__label"></span>';
+      el.lastChild.textContent = label; if (rows > 2) b.add(ring(el.firstChild));
+    }, o.wait == null ? 300 : o.wait);
+    b.add(function () { clearTimeout(t); el.classList.remove('tx-secload'); el.removeAttribute('role'); el.removeAttribute('aria-busy'); el.style.minHeight = old; el.textContent = ''; });
+    return { destroy: b.destroy, done: b.destroy };
   }
 
   /* start() when a page change begins and stop() when the new page is ready. A page that opens within 180ms
@@ -74,8 +194,8 @@
     function drop() { clearTimeout(t); if (stopRing) stopRing(); if (box) box.remove(); box = stopRing = null; shown = 0; }
     function show() {
       box = document.createElement('div'); box.className = 'tx-ptc-page' + (o.within ? ' tx-ptc-page--in' : '');
-      box.innerHTML = '<canvas aria-hidden="true"></canvas>'; host.appendChild(box);
-      shown = performance.now(); stopRing = ring(box.firstChild); say(o.label || 'Opening the page');
+      box.innerHTML = o.icon ? '<span></span>' : '<canvas aria-hidden="true"></canvas>'; host.appendChild(box);
+      shown = performance.now(); stopRing = o.icon ? turns(box.firstChild, o.icon) : ring(box.firstChild); say(o.label || 'Opening the page');
     }
     return {
       start: function () { clearTimeout(t); if (box) { box.classList.remove('is-leaving'); return; } t = setTimeout(show, wait); },
@@ -251,5 +371,5 @@
     return { reset: reset, confirm: confirm, destroy: b.destroy };
   }
 
-  Object.assign(S, { particles: particles, pageLoader: pageLoader, finish: finish, slide: slide });
+  Object.assign(S, { particles: particles, pageLoader: pageLoader, sectionLoader: sectionLoader, dotShape: dotShape, finish: finish, slide: slide });
 })();

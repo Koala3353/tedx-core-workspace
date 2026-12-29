@@ -67,6 +67,14 @@ html[data-theme='light'] { background: #ffffff; }
 .boot-progress__text { min-width: 0; }
 .boot-progress__count { font-variant-numeric: tabular-nums; }
 
+/* Only when something has stalled (public/boot.js). */
+.boot-retry {
+  display: block; min-height: 44px; margin: 28px auto 0; padding: 0 22px; border: 0; border-radius: 14px;
+  background: #f4f4f2; color: #111111; font: 600 15px/20px Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; cursor: pointer;
+  animation: boot-show 240ms ease-out both;
+}
+.boot-retry:focus-visible { outline: 2px solid #f4f4f2; outline-offset: 3px; }
+
 .boot-screen::before, .boot-loader { animation: boot-show 240ms ease-out var(--boot-base) both; }
 .boot-progress { animation: boot-show 420ms ease-out calc(var(--boot-base) + 500ms) both; }
 html[data-boot='short'] .boot-screen--static .boot-progress { animation-delay: var(--boot-base); }

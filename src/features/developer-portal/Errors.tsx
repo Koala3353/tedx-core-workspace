@@ -200,7 +200,7 @@ function FixSheet({ group, onClose, onConfirm }: { group: ErrorGroup | null; onC
       <Button block variant="quiet" onClick={onClose}>Cancel</Button>
     </SheetActions>}>
     {g ? <p className="dp-fix-msg">{g.message}</p> : null}
-    <TextAreaField id="dp-fix-note" label="Note (optional)" hint="Say what fixed it or which build has the fix, in up to 500 characters." maxLength={500} rows={3} ref={noteRef}
+    <TextAreaField placeholder="Example: Fixed in today's update" id="dp-fix-note" label="Note (optional)" hint="Say what fixed it or which build has the fix, in up to 500 characters." maxLength={500} rows={3} ref={noteRef}
       value={note} onChange={e => setNote(e.currentTarget.value)} />
   </Sheet>
 }

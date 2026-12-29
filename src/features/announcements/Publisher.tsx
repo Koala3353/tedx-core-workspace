@@ -90,8 +90,8 @@ function Form({api,term,options,row}:{api:AnnouncementsApi;term:string;options:O
      <option value="">Choose a group</option>
      {options.targets.map(t=><option key={key(t)} value={key(t)}>{t.name}</option>)}
     </SelectField>}
-   <TextField id="announcement-title" label="Title" value={value.title} maxLength={200} error={shown('title')} onChange={e=>change({title:e.target.value})}/>
-   <TextAreaField id="announcement-body" label="Message" hint="Say what changed and what people should do." rows={6} maxLength={10000} value={value.body} error={shown('body')} onChange={e=>change({body:e.target.value})}/>
+   <TextField placeholder="Example: General assembly moved to Friday" id="announcement-title" label="Title" value={value.title} maxLength={200} error={shown('title')} onChange={e=>change({title:e.target.value})}/>
+   <TextAreaField placeholder="Example: We will meet at 6 PM instead of 5 PM. Please bring your committee updates." id="announcement-body" label="Message" hint="Say what changed and what people should do." rows={6} maxLength={10000} value={value.body} error={shown('body')} onChange={e=>change({body:e.target.value})}/>
    <TextField id="announcement-day" label="Show until" type="date" min={today} value={day} error={shown('day')} onChange={e=>change({expiresAt:endOf(e.target.value)})}/>
    <div className="ann-checks">
     <label><input type="checkbox" checked={value.requiredAck} onChange={e=>change({requiredAck:e.target.checked})}/><span>Ask people to confirm they've read it</span></label>

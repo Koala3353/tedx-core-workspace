@@ -66,9 +66,9 @@ export function EvaluationEditor({api,term,edit,checking,refresh,saved,close}:{a
     <form id={formId} ref={form} noValidate onSubmit={submit} data-unsaved-changes={dirty} data-pending-command={m.locked}>
       <fieldset disabled={m.locked||stale||checking}>
         {edit.kind==='submit'&&r?<><p className="prism-muted">Saving creates a new version. Earlier versions are kept. Reviewers can see your name.</p>
-          {r.template.map(p=><TextAreaField key={p.key} id={id+p.key} label={p.label} value={fields['answer_'+p.key]??''}
+          {r.template.map(p=><TextAreaField placeholder="Type your answer here" key={p.key} id={id+p.key} label={p.label} value={fields['answer_'+p.key]??''}
             required={p.required} maxLength={p.maxLength} error={fe(p.key)} onChange={e=>changed('answer_'+p.key,e.target.value)}/>)}</>:null}
-        {edit.kind==='note'||edit.kind==='prepareRelease'?<TextAreaField id={id+'body'} label={edit.kind==='note'?'Reviewer note':'Summary'}
+        {edit.kind==='note'||edit.kind==='prepareRelease'?<TextAreaField placeholder={edit.kind==='note'?'Example: Finished every task on time and helped new members':'Example: Strong with deadlines. Next, share updates earlier.'} id={id+'body'} label={edit.kind==='note'?'Reviewer note':'Summary'}
           hint={edit.kind==='note'?'Your name is shown on this note. The person being reviewed doesn\'t see it.':
             'Write a summary for the person being reviewed. Leave out other people\'s names and private details. Another reviewer checks it before release.'}
           required maxLength={edit.kind==='note'?4000:6000} error={fe('body')} value={fields.body} onChange={e=>changed('body',e.target.value)}/>:null}
@@ -80,7 +80,7 @@ export function EvaluationEditor({api,term,edit,checking,refresh,saved,close}:{a
             emptyText="No one matches. Only people assigned to this record are listed."
             options={personOptions(labelPeople(edit.people.filter(p=>edit.caseRecord.assignments.some(a=>a.memberId===p.id&&a.active)),people,'membershipId'))}/>
             {fe('member')?<p className="field-error" role="alert">Choose who can download.</p>:null}</div>
-          <TextField id={id+'purpose'} label="Reason for the download" required minLength={3} maxLength={500} error={fe('purpose')} value={fields.purpose} onChange={e=>changed('purpose',e.target.value)}/>
+          <TextField placeholder="Example: For the end-of-term review" id={id+'purpose'} label="Reason for the download" required minLength={3} maxLength={500} error={fe('purpose')} value={fields.purpose} onChange={e=>changed('purpose',e.target.value)}/>
           <TextField id={id+'expires'} label="Available until (Manila time)" type="datetime-local" required error={fe('expires')} value={fields.expires} onChange={e=>changed('expires',e.target.value)}/>
         </>:null}
         {m.error?<p role="alert" className="field-error prism-error">{m.error}</p>:null}

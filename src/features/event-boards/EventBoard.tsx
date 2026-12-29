@@ -211,9 +211,9 @@ function SessionForm({ api, termId, session, onDone }: { api: EventBoardsApi; te
     await run(values(true), 'Session removed').catch(() => undefined)
   }
   return <form className="board-form" onSubmit={submit} noValidate>
-    <div className="form-field"><label htmlFor={id + '-title'}>Session</label><input id={id + '-title'} required maxLength={160} value={title} aria-invalid={error && !title.trim() ? true : undefined} onChange={e => setTitle(e.target.value)} /></div>
-    <div className="form-field"><label htmlFor={id + '-speaker'}>Speaker</label><input id={id + '-speaker'} maxLength={200} value={speaker} onChange={e => setSpeaker(e.target.value)} /></div>
-    <div className="form-field"><label htmlFor={id + '-room'}>Room</label><input id={id + '-room'} maxLength={120} value={room} onChange={e => setRoom(e.target.value)} /></div>
+    <div className="form-field"><label htmlFor={id + '-title'}>Session</label><input placeholder="Example: Opening remarks" id={id + '-title'} required maxLength={160} value={title} aria-invalid={error && !title.trim() ? true : undefined} onChange={e => setTitle(e.target.value)} /></div>
+    <div className="form-field"><label htmlFor={id + '-speaker'}>Speaker</label><input placeholder="Example: Juan dela Cruz" id={id + '-speaker'} maxLength={200} value={speaker} onChange={e => setSpeaker(e.target.value)} /></div>
+    <div className="form-field"><label htmlFor={id + '-room'}>Room</label><input placeholder="Example: Leong Hall Auditorium" id={id + '-room'} maxLength={120} value={room} onChange={e => setRoom(e.target.value)} /></div>
     <div className="board-form__pair">
       <div className="form-field"><label htmlFor={id + '-starts'}>Starts</label><input id={id + '-starts'} type="datetime-local" value={starts} onChange={e => setStarts(e.target.value)} /></div>
       <div className="form-field"><label htmlFor={id + '-ends'}>Ends</label><input id={id + '-ends'} type="datetime-local" value={ends} onChange={e => setEnds(e.target.value)} /></div>

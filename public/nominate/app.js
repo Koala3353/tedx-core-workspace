@@ -217,7 +217,7 @@
     input.name = q.key;
     if (input.tagName !== 'SELECT') {
       input.maxLength = CAPS[q.type] || 1000;
-      if (q.placeholder) input.placeholder = q.placeholder;
+      input.placeholder = q.placeholder || (q.type === 'email' ? 'Example: juan@gmail.com' : q.type === 'number' ? 'Example: 20' : 'Type your answer here');
     }
     if (q.required) (choices || input).setAttribute('aria-required', 'true');
     body.appendChild(input);

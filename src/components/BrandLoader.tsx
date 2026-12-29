@@ -26,7 +26,7 @@ const LOGO_START = { full: 300, short: 250, reduced: 250 } as const
 const MAX_HOLD = 1500
 
 type StaticBoot = { mode: 'full' | 'short'; start: number; released: boolean
-  progress?: (screen: HTMLElement | null, pace: number) => (done?: boolean) => void; finish?: (done?: boolean) => void }
+  progress?: (screen: HTMLElement | null) => (done?: boolean) => void; reach?: (step: 1 | 2) => void; finish?: (done?: boolean) => void }
 declare global { interface Window { __tedxBoot?: StaticBoot } }
 
 let holds = 0
@@ -135,7 +135,7 @@ export function BootScreen({ label }: { label?: string }) {
   useHoldStaticBoot(behindStatic)
   const ready = useArtworkReady()
   const screen = useRef<HTMLElement>(null)
-  useEffect(() => ready && !behindStatic ? window.__tedxBoot?.progress?.(screen.current, 700) : undefined, [ready, behindStatic])
+  useEffect(() => ready && !behindStatic ? window.__tedxBoot?.progress?.(screen.current) : undefined, [ready, behindStatic])
   if (behindStatic) return <main className="boot-screen boot-screen--behind" aria-busy="true" />
   return <main ref={screen} className={`boot-screen${ready ? '' : ' is-waiting'}`}>
     <BrandLoader label={label} />

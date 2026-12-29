@@ -190,16 +190,16 @@ function BorrowSheet({item,term,requests,resolveService,sent,close}:{item:SheetI
       <p className="inventory-more"><Link to={moreLink}>More options</Link><span className="inventory-muted"> · attach files or change the title</span></p></>}>
     <div className="inventory-editor" ref={box}>
       <p className="inventory-muted">{oneStep?`This goes straight to ${unit}. ${service?.primaryContact?service.primaryContact+(service.backupContact?' or '+service.backupContact:'')+' checks it and confirms':'They check it and confirm'} when to pick it up.`:service===null?'We couldn\'t find Logistics\' borrowing service. Continue to pick a service; these details come with you.':'Fill in the details, then continue to the request.'}{item.special?' This item needs Logistics\' OK first.':''}{lead>0?` Pickup must be at least ${lead} day${lead===1?'':'s'} away, so ${longDay(earliest)} or later.`:''}</p>
-      <TextField id="sheet-qty" label="How many" type="number" inputMode="numeric" min={1} max={max} step={1} value={qty} required
+      <TextField placeholder="Example: 4" id="sheet-qty" label="How many" type="number" inputMode="numeric" min={1} max={max} step={1} value={qty} required
         onChange={e=>setQty(e.target.value)} error={qtyError}/>
       <div className="inventory-dates">
         <TextField id="sheet-pickup" label="Pickup date" type="date" min={earliest} value={pickup} required onChange={e=>setPickup(e.target.value)} error={pickupError}/>
         <TextField id="sheet-return" label="Return date" type="date" min={pickup||earliest} value={giveBack} required onChange={e=>setGiveBack(e.target.value)}
           error={backError}/>
       </div>
-      <TextField id="sheet-purpose" label="What it's for" hint="The event or activity, like Speaker rehearsal, Day 1." maxLength={300} value={purpose} required={oneStep}
+      <TextField placeholder="Example: Registration tables" id="sheet-purpose" label="What it's for" hint="The event or activity, like Speaker rehearsal, Day 1." maxLength={300} value={purpose} required={oneStep}
         onChange={e=>setPurpose(e.target.value)} error={tried&&oneStep&&!purposeOk?'Say what it\'s for in a few words.':undefined}/>
-      <TextAreaField id="sheet-notes" label="Notes (optional)" hint="Anything Logistics should know, like where you'll use it." maxLength={1500} rows={2} value={notes}
+      <TextAreaField placeholder="Example: I will return these on Friday" id="sheet-notes" label="Notes (optional)" hint="Anything Logistics should know, like where you'll use it." maxLength={1500} rows={2} value={notes}
         onChange={e=>setNotes(e.target.value)}/>
     </div>
   </Sheet>

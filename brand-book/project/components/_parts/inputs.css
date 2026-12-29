@@ -9,7 +9,9 @@
 .tx-tf[data-invalid] .tx-tf__box { border-color: var(--warn); box-shadow: 0 0 0 1px var(--warn); }
 .tx-tf__input { flex: 1; min-width: 0; min-height: 54px; margin: 0; padding: 24px 14px 7px; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--ink); font: inherit; font-size: 1rem; line-height: 1.4; caret-color: var(--accent); box-sizing: border-box; }
 .tx-tf__input:focus, .tx-tf__input:focus-visible { outline: none; }
-.tx-tf__input::placeholder { color: transparent; }
+.tx-tf__input::placeholder { color: transparent; transition: color 160ms ease-out; }
+/* The sample appears once the label has moved out of its way. */
+.tx-tf__box:focus-within .tx-tf__input::placeholder { color: var(--muted); }
 textarea.tx-tf__input { resize: none; overflow: hidden; min-height: 112px; padding-top: 28px; }
 .tx-tf__label { position: absolute; left: 15px; top: 16px; max-width: calc(100% - 30px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 1rem; font-weight: 500; line-height: 22px; color: var(--muted); pointer-events: none; transform-origin: 0 0; transition: transform var(--d-snappy) var(--spring-snappy), color var(--d-fast) var(--ease-out), font-weight var(--d-fast) var(--ease-out); }
 .tx-tf.is-float .tx-tf__label, .tx-tf__box:focus-within .tx-tf__label { transform: translateY(-9px) scale(0.78); font-weight: 600; color: var(--ink-2); }

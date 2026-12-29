@@ -44,7 +44,7 @@ export function SegmentEditor({ segment, units, busy, error, onSave, onCancel }:
     <div className="ros-editor__grid">
       <div className="form-field ros-editor__wide">
         <label htmlFor={`${id}-title`}>Name (required)</label>
-        <input id={`${id}-title`} value={title} maxLength={160} required onChange={e => setTitle(e.target.value)}
+        <input placeholder="Example: Opening remarks" id={`${id}-title`} value={title} maxLength={160} required onChange={e => setTitle(e.target.value)}
           aria-invalid={problem && !title.trim() ? true : undefined} />
       </div>
       <div className="form-field">
@@ -57,11 +57,11 @@ export function SegmentEditor({ segment, units, busy, error, onSave, onCancel }:
         <legend>Length</legend>
         <div className="form-field">
           <label htmlFor={`${id}-min`}>Minutes</label>
-          <input id={`${id}-min`} type="number" inputMode="numeric" min={0} max={1440} value={minutes} onChange={e => setMinutes(e.target.value)} />
+          <input placeholder="Example: 15" id={`${id}-min`} type="number" inputMode="numeric" min={0} max={1440} value={minutes} onChange={e => setMinutes(e.target.value)} />
         </div>
         <div className="form-field">
           <label htmlFor={`${id}-sec`}>Seconds</label>
-          <input id={`${id}-sec`} type="number" inputMode="numeric" min={0} max={59} value={seconds} onChange={e => setSeconds(e.target.value)} />
+          <input placeholder="Example: 30" id={`${id}-sec`} type="number" inputMode="numeric" min={0} max={59} value={seconds} onChange={e => setSeconds(e.target.value)} />
         </div>
       </fieldset>
       <div className="form-field">

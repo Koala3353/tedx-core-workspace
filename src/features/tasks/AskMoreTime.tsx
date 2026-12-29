@@ -73,7 +73,7 @@ export function MoreTime({ item, api, termId, onChanged }: { item: TaskItem; api
           onChange={event => { setDue(event.target.value); setError('') }} />
         {error ? <p id={`time-error-${item.id}`} className="td-time__error" role="alert">{error}</p> : null}
       </div>
-      <TextAreaField id={`time-note-${item.id}`} label={<>Why? <span className="muted">Optional</span></>} maxLength={500} rows={3} value={note} onChange={event => setNote(event.target.value)} />
+      <TextAreaField placeholder="Example: The venue has not replied yet" id={`time-note-${item.id}`} label={<>Why? <span className="muted">Optional</span></>} maxLength={500} rows={3} value={note} onChange={event => setNote(event.target.value)} />
     </Sheet>
   </>
 }

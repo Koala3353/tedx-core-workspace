@@ -105,8 +105,8 @@ export function SponsorPage({api}:{api:GuestGateway}) {
       <h2 id="guest-invite-h">Invite a guest</h2>
       <p className="guest-card__lede">A new guest starts with nothing shared. Share each task or deliverable with them separately. Guests can't see the member directory or committee pages.</p>
       <form className="guest-form" onSubmit={event=>void create(event)}>
-        <TextField id="guest-email" label="Guest Google email" type="email" required value={email} autoComplete="off" onChange={event=>setEmail(event.target.value)} hint="The email they'll sign in with. It doesn't have to be a school account." />
-        <TextField id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="The default is 14 days. Renewing creates a new link, and the old one stops working." />
+        <TextField placeholder="Example: speaker@gmail.com" id="guest-email" label="Guest Google email" type="email" required value={email} autoComplete="off" onChange={event=>setEmail(event.target.value)} hint="The email they'll sign in with. It doesn't have to be a school account." />
+        <TextField placeholder="Example: 30" id="guest-days" label="Days of access" type="number" min="1" max="14" required value={days} onChange={event=>setDays(event.target.value)} hint="The default is 14 days. Renewing creates a new link, and the old one stops working." />
         <div className="guest-acts"><Button type="submit" variant={link?'secondary':'primary'} disabled={busy&&acting!=='create'||loading} pending={acting==='create'} pendingLabel="Creating…">Create invitation link</Button></div>
       </form>
       <p className="guest-card__note">We don't email this for you. Copy the link and share it yourself, and remember that the guest must sign in with this exact Google account.</p>

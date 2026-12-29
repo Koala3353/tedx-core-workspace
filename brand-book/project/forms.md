@@ -61,6 +61,7 @@ useEffect(() => {
 
 ## Rules
 
+- Show sample text in every field that people type in. Start it with "Example:" unless it is a link or a number pattern, and keep the label and the hint as well.
 - Repeat every check on the server, because anyone can bypass checks in a browser.
 - Ask only for what the event needs, state why, and request consent where the Data Privacy Act requires it.
 - Never state a price, a capacity or a deadline that the organising team has not confirmed.

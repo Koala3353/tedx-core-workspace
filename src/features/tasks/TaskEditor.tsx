@@ -105,7 +105,7 @@ function PersonalTask({ api, termId, onSaved, options }: Common) {
     onSaved(result.value.workItemId)
   }
   return <form ref={form} data-edit-form className="te-form te-form--inline" onSubmit={submit} noValidate>
-    <TextField id="personal-task-title" name="title" label="Task title" autoFocus required maxLength={240} error={error || undefined} onChange={() => setError('')} />
+    <TextField placeholder="Example: Book the sound check" id="personal-task-title" name="title" label="Task title" autoFocus required maxLength={240} error={error || undefined} onChange={() => setError('')} />
     <div className="te-actions"><Button type="submit" pending={busy} pendingLabel="Creating…">Create personal task</Button></div>
   </form>
 }
@@ -207,7 +207,7 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
   const assigneeHelp = manages ? 'Pick anyone in the committee, and it shows up on their Today.' : audience ? 'Only that committee\'s head or a PM can give it to someone else.' : 'This task is just for you. To give it to someone, pick their committee first.'
   return <form ref={formRef} data-edit-form data-pending-command={busy || coreBusy} className="te-form" onSubmit={submit} noValidate>
     <fieldset disabled={busy || coreBusy}>
-      <TextField id="task-title" name="title" label="What needs doing?" required maxLength={240} autoFocus defaultValue={prefill?.title || undefined}
+      <TextField placeholder="Example: Book the sound check" id="task-title" name="title" label="What needs doing?" required maxLength={240} autoFocus defaultValue={prefill?.title || undefined}
         error={titleError || undefined} onChange={() => setTitleError('')} />
       <SelectField id="task-lead" name="leadUnitId" label="Who is this for?" value={audience === coreTeam && canSendToCore || options.units.some(u => u.id === audience) ? audience : ''}
         onChange={e => { setAudience(e.target.value); setError('') }} hint={audience === coreTeam ? 'Each core member gets their own copy in My tasks.' : undefined}>
@@ -220,14 +220,14 @@ function CreateTask({ api, termId, onSaved, onCancel, prefill, options, files, o
       {options.units.some(u => u.id === audience && u.canManage) ? <CollaboratorPicker members={members} actorId={options.actorId} /> : null}
       <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" hint="Any time that day counts, up to 11:59 PM Manila time." defaultValue={prefill?.dueOn || undefined} onChange={e => setDueOn(e.target.value)} />
       {manages ? <AwayHint termId={termId} memberId={who} date={dueOn} /> : null}
-      {files ? <TextField id="task-link" name="link" type="url" inputMode="url" maxLength={2048} label="Link to the work (optional)"
+      {files ? <TextField placeholder="https://drive.google.com/..." id="task-link" name="link" type="url" inputMode="url" maxLength={2048} label="Link to the work (optional)"
         hint="Paste a link to a Drive folder or file, a Google Doc, Sheet or Form, or a Canva design, and it shows on the task. You can add more links later."
         error={linkError || undefined} onChange={() => setLinkError('')} /> : null}
       <div className="te-more">
         <Disclosure title="More options" flush>
           <div className="te-stack">
-            <TextField id="task-summary" name="summary" label="Short description" hint="This shows under the title for everyone who can see the task." maxLength={2000} />
-            <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} />
+            <TextField placeholder="Example: Reserve two hours on the Friday before the event" id="task-summary" name="summary" label="Short description" hint="This shows under the title for everyone who can see the task." maxLength={2000} />
+            <TextAreaField placeholder="Example: Ask for the technician's name and number" id="task-body" name="body" label="Notes" maxLength={20000} />
             <div className="form-field"><label htmlFor="task-parent">Part of a deliverable?</label>
               <SearchSelect id="task-parent" name="parentId" placeholder="Type a deliverable" options={parentOptions(options.parents, 'Not part of one')} /></div>
             <SelectField id="task-type" name="taskType" label="How does it get finished?">{finishOptions}</SelectField>
@@ -366,10 +366,10 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
     <form id={formId} ref={formRef} data-edit-form data-pending-command={busy} className="te-form" onSubmit={submit} noValidate
       onInput={() => recompute()} onChange={() => recompute()}>
       <fieldset disabled={busy || frozen || locked}>
-        <TextField id="task-title" name="title" label="Title" required maxLength={240} defaultValue={item.title} disabled={!manager}
+        <TextField placeholder="Example: Book the sound check" id="task-title" name="title" label="Title" required maxLength={240} defaultValue={item.title} disabled={!manager}
           error={titleError || undefined} onChange={() => setTitleError('')} hint={!manager ? 'Only a head of this committee can change the title.' : undefined} />
-        <TextField id="task-summary" name="summary" label="Short description" hint="This shows under the title for everyone who can see the task." maxLength={2000} defaultValue={item.summary} disabled={!manager} />
-        <TextAreaField id="task-body" name="body" label="Notes" maxLength={20000} defaultValue={item.body} />
+        <TextField placeholder="Example: Reserve two hours on the Friday before the event" id="task-summary" name="summary" label="Short description" hint="This shows under the title for everyone who can see the task." maxLength={2000} defaultValue={item.summary} disabled={!manager} />
+        <TextAreaField placeholder="Example: Ask for the technician's name and number" id="task-body" name="body" label="Notes" maxLength={20000} defaultValue={item.body} />
         <TextField id="task-date" name="dueOn" type="date" label="Aim to finish by" defaultValue={item.dueOn ?? ''} disabled={!manager || !!item.dueAt}
           hint={item.dueAt ? 'This task has an exact due time, which stays as it is.' : 'Any time that day counts, up to 11:59 PM Manila time.'} />
         {canMoveIn ? <div className="form-field"><label htmlFor="task-parent">Put it in a deliverable?</label>
@@ -381,7 +381,7 @@ function EditTask({ api, termId, item, options, onSaved, onCancel, onReload, tim
           <p className="field-hint">This puts the task on an event board with its date and status.</p>
           <BoardSwitches idPrefix={formId + '-board'} value={boardValue} available={boards.available} disabled={!boards.canEdit || busy}
             onChange={next => { setBoardValue(next); recompute(checks, next) }} /></div> : null}
-        <TextField id="task-reason" name="reason" label="Why the change?" hint="This is optional, but it helps others follow what changed." maxLength={2000} />
+        <TextField placeholder="Example: The date moved" id="task-reason" name="reason" label="Why the change?" hint="This is optional, but it helps others follow what changed." maxLength={2000} />
       </fieldset>
     </form>
 

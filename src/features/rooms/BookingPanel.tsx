@@ -243,8 +243,8 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
       <fieldset disabled={busy||!!pending||stale}>
         {roomEditor&&!edit.review?<div className="room-fields">
           {requestEditor?<>
-            <TextField id={prefix+'purpose'} label="Meeting purpose" value={edit.fields.purpose} required maxLength={1000} error={fe('purpose')} onChange={e=>update({purpose:e.target.value})}/>
-            <TextField id={prefix+'count'} label="People attending" type="number" required min={1} max={10000} value={edit.fields.attendees} error={fe('count')} onChange={e=>update({attendees:e.target.value})}/>
+            <TextField placeholder="Example: Logistics weekly meeting" id={prefix+'purpose'} label="Meeting purpose" value={edit.fields.purpose} required maxLength={1000} error={fe('purpose')} onChange={e=>update({purpose:e.target.value})}/>
+            <TextField placeholder="Example: 12" id={prefix+'count'} label="People attending" type="number" required min={1} max={10000} value={edit.fields.attendees} error={fe('count')} onChange={e=>update({attendees:e.target.value})}/>
             <Checkbox label="Accessible room required" checked={edit.fields.accessible} onChange={e=>update({accessible:e.target.checked})}/>
             <fieldset className="room-equipment"><legend>Equipment needed</legend>{[...new Set([...edit.fields.equipment,...w.rooms.flatMap(r=>r.equipment)])].sort().map(item=>
               <Checkbox key={item} label={equipmentName(item)} checked={edit.fields.equipment.includes(item)}
@@ -281,10 +281,10 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
           <SelectField id={prefix+'evidence'} label="School reservation record" value={edit.fields.manifest} required error={fe('evidence')} onChange={e=>update({manifest:e.target.value})}
             hint={!w.evidence.length?'There is no record yet. Attach and finalize the school record below.':undefined}><option value="">Choose a record</option>
             {w.evidence.map(e=><option key={e.id} value={e.id}>{e.names.join(', ')} · {showTime(e.createdAt)}</option>)}</SelectField>
-          <TextField id={prefix+'reference'} label="School reference number" required minLength={3} maxLength={500} value={edit.fields.officialReference} error={fe('reference')} onChange={e=>update({officialReference:e.target.value})}/>
+          <TextField placeholder="Example: RES-2027-0142" id={prefix+'reference'} label="School reference number" required minLength={3} maxLength={500} value={edit.fields.officialReference} error={fe('reference')} onChange={e=>update({officialReference:e.target.value})}/>
         </div>:null}
         {(edit.mode==='confirm'||edit.mode==='move')&&w.evidenceMode==='official_not_required'?<p className="room-muted">This room doesn't need a school reservation record. You can confirm it directly.</p>:null}
-        {!requestEditor?<TextField id={prefix+'reason'} label={edit.mode==='cancel'?'Reason for cancelling':'Reason'} required maxLength={2000} value={edit.fields.reason} error={fe('reason')} onChange={e=>update({reason:e.target.value})}/>:null}
+        {!requestEditor?<TextField placeholder={edit.mode==='cancel'?'Example: The meeting moved online':'Example: The room is too small for the group'} id={prefix+'reason'} label={edit.mode==='cancel'?'Reason for cancelling':'Reason'} required maxLength={2000} value={edit.fields.reason} error={fe('reason')} onChange={e=>update({reason:e.target.value})}/>:null}
         {problem?<p role="alert" className="field-error">{problem}</p>:null}
         <div className="room-actions">
           <Button type="submit" variant={edit.mode==='cancel'?'danger':'primary'} pending={busy} pendingLabel="Sending…">{sendLabel}</Button>

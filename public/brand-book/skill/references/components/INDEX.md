@@ -17,6 +17,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 | `DatePicker.md` | The date picker lets someone choose one day from a calendar, either in a popover under a field or inline on the page. |
 | `DateRangePicker.md` | The date range picker lets someone choose a first and a last day, and it shows the days in between as one continuous band. |
 | `Dialog.md` | The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet. |
+| `DotPictures.md` | The dots of the **Particle loader** may also form a picture: any line icon, the turning ring, or the red circle with a white check. |
 | `Email.md` | The standard layout for every email that the event sends: the whole logo beside red dots, one card, and one red button. |
 | `EmptyState.md` | The empty state appears when a list has nothing in it yet. |
 | `FileDrop.md` | A drop zone for uploading a photo, which lifts when a file is dragged over it and lists each file with its state. |
@@ -28,7 +29,7 @@ Open only the file you need. Each one holds the guidelines and then working mark
 | `NumberInput.md` | A stepper, a slider, a two-thumb range and a star rating for answers that are numbers or scores. |
 | `OtpCode.md` | A six-box code entry for confirming an email address, which folds into a green "Verified" tick once the code is right. |
 | `PageHeader.md` | The page header states where the reader is, what the state is and what they can do. |
-| `ParticleLoader.md` | A ring of small red and white dots gathers in the centre and turns while the next page or a section opens. |
+| `ParticleLoader.md` | One family of red and white dots covers every wait. |
 | `Popover.md` | Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu. |
 | `Progress.md` | Progress shows how far along something is, with a bar, a ring and a step tracker for forms that take more than one screen. |
 | `SaveBar.md` | The save bar appears as soon as an answer on a settings page changes, and it goes away once the change is saved or discarded. |

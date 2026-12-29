@@ -19,9 +19,12 @@ export function Reconciliation({api,files,term,id,onChanged}:{api:LedgerApi;file
  const current=state?.key===key?state:null;return <>{!current?<LoadingState/>:current.error?<InlineError title="Couldn't load the spending records" description="Check your connection, then try again." onRetry={()=>setReload(n=>n+1)}/>:current.value?<LedgerBody key={id+current.value.version} api={api} files={files} value={current.value} refresh={()=>{setReload(n=>n+1);onChanged()}}/>:null}</>
 }
 const deltaPhp=(v:string)=>v.startsWith('-')?'-'+showPhp(v.slice(1)):showPhp(v)
+/** Faded sample text, so each box shows what to type. */
+const SAMPLES:Record<string,string>={"amount": "Example: 350.00", "reference": "Example: OR 10234", "reason": "Example: This matches the receipt from the store"}
+
 function LedgerBody({api,files,value:v,refresh}:{api:LedgerApi;files?:FilesApi;value:Ledger;refresh:()=>void}){
  const m=useFinDecision(api,'ledger:'+v.id,{type:'expense',amount:'',evidence:'',reference:'',on:'',reason:''}),[local,setLocal]=useState(''),[access,setAccess]=useState('');
- const field=(name:string,label:string,maxLength=200,type='text')=><TextField id={'ledger-'+name} label={label} maxLength={maxLength} type={type} value={m.fields[name]} disabled={m.locked} onChange={e=>m.change({...m.fields,[name]:e.target.value})}/>;
+ const field=(name:string,label:string,maxLength=200,type='text')=><TextField id={'ledger-'+name} placeholder={SAMPLES[name]} label={label} maxLength={maxLength} type={type} value={m.fields[name]} disabled={m.locked} onChange={e=>m.change({...m.fields,[name]:e.target.value})}/>;
  async function run(command?:LedgerCommand){setLocal('');if(command&&!m.fields.reason.trim()){setLocal('Enter a reason first.');document.getElementById('ledger-reason')?.focus();return false}const result=await m.run(command);if(result||!m.pending)refresh();return !!result}
  useEffect(()=>{const e=m.error||local||access;if(e)toast(e,{tone:'error'})},[m.error,local,access])
  async function record(){try{if(!m.fields.evidence||!m.fields.reference.trim()||!m.fields.on)throw Error('Pick a receipt, then enter a reference and the date.');const amount=parsePhp(m.fields.amount);if(BigInt(amount)<=0n)throw Error('Enter an amount above zero.');return await run({kind:'actual',id:v.id,type:m.fields.type as'expense'|'revenue',amount,evidence:m.fields.evidence,reference:m.fields.reference,on:m.fields.on,reason:m.fields.reason,version:v.version})}catch(e){setLocal(e instanceof Error?e.message:'Check the record fields.');return false}}

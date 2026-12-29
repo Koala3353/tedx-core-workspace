@@ -100,8 +100,8 @@ export function displayNameError(value: string): string {
 
 /** Fields shown in the profile forms (Account and the setup wizard). */
 export const profileFields = [
-  { value: 'course', label: 'Course', max: 200, hint: undefined, placeholder: undefined },
-  { value: 'yearLevel', label: 'Year level', max: 80, hint: undefined, placeholder: undefined },
+  { value: 'course', label: 'Course', max: 200, hint: undefined, placeholder: 'Example: BS Management Engineering' },
+  { value: 'yearLevel', label: 'Year level', max: 80, hint: undefined, placeholder: 'Example: 3rd year' },
   { value: 'messenger', label: 'Messenger', max: 300, hint: 'Your Facebook username or profile link.', placeholder: 'facebook.com/yourname' },
   { value: 'telegram', label: 'Telegram', max: 300, hint: 'Your Telegram username.', placeholder: '@yourname' },
 ] as const

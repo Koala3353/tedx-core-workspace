@@ -95,7 +95,7 @@ function AnnouncementList({api,context}:{api:AnnouncementsApi;context:WorkspaceC
    {pending.length>1?<ul className="ann-toread__more">{pending.slice(1).map(row=><li key={row.id}><Link className="press press--row" to={'/announcements/'+row.id}><span className="ann-toread__dot" aria-hidden="true"/><span>{row.title}</span></Link></li>)}</ul>:null}
   </section>:null}
 
-  {searching||(result?.total??0)>5?<div className="ann-search"><TextField id="announcement-search" label="Find an announcement" type="search" maxLength={120} value={query} onChange={e=>search(e.target.value)}/></div>:null}
+  {searching||(result?.total??0)>5?<div className="ann-search"><TextField placeholder="Search by title or message" id="announcement-search" label="Find an announcement" type="search" maxLength={120} value={query} onChange={e=>search(e.target.value)}/></div>:null}
 
   {error&&!result?<ErrorState title="Couldn't load announcements" description="Check your connection, then try again." action={<button type="button" className="button button--secondary" onClick={()=>{setError(false);setEpoch(n=>n+1)}}>Try again</button>}/>
   :!result?<SectionLoader label="Loading announcements" rows={3}/>

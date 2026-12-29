@@ -86,7 +86,7 @@ function Inbox({center:c,value:v}:{center:Center;value:NotificationPage}){const 
     <div><Button variant="secondary" size="sm" pendingLabel="Checking…" onClick={()=>checkFailures()}>{checks?'Check again':'Check delivery problems'}</Button></div>
     {failureError?<p className="notif-alert" role="alert">Couldn't load delivery problems. Try again.</p>:null}
     {failures?<>
-     {failures.some(j=>j.state==='failed')?<TextField id="notification-retry-reason" label="Why are you retrying?" hint="You need this before you retry, and it's kept in the record." value={m.fields.reason} maxLength={1000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/>:null}
+     {failures.some(j=>j.state==='failed')?<TextField placeholder="Example: The email address is fixed now" id="notification-retry-reason" label="Why are you retrying?" hint="You need this before you retry, and it's kept in the record." value={m.fields.reason} maxLength={1000} disabled={m.locked} onChange={e=>m.change({...m.fields,reason:e.target.value})}/>:null}
      {failures.length?<ul className="delivery__jobs">{failures.map(j=><li key={j.id}><span><strong>In-app update</strong> {failureState[j.state]??j.state}, {j.attempts} {j.attempts===1?'try':'tries'}{j.code?`, ${failureCode[j.code]??j.code}`:''}</span>
       {j.state==='failed'?<Button size="sm" variant="secondary" disabled={m.locked||!!retrying||!m.fields.reason.trim()} pending={retrying===j.id} pendingLabel="Retrying…" onClick={()=>retry(j)}>Retry</Button>:null}</li>)}</ul>
       :<p className="delivery__lead">No in-app updates are waiting or failed.</p>}

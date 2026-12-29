@@ -48,8 +48,8 @@ export function GuestContactEditor({ api, termId, onDirtyChange }: { api: GuestC
   return <div className="profile-editor">
     <form className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>
       <p className="profile-editor__lead">Signed in as <strong>{data.own.verifiedEmail}</strong>. Only you can see these, and both are optional.</p>
-      <TextField id="guest-contact-name" label="Display name" maxLength={200} value={name} onChange={event => setName(event.target.value)} autoComplete="off" />
-      <TextField id="guest-contact-route" label="Best way to reach you" hint="A phone number, email or handle." maxLength={320} value={contact} onChange={event => setContact(event.target.value)} autoComplete="off" />
+      <TextField placeholder="Example: Juan dela Cruz" id="guest-contact-name" label="Display name" maxLength={200} value={name} onChange={event => setName(event.target.value)} autoComplete="off" />
+      <TextField placeholder="Example: Messenger, or 0917 123 4567" id="guest-contact-route" label="Best way to reach you" hint="A phone number, email or handle." maxLength={320} value={contact} onChange={event => setContact(event.target.value)} autoComplete="off" />
       {error ? <p className="settings-error" role="alert">{error}</p> : null}
       <div className="profile-editor__actions">
         <Button ref={saveButton} block onClick={() => save()} pendingLabel="Saving…" successLabel="Saved" data-idle={!dirty || undefined}>Save my details</Button>

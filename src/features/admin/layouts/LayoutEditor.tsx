@@ -146,7 +146,7 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
               </div>
               {ready.stale ? <div className="lx-problem" role="alert"><p>The published layout changed after you saved. Save your draft again, then publish.</p>
                 <Button variant="secondary" size="sm" pendingLabel="Saving…" onClick={save}>Save my draft again</Button></div> : <>
-                <TextField id="layout-reason" label="Why this change?" hint="A few words, shown in Past versions" maxLength={2000} value={reason} error={reasonError || undefined}
+                <TextField placeholder="Example: Heads asked to see deadlines first" id="layout-reason" label="Why this change?" hint="A few words, shown in Past versions" maxLength={2000} value={reason} error={reasonError || undefined}
                   onChange={e => { setReason(e.target.value); setReasonError('') }} />
                 <Button variant="primary" className="lx-publish" pendingLabel="Publishing…" successLabel="Published" onClick={publish}>Publish for {target.label}</Button>
               </>}

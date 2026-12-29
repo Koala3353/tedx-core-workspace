@@ -115,7 +115,7 @@ export function MeetingNotesPage({ api, calendar, tasks, termId }: { api: NotesA
           <ul className="mn-found">{found.map(s => {
             const set = (next: Edit) => setEdits(e => ({ ...e, [s.lineId]: { ...e[s.lineId], ...next } }))
             const other = !mayAssign && s.personId && s.personId !== options?.actorId
-            return <li key={s.lineId}><input className="mn-title" aria-label="Task name" value={s.title} maxLength={200} onChange={e => set({ title: e.target.value })} />
+            return <li key={s.lineId}><input placeholder="Example: Book the sound check" className="mn-title" aria-label="Task name" value={s.title} maxLength={200} onChange={e => set({ title: e.target.value })} />
               {other ? <p className="mn-muted">This one is for {options?.members.find(m => m.id === s.personId)?.name}, so ask your head to create it.</p> : <div className="mn-set">
                 {mayAssign ? <PersonPicker showMeta={false} aria-label={`Who does ${s.title}`} value={s.personId ?? ''} options={picks} onChange={v => set({ personId: v || null })} /> : <p className="mn-muted">For you</p>}
                 <input type="date" aria-label={`Due date for ${s.title}`} value={s.dueOn ?? ''} onChange={e => set({ dueOn: e.target.value || null })} /></div>}

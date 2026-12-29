@@ -2,6 +2,21 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 6.2.0 (29 December 2026)
+
+Every wait now uses the same red dots as the core team dashboard. Existing code needs no edits.
+
+**Added**
+- **Section loader**: the ring, or a short wave of dots, in the space a list will fill, with `sectionLoader()`.
+- **Dot pictures**: dots that form an icon, a ring or a check, with `dotShape()`.
+- `tx-dotring`, a small loader for a line of text or a field.
+- `icon` on `pageLoader()`, which shows the icon of the page that is opening, and `mood` on `particles()` for error pages.
+- Guidance on sample text inside fields, in **Text field** and **Forms**.
+
+**Changed**
+- **Button** and **Toaster**: the busy state is a ring of eight dots.
+- **Skeleton** is now for articles and forms, while lists use the section loader.
+
 ## 6.1.0 (29 December 2026)
 
 The library now has the particles and the email layout that the core team dashboard uses. Existing code needs no edits.

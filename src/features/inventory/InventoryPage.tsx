@@ -189,7 +189,7 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
             if(filter.trim()!==query)setPressed('find')
             setQuery(filter.trim())
           }}>
-            <TextField id="inventory-item-search" label="Search by item or pickup location" type="search"
+            <TextField placeholder="Example: extension cord" id="inventory-item-search" label="Search by item or pickup location" type="search"
               maxLength={160} value={filter} disabled={!!choice} onChange={event=>setFilter(event.target.value)}/>
             <Button type="submit" variant="secondary" icon={<Search/>} disabled={!!choice} pending={loud&&pressed==='find'} pendingLabel="Finding…">Find</Button>
           </form>

@@ -77,13 +77,13 @@ export function Dependencies({ api, id, onPendingChange, onSaved }: { api: Depen
       })() }}>Remove</Button> : null}
     </li>)}</ul> : null}
 
-    {data.canManage ? <TextField id="dependency-reason" label="Why are you changing these links?" hint="You need this to add or remove a link, and it helps others follow the change." maxLength={2000} value={reason}
+    {data.canManage ? <TextField placeholder="Example: We need the venue before the floor plan" id="dependency-reason" label="Why are you changing these links?" hint="You need this to add or remove a link, and it helps others follow the change." maxLength={2000} value={reason}
       error={reasonError || undefined} onChange={e => { setReason(e.target.value); setReasonError('') }} /> : null}
     {data.canManage ? <Disclosure title="Link a task this needs first" icon={<Plus aria-hidden="true" />} flush>
       <form className="dep__form" onSubmit={e => { void add(e) }} noValidate>
         <fieldset disabled={busy || uncertain}>
           <div className="dep__search">
-            <TextField id="dependency-search" label="Find a task" value={search} maxLength={120} onChange={e => setSearch(e.target.value)}
+            <TextField placeholder="Type part of the task name" id="dependency-search" label="Find a task" value={search} maxLength={120} onChange={e => setSearch(e.target.value)}
               onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); setQuery(search); setReload(n => n + 1) } }} />
             <Button variant="secondary" size="sm" onClick={() => { setQuery(search); setReload(n => n + 1) }}>Search</Button>
           </div>

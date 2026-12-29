@@ -1,4 +1,4 @@
-<!-- @dsCard group="Messages" height=620 subtitle="A turning ring of red dots for a page or a section that takes a moment" -->
+<!-- @dsCard group="Messages" height=1390 subtitle="One family of red dots for every wait, from a whole page to a single button" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Particle loader</title>
@@ -6,6 +6,11 @@
 .demo-sizes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 48px; }
 .demo-page { position: relative; min-height: 236px; display: grid; align-content: start; gap: 6px; }
 .demo-page h3, .demo-page p { margin: 0; }
+.demo-two > .tx-card { display: grid; grid-template-rows: auto 1fr; }
+.demo-list { align-self: center; }
+.demo-line { display: flex; align-items: center; gap: 10px; margin: 0; }
+.demo-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 16px; }
+.demo-two h3 { margin: 0; }
 </style></head>
 <body>
 <div class="tx-frame">
@@ -22,12 +27,25 @@
     <button class="tx-btn tx-btn--secondary" type="button" id="slow">Open a slow page</button>
     <button class="tx-btn tx-btn--quiet" type="button" id="fast">Open a fast page</button>
   </div>
-  <p class="tx-cap">The fast page opens within 180ms, so the ring never appears.</p>
+  <p class="tx-cap">The fast page opens within 180ms, so the ring never appears. The slow page turns the ring into its own icon.</p>
+  <div class="demo-two">
+    <div class="tx-card"><h3 class="tx-h">A list</h3><div class="demo-list" id="list"></div></div>
+    <div class="tx-card"><h3 class="tx-h">One or two rows</h3><div class="demo-list" id="rows"></div></div>
+  </div>
+  <p class="demo-line"><span class="tx-dotring" aria-hidden="true"></span> Checking the code</p>
+  <div class="tx-row"><button class="tx-btn" type="button" id="save">Save changes</button><button class="tx-btn tx-btn--secondary" type="button">Cancel</button></div>
+  <div class="demo-two">
+    <div class="tx-card"><div id="broken"></div><h3 class="tx-h">This page did not load</h3></div>
+    <div class="tx-card"><div id="lost"></div><h3 class="tx-h">This page does not exist</h3></div>
+  </div>
 </div>
 <script>
 var S = window.TEDxStage;
 S.particles('#small', { label: false }); S.particles('#medium', { label: 'Opening the page' }); S.particles('#large', { label: false });
-var loader = S.pageLoader({ within: '#page', label: 'Opening the page' }), venue = false;
+S.sectionLoader('#list', { rows: 4, label: 'Loading the tasks', wait: 0 }); S.sectionLoader('#rows', { rows: 1, label: 'Loading the comments', wait: 0 });
+S.particles('#broken', { label: false, mood: 'broken' }); S.particles('#lost', { label: false, mood: 'lost' });
+document.getElementById('save').onclick = function () { S.morph(this, new Promise(function (ok) { setTimeout(ok, 1800); })); };
+var loader = S.pageLoader({ within: '#page', icon: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/></svg>', label: 'Opening the page' }), venue = false;
 /* The waits here are only an example. On a real page, call stop() when the new page is ready. */
 function open(ms) {
   loader.start();
@@ -38,7 +56,7 @@ function open(ms) {
     loader.stop();
   }, ms);
 }
-document.getElementById('slow').onclick = function () { open(2200); };
+document.getElementById('slow').onclick = function () { open(3200); };
 document.getElementById('fast').onclick = function () { open(90); };
 </script>
 </body>

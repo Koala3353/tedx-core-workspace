@@ -91,7 +91,7 @@ function StageSheet({ api, termId, stage, onClose, onSaved, onStale }: {
         {(Object.keys(statusLabel) as StageStatus[]).map(s => <option key={s} value={s}>{statusLabel[s]}</option>)}
       </SelectField>
       <TextField id={id + '-target'} label="Target date" hint="Optional" type="date" value={target} onChange={e => setTarget(e.target.value)} />
-      <TextAreaField id={id + '-note'} label="Note" hint="Optional. Write one or two lines, like who is shortlisted or what's blocking." maxLength={500} rows={3}
+      <TextAreaField placeholder="Example: The speakers are confirmed" id={id + '-note'} label="Note" hint="Optional. Write one or two lines, like who is shortlisted or what's blocking." maxLength={500} rows={3}
         value={note} onChange={e => setNote(e.target.value)} />
     </form>
   </Sheet>
@@ -123,7 +123,7 @@ function Updates({ api, termId, data, onChange }: { api: ProgressApi; termId: st
   }
   return <SectionCard title="Updates" count={data.updates.length}>
     {data.canEdit ? <form className="pg-form" onSubmit={post}>
-      <TextAreaField id={id + '-body'} label="Add an update" hint="Add anything the adviser should know, like decisions, dates or who said yes." maxLength={2000} rows={4}
+      <TextAreaField placeholder="Example: We finished the shortlist and will message the speakers next" id={id + '-body'} label="Add an update" hint="Add anything the adviser should know, like decisions, dates or who said yes." maxLength={2000} rows={4}
         value={body} onChange={e => setBody(e.target.value)} />
       <div><Button type="submit" pending={busy} pendingLabel="Posting…" disabled={!body.trim()}>Post update</Button></div>
     </form> : null}
