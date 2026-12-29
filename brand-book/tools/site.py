@@ -19,7 +19,7 @@ SRC = B / 'site-src'
 OUT = B.parent / 'public' / 'brand-book'
 SITE = 'https://koala3353.github.io/tedx-core-workspace/brand-book/'
 CLAUDE_DS = 'https://claude.ai/artifact/QVQfcMNg4GR96SQvYYYUvm'
-DRIVE = 'https://drive.google.com/file/d/1cKxTpU4WWcKt7iNXOuoBlZaq_EzuaGhc/view'
+DRIVE = 'https://drive.google.com/file/d/1VMZ8GdTT1EJC8PRMjw-Nx6mAeEVTJC4T/view'
 LOGO_DARK = '/_blob/abc10a5df8b03ed8197d6ffad0e1e175'
 LOGO_LIGHT = '/_blob/8f463a03ca04e691ae53379b7fe9a8f3'
 import time
