@@ -165,7 +165,10 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
         if(!(start&&code)&&(start||helpCommand.test(text)))await bot.commands?.()
         if(start&&code)await bot.send(chat,REPLY.expired,open,picture)
         else if(!start&&!helpCommand.test(text))await bot.send(chat,REPLY.unknown,ASK_ROWS)
-        else await sendHelp(chat)
+        else {
+          await sendHelp(chat)
+          if(link)await bot.profile?.(link.origin+link.basePath+'brand/telegram-bot.jpg')
+        }
         return reply(true)
       }
       const hash=await chatHash(chat)

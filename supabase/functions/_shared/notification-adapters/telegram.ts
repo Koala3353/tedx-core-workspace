@@ -18,6 +18,8 @@ export interface TelegramBot {
   me():Promise<string|null>
   // Best effort: registers the bot's command menu (/today, /week, /links, /add, /help, /stop, /start). Idempotent.
   commands?():Promise<boolean>
+  // Best effort: gives the bot its profile picture when it has none. One set by hand in BotFather is kept.
+  profile?(picture:string):Promise<boolean>
 }
 export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
 export const telegramChat=/^[1-9][0-9]{0,15}$/
@@ -57,6 +59,20 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
         await call('setMyDescription',{description:'This is the TEDxAteneodeManilaU core team bot. It tells you when work is assigned to you, when something is due, and when a review or an announcement needs you. To connect it, open the workspace, go to Settings, and choose Connect Telegram.'}).catch(()=>null)
         await call('setMyShortDescription',{short_description:'Task reminders and updates for the TEDxAteneodeManilaU core team.'}).catch(()=>null)
         return response.ok&&result?.ok===true
+      } catch {return false}
+    },
+    async profile(picture) {
+      try {
+        if(!/^https:\/\/[^\s]{1,400}\.jpg$/.test(picture))return false
+        const {response,result}=await call('getUserProfilePhotos',{user_id:Number(token.split(':')[0]),limit:1})
+        if(!response.ok||result?.ok!==true||result.result?.total_count!==0)return false
+        const file=await fetcher(picture,{redirect:'error',signal:AbortSignal.timeout(5000)})
+        if(!file.ok)return false
+        const form=new FormData()
+        form.set('photo',JSON.stringify({type:'static',photo:'attach://picture'}))
+        form.set('picture',new Blob([await bounded(file.body,2097152) as Uint8Array<ArrayBuffer>],{type:'image/jpeg'}),'bot.jpg')
+        const sent=await fetcher('https://api.telegram.org/bot'+token+'/setMyProfilePhoto',{method:'POST',body:form,redirect:'error',signal:AbortSignal.timeout(8000)})
+        return sent.ok&&(await sent.json())?.ok===true
       } catch {return false}
     },
     async me() {

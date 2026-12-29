@@ -105,3 +105,17 @@ test('an edit keeps only our own picture',()=>{
   for(const url of ['https://evil.example/email/topdue.jpg','https://example.github.io/portal/email/top.html',null])assert.equal(keptPicture(link,{url}),undefined)
   assert.equal(keptPicture(null,{url:'https://example.github.io/portal/email/topdue.jpg'}),undefined)
 })
+
+test('the bot gets its picture only when it has none',async()=>{
+  for(const has of [0,1]) {
+    const asked:string[]=[];let form:FormData|undefined
+    const bot=telegramBot('123456:'+'a'.repeat(35),(async(url:string,init:RequestInit)=>{
+      asked.push(String(url).split('/').pop()!)
+      if(String(url).endsWith('/getUserProfilePhotos'))return Response.json({ok:true,result:{total_count:has,photos:[]}})
+      if(String(url).endsWith('.jpg'))return new Response(new Uint8Array([255,216,255]))
+      form=init.body as FormData;return Response.json({ok:true,result:true})}) as typeof fetch)
+    assert.equal(await bot.profile!('https://example.github.io/portal/brand/telegram-bot.jpg'),!has)
+    assert.deepEqual(asked,has?['getUserProfilePhotos']:['getUserProfilePhotos','telegram-bot.jpg','setMyProfilePhoto'])
+    if(!has){assert.deepEqual(JSON.parse(form!.get('photo') as string),{type:'static',photo:'attach://picture'});assert.equal((form!.get('picture') as File).size,3)}
+  }
+})
