@@ -388,7 +388,8 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
       {!guest ? <Sheet open={allPages} onClose={() => setAllPages(false)} title="All pages" className="all-pages">
         <nav aria-label="All pages"><MenuGroups groups={menu} active={active} counts={counts} onPick={() => setAllPages(false)} /></nav>
       </Sheet> : null}
-      {!memberPreviewPath ? <CommandPalette items={items.filter(item => item.href !== '/account' || !guest)} /> : null}
+      {/* In its own boundary: without one, the whole first page waited for the search box's code. */}
+      {!memberPreviewPath ? <Suspense fallback={null}><CommandPalette items={items.filter(item => item.href !== '/account' || !guest)} /></Suspense> : null}
       {live && !guest ? <Suspense fallback={null}><FirstRunWelcome /></Suspense> : null}
       {live && !guest && welcomeSettled ? <Suspense fallback={null}><Tutorial /></Suspense> : null}
       {live ? <Suspense fallback={null}><SetupWizard /></Suspense> : preview && import.meta.env.DEV ? <Suspense fallback={null}><SetupWizard preview /></Suspense> : null}

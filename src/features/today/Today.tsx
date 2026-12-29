@@ -1,4 +1,5 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useDelayedFlag } from '../../lib/useDelayedFlag'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
 import { ArrowRight, Eye, FileCheck2, Megaphone, MoreHorizontal, Package, RefreshCw, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
@@ -165,7 +166,10 @@ function TodayBody({ context }: { context: MemberContext }) {
   const dates = usePageRead(calendar ? comingUpRead(calendar, termId) : null, epoch)
   const okExtra = usePageRead(deliverables ? okDeliverablesRead(deliverables, termId) : null, epoch)
   const done = (read: { value: unknown; error: boolean }, present: unknown) => !present || read.value !== undefined || read.error
-  const ready = done(work, overview) && done(news, announcements) && done(dates, calendar)
+  const all = done(work, overview) && done(news, announcements) && done(dates, calendar)
+  // Everything appears together when it can. One slow read (often the calendar) never holds back the tasks for long.
+  const waited = useDelayedFlag(done(work, overview) && !all, 600)
+  const ready = all || (waited && done(work, overview))
   // Announcements, dates and the heads' extras are optional: their failure never hides your work.
   const data = useMemo<Loaded | null>(() => ready ? {
     overview: work.value ?? null, overviewError: !overview || work.value === undefined,

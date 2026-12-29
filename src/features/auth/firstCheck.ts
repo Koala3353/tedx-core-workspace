@@ -1,12 +1,12 @@
 type Answer = { state: string }
 
 /** How long the first request may stay silent before a second one leaves next to it. */
-const SECOND_TRY_MS = 5_000
+const SECOND_TRY_MS = 3_000
 
 /**
  * The access check while the app opens. One request that stalls (a phone waking up, a dropped
  * connection) used to hold the opening screen for its full 15 seconds. Here a second one leaves
- * after 5 seconds, or at once when the first fails, and whichever answers first is used. It is an
+ * after 3 seconds, or at once when the first fails, and whichever answers first is used. It is an
  * error only when both fail.
  */
 export async function firstCheck<A extends Answer>(ask: () => Promise<A>, wait = SECOND_TRY_MS): Promise<A> {

@@ -29,13 +29,20 @@ export function onUpdateReady(listener: () => void): () => void {
   return () => window.removeEventListener(updateEvent, listener)
 }
 
+/** Reload from the site itself: forget the page kept on this device first (public/workspace-sw.js). */
+export async function reloadFresh(): Promise<void> {
+  const forget = async () => { for (const name of await caches.keys()) if (name.startsWith('tedx-app-shell-')) await caches.delete(name) }
+  try { await Promise.race([forget(), new Promise(resolve => setTimeout(resolve, 800))]) } catch { /* Storage optional. */ }
+  window.location.reload()
+}
+
 /** One reload per build for a missing page chunk during navigation. Returns false when already used. */
 export function reloadOnceForMissingChunk(): boolean {
   try {
     if (sessionStorage.getItem(reloadKey) === '1') return false
     sessionStorage.setItem(reloadKey, '1')
   } catch { return false }
-  window.location.reload()
+  void reloadFresh()
   return true
 }
 
@@ -89,10 +96,31 @@ function entryName(html: string | null): string | null {
   return html ? /assets\/(index-[\w-]+\.js)/.exec(html)?.[1] ?? null : null
 }
 
+/**
+ * The service worker opens the app from this device, so it fetches a new build first and then says which
+ * build the next open will use. The notice shows only after that, and Reload always opens the new version.
+ * Null when it can't tell; undefined when there is no worker or it never answers (an older one).
+ */
+function askWorker(): Promise<string | null | undefined> {
+  const worker = 'serviceWorker' in navigator ? navigator.serviceWorker.controller : null
+  if (!worker) return Promise.resolve(undefined)
+  return new Promise(resolve => {
+    const { port1, port2 } = new MessageChannel()
+    const timer = setTimeout(() => resolve(undefined), 30_000)
+    port1.onmessage = event => { clearTimeout(timer); resolve((event.data as { build?: string | null }).build ?? null) }
+    worker.postMessage({ type: 'refresh-shell' }, [port2])
+  })
+}
+
 async function checkForNewBuild(): Promise<void> {
   if (stale) return
   const mine = entryName(document.querySelector<HTMLScriptElement>('script[type="module"][src*="/assets/index-"]')?.src ?? null)
   if (!mine) return // The dev server has no hashed entry.
+  const next = await askWorker()
+  if (next !== undefined) {
+    if (next && next !== mine) { stale = true; announceUpdate() }
+    return
+  }
   try {
     // The query string keeps the service worker and the HTTP cache out of the way.
     const response = await fetch(`${import.meta.env.BASE_URL}index.html?build=${Date.now()}`, { cache: 'no-store', credentials: 'omit' })

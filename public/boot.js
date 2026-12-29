@@ -26,6 +26,17 @@
   var LIMITS = [0.42, 0.74, 0.95], CREEP_MS = 2600, SLOW_MS = 7000, STUCK_MS = 13000
   var words = ['Opening the workspace', known ? 'Checking your sign-in' : 'Getting the sign-in page', known ? 'Getting your tasks' : 'Almost ready']
   var failed = false
+  // Reload from the site itself: forget the page kept on this device first (workspace-sw.js).
+  function reloadFresh() {
+    var gone = false
+    function go() { if (!gone) { gone = true; window.location.reload() } }
+    window.setTimeout(go, 800)
+    try {
+      window.caches.keys().then(function (names) {
+        return Promise.all(names.filter(function (name) { return name.indexOf('tedx-app-shell-') === 0 }).map(function (name) { return window.caches.delete(name) }))
+      }).then(go, go)
+    } catch { go() }
+  }
   function reach(step) { if (step > state.step) { state.step = step; state.since = performance.now() } }
 
   /** Runs the dots, the text and the count inside a boot screen. Returns a function that ends them. */
@@ -46,7 +57,7 @@
       again.type = 'button'
       again.className = 'boot-retry'
       again.textContent = 'Try again'
-      again.addEventListener('click', function () { window.location.reload() })
+      again.addEventListener('click', reloadFresh)
       box.parentNode.appendChild(again)
     }
     function tick() {
@@ -78,7 +89,7 @@
     var tried = true
     try { tried = window.sessionStorage.getItem('tedx-boot-retry') === '1'; window.sessionStorage.setItem('tedx-boot-retry', '1') } catch { /* Storage optional: offer the button instead. */ }
     if (tried || window.navigator.onLine === false) { failed = true; return }
-    window.location.reload()
+    reloadFresh()
   }, true)
 
   var decoded = false

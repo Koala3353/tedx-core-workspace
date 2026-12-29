@@ -146,7 +146,13 @@ export default defineConfig(({ command, mode }) => {
         // paint; preloading them skips the stylesheet-then-font round trip. Same origin, so the
         // font-src 'self' policy still applies.
         const fonts = files.filter(file => file.type === 'asset' && /^assets\/(?:inter|karla)-latin-wght-normal-[\w-]+\.woff2$/.test(file.fileName))
-        return { html, tags: [
+        // The start-up files keep their names across builds, so their address carries a version: the
+        // service worker keeps them on the device and must notice when one changes.
+        const versioned = html.replace(/(src|href)="([^"]*\/(boot\.css|boot\.js|theme\.js))"/g, (_match, attribute: string, path: string, name: string) =>
+          `${attribute}="${path}?v=${createHash('sha256').update(readFileSync(new URL('./public/' + name, import.meta.url))).digest('hex').slice(0, 10)}"`)
+        return { html: versioned, tags: [
+          // Meet the database while the app's code is still arriving.
+          ...(environment.state === 'configured' ? [{ tag: 'link', attrs: { rel: 'preconnect', crossorigin: true, href: environment.supabaseUrl }, injectTo: 'head-prepend' as const }] : []),
           ...(chunk ? [{ tag: 'link', attrs: { rel: 'modulepreload', crossorigin: true, href: base + chunk.fileName }, injectTo: 'head' as const }] : []),
           ...fonts.map(font => ({ tag: 'link', attrs: { rel: 'preload', as: 'font', type: 'font/woff2', crossorigin: true, href: base + font.fileName }, injectTo: 'head' as const })),
         ] }

@@ -21,7 +21,7 @@ import { PersonPicker, personOptions } from '../../components/list'
 import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
 import './palette.css'
 
-import { paletteEvent, type PaletteMode } from './events'
+import { paletteEvent, paletteListens, type PaletteMode } from './events'
 export { openPalette, paletteEvent } from './events'
 
 type Option = {
@@ -83,7 +83,8 @@ export function CommandPalette({ items }: { items: NavigationItem[] }) {
     }
     window.addEventListener('keydown', keys)
     window.addEventListener(paletteEvent, request)
-    return () => { window.removeEventListener('keydown', keys); window.removeEventListener(paletteEvent, request) }
+    paletteListens(true)
+    return () => { paletteListens(false); window.removeEventListener('keydown', keys); window.removeEventListener(paletteEvent, request) }
   }, [])
   return open ? <PaletteDialog key={seed.at} items={items} seed={seed.text} initialMode={seed.mode} onClose={() => setOpen(false)} /> : null
 }

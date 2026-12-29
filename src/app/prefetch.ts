@@ -20,6 +20,16 @@ function whenIdle(task: () => void, timeout = 4000) {
   else window.setTimeout(task, 1500)
 }
 
+/**
+ * Runs once the opening screen has gone and the first page has had a moment for its own data. "Idle"
+ * alone is not enough: the browser is idle while it waits for the sign-in check, and the code of a
+ * dozen other pages then competed with the page being opened.
+ */
+function afterOpening(task: () => void) {
+  if (window.__tedxBoot && !window.__tedxBoot.released) window.setTimeout(() => afterOpening(task), 400)
+  else window.setTimeout(() => whenIdle(task), 1200)
+}
+
 /** Pages most people open next: their first read runs once ahead of time, when the browser is idle. */
 const idleData = ['/tasks', '/calendar', '/committees', '/people']
 
@@ -47,7 +57,7 @@ export function installRoutePrefetch(rules: readonly Rule[], onIdle: readonly Pr
   const options = { passive: true, capture: true } as const
   for (const type of ['pointerover', 'focusin', 'touchstart'] as const) document.addEventListener(type, onIntent, options)
   // Signed-out visitors on the sign-in pages don't need workspace pages yet.
-  whenIdle(() => {
+  afterOpening(() => {
     if (constrained() || /^\/(?:login|auth|guest)(?:\/|$)/.test(stripBase(window.location.pathname))) return
     onIdle.forEach(warm)
     // Then every page in this person's own menu, one at a time, and the data of the busiest ones.
