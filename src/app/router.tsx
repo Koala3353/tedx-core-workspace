@@ -1,4 +1,4 @@
-import { isValidElement, lazy, Suspense, useEffect, useState, type ComponentType, type ReactNode } from 'react'
+import { isValidElement, useEffect, useState, type ComponentType, type ReactNode } from 'react'
 import { basePath, stripBase } from '../lib/basePath'
 import { announceUpdate, chunkLoaded, lazyExport, reloadOnceForMissingChunk } from '../lib/appUpdate'
 import { Countdown } from '../components/Countdown'
@@ -25,7 +25,8 @@ const Notifications = lazyExport(() => import('../features/notifications/Notific
 import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverablePath, isTaskPath, isAnnouncementPath } from '../features/auth/redirects'
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
-import { clearReadCache, setReadCacheOwner } from '../lib/readCache'
+import { clearReadCache, recentReads, restoreReads, setReadCacheOwner } from '../lib/readCache'
+import { checkBehind, forgetLastVisit, keepLastVisit, readLastVisit } from '../lib/lastVisit'
 import { announcementsRead, comingUpRead, overviewRead, prefetchPageRead, type PageRead } from '../features/today/reads'
 import { addDays, manilaDay, windowFor } from '../features/timeline/dates'
 import { uuidPattern } from '../lib/uuid'
@@ -33,7 +34,7 @@ import { EmptyTasks } from '../components/illustrations'
 
 /**
  * Route-level code splitting. Each feature page loads on first visit, inside its own
- * Suspense boundary. A failed chunk load means an old tab after a new deploy: the person is
+ * loading state. A failed chunk load means an old tab after a new deploy: the person is
  * opening this page right now, so reload once per build to pick up the current one. If that
  * was already tried, show the "new version" notice and let the route error page show.
  */
@@ -42,24 +43,27 @@ function lazyPage<C extends (props: never) => ReactNode>(load: () => Promise<C>)
   let loading: Promise<C> | undefined, ready: ComponentType<Record<string, unknown>> | undefined
   const keep = (component: C) => { if (typeof component === 'function') ready = component as unknown as ComponentType<Record<string, unknown>>; return component }
   const fetchPage = () => loading ??= load().then(keep).catch((error: unknown) => { loading = undefined; throw error })
-  const Lazy = lazy(async () => {
-    try {
-      const component = await fetchPage()
-      // An old tab can load a newer chunk whose export moved: treat a missing component like a missing chunk.
-      if (typeof component !== 'function' && (typeof component !== 'object' || component === null)) throw new Error('Page chunk is out of date')
-      chunkLoaded()
-      return { default: component as unknown as ComponentType<Record<string, unknown>> }
-    } catch (error) {
-      if (reloadOnceForMissingChunk()) return new Promise<never>(() => {})
-      announceUpdate()
-      throw error
-    }
-  })
+  // The page appears the moment its code is in. React's own lazy() holds a page back for about 300 ms more.
   function LazyPage(props: Parameters<C>[0]) {
-    // A page whose code is already here renders at once. React holds a lazy one back for about 300 ms even then,
-    // which showed as an empty flash. The choice stays for as long as the page is open.
-    const [Page] = useState(() => ready)
-    return Page ? <Page {...(props as Record<string, unknown>)} /> : <Suspense fallback={<LoadingState />}><Lazy {...(props as Record<string, unknown>)} /></Suspense>
+    const [Page, setPage] = useState(() => ready)
+    const [failure, setFailure] = useState<{ error: unknown } | null>(null)
+    useEffect(() => {
+      if (Page) return
+      let live = true
+      fetchPage().then(component => {
+        // An old tab can load a newer chunk whose export moved: treat a missing component like a missing chunk.
+        if (typeof component !== 'function' && (typeof component !== 'object' || component === null)) throw new Error('Page chunk is out of date')
+        chunkLoaded()
+        if (live) setPage(() => component as unknown as ComponentType<Record<string, unknown>>)
+      }).catch((error: unknown) => {
+        if (!live || reloadOnceForMissingChunk()) return
+        announceUpdate()
+        setFailure({ error })
+      })
+      return () => { live = false }
+    }, [Page])
+    if (failure) throw failure.error
+    return Page ? <Page {...(props as Record<string, unknown>)} /> : <LoadingState />
   }
   return Object.assign(LazyPage, { preload: fetchPage }) as unknown as C & { preload: Preload }
 }
@@ -245,7 +249,7 @@ let intentScope: { gateway: AuthGateway; context: WorkspaceContext } | null = nu
 
 /** The first reads of the busiest pages, with the same names and arguments the pages themselves use. */
 function pageReads(gateway: AuthGateway, termId: string, path: string): PageRead<unknown>[] {
-  const { overview, calendar, announcements, tasks, people } = gateway
+  const { overview, calendar, announcements, tasks, people, whoToAsk } = gateway
   const reads: PageRead<unknown>[] = []
   if (overview && ['/', '/approve', '/committee'].includes(path)) reads.push(overviewRead(overview, termId))
   if (calendar && (path === '/' || path === '/event')) reads.push(comingUpRead(calendar, termId))
@@ -255,6 +259,7 @@ function pageReads(gateway: AuthGateway, termId: string, path: string): PageRead
     reads.push({ name: 'calendar.read', args: [termId, start, to, null, 1], load: () => calendar.read(termId, start, to, null, 1) })
   }
   if (tasks?.list && path === '/tasks') reads.push({ name: 'task.list', args: [termId, 1, 'assigned', {}], load: () => tasks.list!(termId, 1, 'assigned', {}) })
+  if (whoToAsk?.board && ['/committees', '/people', '/help'].includes(path)) reads.push({ name: 'committees.board', args: [termId], load: () => whoToAsk.board!(termId) })
   if (people && path === '/people') reads.push({ name: 'people.read', args: [termId], load: () => people.read(termId) })
   return reads
 }
@@ -470,11 +475,19 @@ function shouldRevalidateWorkspace({ currentUrl, nextUrl }: { currentUrl: URL; n
 
 export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGateway = createAuthGateway(environment, window.location.origin)): RouteObject[] {
   let lastContext: WorkspaceContext | null = null
+  // Instant reopen (lastVisit.ts): only the very first load of this tab may start from it.
+  let firstOpen = true
+  const keep = () => {
+    if (document.visibilityState === 'hidden' && lastContext && !isGuest(lastContext) && hadSession()) keepLastVisit({ context: lastContext, owner: ownerOf(lastContext), reads: recentReads() }, import.meta.url)
+  }
+  document.addEventListener('visibilitychange', keep)
   return [
     { element: <ShellServicesProvider gateway={gateway}><AuthRevalidator gateway={gateway} /></ShellServicesProvider>, errorElement: <RouteErrorPage />, hydrateFallbackElement: <BootScreen />, children: [
       { path: '/login', loader: async ({ request }) => {
         const returnTo=safeReturnPath(new URL(request.url).searchParams.get('returnTo'))
         const result = await gateway.readContext(request.signal,new URL(returnTo,request.url).searchParams.get('term')??undefined)
+        // Someone else may sign in here next, so nothing of the last person's stays for their first page.
+        if (result.state !== 'authorized' && result.state !== 'error') forgetLastVisit()
         const returnPath=new URL(returnTo,request.url).pathname
         return result.state === 'authorized' ? redirect(isGuest(result)&&!isDeliverablePath(returnPath)&&!isTaskPath(returnPath)&&!isAnnouncementPath(returnPath)&&!navigationItems.some(item=>item.href===returnPath&&item.audiences.includes('guest'))?'/my-part':returnTo) : result
       }, element: <LoginPage gateway={gateway} /> },
@@ -483,7 +496,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       ...(gateway.calendar?.sync ? [{path:calendarCallback,element:<CalendarSyncCallback api={gateway.calendar.sync}/>}]:[]),
       // The adviser's read-only project progress (token after #). No sign-in.
       { path: '/adviser', element: <SharedProgressPage api={gateway.progress} /> },
-      { path: '/guest/redeem', loader:({request})=>gateway.readContext(request.signal), element: <RedeemPage gateway={gateway} /> },
+      { path: '/guest/redeem', loader:({request})=>{forgetLastVisit();return gateway.readContext(request.signal)}, element: <RedeemPage gateway={gateway} /> },
       ...(import.meta.env.DEV ? [{ path: '/preview', element: <AppShell />, children: [
         { index: true, element: <FoundationPage environment={environment} /> },
         // Development only: the new surfaces with sample data, without signing in.
@@ -493,12 +506,22 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         const term=new URL(request.url).searchParams.get('term')??undefined
         const pagePath=stripBase(new URL(request.url).pathname)
         warmRoute(pagePath)
+        // The page's data leaves with the tap too, instead of after its code has arrived.
+        prefetchPageData(pagePath)
         // Speed: page moves, tab returns and the refresh after a save reuse an access check from the
         // last two minutes (same signed-in user and term, not expired). The background checker
         // forces a full check every few minutes and on any sign-in change (forceNextAccessCheck).
         // Every page RPC still checks access on the server, so reuse only affects what is shown.
         // First open: the page's reads leave right behind the access check instead of waiting for it.
-        let result = await gateway.readContext(request.signal,term,lastContext?{maxAgeMs:120_000}:term?undefined:{onSent:()=>startEarlyReads(gateway,pagePath)})
+        const last = firstOpen && !term && hadSession() ? readLastVisit<WorkspaceContext>(import.meta.url) : null
+        firstOpen = false
+        if (last) {
+          setReadCacheOwner(last.owner)
+          restoreReads(last.reads)
+          // The real access check leaves now; when it answers, this loader runs again with its result.
+          checkBehind(gateway.readContext())
+        }
+        let result = last ? { ...last.context, expiresAt: new Date(Date.now() + 300_000).toISOString() } : await gateway.readContext(request.signal,term,lastContext?{maxAgeMs:120_000}:term?undefined:{onSent:()=>startEarlyReads(gateway,pagePath)})
         // A check that failed or timed out (weak signal, waking tab) keeps the person on the page
         // with the access they already had. Every page RPC still checks access on the server.
         if (result.state === 'error' && lastContext && (!term || lastContext.termId === term) && Date.parse(lastContext.expiresAt) > Date.now()) result = lastContext
@@ -535,6 +558,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         lastContext = null
         intentScope = null
         clearReadCache()
+        // A lost connection says nothing about access, so what was kept stays for the next open.
+        if (result.state !== 'error') forgetLastVisit()
         if (result.state === 'signed_out') { forgetSession(); forgetTerm() }
         return redirect(`/login?${reason ? `reason=${reason}&` : ''}returnTo=${encodeURIComponent(safeReturnPath(appUrlPath+url.search))}`)
       // Page RPCs recheck scope themselves. Explicit focus/expiry checks and path changes still revalidate.

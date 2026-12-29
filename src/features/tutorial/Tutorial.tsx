@@ -40,7 +40,8 @@ function findAnchor(anchor: string): HTMLElement | null {
     const rect = element.getBoundingClientRect()
     if (rect.width > 0 && rect.height > 0) return element
   }
-  return null
+  // On a phone most of the menu sits behind More, so that is what the tour points at.
+  return anchor.startsWith('nav-') && anchor !== 'nav-more' ? findAnchor('nav-more') : null
 }
 
 const reducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches } catch { return false } }

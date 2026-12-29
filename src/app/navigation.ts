@@ -175,12 +175,14 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
   return groups
 }
 
-/** The four places on the phone bar; everything else is one press away under More. */
+/**
+ * The three places on the phone bar. With More that makes two on each side of Add, so Add sits in the
+ * exact middle. Everything else is one press away under More, which carries To approve's count.
+ */
 export function getPhoneBar(context: NavigationContext, menu: MenuGroup[]): MenuEntry[] {
   const entries = menu.flatMap(group => group.entries)
-  const ids = has(context, 'admin.configure', 'roles.manage') ? ['overview', 'committees', 'approve', 'calendar']
-    : has(context, 'committee.manage') ? ['overview', 'approve', 'committee', 'calendar']
-      : tabSetFor(context) === 'head' ? ['overview', 'tasks', 'approve', 'calendar'] : ['overview', 'tasks', 'calendar', 'files']
+  const ids = has(context, 'admin.configure', 'roles.manage') ? ['overview', 'committees', 'calendar']
+    : has(context, 'committee.manage') ? ['overview', 'committee', 'calendar'] : ['overview', 'tasks', 'calendar']
   return ids.flatMap(id => entries.filter(entry => entry.id === id))
 }
 

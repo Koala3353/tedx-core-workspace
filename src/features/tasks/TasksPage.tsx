@@ -129,14 +129,14 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}
       </button>)}
     </div> : null}
-    {api.list ? <ListToolbar filter={toolbar} label="Search tasks" placeholder="Search by title, TASK-012, person or committee" noun={['task', 'tasks']}
+    {api.list ? <ListToolbar filter={toolbar} label="Search tasks" placeholder="Search by title or person" noun={['task', 'tasks']}
       actions={committee ? <div className="tl-layout"><SegmentedTabs as="radio" size="sm" label="Show tasks as" value={layout} onChange={value => { setLayout(value); safeStorage.set(layoutKey, value) }} options={layouts.map(l => ({ value: l.value, label: l.label }))} /></div> : undefined}
       count={!cards && !current ? 'hidden' : cards ? 'hidden' : current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
     {cards ? waiting ? <SectionLoader rows={5} label="Loading your committee's tasks" /> : <CommitteeBoard layout={layout === 'person' ? 'person' : 'board'} api={api} termId={context.termId} filters={filters} epoch={reload} onChanged={() => setReload(n => n + 1)} />
       : !current ? <LoadingState title="Loading tasks" rows={4} />
       : current.error ? <ErrorState title="Couldn't load tasks" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <>
-        {current.items.length ? <RowList label="Tasks">{current.items.map(t => <TaskRow key={t.id} mine={!committee && view === 'assigned'} task={t} api={api} termId={context.termId} onChanged={() => setReload(n => n + 1)} />)}</RowList>
+        {current.items.length ? <RowList plain label="Tasks">{current.items.map(t => <TaskRow key={t.id} mine={!committee && view === 'assigned'} task={t} api={api} termId={context.termId} onChanged={() => setReload(n => n + 1)} />)}</RowList>
           : current.total ? <EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The list changed while you were browsing." action={<Button variant="secondary" onClick={() => move(1)}>Go to the first page</Button>} />
           : filter.active ? <EmptyResults query={filter.query} noun="tasks" onClear={() => filter.clear()} />
           : <EmptyState illustration={view === 'overdue' ? <AllDone /> : view === 'watching' ? <NothingShared /> : <EmptyTasks />} title={emptyTitle(view)} description={emptyText(view, !member)}
@@ -155,8 +155,9 @@ function TaskRow({ task: t, api, termId, onChanged, mine = false }: { mine?: boo
   const who = 'assigneeName' in t ? t.assigneeName ?? 'No one yet' : null
   const late = t.overdue && !closed
   // The status sits in the meta line, not trailing, so long titles keep their width on small phones.
-  return <Row to={'/tasks/' + t.id} title={t.title} label={`Open ${t.title}, ${dueText}, ${stateLabel(state)}`}
-    actions={!closed && api.detail && api.execute ? <TaskQuickMenu id={t.id} title={t.title} api={api} termId={termId} onChanged={onChanged} /> : undefined}
+  const menu = !closed && api.detail && api.execute
+  return <Row to={'/tasks/' + t.id} chevron={!menu} title={t.title} label={`Open ${t.title}, ${dueText}, ${stateLabel(state)}`}
+    actions={menu ? <TaskQuickMenu id={t.id} title={t.title} api={api} termId={termId} onChanged={onChanged} /> : undefined}
     meta={<span className="tl-meta"><StatusPill state={state} /><span className={late ? 'tl-row-due--late' : undefined}>{dueText}</span>{who && !mine ? <span>{who}</span> : null}{t.reference?.value ? <span>{t.reference.value}</span> : null}</span>} />
 }
 

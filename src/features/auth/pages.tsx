@@ -21,6 +21,7 @@ const SettingsPage = lazyExport(() => import('../account/SettingsPage'), 'Settin
 const SiteEditMode = lazyExport(() => import('../admin/site/SiteEditMode'), 'SiteEditMode', { reload: true })
 import { Link, Outlet, useLoaderData, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { onPageReturn } from '../../lib/pageReturn'
+import { takeCheckBehind } from '../../lib/lastVisit'
 import { pollDelay } from '../shared/useAutoRefresh'
 import { useDelayedFlag } from '../../lib/useDelayedFlag'
 import { LoadingState } from '../../components/FeedbackState'
@@ -71,6 +72,8 @@ export function AuthRevalidator({ gateway }: { gateway: AuthGateway }) {
     timer = window.setTimeout(tick, pollDelay(300_000))
     return () => { stop(); stopReturn(); clearTimeout(timer) }
   }, [gateway, revalidate])
+  // The app opened on what this person last saw: use the access check's answer as soon as it is in.
+  useEffect(() => { void takeCheckBehind()?.then(() => revalidate()) }, [revalidate])
   // Only a check that takes a noticeable time pauses the page; quick ones stay invisible, so
   // typing is never interrupted (inert would also drop focus and close the phone keyboard).
   const slowCheck = useDelayedFlag(state === 'loading', 800)

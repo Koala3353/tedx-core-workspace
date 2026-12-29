@@ -194,7 +194,7 @@ function SpotlightBar({ entries, active, guest, add }: { entries: BarEntry[]; ac
         const name = entry.count ? `${entry.label}, ${entry.count} waiting for you` : undefined
         const tab = entry.href !== undefined
           ? <Link className="spot-bar__tab" to={entry.href} data-bar-tab aria-current={index === active ? 'page' : undefined} aria-label={name} data-tour={entry.tour}>{inside}</Link>
-          : <button type="button" className="spot-bar__tab" data-bar-tab data-current={index === active || undefined} aria-haspopup="dialog" aria-expanded={entry.expanded} onClick={entry.onPress} data-tour={entry.tour}>{inside}</button>
+          : <button type="button" className="spot-bar__tab" data-bar-tab data-current={index === active || undefined} aria-haspopup="dialog" aria-expanded={entry.expanded} aria-label={name} onClick={entry.onPress} data-tour={entry.tour}>{inside}</button>
         // "Add" sits in the middle of the row, where either thumb reaches it.
         return <Fragment key={entry.key}>{add && index === Math.floor(entries.length / 2) ? <div className="spot-bar__add">{add}</div> : null}{tab}</Fragment>
       })}
@@ -383,7 +383,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
       <SpotlightBar guest={guest} add={!guest && !preview && !memberPreviewPath ? <AddMenu capabilities={context.capabilities} /> : null}
         entries={guest ? guestItems.map(item => ({ key: item.id, href: item.href, label: item.label, icon: item.id }))
           : [...bar.map(place => ({ key: place.id, href: place.href, label: place.bar ?? place.label, count: counts[place.id], tour: 'nav-' + place.id })),
-            { key: 'more', label: 'More', tour: 'nav-more', expanded: allPages, onPress: () => setAllPages(true) }]}
+            { key: 'more', label: 'More', tour: 'nav-more', count: bar.some(place => place.id === 'approve') ? undefined : counts.approve, expanded: allPages, onPress: () => setAllPages(true) }]}
         active={guest ? guestActive(guestItems, headed.pathname) : active === null ? -1 : bar.some(place => place.id === active) ? bar.findIndex(place => place.id === active) : bar.length} />
       {!guest ? <Sheet open={allPages} onClose={() => setAllPages(false)} title="All pages" className="all-pages">
         <nav aria-label="All pages"><MenuGroups groups={menu} active={active} counts={counts} onPick={() => setAllPages(false)} /></nav>

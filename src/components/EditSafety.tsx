@@ -107,12 +107,15 @@ export function EditSafety({ children }: { children: ReactNode }) {
       .then(ok => { if (ok && trigger.isConnected) { confirmed.current = true; trigger.click() } })
   }}>
     <Sheet open={blocked} onClose={() => { if (!saving) blocker.reset?.() }} dismissible={!saving}
-      title={commandPending ? 'Still checking your last save' : 'You have unsaved changes'}
+      title={commandPending ? 'Your last save isn\'t confirmed yet' : 'You have unsaved changes'}
       description={commandPending
-        ? 'Stay on this page and try the same action again. That way, nothing is done twice.'
+        ? 'We couldn\'t confirm that it went through. You can stay and try again, or leave now and check it later.'
         : target ? 'Save before you go?' : 'If you leave now, what you typed here will be lost.'}
       footer={<SheetActions>
-        {commandPending ? <Button block variant="primary" onClick={() => blocker.reset?.()}>Stay on this page</Button> : <>
+        {commandPending ? <>
+          <Button block variant="primary" onClick={() => blocker.reset?.()}>Stay and try again</Button>
+          <Button block variant="quiet" onClick={() => { dirty.current = new WeakSet(); blocker.proceed?.() }}>Leave anyway</Button>
+        </> : <>
           {target ? <Button block variant="primary" pending={saving} pendingLabel="Saving…" onClick={() => saveAndGo()}>Save and go</Button> : null}
           <Button block variant={target ? 'secondary' : 'primary'} disabled={saving} onClick={() => { dirty.current = new WeakSet(); blocker.proceed?.() }}>Discard changes</Button>
           <Button block variant="quiet" disabled={saving} onClick={() => blocker.reset?.()}>Keep editing</Button>

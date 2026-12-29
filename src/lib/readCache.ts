@@ -8,7 +8,8 @@ import { useEffect, useState } from 'react'
  * on (or a finger lands on) can start the read early, so the page often opens with data.
  *
  * Safety rules:
- *  - memory only (never browser storage), so nothing survives a reload or reaches another tab;
+ *  - memory only. The one exception is lastVisit.ts, which keeps a few everyday lists on the device
+ *    so the app reopens on them; its own rules are written there;
  *  - every entry belongs to one owner (member or guest id plus term). The workspace loader sets
  *    the owner after each access check; a different owner, a sign-out or a denied check empties
  *    the cache, and a read that finishes after the owner changed is dropped;
@@ -42,6 +43,18 @@ function remember(key: string, entry: Entry) {
   entries.delete(key)
   entries.set(key, entry)
   while (entries.size > MAX_ENTRIES) entries.delete(entries.keys().next().value as string)
+}
+
+/** The results shown lately, newest first, for lastVisit.ts. */
+export function recentReads(maxAgeMs = 86_400_000): [name: string, args: string, value: unknown][] {
+  return [...entries].reverse().flatMap(([key, entry]) => {
+    const [, name, args] = key.split('\u0001')
+    return entry.value && entry.at > 0 && Date.now() - entry.at < maxAgeMs ? [[name, args, entry.value.v] as [string, string, unknown]] : []
+  })
+}
+/** Puts back results from the last visit. They count as stale: shown at once, then read again. */
+export function restoreReads(reads: readonly (readonly [name: string, args: string, value: unknown])[]): void {
+  for (const [name, args, value] of [...reads].reverse()) remember(owner + '\u0001' + name + '\u0001' + args, { value: { v: value }, at: 0, generation: -1 })
 }
 
 /** The last successful result for this read, however old (undefined when none). */

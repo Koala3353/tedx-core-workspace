@@ -1,3 +1,4 @@
+import { forgetLastVisit } from '../../lib/lastVisit'
 import { uuidPattern } from '../../lib/uuid'
 import { basePath } from '../../lib/basePath'
 import {parseTimelineQuery,timelineSearch} from '../timeline/filters'
@@ -56,7 +57,7 @@ export function safeReturnPath(value: string | null): string {
 // can say a session ended instead of greeting first-time visitors with an expiry notice.
 const sessionMarkerKey = 'tedx-workspace-had-session'
 export function rememberSession(): void { try { localStorage.setItem(sessionMarkerKey, '1') } catch { /* Storage optional. */ } }
-export function forgetSession(): void { try { localStorage.removeItem(sessionMarkerKey) } catch { /* Storage optional. */ } }
+export function forgetSession(): void { forgetLastVisit(); try { localStorage.removeItem(sessionMarkerKey) } catch { /* Storage optional. */ } }
 export function hadSession(): boolean { try { return localStorage.getItem(sessionMarkerKey) === '1' } catch { return false } }
 
 export function readCallback(search: string): string | null {

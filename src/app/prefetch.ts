@@ -21,7 +21,7 @@ function whenIdle(task: () => void, timeout = 4000) {
 }
 
 /** Pages most people open next: their first read runs once ahead of time, when the browser is idle. */
-const idleData = ['/tasks', '/calendar']
+const idleData = ['/tasks', '/calendar', '/committees', '/people']
 
 const warmed = new Set<Preload>()
 function warm(preload: Preload) {
