@@ -165,6 +165,6 @@ export function DataPage({ api }: { api: AdminDataApi }) {
     {data && record !== null && rows[record] ? <Sheet open onClose={() => setRecord(null)} title={display(rows[record][data.columns[0].key], data.columns[0]) || 'Record'} description={datasets.find(d => d.id === sheet)?.label}>
       <dl className="data-record">{data.columns.map(c => <div key={c.key}><dt>{c.label}</dt><dd>{c.type === 'bool' ? (rows[record][c.key] ? 'Yes' : 'No') : display(rows[record][c.key], c) || 'Not set'}</dd></div>)}</dl>
     </Sheet> : null}
-    <p className="data-note">Budget, privacy requests, check-ins and private profile details aren't shown here. They stay on their own pages for the people assigned to them.</p>
+    <p className="data-note">Budget, check-ins and private profile details aren't shown here. They stay on their own pages for the people assigned to them.</p>
   </div>
 }

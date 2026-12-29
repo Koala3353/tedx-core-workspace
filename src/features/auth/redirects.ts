@@ -8,14 +8,13 @@ const hasControl = (value: string) => Array.from(value).some((char) => char.char
 export const isDeliverablePath = (path: string) => /^\/deliverables\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)
 export const isTaskPath = (path: string) => /^\/tasks\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(path)
 export const isAnnouncementPath=(path:string)=>/^\/announcements(?:\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(path)
-export const isPrivacyPath=(path:string)=>/^\/privacy(?:\/requests\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$/i.test(path)
 export function callbackUrl(origin: string, configuredOrigin?: string): string | null {
   const allowed = configuredOrigin ? origin === configuredOrigin : authOrigins.some(value => value === origin)
   return allowed ? `${origin}${basePath}/auth/callback` : null
 }
 
 // Every in-app area a signed-out deep link may return to. Anything else falls back to the overview.
-const knownRoots = new Set(['admin', 'requests', 'reviews', 'finance', 'publicity', 'prism', 'inventory', 'handover', 'archive', 'working-together', 'guests', 'guest', 'shared', 'account', 'notifications', 'calendar', 'people', 'resources', 'search', 'reports', 'committee', 'mentoring', 'privacy', 'tasks', 'deliverables', 'announcements', 'feedback', 'department', 'member-preview', 'work', 'event', 'team', 'desk', 'inbox', 'approve', 'files', 'committees', 'speakers', 'help', 'developer', 'feature-requests', 'my-part', 'overview'])
+const knownRoots = new Set(['admin', 'requests', 'reviews', 'finance', 'publicity', 'prism', 'inventory', 'handover', 'archive', 'working-together', 'guests', 'guest', 'shared', 'account', 'notifications', 'calendar', 'people', 'resources', 'search', 'reports', 'committee', 'mentoring', 'tasks', 'deliverables', 'announcements', 'feedback', 'department', 'member-preview', 'work', 'event', 'team', 'desk', 'inbox', 'approve', 'files', 'committees', 'speakers', 'help', 'developer', 'feature-requests', 'my-part', 'overview'])
 const safeSegment = /^[A-Za-z0-9_~-][A-Za-z0-9._~-]{0,127}$/
 // Crew door QR codes: /event/check-in/<token>. Only this exact shape may survive sign-in.
 const checkInPath = /^\/event\/check-in\/[A-Za-z0-9_-]{16,128}$/
@@ -24,7 +23,7 @@ function keepsQuery(path: string): boolean {
   const parts = path.split('/')
   const requestPath = parts.length === 4 && parts[1] === 'requests' && uuidPattern.test(parts[2]) && uuidPattern.test(parts[3])
   const inventoryPath = path === '/inventory' || parts.length === 3 && parts[1] === 'inventory' && uuidPattern.test(parts[2])
-  return path === '/search' || path === '/reports' || path === '/people' || path === '/resources' || path === '/mentoring' || isTaskPath(path) || isDeliverablePath(path) || isAnnouncementPath(path) || isPrivacyPath(path) || requestPath || inventoryPath
+  return path === '/search' || path === '/reports' || path === '/people' || path === '/resources' || path === '/mentoring' || isTaskPath(path) || isDeliverablePath(path) || isAnnouncementPath(path) || requestPath || inventoryPath
 }
 function isKnownRoute(path: string): boolean {
   if (path === '/') return true

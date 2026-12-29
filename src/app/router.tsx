@@ -22,7 +22,7 @@ import { AccountPage, AuthRevalidator, CallbackPage, ProtectedShell } from '../f
 // Already in the first-load bundle through the shell (badge, hub card, account page),
 // so these stay static imports.
 const Notifications = lazyExport(() => import('../features/notifications/NotificationsPage'), 'Notifications')
-import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverablePath, isTaskPath, isAnnouncementPath, isPrivacyPath } from '../features/auth/redirects'
+import { forgetSession, hadSession, rememberSession, safeReturnPath, isDeliverablePath, isTaskPath, isAnnouncementPath } from '../features/auth/redirects'
 import { calendarCallback } from '../features/integrations/calendar/api'
 import { installRoutePrefetch, type Preload } from './prefetch'
 import { clearReadCache, setReadCacheOwner } from '../lib/readCache'
@@ -85,13 +85,6 @@ const ViewAsPage = lazyPage(() => import('../features/view-as/ViewAsPage').then(
 const ArchivePage = lazyPage(() => import('../features/admin/turnover/ArchivePage').then(m => m.ArchivePage))
 const TurnoverPage = lazyPage(() => import('../features/admin/turnover/TurnoverPage').then(m => m.TurnoverPage))
 const DriveCallback = lazyPage(() => import('../features/integrations/drive/DriveSource').then(m => m.DriveCallback))
-const PrivacyPage = lazyPage(() => import('../features/admin/privacy/Privacy').then(m => m.PrivacyPage))
-const PrivacyRequestPage = lazyPage(() => import('../features/admin/privacy/Privacy').then(m => m.PrivacyRequestPage))
-const PrivacyAdministration = lazyPage(() => import('../features/admin/privacy/Administration').then(m => m.PrivacyAdministration))
-const RetentionPage = lazyPage(() => import('../features/admin/privacy/RetentionPage').then(m => m.RetentionPage))
-const DispositionPage = lazyPage(() => import('../features/admin/privacy/DispositionPage').then(m => m.DispositionPage))
-const BackupHealthPage = lazyPage(() => import('../features/admin/health/BackupHealthPage').then(m => m.BackupHealthPage))
-const EmergencyPage = lazyPage(() => import('../features/admin/privacy/EmergencyPage').then(m => m.EmergencyPage))
 const Announcements = lazyPage(() => import('../features/announcements/Reader').then(m => m.Announcements))
 const AnnouncementDetail = lazyPage(() => import('../features/announcements/Reader').then(m => m.AnnouncementDetail))
 const ContextAnnouncements = lazyPage(() => import('../features/announcements/Reader').then(m => m.ContextAnnouncements))
@@ -205,8 +198,6 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/admin\/layouts\/?$/, LayoutsPage.preload],
   [/^\/admin\/visibility\/?$/, VisibilityPage.preload],
   [/^\/admin\/announcements\/?$/, AnnouncementPublisher.preload],
-  [/^\/admin\/privacy\/?$/, PrivacyAdministration.preload],
-  [/^\/privacy\/?$/, PrivacyPage.preload],
 ]
 
 /** Starts downloading the page a navigation opens, alongside its access check instead of after it. */
@@ -421,8 +412,8 @@ function Unavailable({ title, description = 'Check your connection and try again
 }
 
 // Presentation gate only, so members without authority never see an admin shell.
-// Every admin RPC still enforces authority on the server. Privacy custodian and
-// announcement publishing authority is checked by those pages' own APIs.
+// Every admin RPC still enforces authority on the server. Announcement
+// publishing authority is checked by that page's own API.
 function adminCapabilities(path: string): string[] | null {
   if (path === '/admin') return ['admin.configure']
   if (path === '/admin/access' || path === '/admin/imports') return ['admin.configure', 'roles.manage']
@@ -449,7 +440,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
         const returnTo=safeReturnPath(new URL(request.url).searchParams.get('returnTo'))
         const result = await gateway.readContext(request.signal,new URL(returnTo,request.url).searchParams.get('term')??undefined)
         const returnPath=new URL(returnTo,request.url).pathname
-        return result.state === 'authorized' ? redirect(isGuest(result)&&!isDeliverablePath(returnPath)&&!isTaskPath(returnPath)&&!isAnnouncementPath(returnPath)&&!isPrivacyPath(returnPath)&&!navigationItems.some(item=>item.href===returnPath&&item.audiences.includes('guest'))?'/my-part':returnTo) : result
+        return result.state === 'authorized' ? redirect(isGuest(result)&&!isDeliverablePath(returnPath)&&!isTaskPath(returnPath)&&!isAnnouncementPath(returnPath)&&!navigationItems.some(item=>item.href===returnPath&&item.audiences.includes('guest'))?'/my-part':returnTo) : result
       }, element: <LoginPage gateway={gateway} /> },
       { path: '/auth/callback', element: <CallbackPage gateway={gateway} /> },
       ...(gateway.files?.drive ? [{path:'/integrations/drive/callback',element:<DriveCallback api={gateway.files.drive}/>}]:[]),
@@ -482,7 +473,7 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
           rememberSession()
           if (!term && !isGuest(result)) rememberTerm(result.termId)
           const path=stripBase(new URL(request.url).pathname)
-          if(isGuest(result) && !isDeliverablePath(path) && !isTaskPath(path) && !isAnnouncementPath(path) && !isPrivacyPath(path) && !navigationItems.some(item=>item.href===path && item.audiences.includes('guest')))return redirect('/my-part')
+          if(isGuest(result) && !isDeliverablePath(path) && !isTaskPath(path) && !isAnnouncementPath(path) && !navigationItems.some(item=>item.href===path && item.audiences.includes('guest')))return redirect('/my-part')
           // Gated pages say who they are for instead of silently opening Today (a pasted link shouldn't look broken).
           const noAccess=()=>redirect('/no-access?from='+encodeURIComponent(path))
           // Guests have one list: tasks and deliverables shared with them sit on My part (deep links still open).
@@ -585,13 +576,6 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'inventory',element:<MovedToView/>},
       ...(gateway.inventory?[{path:'inventory/:inventoryLoanId',element:<InventoryPage api={gateway.inventory} requests={gateway.requests} catalog={gateway.catalog}/>}]:[]),
       {path:'announcements',element:gateway.announcements?<Announcements api={gateway.announcements}/>:<Unavailable title="Announcements"/>},
-      {path:'privacy',element:gateway.privacy?<PrivacyPage api={gateway.privacy}/>:<Unavailable title="Privacy information"/>},
-      {path:'privacy/requests/:privacyRequestId',element:gateway.privacy?<PrivacyRequestPage api={gateway.privacy}/>:<Unavailable title="Privacy request"/>},
-      {path:'admin/privacy',element:<><SetupStrip at="/admin/privacy"/>{gateway.privacy?<PrivacyAdministration api={gateway.privacy}/>:<Unavailable title="Privacy custodian tools"/>}</>},
-      {path:'admin/privacy/retention',element:gateway.privacy?.retention?<RetentionPage api={gateway.privacy.retention}/>:<Unavailable title="Retention tools"/>},
-      {path:'admin/privacy/emergency',element:gateway.privacy?.emergency?<EmergencyPage api={gateway.privacy.emergency}/>:<Unavailable title="Temporary access"/>},
-      {path:'admin/privacy/disposition',element:gateway.privacy?.retention?<DispositionPage api={gateway.privacy.retention}/>:<Unavailable title="Data sources"/>},
-      {path:'admin/privacy/recovery',element:gateway.privacy?.backupHealth?<BackupHealthPage read={gateway.privacy.backupHealth}/>:<Unavailable title="Recovery status"/>},
       {path:'announcements/:announcementId',element:gateway.announcements?<AnnouncementDetail api={gateway.announcements} files={gateway.files}/>:<Unavailable title="Announcement"/>},
       {path:'admin/announcements',element:gateway.announcements?<AnnouncementPublisher api={gateway.announcements}/>:<Unavailable title="Publishing"/>},
       {path:'shared',element:<><PageHeading title="Shared with me" description="Work shared with you."/>
@@ -600,6 +584,9 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       {path:'search',element:gateway.search?<Search api={gateway.search}/>:<Unavailable title="Search"/>},
       {path:'reports',element:gateway.reports?<Reports api={gateway.reports}/>:<Unavailable title="Reports"/>},
       {path:'admin/imports',element:<><SetupStrip at="/admin/imports"/>{<CsvPreparation api={gateway.taskImports} rosterApi={gateway.rosterImports}/>}</>},
+      // The privacy pages were removed on 2026-12-29. Old links land somewhere useful.
+      {path:'privacy/*',loader:()=>redirect('/account')},
+      {path:'admin/privacy/*',loader:()=>redirect('/admin')},
       {path:'admin/visibility',element:<><SetupStrip at="/admin/visibility"/>{gateway.visibility?<VisibilityPage api={gateway.visibility}/>:<Unavailable title="Visibility and security"/>}</>},
       {path:'admin/layouts',element:<><SetupStrip at="/admin/layouts"/>{gateway.layouts?<LayoutsPage api={gateway.layouts}/>:<Unavailable title="Layout settings"/>}</>},
       {path:'admin/data',element:<><SetupStrip at="/admin/data"/>{gateway.adminData?<DataPage api={gateway.adminData}/>:<Unavailable title="Data"/>}</>},

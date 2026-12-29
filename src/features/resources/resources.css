@@ -56,5 +56,3 @@
 .resource-author textarea { min-height: 140px; }
 .resource-author label:has(input[type=checkbox]) { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 .resources-form-error { margin: 0; }
-.resources-foot { margin: 0; font-size: var(--fs-sm); }
-.resources-foot a { display: inline-flex; align-items: center; min-height: 44px; }

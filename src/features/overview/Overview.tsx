@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { followRead } from '../../lib/readCache'
 import { Link, useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowRight, BookOpen, Clock, Contact, LayoutTemplate, ListChecks, Search, Send, Share2, Shield, SlidersHorizontal, SquarePen } from 'lucide-react'
+import { ArrowRight, BookOpen, Clock, Contact, LayoutTemplate, ListChecks, Search, Send, Share2, SlidersHorizontal, SquarePen } from 'lucide-react'
 import { TurnoverLinks } from '../admin/turnover/TurnoverPage'
 import { Countdown } from '../../components/Countdown'
 import type { TurnoverApi } from '../admin/turnover/api'
@@ -109,7 +109,6 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
       {!guest ? <Row icon={<Send />} title="Ask another committee" meta="A room, budget, a poster or a hand" to="/requests" /> : null}
       <Row icon={<BookOpen />} title="Start here" meta="Guides, templates and who to ask" to="/resources" />
       {guest ? <Row icon={<Share2 />} title="Shared with me" meta="Work shared with your guest account" to="/shared" /> : <Row icon={<Contact />} title="Find a contact" meta="Committee contacts and the directory" to="/people" />}
-      <Row icon={<Shield />} title="Privacy and help" meta="Read the notice or ask for a copy" to="/privacy" />
       {manager ? <Row icon={<LayoutTemplate />} title="Today layouts for the team" meta="Set the default for a committee, a role or everyone" to="/admin/layouts" /> : null}
     </RowList>
 

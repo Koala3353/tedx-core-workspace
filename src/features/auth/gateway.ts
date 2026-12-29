@@ -10,7 +10,6 @@ import type { FeatureRequestsApi } from '../feature-requests/api'
 import type { DeveloperPortalApi } from '../developer-portal/api'
 import type { TedxAssistApi } from '../tedx-assist/api'
 import type { TurnoverApi } from '../admin/turnover/api'
-import type {PrivacyApi} from '../admin/privacy/api'
 import type {OperationalExport} from '../exports/operational'
 import {createAnnouncementsApi,type AnnouncementsApi} from '../announcements/api'
 import type {SiteWordingApi} from '../admin/site/wording-api'
@@ -129,7 +128,6 @@ export interface AuthGateway {
   eventQr?: EventQrApi
   viewAs?: ViewAsApi
   turnover?: TurnoverApi
-  privacy?: PrivacyApi
   exportOperationalWork?: OperationalExport
   announcements?: AnnouncementsApi
   siteWording?: SiteWordingApi
@@ -228,11 +226,6 @@ function transientAuthError(error: { name?: string; status?: number }): boolean 
 // Token refreshes and the first session read are routine; only real identity changes re-check access.
 const accessEvents = new Set(['SIGNED_IN', 'SIGNED_OUT', 'USER_UPDATED'])
 
-const privacyShape: ApiShape = {
-  emergency: { read: true, plan: true, run: true }, fulfillment: { read: true, response: true, run: true }, backupHealth: true,
-  retention: { readSources: true, read: true, config: true, preview: true, run: true },
-  publicNotice: true, read: true, detail: true, inbox: true, notice: true, preview: true, run: true,
-}
 const configurationShape: ApiShape = { serviceSetup: true, setServiceOpen: true, history: true, sampleOptions: true, examples: true, formExamples: true, list: true, read: true, preview: true, run: true }
 const organizationShape: ApiShape = { saveSeat: true, read: true, preview: true, previewBatch: true, runBatch: true, run: true }
 const siteWordingShape: ApiShape = { read: true, preview: true, logos: true, run: true }
@@ -251,7 +244,6 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
   const redirectTo = callbackUrl(origin, environment.state === 'configured' ? environment.appOrigin : undefined)
   const clientReady = redirectTo ? createSupabaseClient(environment).catch(() => null) : Promise.resolve(null)
   attachErrorReporter(clientReady)
-  const privacy = shapedLazyApi<PrivacyApi>(() => import('../admin/privacy/api').then(m => m.createPrivacyApi(clientReady)), privacyShape)
   let exchangeCode: string | undefined
   let exchangePromise: Promise<void> | undefined
   // The last authorized context, for navigation between pages (see readContext's maxAgeMs).
@@ -339,7 +331,6 @@ export function createAuthGateway(environment: ClientEnvironment, origin: string
     } catch { return { state: 'error' } }
   }
   return {
-    privacy,
     clientState: createClientStateApi(clientReady),
     freeTime: lazyApi(() => import('../free-time/api').then(m => m.createFreeTimeApi(clientReady))),
     templates: lazyApi(() => import('../templates/api').then(m => m.createTemplatesApi(clientReady))),

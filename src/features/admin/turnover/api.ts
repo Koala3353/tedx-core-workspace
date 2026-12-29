@@ -112,5 +112,5 @@ const turnoverErrors:Record<string,string>={
   command_turnover_acceptance_required:'Someone you named hasn\'t accepted yet. Ask each of them to review this archive before you complete the handover.',
   command_turnover_source_changed:'The records or holds changed. Prepare and verify a fresh archive before you continue.',
   command_turnover_scope_overlap:'Some of this access is already going to someone else. Check the handover plan.',
-  command_turnover_policy_required:'These records need a retention policy approved by someone outside the handover. Ask the privacy custodian to finish the policy review.',
+  command_turnover_policy_required:'These records need a retention policy approved by someone outside the handover. Message the developer to sort this out.',
 }

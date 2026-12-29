@@ -173,7 +173,6 @@ function GrowthBody({term,api}:{term:string;api:GrowthApi}){
         <div className="growth-more">
           <Disclosure title="Who can see my goals and notes?">
             <p>Each goal shows who can see it. You can always see your own check-in history. The app's database admins can access stored records for backups and recovery.</p>
-            <Link className="button button--secondary" to="/privacy">Privacy information</Link>
           </Disclosure>
           <Disclosure title="Download my goals and notes">
             <p>Download a file (JSON) with your goals and the notes you wrote.</p>

@@ -152,8 +152,7 @@ const setupStrips: { label: string; pages: { to: string; label: string; any: rea
     { to: '/admin/process', label: 'Phases and statuses', any: ['admin.configure'] },
     { to: '/admin/layouts', label: 'Today layouts', any: ['admin.configure', 'committee.manage'] },
   ] },
-  { label: 'Privacy and data', pages: [
-    { to: '/admin/privacy', label: 'Privacy', any: ['admin.configure'] },
+  { label: 'Visibility and data', pages: [
     { to: '/admin/visibility', label: 'Visibility and security', any: ['admin.configure', 'committee.manage'] },
     { to: '/admin/data', label: 'Data', any: ['admin.configure'] },
   ] },

@@ -39,7 +39,6 @@ function GuestStart() {
       <Row icon={<Users />} title="Event info" meta="Where and when, and who to contact" to="/my-part/info" />
       <Row icon={<Hand />} title="Try a sample first" meta="Four presses, and nothing you do there is real" onClick={() => openSetup('places')} />
     </RowList>
-    <p className="resources-foot"><Link to="/privacy">Privacy notice and requests</Link></p>
   </div>
 }
 
@@ -78,7 +77,6 @@ function ResourcesHub({ api, people, term, identity, role }: { api: ResourcesApi
       <Row icon={<ExternalLink />} title="Brand book" meta="Colours, type and code for posters and the event site, safe to share" href={appPath('/brand-book/')} />
     </RowList>
     {linked ? null : guides}
-    <p className="resources-foot"><Link to="/privacy">Privacy notice and requests</Link></p>
   </div>
 }
 

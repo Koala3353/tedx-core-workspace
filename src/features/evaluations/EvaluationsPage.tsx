@@ -117,7 +117,7 @@ function EvaluationBody({api,term,caseId,view}:{api:EvaluationsApi;term:string;c
             <section className="prism-section" aria-labelledby="prism-review">
               <div className="st-group__head"><h2 id="prism-review">Feedback to review</h2><span className="st-group__n">{r.submissions.length}</span></div>
               <Card>
-                <p className="prism-muted">If you have a conflict of interest, stop and ask through Privacy rights and requests for this to be reassigned.</p>
+                <p className="prism-muted">If you have a conflict of interest, stop and ask a project manager to reassign this.</p>
                 {!edit?<div className="prism-actions"><Button variant="secondary" onClick={()=>setMode('note')}>Add reviewer note</Button>
                   {r.canPrepare?<Button variant={releasable?'secondary':'primary'} onClick={()=>setMode('prepareRelease')}>Write a summary</Button>:null}</div>:null}
                 {!r.submissions.length?<p>No feedback submitted yet.</p>:null}
@@ -155,15 +155,14 @@ function EvaluationBody({api,term,caseId,view}:{api:EvaluationsApi;term:string;c
             <Button variant="secondary" disabled={!w.hasMore} onClick={()=>setPage(p=>p+1)}>Next</Button></div>:null}
           {w.cases.some(c=>c.asCustodian)?<Custody {...actions}/>:null}
         </>}
-        <Disclosure title="Privacy and complaints">
+        <Disclosure title="Who sees this, and complaints">
           <p>{w.anonymity}</p><p>Feedback is optional. It isn't a disciplinary finding. If you ask to see or correct your record, other people's feedback stays private.</p>
           {item?<Retention item={item}/>:null}
           <p>For allegations or formal complaints, use the school's complaint process instead of this form.</p>
           <div className="prism-actions">
-            <Link className="button button--secondary" to={'/privacy?term='+term}>Privacy rights and requests</Link>
             {help?<a className="button button--quiet" href={help.complaintsUrl} target="_blank" rel="noreferrer">School complaint process</a>:null}
           </div>
-          {!help?<p className="prism-muted">The link for school complaints isn't set up yet. For now, ask through Privacy rights and requests.</p>:null}
+          {!help?<p className="prism-muted">The link for school complaints isn't set up yet. For now, ask a project manager.</p>:null}
         </Disclosure>
       </>}
     </div>:null}
@@ -195,7 +194,7 @@ function ExportRecord({api,term,caseId,grants,checking}:{api:EvaluationsApi;term
     }catch{if(live.current){setError('Couldn\'t download your copy. The approval may have changed. Reload the page and try again.');toast('Couldn\'t download your copy.',{tone:'error'})}return false}
   }
   return <Disclosure title="Download a copy" meta={grants.length||undefined}><p>You can download a copy of your record after the person who runs PRISM approves it. Keep the copy private.</p>
-    {!grants.length?<p className="prism-muted">No download is approved yet. Ask through Privacy rights and requests.</p>:grants.map(g=><div className="prism-line" key={g.id}>
+    {!grants.length?<p className="prism-muted">No download is approved yet. Ask a project manager.</p>:grants.map(g=><div className="prism-line" key={g.id}>
       <span>Approved · available until {date(g.expiresAt)}</span><Button variant="secondary" size="sm" disabled={checking} pendingLabel="Preparing…" successLabel="Downloaded" onClick={()=>download(g.id)}>Download my copy</Button></div>)}
     {error?<p role="alert" className="field-error">{error}</p>:null}</Disclosure>
 }

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { Archive, BellRing, CalendarRange, CircleCheck, CircleDashed, ClipboardList, Database, FileUp, KeyRound, LayoutDashboard, Megaphone, ShieldCheck, Shuffle, UserCog, UserPlus, UsersRound, Wrench } from 'lucide-react'
+import { Archive, BellRing, CalendarRange, CircleCheck, CircleDashed, ClipboardList, Database, FileUp, KeyRound, LayoutDashboard, Megaphone, Shuffle, UserCog, UserPlus, UsersRound, Wrench } from 'lucide-react'
 import { HeroCard, ProgressBar, Row, RowList, StatusPill } from '../../../components/stage'
 import { useShellServices } from '../../../app/shellServices'
 import type { ProcessApi } from '../process/api'
@@ -31,7 +31,7 @@ function rosterChecks(v: OrganizationData | null | undefined) {
 
 /**
  * Admin home: the Start of term checklist (built only from reads that already exist) and the admin
- * areas grouped as People, Workspace, Communication and Privacy.
+ * areas grouped as People, Workspace and Communication.
  */
 export function AdminHome({ term, data, process, extraAreas }: {
   term: string; data?: OrganizationData | null; process?: ProcessApi
@@ -44,7 +44,6 @@ export function AdminHome({ term, data, process, extraAreas }: {
   const { load: team } = useTeamSetup(manager ? teamApi : undefined, manager?.termId)
   const [phase, setPhase] = useState<{ title: string } | null | undefined>(undefined)
   const [services, setServices] = useState<{ open: number; total: number } | null | undefined>(undefined)
-  const [privacy, setPrivacy] = useState<Check | undefined>(undefined)
   const [reminders, setReminders] = useState<Check | undefined>(undefined)
 
   useEffect(() => {
@@ -60,8 +59,6 @@ export function AdminHome({ term, data, process, extraAreas }: {
       } catch { if (alive) setServices(null) }
     })()
     else setServices(null)
-    if (gateway?.privacy) gateway.privacy.read(term).then(r => { if (alive) setPrivacy(r.intakeAvailable) }, () => { if (alive) setPrivacy(null) })
-    else setPrivacy(null)
     const rules = gateway?.notifications?.rules
     if (rules) rules.read(term).then(r => { if (alive) setReminders(r.version > 0 && r.definition !== null) }, () => { if (alive) setReminders(null) })
     else setReminders(null)
@@ -84,8 +81,6 @@ export function AdminHome({ term, data, process, extraAreas }: {
       detail: services === undefined ? 'Checking' : services === null ? 'Open Services to check' : services.total ? `${services.open} of ${services.total} open` : 'No services set up yet' },
     { key: 'phase', title: 'Event phase set', to: '/admin/process', icon: <CalendarRange />, action: 'Set the phase',
       done: phase === undefined ? null : !!phase, detail: phase === undefined ? 'Checking' : phase ? `Now: ${phase.title}` : 'No phase set' },
-    { key: 'privacy', title: 'Privacy person in charge', to: '/admin/privacy', icon: <ShieldCheck />, action: 'Set up privacy',
-      done: privacy ?? null, detail: privacy === undefined ? 'Checking' : privacy === null ? 'Open Privacy tools to check' : privacy ? 'Requests can be sent' : 'Needs a person in charge and an approved notice' },
     { key: 'reminders', title: 'Reminder settings published', to: '/notifications#reminder-settings', icon: <BellRing />, action: 'Publish reminders',
       done: reminders ?? null, detail: reminders === undefined ? 'Checking' : reminders === null ? 'Open Notifications to check' : reminders ? 'Published for the term' : 'Not published yet' },
   ]
@@ -96,7 +91,7 @@ export function AdminHome({ term, data, process, extraAreas }: {
 
   return <div className="admin-home">
     {complete ? <RowList label="Start of term">
-      <Row icon={<CircleCheck />} title="Term setup complete" meta="People, placements, heads, services, phase, privacy and reminders are all set." />
+      <Row icon={<CircleCheck />} title="Term setup complete" meta="People, placements, heads, services, phase and reminders are all set." />
     </RowList> : <HeroCard className="admin-term" label={<><ClipboardList size={14} aria-hidden="true" /> Start of term</>}
       title={checking && !done ? 'Checking your setup' : `${done} of ${steps.length} done`}
       subtitle={next ? `Next: ${next.action.toLowerCase()}. Work down the list in order, since each step links to the page that fixes it.` : 'Some steps couldn\'t be checked from here. Open them to confirm.'}
@@ -130,13 +125,10 @@ export function AdminHome({ term, data, process, extraAreas }: {
         <Row icon={<CalendarRange />} title="Phases and statuses" meta={phase ? `Event phase: ${phase.title}` : phase === null ? 'Event phase: not set' : 'Event phases, statuses and service details'} to="/admin/process" />
         <Row icon={<LayoutDashboard />} title="Today layouts" meta="What Today shows for each role or committee" to="/admin/layouts" />
         <Row icon={<BellRing />} title="Reminder settings" meta={reminders ? 'Published for the term' : reminders === false ? 'Not published yet' : 'When and how people get reminded'} to="/notifications#reminder-settings" />
+        {gateway?.turnover ? <Row icon={<Archive />} title="Handover" meta="Pass work to the next person in charge" to="/handover" /> : null}
       </RowList>
       <RowList title="Communication">
         <Row icon={<Megaphone />} title="Announcements" meta="Post decisions and deadlines" to="/admin/announcements" />
-      </RowList>
-      <RowList title="Privacy">
-        <Row icon={<ShieldCheck />} title="Privacy tools" meta="Privacy requests and how long we keep things" to="/admin/privacy" />
-        {gateway?.turnover ? <Row icon={<Archive />} title="Handover" meta="Pass work to the next person in charge" to="/handover" /> : null}
       </RowList>
       {extraAreas}
     </div>

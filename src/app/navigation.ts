@@ -163,7 +163,7 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
       ...(has(context, 'admin.configure') ? [
         { id: 'setup-committees', label: 'Committees', href: '/admin?view=committees', description: 'Committee names, codes and heads', icon: 'team.committeePages' },
         { id: 'setup-services', label: 'Services and phases', href: '/admin/config', description: 'What committees can be asked for, and project phases', icon: 'admin', keywords: 'process layouts service forms' },
-        { id: 'setup-privacy', label: 'Privacy and data', href: '/admin/privacy', description: 'Privacy notice, retention, visibility and data', icon: 'visibility', keywords: 'security retention export' },
+        { id: 'setup-data', label: 'Visibility and data', href: '/admin/visibility', description: 'What members can see, and every record this term', icon: 'visibility', keywords: 'security export hide' },
       ] : []),
     ] })
   } else if (has(context, 'reports.view') || has(context, 'committee.manage')) groups.find(group => group.id === 'committee')?.entries.push({ id: 'reports', label: 'Reports', href: '/reports', description: 'Charts of how the work is going', icon: 'reports' })
@@ -209,7 +209,7 @@ const placeOf: [RegExp, string[]][] = [
   [/^\/developer(?:\/|$)/, ['developer']],
   [/^\/(?:team\/setup|admin\/access|admin\/imports)(?:\/|$)/, ['setup-people']],
   [/^\/admin\/(?:config|process|layouts)(?:\/|$)/, ['setup-services']],
-  [/^\/admin\/(?:privacy|data|visibility)(?:\/|$)/, ['setup-privacy']],
+  [/^\/admin\/(?:data|visibility)(?:\/|$)/, ['setup-data']],
   [/^\/(?:admin|archive|handover)(?:\/|$)/, ['setup']],
 ]
 

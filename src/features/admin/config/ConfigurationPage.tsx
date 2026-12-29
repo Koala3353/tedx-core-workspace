@@ -65,7 +65,7 @@ const problemText:Record<ServiceProblem,string>={
  lead_time:'Set how many days ahead people should ask.',
  form:'Publish the request form.',
  reviewer:'The receiving committee needs a head (or FIN or MCD member) who can review.',
- finance_privacy:'Finance privacy rules need an owner who is an active FIN member other than you. If they were set up before and expired, fix them in Privacy settings.',
+ finance_privacy:'Budget records need an owner who is an active FIN member other than you. If that was set up before and has expired, message the developer.',
 }
 function ServiceSwitch({api,label,setup,spotlight,onChange}:{api:ConfigurationApi;label:string;setup:ServiceSetup;spotlight?:boolean;onChange:(setup:ServiceSetup)=>void}){
  const[busy,setBusy]=useState(false),[error,setError]=useState(''),pending=useRef<{open:boolean;key:string}|null>(null)

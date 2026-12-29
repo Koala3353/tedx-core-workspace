@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useLocation, useNavigate, useRouteLoaderData } from 'react-router'
-import { Bell, CalendarPlus, Clapperboard, Send, Eye, EyeOff, Cloud, Compass, Download, Fingerprint, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Shield, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
+import { Bell, CalendarPlus, Clapperboard, Send, Eye, EyeOff, Cloud, Compass, Download, Fingerprint, HelpCircle, LogOut, MessageSquareText, Moon, RotateCcw, Sparkles, Sun, MonitorSmartphone, UserRound, Users } from 'lucide-react'
 import { Avatar, Button, ChoiceCards, RowList, Row, Sheet, SheetActions, confirmSheet, toast } from '../../components/stage'
 import { appPath } from '../../lib/basePath'
 import { setThemeChoice, useShellServices, useTheme, type ThemeChoice } from '../../app/shellServices'
@@ -138,7 +138,6 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
 
     <RowList label="Getting started and help">
       {context ? <Row icon={<Compass />} title="Getting started" meta={guest ? 'Run setup again' : 'The welcome, the tour and setup'} onClick={show('start')} /> : null}
-      <Row icon={<Shield />} title="Privacy and your data" meta="Read the notice or ask for a copy" to="/privacy" />
       {canSetVisibility ? <Row icon={<EyeOff />} title="Visibility and security" meta="What members can see, and your devices" to="/admin/visibility" /> : null}
       {context && canPreviewAsMember(context) ? <Row icon={<Eye />} title="Preview the member view" meta="See Today and the tabs the way a regular member does" to={memberPreviewPath} /> : null}
       {canMessage || !guest ? <Row icon={<HelpCircle />} title="Help" meta="Something broken or confusing?" onClick={show('help')} /> : null}
@@ -203,7 +202,6 @@ export function SettingsPage({ gateway }: { gateway: AuthGateway }) {
         {canMessage ? <Row icon={<MessageSquareText />} title="Message the developer" meta="Report a problem, ask a question or share an idea. A screenshot helps."
           onClick={() => { close(); window.setTimeout(() => openDeveloperMessage(), 260) }} /> : null}
         {!guest ? <Row icon={<Users />} title="Who do I ask?" meta="Find the right committee and person" to="/help" /> : null}
-        <Row icon={<Shield />} title="Privacy and your data" meta="Read the notice or ask for a copy" to="/privacy" />
       </RowList>
     </Sheet>
 
