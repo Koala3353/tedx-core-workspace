@@ -50,6 +50,9 @@
 .demo-nav__item.is-current { color: var(--ink); }
 .demo-nav__svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
+.demo-slide { flex: 1 1 100%; }
+.demo-slide[data-next][data-phase='idle'] { box-shadow: 0 0 0 2px var(--ink); }
+
 /* The one to press: a ring that breathes twice, then stays. A wrong press makes it breathe again. */
 .demo-hit[data-next] { position: relative; z-index: 1; box-shadow: 0 0 0 2px var(--ink); animation: demo-ring 1100ms var(--ease-in-out) 2; }
 .demo-nav__item[data-next] { border-radius: var(--r-sm); box-shadow: inset 0 0 0 2px var(--ink); color: var(--ink); animation-name: demo-ring-in; }

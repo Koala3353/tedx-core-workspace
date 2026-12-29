@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { MoreHorizontal } from 'lucide-react'
 import { Button, confirmSheet, stateLabel, toast } from '../../components/stage'
+import { SlideConfirm } from '../../components/stage/SlideConfirm'
 import type { TaskItem, TaskState, TasksApi } from './api'
 import '../shared/shared.css'
 
@@ -14,17 +15,21 @@ export function nextMove(task: TaskItem): { to: TaskState; label: string; done: 
   return null
 }
 
-/** Move a task along in one tap, for the "Next up" card on Today. */
+/** Move a task along from the "Next up" card on Today: one tap to start it, a slide to finish it. */
 export function NextMoveButton({ task, api, termId, onChanged }: { task: TaskItem; api: TasksApi; termId: string; onChanged: () => void }) {
   const move = nextMove(task)
   if (!move || !api.execute) return null
   const { execute } = api
-  return <Button variant="secondary" pendingLabel="Saving…" aria-label={`${move.label}: ${task.title}`} onClick={async () => {
+  async function run() {
+    if (!move) return false
     const result = await execute({ command: 'transition', termId, id: task.id, version: task.version,
       data: { state: move.to, reason: move.to === 'done' ? 'Marked done' : 'Status updated', evidence: task.evidence ?? '' } }, crypto.randomUUID())
     if (!result.ok) { toast(result.error.kind === 'stale_version' || result.error.kind === 'conflict' ? 'Someone just changed this task. Please try again.' : result.error.message, { tone: 'error' }); onChanged(); return false }
-    toast(move.done); onChanged(); return true
-  }}>{move.label}</Button>
+    return true
+  }
+  const after = () => { toast(move.done); onChanged() }
+  if (move.to === 'done') return <SlideConfirm action="mark done" aria-label={`${move.label}: ${task.title}`} onConfirm={run} onDone={after} />
+  return <Button variant="secondary" pendingLabel="Saving…" aria-label={`${move.label}: ${task.title}`} onClick={async () => { if (!await run()) return false; after(); return true }}>{move.label}</Button>
 }
 
 type Loaded = { state: 'idle' } | { state: 'loading' } | { state: 'error' } | { state: 'none' } | { state: 'ready'; task: TaskItem }

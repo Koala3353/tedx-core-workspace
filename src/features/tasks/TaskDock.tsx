@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { ArrowRight, Flag, Hand, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button, RadioGroup, Sheet, SheetActions, StatusPill, TextAreaField, announce, toast } from '../../components/stage'
-import { celebrate } from '../../components/celebrate'
+import { SlideConfirm } from '../../components/stage/SlideConfirm'
 import type { CommandError } from '../../lib/commands'
 import type { TaskItem, TaskState, TasksApi, TaskInput } from './api'
 
@@ -91,13 +91,12 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
   const [reviewOpen, setReviewOpen] = useState(false)
   // Ordinary tasks that aren't simple (linked to a deliverable, or someone else's): the server needs a short note to close them.
   const [finishOpen, setFinishOpen] = useState(false)
-  // The server never reopens a done task (task_command rejects every change to it), so Mark done asks first.
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const needsNote = !!spot && spot.kind === 'finish' && item.canCompleteDirectly === false
   const [reason, setReason] = useState<Reason | null>(null)
   const [stuckNote, setStuckNote] = useState('')
   const [reviewNote_, setReviewNote] = useState(item.evidence ?? '')
   const [reviewError, setReviewError] = useState('')
+  const finished = useRef<TaskState>(item.state)
   const pending = useRef<{ input: TaskInput; key: string } | null>(null)
   const dock = useRef<HTMLDivElement>(null)
   const hintRef = useRef<HTMLParagraphElement>(null)
@@ -127,7 +126,7 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
 
   const baseHint = item.archivedAt ? 'This task is archived.'
     : item.state === 'todo' ? (spot ? `Starting tells ${tell.short} you're on it.` : 'Not started yet.')
-    : item.state === 'in_progress' ? (gated ? `Tick ${left} more to finish.` : spot?.kind === 'finish' ? (needsNote ? 'Add a short note when you mark it done.' : total ? 'Everything is ticked. You can finish it yourself.' : 'You can finish it yourself.') : spot?.kind === 'review' ? (reviewNote ?? `${sentence(reviewer.short)} checks it before it counts as done.`) : 'In progress.')
+    : item.state === 'in_progress' ? (gated ? `Tick ${left} more to finish.` : spot?.kind === 'finish' ? (needsNote ? 'Add a short note when you mark it done.' : `${total ? 'Everything is ticked. ' : ''}Done tasks can't be reopened, so check it first.`) : spot?.kind === 'review' ? (reviewNote ?? `${sentence(reviewer.short)} checks it before it counts as done.`) : 'In progress.')
     : item.state === 'blocked' ? `It's stuck for now, and ${tell.short} can see what's in the way.`
     : item.state === 'ready_for_review' ? (spot?.kind === 'accept' ? 'Check the work, then accept it or send it back.' : `Waiting for ${reviewer.short} to check it.`)
     : item.state === 'done' ? (nextTask ? 'Done. Up next for you:' : nextTask === null ? 'Done, and you have no other open tasks.' : 'Done.')
@@ -160,10 +159,18 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     const from = item.state
     const result = await move(spot.to)
     if (!result.ok) { failed(result.error); return false }
-    if (spot.to === 'done' && dock.current) void celebrate(dock.current.querySelector('.td-dock__spot'), 'complete')
     announce(spot.done)
     // Let the button land on its success state before the page swaps to the new state.
-    window.setTimeout(() => { setConfirmOpen(false); onChanged(from, spot.done, spot.to) }, 1000)
+    window.setTimeout(() => onChanged(from, spot.done, spot.to), 1000)
+    return true
+  }
+
+  /** Finishing and accepting are final, so they are slid. The slide is the confirmation. */
+  const slides = !!spot && !gated && !needsNote && (spot.kind === 'finish' || spot.kind === 'accept')
+  async function slideSpot() {
+    if (!spot) return false
+    const result = await move(spot.to)
+    if (!result.ok) { failed(result.error); return false }
     return true
   }
 
@@ -177,7 +184,6 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     }
     if (spot.kind === 'review') { setReviewError(''); setReviewOpen(true); return }
     if (needsNote) { setReviewError(''); setFinishOpen(true); return }
-    if (spot.kind === 'finish') { setConfirmOpen(true); return }
     return runSpot()
   }
 
@@ -195,8 +201,7 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     const from = item.state
     const result = await move('done', { reason: 'Marked done', evidence: reviewNote_.trim() })
     if (!result.ok) { if (result.error.kind === 'stale_version' || result.error.kind === 'conflict') { setFinishOpen(false); onConflict() } else setReviewError(result.error.message); return false }
-    announce('Marked done. Nice work.')
-    window.setTimeout(() => { setFinishOpen(false); onChanged(from, 'Marked done. Nice work.', 'done') }, 700)
+    finished.current = from
     return true
   }
 
@@ -228,7 +233,9 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     {gated ? null : hintEl}
     {conflict ? <div className="td-dock__conflict" role="alert"><p><b>This task changed while you had it open.</b> Load the latest, then try again. Nothing you typed is lost.</p>
       <Button block variant="inverse" onClick={onReload}>Load the latest</Button></div> : null}
-    {spot && !conflict ? <Button block variant={gated ? 'secondary' : 'primary'} className="button td-dock__spot" data-gated={gated || undefined} onClick={onSpot} pendingLabel={spot.pending}
+    {spot && !conflict && slides ? <SlideConfirm key={item.id + spot.kind} className="td-dock__spot" action={spot.kind === 'accept' ? 'accept' : 'mark done'} doneLabel={spot.success}
+      aria-describedby={`dock-hint-${item.id}`} onConfirm={slideSpot} onDone={() => onChanged(item.state, spot.done, spot.to)} /> : null}
+    {spot && !conflict && !slides ? <Button block variant={gated ? 'secondary' : 'primary'} className="button td-dock__spot" data-gated={gated || undefined} onClick={onSpot} pendingLabel={spot.pending}
       aria-describedby={gated ? `dock-hint-${item.id}` : undefined}
       successLabel={spot.kind === 'review' ? undefined : spot.success}>{gated ? <>{spot.label}<span className="td-dock__left">{left} left</span></> : spot.label}</Button> : null}
     {showNextTask ? (nextTask
@@ -266,17 +273,10 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
         value={reviewNote_} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
     </Sheet>
 
-    <Sheet open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Mark this done?"
-      description="It counts as done right away, and done tasks can't be reopened. Check that the work is finished first. If something changes later, ask your head for a new task."
-      footer={<SheetActions>
-        <Button block pendingLabel="Saving…" successLabel="Done" onClick={() => runSpot()}>Mark done</Button>
-        <Button block variant="quiet" onClick={() => setConfirmOpen(false)}>Not yet</Button>
-      </SheetActions>} />
-
     <Sheet open={finishOpen} onClose={() => setFinishOpen(false)} title="Mark done"
       description="A short note goes with this task because it's part of bigger work. It counts as done right away and can't be reopened."
       footer={<SheetActions>
-        <Button block pendingLabel="Saving…" successLabel="Done" onClick={() => finishWithNote()}>Mark done</Button>
+        <SlideConfirm action="mark done" onConfirm={finishWithNote} onDone={() => { setFinishOpen(false); onChanged(finished.current, 'Marked done. Nice work.', 'done') }} />
         <Button block variant="quiet" onClick={() => setFinishOpen(false)}>Cancel</Button>
       </SheetActions>}>
       <TextAreaField id={`finish-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}

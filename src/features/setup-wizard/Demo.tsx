@@ -3,16 +3,24 @@ import { ArrowUpRight, CalendarDays, Check, FileText, Folder, Menu as MenuIcon, 
 import { barIcons, navIcon } from '../../app/navIcons'
 import { Avatar, announce } from '../../components/stage'
 import { celebrate } from '../../components/celebrate/celebrate'
+import { SlideConfirm } from '../../components/stage/SlideConfirm'
 import type { Beat, DemoNav, Script, Screen } from './scripts'
 import './demo.css'
 
-type Press = (id: string, element: HTMLElement) => void
+/** `element` is null when the control already played its own finish (the slider). */
+type Press = (id: string, element: HTMLElement | null) => void
 type Stage = { next: string | null; done: ReadonlySet<string>; press: Press }
 
 /** One control of the sample portal. The one to press now is lit; the others answer with a nudge towards it. */
 function Hit({ id, stage, className, label, children }: { id: string; stage: Stage; className?: string; label?: string; children: ReactNode }) {
   return <button type="button" className={'demo-hit' + (className ? ' ' + className : '')} data-hit={id} data-next={stage.next === id || undefined}
     aria-label={label} onClick={event => stage.press(id, event.currentTarget)}>{children}</button>
+}
+
+/** The same slider as on the real pages. It only finishes when it is the control to use now. */
+function Slide({ id, stage, action, doneLabel }: { id: string; stage: Stage; action: string; doneLabel?: string }) {
+  return <SlideConfirm action={action} doneLabel={doneLabel} className="demo-slide" data-hit={id} data-next={stage.next === id || undefined}
+    onConfirm={() => { if (stage.next === id) return true; stage.press(id, null); return false }} onDone={() => stage.press(id, null)} />
 }
 
 const navScreens: Record<string, Screen> = { files: 'files', approve: 'approve', committee: 'committee', committees: 'committees', setup: 'setup', more: 'more', 'event-info': 'info' }
@@ -112,7 +120,7 @@ function Page({ screen, stage, committee, nav }: { screen: Screen; stage: Stage;
       <h3>Print the name tags</h3>
       <p className="demo-note">Due Friday, for {committee}</p>
       <p>Eighty tags in the sample layout, cut and sorted by surname.</p>
-      <div className="demo-actions"><Hit id="done" stage={stage} className="demo-btn">Mark done</Hit><Hit id="stuck" stage={stage} className="demo-btn demo-btn--quiet">I'm stuck</Hit></div>
+      <div className="demo-actions"><Slide id="done" stage={stage} action="mark done" /><Hit id="stuck" stage={stage} className="demo-btn demo-btn--quiet">I'm stuck</Hit></div>
     </>
     case 'files': return <>
       <h3>Files and links</h3>
@@ -131,7 +139,7 @@ function Page({ screen, stage, committee, nav }: { screen: Screen; stage: Stage;
       return <>
         <h3>To approve</h3>
         <div className="demo-line"><Line icon={<Avatar name="Pia Sample" size="sm" />} title="Stage plan, second draft" meta={accepted ? 'Accepted just now' : 'Pia sent this an hour ago'} struck={accepted}>{accepted ? <Check className="demo-line__end is-ok" size={18} strokeWidth={2.5} aria-hidden="true" /> : null}</Line></div>
-        {accepted ? null : <div className="demo-actions"><Hit id="accept" stage={stage} className="demo-btn">Accept</Hit><Hit id="back" stage={stage} className="demo-btn demo-btn--quiet">Send back</Hit></div>}
+        {accepted ? null : <div className="demo-actions"><Slide id="accept" stage={stage} action="accept" doneLabel="Accepted" /><Hit id="back" stage={stage} className="demo-btn demo-btn--quiet">Send back</Hit></div>}
       </>
     }
     case 'committee': {

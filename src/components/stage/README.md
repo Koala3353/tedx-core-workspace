@@ -194,3 +194,17 @@ navigation for core members; guests, the start-up error page, signed-out pages a
 developer with the same details. Source: `features/developer-message/request.ts`.
 
 Dev only: `/__error-preview` always throws, to look at the error page in the real shell.
+
+## SlideConfirm
+
+Slide to finish, for moments that are final: marking a task done, approving, accepting. The slide is the
+confirmation, so there is no "Are you sure?" sheet in front of it. Everything else stays a `Button`.
+
+```tsx
+import { SlideConfirm } from '../../components/stage/SlideConfirm'
+<SlideConfirm action="mark done" onConfirm={save} onDone={() => close()} />
+```
+
+- `onConfirm` saves and resolves `false` when it didn't work; the knob then slides back.
+- `onDone` runs after the particles have formed the check. Close, move on or reload there, not in `onConfirm`.
+- A tap, Enter or a screen reader's click asks for a second one, so nobody has to drag.

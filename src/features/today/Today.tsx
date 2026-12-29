@@ -11,7 +11,7 @@ import type { OverviewResult } from '../overview/api'
 import type { Announcement } from '../announcements/api'
 import type { CalendarEvent } from '../calendar/api'
 import type { TasksApi } from '../tasks/api'
-import { NextMoveButton } from '../tasks/TaskQuickMenu'
+import { NextMoveButton, nextMove } from '../tasks/TaskQuickMenu'
 import { lazyExport } from '../../lib/appUpdate'
 import { MyCommitteeLinks } from '../committee-links/MyCommitteeLinks'
 import { InstallBanner } from '../install/InstallBanner'
@@ -71,6 +71,8 @@ function NextUp({ item, tasks, spotlight, termId, epoch, onChanged }: { item: To
   const detail = usePageRead(tasks?.detail && item.kind === 'task' ? heroTaskRead(tasks, item.href.split('/').pop()!) : null, epoch)
   const checklist = detail.value?.checklist ?? []
   const done = checklist.filter(entry => entry.done).length
+  // Finishing gets the slider, on its own row and as the one red thing on the card.
+  const finishing = !!tasks?.execute && !!detail.value && nextMove(detail.value)?.to === 'done'
   const chip = item.late ? item.when : item.when.replace(/^Due today/, 'Due today')
   const sub = [item.committee, stateWords(item)].filter(Boolean).join(' · ')
   return <section className="today-next" aria-labelledby="today-next-title">
@@ -79,8 +81,9 @@ function NextUp({ item, tasks, spotlight, termId, epoch, onChanged }: { item: To
     {sub ? <p className="today-next__sub">{sub}</p> : null}
     <div className="today-next__row">
       {checklist.length ? <span className="today-next__progress"><ProgressBar value={done} max={checklist.length} label={`${done} of ${checklist.length} steps done`} /><span className="tnum" aria-hidden="true">{done} of {checklist.length}</span></span> : <span className="today-next__progress" />}
-      {detail.value && tasks ? <NextMoveButton task={detail.value} api={tasks} termId={termId} onChanged={onChanged} /> : null}
-      <Link className={`button ${spotlight ? 'button--primary' : 'button--secondary'} press today-next__go`} to={item.href}>{verbFor(item)}<span className="visually-hidden">: {item.title}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></Link>
+      {detail.value && tasks && !finishing ? <NextMoveButton task={detail.value} api={tasks} termId={termId} onChanged={onChanged} /> : null}
+      <Link className={`button ${spotlight && !finishing ? 'button--primary' : 'button--secondary'} press today-next__go`} to={item.href}>{verbFor(item)}<span className="visually-hidden">: {item.title}</span><ArrowRight size={18} strokeWidth={2} aria-hidden="true" /></Link>
+      {detail.value && tasks && finishing ? <NextMoveButton task={detail.value} api={tasks} termId={termId} onChanged={onChanged} /> : null}
     </div>
   </section>
 }

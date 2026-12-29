@@ -20,6 +20,7 @@
 .approve__facts dt { color: var(--muted); }
 .approve__facts dd { margin: 0; overflow-wrap: anywhere; }
 .approve__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.approve__acts > .approve__slide { flex: 1 1 100%; max-width: 26rem; margin-bottom: 4px; }
 @media (max-width: 60rem) {
   .approve { grid-template-columns: minmax(0, 1fr); }
   .approve__detail { display: none; position: static; padding: 18px; }

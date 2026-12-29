@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AlertTriangle, Check, ChevronRight } from 'lucide-react'
 import { Button, Checkbox, Sheet, SheetActions, TextAreaField, announce, toast } from '../../components/stage'
-import { celebrate } from '../../components/celebrate'
+import { SlideConfirm } from '../../components/stage/SlideConfirm'
 import type { CommentsApi } from '../comments/api'
 import type { AuthoringContext, DeliverableCommands } from './commands'
 import type { DeliverableDetail } from './api'
@@ -32,7 +32,6 @@ export function NextStep({ flow, item, authoring, commands, readiness, readiness
   conflict: boolean; onGo: (place: Place) => void; onConflict: () => void; onReload: () => void; onDone: () => void; stuck: string | null; files?: ReactNode
 }) {
   const headingId = useId()
-  const card = useRef<HTMLElement>(null)
   const { run } = useRun(commands)
   const [sheet, setSheet] = useState<'submit' | 'review' | 'take_back' | 'reopen' | null>(null)
 
@@ -55,13 +54,12 @@ export function NextStep({ flow, item, authoring, commands, readiness, readiness
     if (kind === 'approve_proposal' || kind === 'start') return quick(kind)
     setSheet(kind); return undefined
   }
-  const finish = (words: string, party = false) => {
+  const finish = (words: string) => {
     setSheet(null)
-    if (party) void celebrate(card.current, 'complete')
     announce(words); toast(words); onDone()
   }
 
-  return <section ref={card} className="dv-next" aria-labelledby={headingId} data-step={flow.step ?? 'none'}>
+  return <section className="dv-next" aria-labelledby={headingId} data-step={flow.step ?? 'none'}>
     {flow.step !== null ? <Track step={flow.step} /> : null}
     {conflict ? <div className="dv-next__body" role="alert"><div className="dv-next__say"><h2 id={headingId}>This just changed</h2><p>Someone updated it while you had it open. Load the latest version and try again.</p></div>
       <div className="dv-next__acts"><Button variant="inverse" onClick={onReload}>Load the latest</Button></div></div>
@@ -84,7 +82,7 @@ export function NextStep({ flow, item, authoring, commands, readiness, readiness
     {readinessApi && readiness ? <>
       <SubmitSheet open={sheet === 'submit'} item={item} readiness={readiness} api={readinessApi} onClose={() => setSheet(null)} onConflict={() => { setSheet(null); onConflict() }} onDone={() => finish('Sent for checking.')} />
       <ReviewSheet open={sheet === 'review'} item={item} readiness={readiness} api={readinessApi} comments={comments} files={files} onClose={() => setSheet(null)} onConflict={() => { setSheet(null); onConflict() }}
-        onDone={accepted => finish(accepted ? 'Accepted. This one is done.' : 'Sent back to the owner.', accepted)} />
+        onDone={accepted => finish(accepted ? 'Accepted. This one is done.' : 'Sent back to the owner.')} />
       <ReopenSheet open={sheet === 'take_back' || sheet === 'reopen'} takeBack={sheet === 'take_back'} item={item} readiness={readiness} api={readinessApi} comments={comments}
         onClose={() => setSheet(null)} onConflict={() => { setSheet(null); onConflict() }} onDone={() => finish('It is open again.')} />
     </> : null}
@@ -150,9 +148,7 @@ function ReviewSheet({ open, item, readiness, api, comments, files, onClose, onC
   useEffect(() => { if (open) { setChecked(false); setBack(false); setError('') } }, [open, setError])
   async function accept() {
     if (!checked) { setError('Tick the box after you have checked the work.'); return false }
-    if (!await send('accept', 'Checked against what counts as done', 'Accepted')) return false
-    window.setTimeout(() => onDone(true), 500)
-    return true
+    return send('accept', 'Checked against what counts as done', 'Accepted')
   }
   async function sendBack() {
     const words = note.trim()
@@ -164,7 +160,7 @@ function ReviewSheet({ open, item, readiness, api, comments, files, onClose, onC
   }
   return <Sheet open={open} onClose={onClose} title={back ? 'Send it back' : 'Check the work'} description={back ? 'It goes back to work, and your note shows under Updates.' : item.title}
     footer={back ? <SheetActions><Button block pendingLabel="Sending…" successLabel="Sent back" onClick={sendBack}>Send it back</Button><Button block variant="quiet" onClick={() => { setBack(false); setError('') }}>Go back to checking</Button></SheetActions>
-      : <SheetActions><Button block pendingLabel="Saving…" successLabel="Accepted" onClick={accept}>Accept it</Button><Button block variant="secondary" onClick={() => { setBack(true); setError('') }}>Send it back</Button></SheetActions>}>
+      : <SheetActions><SlideConfirm action="accept" doneLabel="Accepted" onConfirm={accept} onDone={() => onDone(true)} /><Button block variant="secondary" onClick={() => { setBack(true); setError('') }}>Send it back</Button></SheetActions>}>
     <div className="dv-sheet">
       {back ? <TextAreaField id={id} label="What needs to change?" maxLength={2000} value={note} onChange={e => { setNote(e.target.value); setError('') }} />
         : <><Criteria item={item} />
