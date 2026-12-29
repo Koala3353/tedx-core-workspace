@@ -3,7 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react'
 import {EmptyResults,ListToolbar,useListFilter} from '../../../components/list'
 import {Link,useParams,useRouteLoaderData} from 'react-router'
 import {Archive,CircleCheck,ClipboardList,Users} from 'lucide-react'
-import {Button,Card,Disclosure,HeroCard,InlineError,Row,RowList,Skeleton,StageEmptyState,StatusPill} from '../../../components/stage'
+import {Button,Card,Disclosure,HeroCard,InlineError,Row,RowList,SectionLoader,StageEmptyState,StatusPill} from '../../../components/stage'
 import type {WorkspaceContext} from '../../auth/gateway'
 import {forgetRecordDrafts} from '../../auth/draftScope'
 import type {ArchivedCustody,TurnoverApi,TurnoverSetup,TurnoverState,TurnoverWorkspace} from './api'
@@ -71,7 +71,7 @@ function TurnoverBody({api,term,membership,caseId}:{api:TurnoverApi;term:string;
       {w?.hasArchive?<Link className="button button--secondary" to={archivePath(term)}><Archive size={18} aria-hidden="true"/>Archived work</Link>:null}
     </header>
     {completed.current?<Card raised className="turnover-done"><h2><CircleCheck size={22} aria-hidden="true"/>Handover recorded</h2><p role="status">{notice}</p></Card>:null}
-    {checking&&!w&&!failed?<Skeleton rows={4} label="Loading handover"/>:null}
+    {checking&&!w&&!failed?<SectionLoader rows={4} label="Loading handover"/>:null}
     {failed?<InlineError title="Couldn't load the handover" description="Check your connection and try again. What you typed is still here." onRetry={load}/>:null}
     {!checking&&!failed&&w&&!c&&!w.approvals.length?<StageEmptyState framed art="nothingAssigned" title="No handover for you yet" description="You'll see the handover here when someone names you in it. Ask an admin if you expected one."/>:null}
     {w?<div className="turnover" hidden={failed}>

@@ -3,7 +3,7 @@ import { followRead } from '../../lib/readCache'
 import { Link } from 'react-router'
 import { BellRing, Check, Inbox, Mic, Phone, Plus, Star } from 'lucide-react'
 import { Button, Card, Row, RowList, StatusPill, toast } from '../../components/stage'
-import { Skeleton } from '../../components/stage/states/Loading'
+import { SectionLoader } from '../../components/stage/states/Loading'
 import { EmptyState, ErrorState } from '../../components/FeedbackState'
 import { formatDay, formatDue } from '../shared/dates'
 import { lazyExport } from '../../lib/appUpdate'
@@ -47,7 +47,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
     </div> : null}
   </header>
 
-  if (load.state === 'loading') return <div className="talent">{head}<Skeleton rows={5} label="Loading Talent Management" /></div>
+  if (load.state === 'loading') return <div className="talent">{head}<SectionLoader rows={5} label="Loading Talent Management" /></div>
   if (load.state === 'missing') return <div className="talent">{head}<EmptyState title="Not switched on yet" description="Refresh in a minute. If it still shows this, tell WebDev." /></div>
   if (load.state === 'error') return <div className="talent">{head}<ErrorState title="Couldn't load Talent Management"
     description="Only Talent Management members and PMs can open this. If you're one of them, check your connection and try again."
@@ -58,7 +58,7 @@ export function TalentDashboardPage({ api, tasks, termId }: { api: SpeakerPortal
     {head}
     {creating ? <section className="talent-create" aria-label="New Talent Management task">
       <h3>New task</h3>
-      <Suspense fallback={<Skeleton rows={3} label="Loading the task form" />}>
+      <Suspense fallback={<SectionLoader rows={3} label="Loading the task form" />}>
         <TaskEditor api={tasks} termId={termId} prefill={data.unitId ? { leadUnitId: data.unitId } : undefined}
           onCancel={() => setCreating(false)} onSaved={() => { setCreating(false); refresh(); toast('Task added') }} />
       </Suspense>

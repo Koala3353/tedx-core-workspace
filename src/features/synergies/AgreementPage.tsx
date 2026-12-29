@@ -3,7 +3,7 @@ import {Link,useParams,useRouteLoaderData} from 'react-router'
 import {History,PencilLine} from 'lucide-react'
 import {PageHeading} from '../../components/Page'
 import {Card,Disclosure,StatusPill,toast} from '../../components/stage'
-import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
+import {InlineError,SectionLoader,StageEmptyState} from '../../components/stage/states'
 import type {WorkspaceContext} from '../auth/gateway'
 import {formatDay,formatDateTime} from '../shared/dates'
 import {useAutoRefresh} from '../shared/useAutoRefresh'
@@ -28,7 +28,7 @@ function AgreementBody({api,id}:{api:SynergiesApi;id:string}){
  useAutoRefresh(refresh,{paused:!!pendingForm})
  const ui=item?.interface,active=item?.revisions.find(r=>r.revision===item.activeRevision)
  const waiting=ui?.pendingWith?`Waiting on the ${ui.pendingWith==='requester'?ui.requesterUnitName:ui.receiverUnitName} head to answer.`:item?.state==='accepted'?(item.contributionId?'Agreed, and the person doing it has a task for it.':'Agreed.'):item?.state==='declined'?'Declined. There is nothing more to do.':'Not waiting on anyone.'
- if(item===undefined&&!error)return <div className="synergy-detail"><h1 className="visually-hidden">Request</h1><Skeleton rows={4} variant="lines" label="Loading this request"/></div>
+ if(item===undefined&&!error)return <div className="synergy-detail"><h1 className="visually-hidden">Request</h1><SectionLoader rows={4} label="Loading this request"/></div>
  if(item===undefined)return <div className="synergy-detail"><PageHeading title="Request"/><InlineError title="Couldn't load this request" description="Check your connection and try again." onRetry={pendingForm?undefined:refresh}/></div>
  if(!item)return <div className="synergy-detail"><PageHeading title="Request"/><StageEmptyState framed art="noAccess" title="You can't open this request" description="It may have been removed, or it isn't shared with you." action={<Link className="button button--secondary" to="/working-together">Requests between committees</Link>}/></div>
  return <div className="synergy-detail">

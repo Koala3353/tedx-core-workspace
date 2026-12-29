@@ -9,7 +9,7 @@ import {PageHeading} from '../../components/Page'
 import {TextField,TextAreaField} from '../../components/TextField'
 import {celebrate} from '../../components/celebrate'
 import {Button,Card,CopyButton,Disclosure,RowList,Row,Sheet,SheetActions,StatusPill,focusFirstInvalid,toast} from '../../components/stage'
-import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
+import {InlineError,SectionLoader,StageEmptyState} from '../../components/stage/states'
 import type {WorkspaceContext} from '../auth/gateway'
 import type {CatalogApi,CatalogEntry} from './catalog/api'
 import type {FormsApi} from '../forms/api'
@@ -71,7 +71,7 @@ export function NewRequestPage({api,catalog}:{api:RequestsApi;catalog:CatalogApi
  const current=settled(state,key);
  return <div className="request-page"><PageHeading title="Start a request" description="Give it a title to save a private draft. Nothing is sent until you submit it."/>
   <nav className="request-nav" aria-label="Requests"><Link className="button button--quiet button--sm" to="/requests"><ArrowLeft size={16} strokeWidth={1.75} aria-hidden="true"/>All services</Link><Link className="button button--quiet button--sm" to="/requests/mine">My requests</Link></nav>
-  {!current?<Skeleton rows={2} variant="lines" label="Loading the service"/>:<NewDraft key={c.termId+subject(c)+typeId} api={api} termId={c.termId} typeId={typeId} entry={current.entry} unavailable={current.error} retry={()=>setReload(n=>n+1)} prefill={prefill}/>}</div>
+  {!current?<SectionLoader rows={2} label="Loading the service"/>:<NewDraft key={c.termId+subject(c)+typeId} api={api} termId={c.termId} typeId={typeId} entry={current.entry} unavailable={current.error} retry={()=>setReload(n=>n+1)} prefill={prefill}/>}</div>
 }
 function NewDraft({api,termId,typeId,entry,unavailable,retry,prefill}:{api:RequestsApi;termId:string;typeId:string;entry:CatalogEntry|null;unavailable:boolean;retry:()=>void;prefill:Prefill}){
  const navigate=useNavigate(),m=useRequestMemory(api,'new:'+termId+':'+typeId,{title:prefill.title}),[titleError,setTitleError]=useState(false),box=useRef<HTMLDivElement>(null);
@@ -97,7 +97,7 @@ export function MyRequestsPage({api}:{api:RequestsApi}){
  const items=current?.result?.items??[]
  return <div className="request-page"><PageHeading title="My requests" description="This lists what you've asked other committees for and where each one stands. Drafts stay private until you submit them."/>
   {items.length?<nav className="request-nav" aria-label="Requests"><Link className="button button--secondary button--sm" to="/requests"><Send size={16} strokeWidth={1.75} aria-hidden="true"/>Request from another committee</Link></nav>:null}
-  {!current?<Skeleton rows={3} label="Loading your requests"/>
+  {!current?<SectionLoader rows={3} label="Loading your requests"/>
   :current.error?<InlineError title="Couldn't load your requests" description="Check your connection and try again." onRetry={()=>setReload(n=>n+1)}/>
   :!current.result?<StageEmptyState framed art="noAccess" title="Requests aren't open to you" description="Only organizers on this term's roster can send requests. Ask your committee head."/>
   :<>{!items.length?<StageEmptyState framed art="noRequests" title="No requests yet" description="When you need a room, a poster or a budget, ask the right committee one time and track it here." action={<Link className="button button--primary" to="/requests">Request from another committee</Link>}/>
@@ -116,7 +116,7 @@ export function RequestDetailPage({api,forms,files,roomBookings}:{api:RequestsAp
  const room=roomBookings&&'memberId'in c&&c.termId===requestTermId?<RoomBookingPanel key={subject(c)+requestTermId+requestId} api={roomBookings} term={requestTermId} request={requestId} refreshToken={reload}/>:null
  const nav=<RequestNav><Link className="button button--quiet button--sm" to={"/reviews/"+requestTermId+"/"+requestId}><History size={16} strokeWidth={1.75} aria-hidden="true"/>Review history</Link></RequestNav>
  return <div className="request-page">{nav}
-  {!current?<><h1 className="visually-hidden">Request</h1><Skeleton rows={4} variant="lines" label="Loading this request"/>{room}</>
+  {!current?<><h1 className="visually-hidden">Request</h1><SectionLoader rows={4} label="Loading this request"/>{room}</>
   :current.error?<><PageHeading title="Request"/><InlineError title="Couldn't load this request" description="Check your connection and try again. What you typed is still here." onRetry={()=>setReload(n=>n+1)}/>{room}</>
   :!current.record?<><PageHeading title="Request"/><StageEmptyState framed art="noMatches" title="Request not found" description="It may have been deleted, or it isn't shared with you." action={<Link className="button button--secondary" to="/requests/mine">My requests</Link>}/></>
   :<RequestBody key={subject(c)+c.termId+current.record.id+current.record.version+page+revision+scopeEpoch} r={current.record} api={api} options={current.options} files={files} room={room} prefill={prefill} refresh={()=>setReload(n=>n+1)} selectRevision={n=>setParams(p=>{p.set('revision',String(n));return p})} historyPage={n=>setParams(p=>{p.set('history',String(n));return p})}/>}

@@ -3,7 +3,7 @@ import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { ArrowLeft, CalendarClock, Check, Eye, FileCheck2, Package, RotateCcw } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { Avatar, Button, TextAreaField, toast } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { onPageReturn } from '../../lib/pageReturn'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { formatDue } from '../shared/dates'
@@ -36,7 +36,7 @@ function Body({ termId }: { termId: string }) {
   const extra = usePageRead(gateway?.deliverables ? okDeliverablesRead(gateway.deliverables, termId) : null, epoch)
   const dates = usePageRead(gateway?.tasks?.moreTime ? moreTimeRead(gateway.tasks, termId) : null, epoch)
   if (!work.value) return work.error ? <InlineError title="Couldn't load what is waiting for you" description="Check your connection, then try again." onRetry={() => setEpoch(n => n + 1)} />
-    : <Skeleton rows={5} label="Loading what is waiting for you" />
+    : <SectionLoader rows={5} label="Loading what is waiting for you" />
 
   const items: Waiting[] = [
     ...buildSections(work.value.items, [], []).reviews.map(item => ({
@@ -124,7 +124,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
     detail(id).then(task => { if (live) setState({ task, error: false }) }, () => { if (live) setState({ task: null, error: true }) })
     return () => { live = false }
   }, [detail, id, tick])
-  if (!state) return <Skeleton rows={4} label="Loading the task" />
+  if (!state) return <SectionLoader rows={4} label="Loading the task" />
   if (state.error) return <InlineError title="Couldn't load this task" description="Check your connection, then try again." onRetry={() => setTick(n => n + 1)} />
   const task = state.task
   if (!task) return <p className="approve__lead">This task can't be opened anymore. Refresh the page.</p>

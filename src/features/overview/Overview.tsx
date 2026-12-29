@@ -6,7 +6,7 @@ import { TurnoverLinks } from '../admin/turnover/TurnoverPage'
 import { Countdown } from '../../components/Countdown'
 import type { TurnoverApi } from '../admin/turnover/api'
 import { PageHeading } from '../../components/Page'
-import { Button, Card, Disclosure, HeroCard, InlineError, Row, RowList, Skeleton, StageEmptyState, StatusPill } from '../../components/stage'
+import { Button, Card, Disclosure, HeroCard, InlineError, Row, RowList, SectionLoader, StageEmptyState, StatusPill } from '../../components/stage'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { formatDateTime, formatDay, formatTime } from '../shared/dates'
 import type { OverviewApi, OverviewResult, OverviewRow } from './api'
@@ -80,7 +80,7 @@ function OverviewBody({ api, announcements, context, subject, canSearch = false,
     <Countdown variant="overview" />
 
     {error ? <InlineError title="Your work did not load" description="Check your connection, then try again. Meanwhile, the shortcuts below still work." onRetry={() => setReload(n => n + 1)} />
-      : !result ? <Skeleton rows={4} label="Loading your work" />
+      : !result ? <SectionLoader rows={4} label="Loading your work" />
         : <>
           <p className="ov-updated" role="status">Updated {formatTime(result.refreshedAt)}, Manila time{result.hasMore ? '. Showing the first 50 items. Open Tasks or Work for the rest.' : ''}</p>
           {first ? <HeroCard label={<><Clock size={14} aria-hidden="true" /> Waiting on you · {actionable.length}</>} title={first.title} subtitle={metaFor(first)}

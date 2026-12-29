@@ -2,7 +2,7 @@ import { appPath } from '../../lib/basePath'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useLoaderData, useNavigate, useRouteLoaderData } from 'react-router'
 import { PageHeading } from '../../components/Page'
-import { Avatar, Button, Card, confirmSheet, CopyLine, InlineError, Row, RowList, Skeleton, StageEmptyState, StatusPill, toast } from '../../components/stage'
+import { Avatar, Button, Card, confirmSheet, CopyLine, InlineError, Row, RowList, SectionLoader, StageEmptyState, StatusPill, toast } from '../../components/stage'
 import { FileText, ListChecks } from 'lucide-react'
 import { GoogleG } from '../auth/GoogleG'
 import { SignInFrame } from '../auth/SignInFrame'
@@ -46,7 +46,7 @@ function SharedWorkList({api,term}:{api:GuestGateway;term:string}) {
   },[])
   const current=settled(loaded,key)
   return <section className="guest-shared" aria-label="Shared work">
-    {!current?<Skeleton rows={3} label="Loading your shared work"/>:current.work?<>{current.work.items.length?
+    {!current?<SectionLoader rows={3} label="Loading your shared work"/>:current.work?<>{current.work.items.length?
       <RowList title="Tasks and deliverables" count={current.work.items.length}>{current.work.items.map(item=><Row key={item.id}
         icon={item.kind==='task'?<ListChecks/>:<FileText/>} title={item.title} meta={item.kind==='task'?'Task':'Deliverable'}
         to={(item.kind==='task'?'/tasks/':'/deliverables/')+item.id}/>)}</RowList>
@@ -122,7 +122,7 @@ export function SponsorPage({api}:{api:GuestGateway}) {
     <section className="guest-list-section" aria-labelledby="guest-list-h">
       <div className="guest-list-head"><h2 id="guest-list-h">Your invitations</h2>{items.length?<span className="guest-list-n">{items.length}</span>:null}</div>
       <p className="guest-list-lede">See who has accepted and when their access ends.</p>
-      {loading&&!items.length?<Skeleton rows={2} label="Loading invitations"/>
+      {loading&&!items.length?<SectionLoader rows={2} label="Loading invitations"/>
       :loadFailed?<InlineError title="Couldn't load your invitations" description="Check your connection and try again." onRetry={()=>{setLoading(true);setAttempt(n=>n+1)}}/>
       :items.length===0?<StageEmptyState level={3} compact framed art="noOneMatches" title="No invitations yet" description="Create one above, then share the link with the speaker or partner yourself. You can check here when each person's access ends."/>
       :<>{items.length>6?<ListToolbar filter={invitations} label="Search invitations" placeholder="Search by email" noun={['invitation','invitations']}/>:null}

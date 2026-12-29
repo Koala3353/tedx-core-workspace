@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router'
 import { Check, ChevronRight } from 'lucide-react'
-import { Button, ChecklistProgress, Skeleton, toast } from '../../components/stage'
+import { Button, ChecklistProgress, SectionLoader, toast } from '../../components/stage'
 import { celebrate } from '../../components/celebrate/celebrate'
 import type { FirstSteps } from '../onboarding/firstSteps'
 
@@ -15,7 +15,7 @@ export function FirstStepsList({ state }: { state: FirstSteps }) {
     void celebrate(mark.current, 'complete')
   }, [status])
   if (status === 'hidden') return null
-  if (status === 'loading') return <section className="resources-start" aria-label="Your first steps"><h2>Your first steps</h2><Skeleton rows={4} label="Checking what you have done" /></section>
+  if (status === 'loading') return <section className="resources-start" aria-label="Your first steps"><h2>Your first steps</h2><SectionLoader rows={4} label="Checking what you have done" /></section>
   if (status === 'finished') return <section className="resources-start" aria-label="Your first steps">
     <p className="resources-done" role="status"><span ref={mark} className="resources-step__mark is-done" aria-hidden="true"><Check size={16} strokeWidth={2.5} /></span>
       You've finished your first steps. This list won't show again.</p>

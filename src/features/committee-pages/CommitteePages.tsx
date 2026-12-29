@@ -4,7 +4,7 @@ import { Link, useParams, useRouteLoaderData } from 'react-router'
 import { ArrowRight, BookOpen, CalendarDays, Check, Send, Target } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
 import { Avatar, Card, Row, RowList, StatusPill } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { useListEnter } from '../../components/useListEnter'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { Resource } from '../resources/api'
@@ -34,7 +34,7 @@ function BoardGate({ state, title, children }: { state: ReturnType<typeof useBoa
   if (state.board) return <>{children(state.board)}</>
   if (state.unavailable) return <div className="cp-page">{title}<StageEmptyState framed art="noAccess" title="Committee pages aren't switched on yet" description="They appear once the latest workspace update is installed. In the meantime, check People." action={<Link className="button button--secondary" to="/people">People</Link>} /></div>
   if (state.error) return <div className="cp-page">{title}<InlineError title="This page didn't load" description={state.error} onRetry={state.reload} /></div>
-  return <div className="cp-page">{title}<Skeleton rows={4} label="Loading committees" /></div>
+  return <div className="cp-page">{title}<SectionLoader rows={4} label="Loading committees" /></div>
 }
 
 /** Teams described in the Primer that live inside this committee because they have no committee of their own. */
@@ -288,7 +288,7 @@ function Upcoming({ api, termId, unit, today }: { api?: CommitteePagesApi; termI
   return <section className="cp-section" aria-labelledby={'cp-up-' + unit.id}>
     <div className="cp-headrow"><h2 className="cp-h" id={'cp-up-' + unit.id}>Coming up</h2><span className="cp-act">{all}</span></div>
     {!api ? <Card className="cp-quiet"><p>The calendar isn't connected.</p></Card>
-      : !result ? <Skeleton rows={2} label="Loading the calendar" />
+      : !result ? <SectionLoader rows={2} label="Loading the calendar" />
       : result.failed || !result.value ? <InlineError title="The calendar didn't load" description="The rest of this page still works." onRetry={result.retry} noDeveloper action={<Link className="button button--quiet button--sm" to="/calendar">Open the calendar</Link>} />
       : <StageEmptyState level={3} compact title="Nothing coming up" description="There is nothing on the calendar for the next 60 days." />}
   </section>

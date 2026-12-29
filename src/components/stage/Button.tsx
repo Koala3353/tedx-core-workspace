@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react'
 import { announce } from './announce'
 import { clamp, kick, later, prefersReducedMotion, spring, stop, type SpringComp } from './springs'
+import { joinGroup, trackPress } from './oneSpinner'
 import './stage.css'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'inverse'
@@ -56,7 +57,17 @@ export function Button({ variant, size = 'md', block, icon, onClick, pending: co
   const [own, setOwn] = useState<Phase>('idle')
   const busy = useRef(false)
   const live = useRef(true)
-  const phase: Phase = own === 'success' ? 'success' : (controlled ?? own === 'pending') ? 'pending' : 'idle'
+  // `pending` can be shared with the buttons next to this one: only the pressed one shows it (oneSpinner.ts).
+  const pressedAt = useRef(0)
+  const [chosen, setChosen] = useState(false)
+  const held = controlled === true
+  useLayoutEffect(() => {
+    if (!held) return
+    const leave = joinGroup({ pressedAt: () => pressedAt.current, show: () => setChosen(true) })
+    return () => { leave(); setChosen(false) }
+  }, [held])
+  const waiting = held && !chosen && own === 'idle'
+  const phase: Phase = own === 'success' ? 'success' : (controlled === undefined ? own === 'pending' : controlled && !waiting) ? 'pending' : 'idle'
   const reduced = prefersReducedMotion()
 
   // Springs: W width, T label, P spinner, D done group, G done fill, K tick draw.
@@ -139,12 +150,14 @@ export function Button({ variant, size = 'md', block, icon, onClick, pending: co
   }, [phase, block, successLabel])
 
   async function click(event: MouseEvent<HTMLButtonElement>) {
-    if (phase !== 'idle' || busy.current) { event.preventDefault(); return }
+    if (phase !== 'idle' || waiting || busy.current) { event.preventDefault(); return }
     if (callerAriaDisabled === true || callerAriaDisabled === 'true') { event.preventDefault(); return }
+    pressedAt.current = performance.now()
     if (!onClick) return
     const result = onClick(event)
     if (!(result instanceof Promise)) return
     busy.current = true
+    const settled = trackPress(pressedAt.current)
     setOwn('pending')
     try {
       const value = await result
@@ -159,12 +172,13 @@ export function Button({ variant, size = 'md', block, icon, onClick, pending: co
       }
       throw error
     } finally {
+      settled()
       busy.current = false
       if (live.current) setOwn('idle')
     }
   }
 
-  const busyNow = phase !== 'idle'
+  const busyNow = phase !== 'idle' || waiting
   const showPendingText = phase === 'pending' && reduced
   // A className alone (old PendingButton API) is the full class list. With a variant, className adds to the base class.
   const resolved = variant ?? (className ? undefined : 'primary')

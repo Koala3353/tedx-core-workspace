@@ -1,7 +1,7 @@
 import { importDriveKey,isDriveUuid,openDriveToken } from '../../google-oauth/protocol.ts'
 import { matchesTelegramSecret,type TelegramRpc } from './backend.ts'
 import { validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
-import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramLink,
+import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramLink,telegramPicture,
   telegramWeekMessage,workspaceButton,type TelegramLink } from './telegram-items.ts'
 
 type Delivery={id:string;lease:string;chatHash:string;sealedChat:string;mode:'immediate'|'digest'}
@@ -21,7 +21,7 @@ async function sendTest(rpc:TelegramRpc,bot:TelegramBot,key:CryptoKey,link:Teleg
   let result:TelegramOutcome
   try {
     const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
-    result=await bot.send(chat,TEST_MESSAGE,workspaceButton(link,'account','Open Settings'))
+    result=await bot.send(chat,TEST_MESSAGE,workspaceButton(link,'account','Open Settings'),telegramPicture(link,'telegram'))
   } catch {
     result={outcome:'uncertain'}
   }
@@ -96,7 +96,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
           const message=items.length
             ?telegramAlertItemsMessage(link,job.mode,items)
             :telegramAlertMessage(link,job.mode)
-          result=await bot.send(chat,message.text,message.keyboard)
+          result=await bot.send(chat,message.text,message.keyboard,message.picture)
         } catch {
           result={outcome:'uncertain'}
         }
@@ -124,7 +124,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
           try {
             const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
             const message=telegramDayMessage(link,items)
-            result=await bot.send(chat,message.text,message.keyboard)
+            result=await bot.send(chat,message.text,message.keyboard,message.picture)
           } catch {
             result={outcome:'uncertain'}
           }
@@ -151,7 +151,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         } else {
           try {
             const chat=await openDriveToken(key,'telegram-chat:'+job.chatHash,job.sealedChat)
-            result=await bot.send(chat,message.text,message.keyboard)
+            result=await bot.send(chat,message.text,message.keyboard,message.picture)
           } catch {
             result={outcome:'uncertain'}
           }

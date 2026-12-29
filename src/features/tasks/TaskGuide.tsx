@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowDown, CheckCircle2, CircleDot, Copy, Eye, Flag, Hourglass, PlayCircle, RotateCcw, UserPlus, Waypoints } from 'lucide-react'
 import { Button, ProgressBar, Sheet, SheetActions, TextField, announce, confirmSheet, toast } from '../../components/stage'
-import { InlineError, Skeleton } from '../../components/stage/states'
+import { InlineError, SectionLoader } from '../../components/stage/states'
 import { formatDateTime, formatDay, formatDue } from '../shared/dates'
 import { firstName } from '../who-to-ask/askPerson'
 import { updateData } from './taskData'
@@ -163,7 +163,7 @@ export function TaskHistory({ api, id, epoch }: { api: TasksApi; id: string; epo
   }, [api, id, epoch, reload])
   if (!api.history) return null
   if (error) return <InlineError title="Couldn't load the history" description="The rest of the task works. Try again." onRetry={() => setReload(n => n + 1)} noDeveloper />
-  if (rows === undefined) return <Skeleton rows={2} variant="lines" label="Loading history" />
+  if (rows === undefined) return <SectionLoader rows={2} label="Loading history" />
   if (!rows || !rows.length) return <p className="muted">No changes recorded yet.</p>
   return <ol className="td-history">{rows.map((row, i) => {
     const prev = rows[i + 1]

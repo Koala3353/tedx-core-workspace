@@ -6,7 +6,7 @@ const failureCode:Record<string,string>={dispatch_failed:'the update could not b
 import{Suspense,useContext,useEffect,useRef,useState}from 'react'
 import{Link,useRouteLoaderData}from 'react-router'
 import{AtSign,Bug,CalendarClock,CheckCheck,CircleCheckBig,Clock,Code2,FileCheck2,Flag,Handshake,Inbox as Inbox_,ListChecks,Mail,MailOpen,Megaphone,MessageSquareText,SlidersHorizontal,TriangleAlert}from 'lucide-react'
-import{Button,Disclosure,InlineError,Row,RowList,Skeleton,StageEmptyState,TextField,announce,toast}from '../../components/stage'
+import{Button,Disclosure,InlineError,Row,RowList,SectionLoader,StageEmptyState,TextField,announce,toast}from '../../components/stage'
 import type{WorkspaceContext}from '../auth/gateway'
 import{useFinDecision}from '../finance/DecisionMemory'
 import type{NotificationPage,NotificationCommand,NotificationRow,Failure}from './api'
@@ -26,7 +26,7 @@ export function Notifications(){
   </header>
   {c?<>
     {c.error?<InlineError title="Couldn't load notifications" description="Check your connection and try again." onRetry={c.refresh}/>:
-      !c.value?<Skeleton rows={5} label="Loading notifications"/>:
+      !c.value?<SectionLoader rows={5} label="Loading notifications"/>:
       <Inbox key={c.term} center={c} value={c.value}/>}
   </>:<StageEmptyState art="offline" title="Notifications aren't available" description="Couldn't connect. Try again later."/>}
   <RowList label="Alert settings">

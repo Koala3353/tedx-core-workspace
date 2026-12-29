@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useRouteLoaderData, useSearchParams } from 'react-router'
 import { ArrowLeft, ImageIcon, Search } from 'lucide-react'
 import { SegmentedTabs, SelectField } from '../../components/stage'
-import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, RefreshChip, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { timeAgo } from '../../lib/format'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import {
@@ -173,7 +173,7 @@ function InboxBody({ api, termId }: { api?: FeatureRequestsApi; termId: string }
         </div>
         {only ? <p className="fr-only">Showing only tickets marked {statusText(only, undefined, true).toLowerCase()}. <button type="button" className="fr-textbtn" onClick={() => change({ status: null })}>Show all open</button></p> : null}
       </div>
-      {load.state === 'loading' ? <Skeleton rows={6} label="Loading the inbox" /> : flat.length === 0
+      {load.state === 'loading' ? <SectionLoader rows={6} label="Loading the inbox" /> : flat.length === 0
         ? <StageEmptyState framed art={filtered ? 'noMatches' : 'allDone'} title={filtered ? 'Nothing matches' : group === 'waiting' ? 'Nobody is waiting for you' : 'No tickets here'}
             description={filtered ? 'Try another word or kind.' : 'There is nothing in this group right now.'}
             action={filtered ? <button type="button" className="button button--secondary" onClick={clear}>Clear filters</button> : undefined} />

@@ -5,7 +5,7 @@ import { useShellServices } from '../../app/shellServices'
 import { ErrorState } from '../../components/FeedbackState'
 import { Menu, type MenuEntry } from '../../components/Menu'
 import { CountdownChip } from '../../components/Countdown'
-import { Avatar, Button, ProgressBar, Skeleton, StageEmptyState, StatusPill, announce, toast } from '../../components/stage'
+import { Avatar, Button, ProgressBar, SectionLoader, StageEmptyState, StatusPill, announce, toast } from '../../components/stage'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import type { OverviewResult } from '../overview/api'
 import type { Announcement } from '../announcements/api'
@@ -231,11 +231,11 @@ function TodayBody({ context }: { context: MemberContext }) {
 
     {adding && gateway?.tasks?.execute ? <section className="today-add panel-reveal" aria-label="Add a personal task">
       <div className="today-add__head"><h2>Add a personal task</h2><Button variant="quiet" size="sm" onClick={() => setAdding(false)}>Cancel</Button></div>
-      <Suspense fallback={<Skeleton rows={3} label="Loading the task form" />}><TaskEditor personal termId={termId} api={gateway.tasks} onSaved={(id: string) => void navigate('/tasks/' + id)} /></Suspense>
+      <Suspense fallback={<SectionLoader rows={3} label="Loading the task form" />}><TaskEditor personal termId={termId} api={gateway.tasks} onSaved={(id: string) => void navigate('/tasks/' + id)} /></Suspense>
     </section> : null}
 
     <div data-tour="today-list" className="today-body">
-      {!data ? <Skeleton rows={4} label="Loading Today" />
+      {!data ? <SectionLoader rows={4} label="Loading Today" />
         : data.overviewError || !sections ? <ErrorState title="Today didn't load" description="Check your connection, then try again." action={<Button variant="secondary" onClick={() => setEpoch(n => n + 1)}>Try again</Button>} />
           : <>
             <div className="today-main">

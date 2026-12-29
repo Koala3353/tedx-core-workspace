@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ArrowRight, BellRing, Copy, Mail, MonitorSmartphone, Pencil, Send } from 'lucide-react'
+import { ArrowRight, BellRing, Check, Copy, Mail, MonitorSmartphone, Pencil, Send } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { getMenu, getPhoneBar, type NavigationContext } from '../../app/navigation'
-import { installPlatform, useInstallPrompt } from '../../app/InstallWorkspace'
-import { Avatar, Button, Disclosure, Skeleton, Switch } from '../../components/stage'
+import { installPlatform, isStandalone, useInstallPrompt } from '../../app/InstallWorkspace'
+import { Avatar, Button, Disclosure, SectionLoader, Switch } from '../../components/stage'
 import { TextField } from '../../components/TextField'
 import { appPath } from '../../lib/basePath'
 import { cleanDisplayName, displayNameError, profileFields, type OwnProfile, type ProfileGateway, type ProfileValues } from '../account/gateway'
@@ -20,7 +20,9 @@ import { InstallSteps, isPhone, rememberInstallAccepted } from '../install/Insta
 import { overviewRead, usePageRead } from '../today/reads'
 import { buildSections, type TodayItem } from '../today/model'
 import type { LearnerRole } from '../onboarding/role'
+import { EVENT_LABEL, daysUntilEvent } from '../welcome/eventDate'
 import { Demo } from './Demo'
+import { ReadyMark } from './ReadyMark'
 import { leadScript, placesScript, type DemoNav } from './scripts'
 import '../shared/shared.css'
 
@@ -44,13 +46,19 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name
 const listNames = (names: string[]) => names.length < 2 ? names[0] ?? '' : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1]
 
 /** The person's committee and its heads, from the directory everyone can read. */
-export type Placement = { loading: boolean; committee: string | null; heads: { id: string; name: string }[]; leads: boolean }
+export type Placement = { loading: boolean; committee: string | null; heads: { id: string; name: string }[]; leads: boolean
+  /** The people they will work with, heads first: their committee, or the other project managers. */
+  team: { id: string; name: string; note: string | null }[]; teamName: string
+}
 export function usePlacement(termId: string | undefined, memberId: string): Placement {
   const { people } = usePeopleOptions(termId)
   return useMemo(() => {
     const me = people?.find(p => p.memberId === memberId)
-    const committee = me?.committeeNames[0] ?? null
+    const committee = me?.committeeNames[0] ?? null, pm = me?.tier === 'leadership'
+    const near = (people ?? []).filter(p => p.memberId !== memberId && (pm ? p.tier === 'leadership' : !!committee && p.committeeNames.includes(committee)))
     return {
+      team: near.sort((a, b) => Number(b.tier === 'head') - Number(a.tier === 'head') || a.name.localeCompare(b.name)).map(p => ({ id: p.memberId, name: p.name, note: pm ? p.position : p.tier === 'head' ? 'Head' : p.position })),
+      teamName: pm ? 'the project managers' : committee ?? '',
       loading: !people, committee, leads: me?.tier === 'head',
       heads: committee ? people!.filter(p => p.tier === 'head' && p.memberId !== memberId && p.committeeNames.includes(committee)).map(p => ({ id: p.memberId, name: p.name })) : [],
     }
@@ -71,6 +79,7 @@ export function YouStep({ headingId, registerCommit, api, termId, name, role, pl
   const [touched, setTouched] = useState(false)
   const [details, setDetails] = useState(false)
   const [error, setError] = useState('')
+  const days = daysUntilEvent()
   const latest = useRef({ current, values, draft })
   useEffect(() => { latest.current = { current, values, draft } })
 
@@ -112,7 +121,8 @@ export function YouStep({ headingId, registerCommit, api, termId, name, role, pl
 
   if (role === 'guest') return <>
     <StepHeading id={headingId} lead="This is your page for the event. It shows what we need from you and when, and where to be on the day.">Welcome, {name}.</StepHeading>
-    <p className="muted">Getting to know it takes less than a minute.</p>
+    {days >= 0 ? <div className="setup-first"><strong>Saturday, {EVENT_LABEL}</strong><span>{days > 1 ? `The event is ${days} days from now.` : days === 1 ? 'The event is tomorrow.' : 'The event is today.'}</span></div> : null}
+    <p className="muted">Getting to know your page takes less than a minute.</p>
   </>
 
   const first = firstName(draft || name), { committee, heads, leads } = placement
@@ -137,6 +147,7 @@ export function YouStep({ headingId, registerCommit, api, termId, name, role, pl
           {canRename ? <Button variant="quiet" size="sm" icon={<Pencil />} aria-label="Change your name" onClick={() => setEditing(true)}>Edit</Button> : null}</>}
     </div>
     {error ? <p className="setup-alert" role="alert">{error}</p> : null}
+    {placement.team.length ? <Team people={placement.team} name={placement.teamName} /> : null}
     {current ? <Disclosure title="Add how people can reach you" meta="Optional" open={details} onOpenChange={setDetails}>
       <div className="setup-fields">
         {fields.map(field => {
@@ -149,6 +160,18 @@ export function YouStep({ headingId, registerCommit, api, termId, name, role, pl
       </div>
     </Disclosure> : null}
   </>
+}
+
+/** The faces behind the committee's name. Long teams show the first few and a count. */
+function Team({ people, name }: { people: Placement['team']; name: string }) {
+  const shown = people.length > 6 ? people.slice(0, 5) : people, more = people.length - shown.length
+  return <section className="setup-team">
+    <h3>Who you will work with in {name}</h3>
+    <ul>
+      {shown.map(person => <li key={person.id}><Avatar name={person.name} /><span><strong>{person.name}</strong>{person.note ? <span>{person.note}</span> : null}</span></li>)}
+      {more ? <li className="setup-team__more">And {more} more, all listed in People</li> : null}
+    </ul>
+  </section>
 }
 
 /* (b) Reminders: three ways, one tap each. Same commands as Settings and Notifications. */
@@ -316,11 +339,13 @@ function firstItem(rows: Parameters<typeof buildSections>[0]): TodayItem | null 
   return mine.find(item => item.kind === 'task' && !item.review) ?? mine[0] ?? sections.reviews[0] ?? null
 }
 
-export function FinishStep({ headingId, name, role, termId, cameFor, onLanding }: StepProps & {
+export function FinishStep({ headingId, name, role, termId, cameFor, onLanding, onGo }: StepProps & {
   name: string; role: LearnerRole; termId?: string
   /** Set when the person arrived by a link to a page: that page comes first. */
   cameFor: string | null
   onLanding: (landing: Landing) => void
+  /** Back to a step that was skipped. */
+  onGo: (step: 'reminders' | 'install') => void
 }) {
   const overview = useShellServices().gateway?.overview
   const read = usePageRead(overview && termId && role !== 'guest' ? overviewRead(overview, termId) : null)
@@ -331,14 +356,36 @@ export function FinishStep({ headingId, name, role, termId, cameFor, onLanding }
     : item ? { href: item.href, action: item.kind === 'task' && !item.review ? 'Open the task' : 'Open it' } : { href: rest.href, action: rest.action }, [cameFor, item, rest])
   useEffect(() => { onLanding(landing) }, [landing, onLanding])
   return <>
+    <ReadyMark />
     <StepHeading id={headingId} lead={cameFor ? 'The page you came for is open behind this.' : item ? 'Here is what comes first.' : undefined}>
       {role === 'guest' ? 'You are ready.' : `You are ready, ${firstName(name)}.`}
     </StepHeading>
-    {loading ? <Skeleton rows={2} label="Finding your first task" /> : cameFor ? null : <div className="setup-first">
+    {loading ? <SectionLoader rows={2} label="Finding your first task" /> : cameFor ? null : <div className="setup-first">
       <strong>{item ? item.title : rest.title}</strong>
       <span>{item ? [item.when, item.committee].filter(Boolean).join(' · ') || 'No due date' : rest.text}</span>
     </div>}
+    {role === 'guest' ? null : <Recap termId={termId} onGo={onGo} />}
     {role === 'guest' ? null : <p className="muted">Whenever you are unsure how something works, open Start here in the menu. It answers the most common questions and has a short list of first steps.</p>}
   </>
+}
+
+/** What is set up and what was skipped, from the live settings, with a way back to each. */
+function Recap({ termId, onGo }: { termId?: string; onGo: (step: 'reminders' | 'install') => void }) {
+  const api = useShellServices().gateway?.notifications
+  const { channels: c } = useAlertChannels(api, termId), telegram = useTelegramStatus(api?.telegram, termId)
+  const checking = c.email === 'loading' || c.device === 'loading' || (!!api?.telegram && !!termId && !telegram)
+  const on = [telegram?.state === 'linked' ? 'Telegram' : '', c.email === 'on' ? 'email' : '', c.device === 'on' ? 'this device' : ''].filter(Boolean)
+  const phone = installApplies(), installed = isStandalone()
+  const rows = [
+    { step: 'reminders' as const, ok: on.length > 0, icon: BellRing, title: 'Reminders', text: checking ? 'Checking…' : on.length ? 'They reach you on ' + listNames(on) + '.' : 'They are off, so a deadline can pass without a message.' },
+    ...(phone ? [{ step: 'install' as const, ok: installed, icon: MonitorSmartphone, title: 'Home screen', text: installed ? 'The portal is on your home screen.' : 'The portal only opens in your browser for now.' }] : []),
+  ]
+  return <ul className="setup-recap" aria-label="Your setup">
+    {rows.map(row => <li key={row.step}>
+      {row.ok ? <Check className="icon setup-recap__ok" size={20} strokeWidth={2.2} aria-hidden="true" /> : <row.icon className="icon" size={20} strokeWidth={1.75} aria-hidden="true" />}
+      <span><strong>{row.title}</strong><span>{row.text}</span></span>
+      {row.ok || (row.step === 'reminders' && checking) ? null : <Button variant="quiet" size="sm" aria-label={'Set up: ' + row.title} onClick={() => onGo(row.step)}>Set up</Button>}
+    </li>)}
+  </ul>
 }
 export const landingIcon = <ArrowRight className="icon" size={18} strokeWidth={1.75} aria-hidden="true" />

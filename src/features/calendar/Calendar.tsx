@@ -9,7 +9,7 @@ import{Link,useLocation,useRouteLoaderData,useSearchParams}from 'react-router'
 import{ErrorState}from '../../components/FeedbackState'
 import{TextField}from '../../components/TextField'
 import{celebrate}from '../../components/celebrate'
-import{Button,Sheet,SheetActions,RowList,Row,Skeleton,StageEmptyState,confirmSheet,prefersReducedMotion,toast}from '../../components/stage'
+import{Button,Sheet,SheetActions,RowList,Row,SectionLoader,StageEmptyState,confirmSheet,prefersReducedMotion,toast}from '../../components/stage'
 import{formatDayLabel,formatTime}from '../../lib/format'
 import{isGuest,type WorkspaceContext}from '../auth/gateway'
 import{useFinDecision}from '../finance/DecisionMemory'
@@ -64,7 +64,7 @@ function BookingEvent({api,term,booking,browse}:{api:CalendarApi;term:string;boo
   const current=state?.version===version?state:null
   return <div className="mcal">
     <header className="mcal-head"><div><h1>Room booking</h1><p className="mcal-sub">Manila time.</p></div><Link className="button button--secondary" to={browse}>Open calendar</Link></header>
-    {!current?<Skeleton label="Loading booking" rows={1} variant="lines"/>:current.failed?
+    {!current?<SectionLoader label="Loading booking" rows={1}/>:current.failed?
       <ErrorState title="Couldn't load this booking" description="Check your connection and try again." action={<Button variant="secondary" onClick={()=>refresh(v=>v+1)}>Try again</Button>}/>:current.event?
       <section className="mcal-booking"><h2>{current.event.title}</h2><p>{eventDates(current.event)}</p><p className="mcal-where"><MapPin aria-hidden="true"/>{current.event.location}</p></section>:
       <p role="status" className="mcal-muted">No confirmed booking yet.</p>}
@@ -155,7 +155,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
   </div>
   {notice?<p role="status" className="mcal-muted">{notice}</p>:null}
   {inputError?<p role="alert" className="field-error">{inputError}</p>
-   :!current?<Skeleton label="Loading the calendar" rows={4} variant="lines"/>
+   :!current?<SectionLoader label="Loading the calendar" rows={4}/>
    :current.error?<ErrorState title="Couldn't load the calendar" description="Check your connection and try again." action={<Button variant="secondary" onClick={()=>setEpoch(n=>n+1)}>Try again</Button>}/>
    :v?<>
     <p className="mcal-count">{total?`${total} ${total===1?'event':'events'} in ${formatMonth(month,false)}`:`Nothing on the calendar in ${formatMonth(month,false)} yet`}{unit?` for ${unitName}`:''}</p>

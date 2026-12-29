@@ -5,7 +5,7 @@ import {PageHeading,Panel} from '../../components/Page'
 import {celebrate} from '../../components/celebrate'
 import {EmptyState} from '../../components/FeedbackState'
 import {Button,Card,Checkbox,Disclosure,Sheet,SheetActions,StatusPill,TextAreaField,TextField,stateLabel,toast,dismissToast} from '../../components/stage'
-import {InlineError,Skeleton} from '../../components/stage/states'
+import {InlineError,SectionLoader} from '../../components/stage/states'
 import {NoAccess} from '../../components/illustrations'
 import type {WorkspaceContext} from '../auth/gateway'
 import type {FilesApi} from '../files/api'
@@ -80,7 +80,7 @@ function ReviewBody({term,id,api,inbox,files,roomBookings}:{term:string;id:strin
   const ok=await command(ask,askNote,from);if(ok){setAsk(null);toast(ask==='note'?'Note added.':ask==='reject'?'Request declined.':'Sent back for changes.')}return ok}
  async function download(asset:string){if(!files||!r?.package||downloading)return;setDownloading(asset);try{const blob=await files.download(r.package.downloadContext,asset),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=r.package.files.find(f=>f.id===asset)?.name??'review-evidence';a.click();setTimeout(()=>URL.revokeObjectURL(url),0)}catch{toast('Couldn\'t download this file. Try again in a moment.',{tone:'error'})}finally{setDownloading(null)}}
 
- if(loading&&!r)return <div className="request-detail"><PageHeading title="Review request"/><Skeleton rows={4} label="Loading request"/></div>
+ if(loading&&!r)return <div className="request-detail"><PageHeading title="Review request"/><SectionLoader rows={4} label="Loading request"/></div>
  if(error)return <div className="request-detail"><PageHeading title="Review request"/><InlineError title="Couldn't load this request" description="Check your connection, then try again. What you typed is still here." onRetry={()=>{setLoading(true);refresh()}}/></div>
  if(!r)return <div className="request-detail"><PageHeading title="Review request"/><EmptyState illustration={<NoAccess/>} title="You can't open this review" description="It may have been reassigned to someone else. Check your Inbox."/></div>
 

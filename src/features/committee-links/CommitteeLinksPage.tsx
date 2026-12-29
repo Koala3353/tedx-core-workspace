@@ -2,7 +2,7 @@ import { followRead } from '../../lib/readCache'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Link2 } from 'lucide-react'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import type { TasksApi } from '../tasks/api'
 import type { CommitteeLinksApi } from './api'
 import { QuickLinks } from './QuickLinks'
@@ -44,7 +44,7 @@ export function CommitteeLinksPage({ api, tasks, termId }: { api?: CommitteeLink
   const select = useRef<HTMLSelectElement>(null)
 
   if (!api) return <StageEmptyState framed compact art="offline" title="Links aren't available" description="The connection isn't available right now. Please try again later." />
-  if (!state) return <Skeleton rows={3} label="Loading committee links" />
+  if (!state) return <SectionLoader rows={3} label="Loading committee links" />
   if (!choices) return <InlineError title="Couldn't load the committee links" description="Check your connection, then try again." onRetry={() => { setState(null); setAttempt(n => n + 1) }} />
   if (!current) return <StageEmptyState framed compact icon={<Link2 strokeWidth={1.75} />} title="You aren't in a committee yet"
     description="A PM has to add you to a committee first. After that, you'll find its Drive folders, trackers and group chats here." />

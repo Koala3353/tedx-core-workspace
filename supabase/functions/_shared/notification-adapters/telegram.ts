@@ -1,16 +1,19 @@
 import { bounded } from '../../files/validation.ts'
 
 export type TelegramOutcome={outcome:'sent'|'relink'|'failed'|'uncertain'}|{outcome:'retry';delay:number}
-export type TelegramButton={text:string;callback_data:string}|{text:string;url:string}
+// style colours the button in Telegram apps that support it (Bot API 9.4): success is green, danger is red. Others ignore it.
+export type TelegramButtonStyle='success'|'danger'
+export type TelegramButton=({text:string;callback_data:string}|{text:string;url:string})&{style?:TelegramButtonStyle}
 export type TelegramKeyboard=TelegramButton[][]
 export type TelegramEntity={type:string;offset:number;length:number}
 export interface TelegramBot {
   // text is Telegram HTML (parse_mode HTML); callers escape member content with html() from telegram-items.ts.
-  send(chat:string,text:string,keyboard?:TelegramKeyboard):Promise<TelegramOutcome>
+  // picture is the address of a header picture, shown above the text. Without it, or if it cannot load, only the text shows.
+  send(chat:string,text:string,keyboard?:TelegramKeyboard,picture?:string):Promise<TelegramOutcome>
   // Best effort: a failed answer or edit never changes what the button already did.
   answer(callbackId:string,text:string):Promise<boolean>
   // Plain text plus explicit entities (no parse_mode), so the original formatting survives the edit.
-  edit(chat:string,messageId:number,text:string,keyboard:TelegramKeyboard,entities?:TelegramEntity[]):Promise<boolean>
+  edit(chat:string,messageId:number,text:string,keyboard:TelegramKeyboard,entities?:TelegramEntity[],picture?:string):Promise<boolean>
   // The bot's public username from getMe, or null when Telegram does not answer or rejects the token.
   me():Promise<string|null>
   // Best effort: registers the bot's command menu (/today, /week, /links, /add, /help, /stop, /start). Idempotent.
@@ -18,6 +21,10 @@ export interface TelegramBot {
 }
 export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
 export const telegramChat=/^[1-9][0-9]{0,15}$/
+
+// A header picture is drawn as a large link preview above the text, so the message itself stays plain, editable text.
+const preview=(picture?:string)=>picture&&/^https:\/\/[^\s]{1,400}$/.test(picture)
+  ?{url:picture,prefer_large_media:true,show_above_text:true}:{is_disabled:true}
 
 export function validateTelegramOrigin(origin:string) {
   const url=new URL(origin)
@@ -46,6 +53,9 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
           {command:'stop',description:'Stop workspace alerts in this chat'},
           {command:'start',description:'Connect this chat or get help'},
         ]})
+        // What people read before they press Start, and on the bot's profile. Best effort, like the menu.
+        await call('setMyDescription',{description:'This is the TEDxAteneodeManilaU core team bot. It tells you when work is assigned to you, when something is due, and when a review or an announcement needs you. To connect it, open the workspace, go to Settings, and choose Connect Telegram.'}).catch(()=>null)
+        await call('setMyShortDescription',{short_description:'Task reminders and updates for the TEDxAteneodeManilaU core team.'}).catch(()=>null)
         return response.ok&&result?.ok===true
       } catch {return false}
     },
@@ -63,21 +73,21 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
         return response.ok&&result?.ok===true
       } catch {return false}
     },
-    async edit(chat,messageId,text,keyboard,entities) {
+    async edit(chat,messageId,text,keyboard,entities,picture) {
       if(!telegramChat.test(chat)||!Number.isSafeInteger(messageId)||messageId<1||text.length>4096) return false
       try {
         const {response,result}=await call('editMessageText',{chat_id:chat,message_id:messageId,text,
           ...(entities&&entities.length?{entities}:{}),
-          link_preview_options:{is_disabled:true},reply_markup:{inline_keyboard:keyboard}})
+          link_preview_options:preview(picture),reply_markup:{inline_keyboard:keyboard}})
         return response.ok&&result?.ok===true
       } catch {return false}
     },
-    async send(chat,text,keyboard) {
+    async send(chat,text,keyboard,picture) {
       if(!telegramChat.test(chat)) return {outcome:'failed'}
       try {
         const response=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{
           method:'POST',headers:{'content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(5000),
-          body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',protect_content:true,link_preview_options:{is_disabled:true},
+          body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',protect_content:true,link_preview_options:preview(picture),
             ...(keyboard&&keyboard.length?{reply_markup:{inline_keyboard:keyboard}}:{})}),
         })
         // Telegram repeats the whole message back, buttons included.

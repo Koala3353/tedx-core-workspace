@@ -6,7 +6,7 @@ import { useScopedSearchParams as useSearchParams } from '../../app/views/ViewPa
 import {PageHeading} from '../../components/Page'
 import {EmptyState} from '../../components/FeedbackState'
 import {RowList,Row,StatusPill} from '../../components/stage'
-import {InlineError,Skeleton} from '../../components/stage/states'
+import {InlineError,SectionLoader} from '../../components/stage/states'
 import {Inbox} from 'lucide-react'
 import {EmptyResults,ListToolbar} from '../../components/list'
 import type {WorkspaceContext} from '../auth/gateway'
@@ -45,7 +45,7 @@ export function ReviewInbox({api}:{api:InboxApi}){
  return <><PageHeading title="Requests to review" description="Requests from other committees waiting for your review."/>
  <ViewTabs label="Request views" value={view} onChange={showLane} tabs={inboxLanes.map(([value,label])=>({value,label,count:counts?counts[value]:null}))}/>
  {current&&!current.error&&!current.result?null:<ListToolbar filter={toolbar} label="Search requests" placeholder="Search by title, tracking ID, service or requester" noun={['request','requests']} count={result?{shown:result.total,total:result.unfilteredTotal??result.total}:undefined}/>}
- {!current?<Skeleton rows={4} label="Loading your requests"/>:current.error?<InlineError title="Couldn't load your requests" description="Check your connection, then try again." onRetry={()=>setReload(n=>n+1)}/>:!current.result?<EmptyState illustration={<NoAccess />} title="These requests are not available to you" description="Only core members on this term's roster have an inbox."/>:<>
+ {!current?<SectionLoader rows={4} label="Loading your requests"/>:current.error?<InlineError title="Couldn't load your requests" description="Check your connection, then try again." onRetry={()=>setReload(n=>n+1)}/>:!current.result?<EmptyState illustration={<NoAccess />} title="These requests are not available to you" description="Only core members on this term's roster have an inbox."/>:<>
  {!current.result.items.length?current.result.total?<EmptyState illustration={<EmptySearch />} title="Nothing on this page" description="The list changed while you were browsing." action={<button className="button button--secondary" onClick={()=>move(1)}>Go to the first page</button>}/>:filter.active?<EmptyResults query={filter.query} noun="requests" onClear={()=>filter.clear()}/>:<EmptyState illustration={<EmptyInbox />} title={view==='all'?'Nothing to review right now':'Nothing here'} description={view==='all'?'There are no requests for you or your committee to review.':'Try another tab.'}/>:<RowList label="Requests to review">{current.result.items.map(r=><Row key={r.id} icon={<Inbox size={18} strokeWidth={1.75}/>} to={'/reviews/'+r.termId+'/'+r.id} title={r.title} meta={<>{r.trackingId} · Next: {r.nextAction}<br/>{r.acceptedOn?'Agreed for '+requestDate(r.acceptedOn):'Needed by '+requestDate(r.requestedOn)}{r.aging?' · Reminder due':''}</>} value={<StatusPill state={r.state}/>} label={`Review ${r.trackingId}, ${r.title}`}/>)}</RowList>}
  <Pager label="Request pages" page={page} total={current.result.total} onMove={move}/></>}
  </>

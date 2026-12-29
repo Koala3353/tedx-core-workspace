@@ -4,7 +4,7 @@ import { ArrowLeft } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { isStandalone } from '../../app/InstallWorkspace'
 import { setupNavigation, type NavigationCapability, type NavigationContext } from '../../app/navigation'
-import { Button, ProgressBar } from '../../components/stage'
+import { Button } from '../../components/stage'
 import { safeStorage } from '../../lib/clientState'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { learnerRole, type LearnerRole } from '../onboarding/role'
@@ -208,7 +208,8 @@ function Wizard({ identity, from, record, cameFor = null, onClose }: {
       <header className="setup-head">
         <div className="setup-progress">
           <span className="setup-count" aria-hidden="true">Step <b>{index + 1}</b> of {steps.length}</span>
-          <ProgressBar value={index + 1} max={steps.length} tone="ink" label={`Step ${index + 1} of ${steps.length}`} />
+          <span className="setup-dots" role="progressbar" aria-label="Setup" aria-valuemin={1} aria-valuemax={steps.length} aria-valuenow={index + 1} aria-valuetext={`Step ${index + 1} of ${steps.length}`}
+            style={{ ['--p' as string]: (index + 1) / steps.length }} />
         </div>
         {!last ? <button type="button" className="setup-later" onClick={later} aria-keyshortcuts="Escape">{record ? 'Finish later' : 'Close'}</button> : null}
       </header>
@@ -217,7 +218,7 @@ function Wizard({ identity, from, record, cameFor = null, onClose }: {
           {step === 'you' ? <YouStep {...props} api={role === 'guest' ? undefined : gateway?.profile} termId={termId} name={name} role={role} placement={placement} onRenamed={setName} />
             : step === 'reminders' ? <RemindersStep {...props} api={gateway?.notifications} termId={termId} />
               : step === 'install' ? <InstallStep {...props} guest={role === 'guest'} />
-                : step === 'finish' ? <FinishStep {...props} name={name} role={role} termId={termId} cameFor={cameFor} onLanding={setLanding} />
+                : step === 'finish' ? <FinishStep {...props} name={name} role={role} termId={termId} cameFor={cameFor} onLanding={setLanding} onGo={id => { const at = steps.indexOf(id); if (at >= 0) void go(at) }} />
                   : <DemoStep {...props} part={step} role={role} navigation={identity.navigation} placement={placement} onLearned={learned} />}
         </section>
       </div>

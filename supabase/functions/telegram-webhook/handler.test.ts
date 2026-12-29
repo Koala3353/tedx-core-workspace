@@ -39,7 +39,7 @@ test('/add reads the title and day, and only asks for confirmation',async()=>{
   const {log,say}=await setup({command:{result:'draft',title:'Call the caterer',due:'2027-01-01',add:T(1),cancel:T(2),other:T(3)}})
   assert.equal((await say('/add Call the caterer Friday')).status,200)
   assert.deepEqual(log.commands,[{command:'add',text:'Call the caterer Friday',title:'Call the caterer',due:'2027-01-01'}])
-  assert.match(log.sent[0].text,/Add this task\?<\/b>\nCall the caterer\n<i>For you, due Fri, Jan 1<\/i>/)
+  assert.match(log.sent[0].text,/Add this task\?<\/b>\n<blockquote><b>Call the caterer<\/b>\nFor you\nDue Fri, Jan 1<\/blockquote>/)
   assert.deepEqual(labels(log.sent[0].keyboard),[['Add','Cancel'],['Give it to someone else']])
 })
 
@@ -116,7 +116,7 @@ test('choosing a date says that the old one stays until the head agrees',async()
 test('Add confirms with a link; a repeat press sends nothing new',async()=>{
   const rows=[[{text:'Add',callback_data:'a:'+T(1)},{text:'Cancel',callback_data:'a:'+T(2)}]]
   const a=await setup({action:{result:'added',title:'Call',path:task}});await a.press(T(1),rows)
-  assert.deepEqual(a.log.sent[0].keyboard,[[{text:'Open task',url:'https://example.github.io/portal/'+task}]])
+  assert.deepEqual(a.log.sent[0].keyboard,[[{text:'Open task',url:'https://example.github.io/portal/'+task,style:'danger'}]])
   const b=await setup({action:{result:'added',repeat:true}});await b.press(T(1),rows)
   assert.equal(b.log.sent.length,0);assert.equal(b.log.edits.length,0);assert.equal(b.log.toasts[0],'Already handled.')
 })

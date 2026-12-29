@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { Avatar, StatusPill } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { formatDue } from '../shared/dates'
 import { followRead } from '../../lib/readCache'
 import type { ServerFilters } from '../shared/serverList'
@@ -52,7 +52,7 @@ export function CommitteeBoard({ layout, api, termId, filters, epoch, onChanged 
   useEffect(() => {
     return followRead('task.open', [termId, signature], () => readOpen(list, termId, JSON.parse(signature) as ServerFilters), setState, () => setState(old => old && old !== 'error' ? old : 'error'), epoch)
   }, [list, termId, signature, epoch])
-  if (!state) return <Skeleton rows={5} label="Loading your committee's tasks" />
+  if (!state) return <SectionLoader rows={5} label="Loading your committee's tasks" />
   if (state === 'error') return <InlineError title="Couldn't load your committee's tasks" description="Check your connection, then try again." onRetry={onChanged} />
   const { items, total } = state
   if (!items.length) return <StageEmptyState framed art="nothingAssigned" title="No open tasks here" description="Your committee has nothing open right now." />

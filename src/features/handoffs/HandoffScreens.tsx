@@ -1,7 +1,7 @@
 import {stateLabel} from '../../components/Status'
 import './handoffs.css'
 import {Button,Card,Disclosure,RowList,Row,SegmentedTabs,StatusPill,focusFirstInvalid,toast} from '../../components/stage'
-import {InlineError,Skeleton,StageEmptyState} from '../../components/stage/states'
+import {InlineError,SectionLoader,StageEmptyState} from '../../components/stage/states'
 import {ArrowRightLeft,ExternalLink,History,Link2,PackageCheck} from 'lucide-react'
 import {refreshKey,settled} from '../shared/settled'
 import {useEffect,useRef,useState,type FormEvent} from 'react'
@@ -67,7 +67,7 @@ export function HandoffSubmission({api,sourceId,handoff,onSaved,onPendingChange,
  const linked=options?.targets.filter(t=>t.nextTaskId)??[],heads=options?.targets.filter(t=>!t.nextTaskId)??[]
  const targetOption=(t:SubmissionOptions['targets'][number])=><option key={t.key} value={t.key}>{t.name}</option>
  return <section className="handoff-send" aria-label="Hand off this work">{heading?<><h3>{handoff?'Send a new version':'Hand off this work'}</h3><p className="muted">Pick the finished files or links and who gets them. It stays yours until they accept it.</p></>:null}
- {options===undefined?error?<InlineError title="Couldn't load the choices" description={error} onRetry={retryLoad} noDeveloper/>:<Skeleton rows={2} variant="lines" label="Loading the choices"/>:<>
+ {options===undefined?error?<InlineError title="Couldn't load the choices" description={error} onRetry={retryLoad} noDeveloper/>:<SectionLoader rows={2} label="Loading the choices"/>:<>
   {noFiles?<p className="handoff-next" role="status"><b>Add files or links first</b>Under Files and links, upload the files and press Finalize, or add a Drive, Docs or Sheets link.</p>:null}
   {noTargets?<p className="handoff-next" role="status"><b>No one to send it to yet</b>Heads of other committees show up here, and so does anyone whose task waits for this one. Ask a project manager if the list is empty.</p>:null}
   <form ref={formRef} className="handoff-form" noValidate data-tried={tried||undefined} onSubmit={submit}><fieldset disabled={busy||uncertain||!options.canSubmit}>
@@ -113,7 +113,7 @@ export function HandoffPage({api,files}:{api:HandoffsApi;files?:FilesApi}){
  useEffect(()=>{let live=true;void api.read(handoffId).then(h=>{if(live){setState({key:handoffId+':'+epoch,h,error:false});if(!h)for(const key of drafts?.keys()??[])if(key.endsWith(':'+handoffId))drafts?.delete(key)}}).catch(()=>{if(live)setState({key:handoffId+':'+epoch,h:null,error:true})});return()=>{live=false}},[api,handoffId,drafts,epoch])
  useAutoRefresh(()=>setEpoch(n=>n+1),{paused:pending})
  const current=state?.key===handoffId+':'+epoch?state:undefined,h=current?.h
- if(!current)return <div className="handoff-page"><h1 className="visually-hidden">Handover request</h1><Skeleton rows={4} variant="lines" label="Loading this handover"/></div>
+ if(!current)return <div className="handoff-page"><h1 className="visually-hidden">Handover request</h1><SectionLoader rows={4} label="Loading this handover"/></div>
  if(current.error)return <div className="handoff-page"><PageHeading title="Handover request"/><InlineError title="Couldn't load this handover" description="Check your connection and try again. What you typed is still here." onRetry={refresh}/></div>
  if(!h)return <div className="handoff-page"><PageHeading title="Handover request"/><StageEmptyState framed art="noAccess" title="You can't open this handover" description="It may have been withdrawn, or it isn't shared with you." action={<Link className="button button--secondary" to="/approve?view=handovers">All handover requests</Link>}/></div>
  return <div className="handoff-page">
@@ -143,7 +143,7 @@ function HandoffRows({api,termId,view,workId}:{api:HandoffsApi;termId:string;vie
  useEffect(()=>followRead('handoffs.list',[termId,view,workId,page],()=>api.list(termId,view,workId,page),r=>setState({key,r,error:false}),()=>setState({key,r:null,error:true}),epoch),[api,termId,view,workId,page,key,epoch])
  useAutoRefresh(()=>setEpoch(n=>n+1))
  const current=settled(state,key)
- if(!current)return <Skeleton rows={2} label="Loading handovers"/>
+ if(!current)return <SectionLoader rows={2} label="Loading handovers"/>
  if(current.error)return <InlineError title="Couldn't load handovers" description="Check your connection and try again." onRetry={()=>setEpoch(n=>n+1)}/>
  if(!current.r)return <StageEmptyState level={3} compact art="noAccess" title="You can't see these handovers" description="Ask your committee head or a project manager if that seems wrong."/>
  return <>{view==='work'&&current.r.awaitingAcceptance?<p className="handoff-next"><b>Waiting</b>This task is waiting for a handover to be accepted. If you don't see one below, ask your committee head.</p>:null}

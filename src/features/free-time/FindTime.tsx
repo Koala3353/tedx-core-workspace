@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { CalendarPlus, ChevronLeft, ChevronRight } from 'lucide-react'
-import { CopyButton, InlineError, SelectField, Skeleton } from '../../components/stage'
+import { CopyButton, InlineError, SelectField, SectionLoader } from '../../components/stage'
 import { manilaToday } from '../../lib/format'
 import { usePageRead } from '../today/reads'
 import { teamHoursRead, type FreeTimeApi } from './api'
@@ -24,7 +24,7 @@ export function FindTime({ api, termId, epoch }: { api: FreeTimeApi; termId: str
   const shared = useMemo(() => people.filter(p => p.shared), [people]), waiting = people.filter(p => !p.shared)
   const slots = useMemo(() => weekSlots(shared, monday, length, firstHour, lastHour, 6, 60), [shared, monday, length])
   const best = useMemo(() => bestTimes(weekSlots(shared, monday, length, firstHour, lastHour), length, today), [shared, monday, length, today])
-  if (!team) return read.error ? <InlineError title="Your team's free time didn't load" onRetry={() => setAgain(n => n + 1)} /> : <Skeleton rows={5} label="Loading your team's free time" />
+  if (!team) return read.error ? <InlineError title="Your team's free time didn't load" onRetry={() => setAgain(n => n + 1)} /> : <SectionLoader rows={5} label="Loading your team's free time" />
 
   const busy = (slot: Slot) => shared.flatMap(p => { const why = clash(p, slot.date, slot.start, slot.start + length); return why ? [{ name: p.name, why }] : [] })
   const move = (weeks: number) => { setMonday(plusDays(monday, weeks * 7)); setPicked(null) }

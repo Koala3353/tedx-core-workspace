@@ -1,78 +1,46 @@
 import { useEffect, useRef, useState } from 'react'
+import { DotRing } from '../DotRing'
 
 /*
  * Loading, one family of red and white dots:
  *  1. A page: PageLoader, the large ring in the middle of the free space.
- *  2. A list or section: <Skeleton>, rows in the shape of the real ones. It only appears after 300ms,
- *     so fast loads never flash a placeholder. useLoadingPhase() also keeps it up for at least 500ms.
+ *  2. A list or section: <SectionLoader>, the same ring in the space the rows will fill. It only appears
+ *     after 300ms, so fast loads never flash it.
  *  3. A button, a field or a line of text: the small `dot-ring` (motion.css).
  *  4. Background refresh: <RefreshChip> in a corner while newer data loads. Nothing blocks.
  */
 
-export const SKELETON_DELAY = 300
-export const SKELETON_MIN = 500
+/** Faster than this, and nothing is drawn, so quick loads never flash a loader. */
+const WAIT = 300
 
-export type LoadingPhase = 'wait' | 'skeleton' | 'ready'
-
-/**
- * For a page that swaps a skeleton for content: 'wait' (first 300ms, render nothing new),
- * 'skeleton' (show <Skeleton delay={0}>), then 'ready'. Once shown, the skeleton stays 500ms.
- */
-export function useLoadingPhase(loading: boolean, { delay = SKELETON_DELAY, min = SKELETON_MIN } = {}): LoadingPhase {
-  const [shownAt, setShownAt] = useState<number | null>(null)
-  const [holding, setHolding] = useState(false)
-  useEffect(() => {
-    if (!loading) return
-    const timer = window.setTimeout(() => setShownAt(performance.now()), delay)
-    return () => clearTimeout(timer)
-  }, [loading, delay])
-  useEffect(() => {
-    if (loading || shownAt === null) return
-    const left = min - (performance.now() - shownAt)
-    if (left <= 0) { setShownAt(null); return }
-    setHolding(true)
-    const timer = window.setTimeout(() => { setHolding(false); setShownAt(null) }, left)
-    return () => clearTimeout(timer)
-  }, [loading, shownAt, min])
-  if (loading) return shownAt === null ? 'wait' : 'skeleton'
-  return holding ? 'skeleton' : 'ready'
-}
-
-export type SkeletonProps = {
-  /** How many placeholder rows. */
+export type SectionLoaderProps = {
+  /** Roughly how many rows are coming. Three or more get the large ring and hold their space open. */
   rows?: number
-  /** 'rows': avatar + two lines (Today, lists of people or work). 'lines': two lines, no avatar. */
-  variant?: 'rows' | 'lines'
-  /** Spoken to screen readers, e.g. "Loading Today". */
+  /** What is loading, shown under the ring and read aloud: "Loading your requests". */
   label?: string
-  /** Wait this long before drawing anything. 0 when the caller already waited (useLoadingPhase). */
+  /** Wait this long before drawing anything. */
   delay?: number
   className?: string
 }
 
-const WIDTHS = [62, 78, 55, 70, 66, 50]
-
-/** Placeholder rows in the shape of the list that is coming, with light passing down them. Draws nothing for the first 300ms. */
-export function Skeleton({ rows = 3, variant = 'rows', label = 'Loading', delay = SKELETON_DELAY, className }: SkeletonProps) {
+/** A list or a section that is still loading: the page loader's ring, in the middle of the space the rows will fill. */
+export function SectionLoader({ rows = 3, label = 'Loading', delay = WAIT, className }: SectionLoaderProps) {
   const [visible, setVisible] = useState(delay <= 0)
   useEffect(() => {
     if (visible) return
     const timer = window.setTimeout(() => setVisible(true), delay)
     return () => clearTimeout(timer)
   }, [visible, delay])
-  return <div className={`st-skel${rows > 1 ? ' st-skel--list' : ''}${className ? ' ' + className : ''}`} data-visible={visible || undefined} role="status" aria-live="polite" aria-busy="true">
-    <span className="visually-hidden">{label}</span>
-    {visible ? Array.from({ length: rows }, (_, i) => <div key={i} className="st-skel__row" style={{ ['--i' as string]: i }} aria-hidden="true">
-      {variant === 'rows' ? <i className="st-skel__face" /> : null}
-      <span><i style={{ width: `${WIDTHS[i % WIDTHS.length]}%` }} /><i style={{ width: `${WIDTHS[i % WIDTHS.length] * .6}%` }} /></span>
-    </div>) : null}
+  const large = rows > 2
+  return <div className={`st-load${large ? ' st-load--large' : ''}${className ? ' ' + className : ''}`} style={{ minHeight: Math.min(320, rows * 64) }} role="status" aria-live="polite" aria-busy="true">
+    {visible ? <><DotRing dots={large ? 72 : 30} /><p>{label}</p></> : <span className="visually-hidden">{label}</span>}
   </div>
 }
 
 export type RefreshState = 'idle' | 'updating' | 'done'
 
 /**
- * Background refresh: "Updating" with a small arc, then "Up to date" with a check that fades out
+ * Background refresh: "Updating" with the small ring, then "Up to date" with a check that fades out
  * after a moment. Pass `updating` from your refresh flag; the done beat is handled here.
  */
 export function RefreshChip({ updating, className }: { updating: boolean; className?: string }) {

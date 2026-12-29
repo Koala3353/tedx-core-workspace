@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Mail } from 'lucide-react'
-import { Button, RowList, Row, Skeleton, TextField } from '../../components/stage'
+import { Button, RowList, Row, SectionLoader, TextField } from '../../components/stage'
 import type { GuestContactGateway, GuestContactView } from './guestContacts'
 
 /** Settings > Your contacts (guests): their own details, one Save, and the contacts shared with them. */
@@ -43,7 +43,7 @@ export function GuestContactEditor({ api, termId, onDirtyChange }: { api: GuestC
     <p role="alert">Couldn't load your contacts. Check your connection and try again.</p>
     <Button variant="secondary" onClick={() => { setLoadError(false); setAttempt(n => n + 1) }}>Try again</Button>
   </div>
-  if (!data) return <div className="profile-editor"><Skeleton rows={3} /></div>
+  if (!data) return <div className="profile-editor"><SectionLoader rows={3} /></div>
 
   return <div className="profile-editor">
     <form className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>

@@ -1,12 +1,13 @@
-/* First-run setup, Stage look. Phones: a full-screen sheet. Wider screens: a centred dialog with a
-   soft spotlight from the rig. Steps slide a short way in the direction of travel. */
+/* First-run setup, Stage look. Phones: a full-screen sheet. Wider screens: a centred dialog.
+   Progress is the loading screen's row of dots. Steps slide a short way in the direction of travel. */
 .setup-scrim { position: fixed; inset: var(--vv-top, 0px) 0 var(--kb, 0px); z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: motion-fade 200ms var(--ease-out) both; }
 .setup-dialog { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%; overflow: hidden; background: var(--s2); color: var(--ink); animation: setup-rise 420ms var(--ease-drawer) both; }
-.setup-dialog::before { content: ''; position: absolute; inset: 0 0 auto; height: 260px; z-index: -1; pointer-events: none; background: radial-gradient(60% 100% at 50% 0%, var(--fill-2), transparent 70%); }
 
 .setup-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: calc(60px + var(--safe-t)); padding: calc(8px + var(--safe-t)) max(12px, var(--safe-r)) 8px max(20px, var(--safe-l)); }
 .setup-progress { flex: 1; display: grid; gap: 8px; max-width: 16rem; min-width: 0; }
-.setup-progress .st-bar { width: 100%; }
+.setup-dots { position: relative; width: 100%; width: round(down, 100%, 10px); height: 4px; }
+.setup-dots::before, .setup-dots::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 2px 2px, var(--fill-3) 1.6px, transparent 2.1px) 0 0 / 10px 4px round no-repeat; }
+.setup-dots::after { background-image: radial-gradient(circle at 2px 2px, var(--accent) 1.6px, transparent 2.1px); clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0); clip-path: inset(0 calc(100% - round(var(--p) * 100%, 10px)) 0 0); transition: clip-path 520ms var(--ease-out); }
 .setup-count { font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .setup-count b { color: var(--ink); font-weight: 700; }
 .setup-later, .setup-skip { min-height: var(--tap); padding: 0 12px; border: 0; border-radius: var(--r-sm); background: none; color: var(--ink-2); font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color var(--d-fast) ease, background-color var(--d-fast) ease, transform var(--d-press) var(--ease-out); }
@@ -31,6 +32,15 @@
 .setup-you__edit { flex: 1; min-width: 12rem; }
 .setup-you__edit .form-field { margin: 0; }
 
+.setup-team { display: grid; gap: 10px; margin-top: 8px; }
+.setup-team h3 { margin: 0; font-family: var(--font-display); font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.setup-team ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr)); gap: 12px 16px; margin: 0; padding: 0; list-style: none; }
+.setup-team li { display: flex; align-items: center; gap: 12px; min-width: 0; animation: motion-rise 360ms var(--ease-out) both; }
+.setup-team li:nth-child(2) { animation-delay: 40ms; } .setup-team li:nth-child(3) { animation-delay: 80ms; } .setup-team li:nth-child(n + 4) { animation-delay: 120ms; }
+.setup-team li > span:last-child { display: grid; gap: 1px; min-width: 0; }
+.setup-team strong { font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
+.setup-team li > span:last-child span, .setup-team__more { color: var(--muted); font-size: var(--fs-sm); }
+
 .setup-fields { display: grid; gap: 16px; }
 .setup-fields .form-field, .setup-fields p { margin: 0; }
 
@@ -53,7 +63,19 @@
 .setup-link { margin: 0; padding: 12px 14px; border-radius: var(--r-sm); background: var(--fill-1); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .setup-copy, .setup-install { justify-self: start; }
 
-/* Finish: the first real thing */
+/* Finish: the check, the first real thing, and what is set up */
+.setup-ready { position: relative; width: 112px; height: 112px; margin: 0 0 -4px -14px; }
+.setup-ready canvas, .setup-ready svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.setup-ready svg { padding: 25%; box-sizing: border-box; fill: none; stroke: var(--on-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.setup-ready path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: setup-check 380ms cubic-bezier(0.65, 0, 0.35, 1) 1050ms forwards; }
+.setup-recap { display: grid; margin: 0; padding: 0; list-style: none; }
+.setup-recap li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; }
+.setup-recap li + li { border-top: 1px solid var(--line); }
+.setup-recap .icon { flex: none; color: var(--ink-2); }
+.setup-recap .setup-recap__ok { color: var(--ok-ink); }
+.setup-recap li > span { flex: 1; display: grid; gap: 1px; min-width: 0; }
+.setup-recap strong { font-family: var(--font-display); font-weight: 600; }
+.setup-recap li > span span { color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; }
 .setup-first { display: grid; gap: 4px; padding: var(--card-pad); border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e2); }
 .setup-first strong { font-family: var(--font-display); font-size: var(--fs-h3); line-height: 1.3; overflow-wrap: anywhere; }
 .setup-first span { color: var(--ink-2); line-height: 1.45; }
@@ -75,13 +97,15 @@
   .setup-foot { padding: 14px 20px; }
 }
 
+@keyframes setup-check { to { stroke-dashoffset: 0; } }
 @keyframes setup-step-in { from { opacity: 0; transform: translateX(16px); } }
 @keyframes setup-step-back { from { opacity: 0; transform: translateX(-16px); } }
 @keyframes setup-rise { from { transform: translateY(100%); } }
 @keyframes setup-rise-wide { from { opacity: 0; transform: translateY(16px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) {
   .setup-dialog, .setup-step, .setup-step[data-direction='back'] { animation-name: motion-fade; animation-duration: 160ms; }
-  .setup-later, .setup-skip, .setup-back { transition: none; }
+  .setup-ready path { animation-duration: 1ms; animation-delay: 0ms; }
+  .setup-later, .setup-skip, .setup-back, .setup-dots::after { transition: none; }
 }
 .setup-channel .telegram-connect { display: grid; gap: 8px; }
 .setup-channel .telegram-connect p { margin: 0; }

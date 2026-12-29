@@ -2,7 +2,7 @@ import { useId, useState } from 'react'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { ArrowRight, MessageCircle, Search, Send, Users } from 'lucide-react'
 import { PageHeading } from '../../components/Page'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { useBoard } from '../committee-pages/useBoard'
 import { findUnit, type BoardUnit } from '../committee-pages/board'
@@ -54,7 +54,7 @@ function WhoToAskBody({ api, termId, viewerId, heading }: { api?: WhoToAskApi; t
       {selected ? (!state.board ? (state.unavailable
         ? <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. In the meantime, find the person in People." action={<Link className="button button--secondary" to="/people">People</Link>} />
         : state.error ? <InlineError title="Couldn't load who to ask" description={state.error} onRetry={state.reload} />
-        : <Skeleton rows={2} label="Finding who to ask" />)
+        : <SectionLoader rows={2} label="Finding who to ask" />)
         : <NeedAnswer key={selected.id} need={selected} unit={resolveNeed(selected, units)} viewerId={viewerId} pms={pms} />) : null}
     </div>
 

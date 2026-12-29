@@ -2,8 +2,8 @@ import { bounded } from '../files/validation.ts'
 import { driveHash,importDriveKey,sealDriveToken } from '../google-oauth/protocol.ts'
 import { matchesTelegramSecret } from '../_shared/notification-adapters/backend.ts'
 import { telegramChat,type TelegramBot,type TelegramKeyboard } from '../_shared/notification-adapters/telegram.ts'
-import { callbackData,confirmedMessage,keptEntities,keyboardWithout,manilaToday,pressScope,REPLY,telegramActionReply,telegramCommandMessage,telegramFollowUp,
-  telegramLink,workspaceButton,type TelegramLink } from '../_shared/notification-adapters/telegram-items.ts'
+import { callbackData,confirmedMessage,keptEntities,keptPicture,keyboardWithout,manilaToday,pressScope,REPLY,telegramActionReply,telegramCommandMessage,telegramFollowUp,
+  telegramLink,telegramPicture,workspaceButton,type TelegramLink } from '../_shared/notification-adapters/telegram-items.ts'
 import { parseTask } from '../_shared/notification-adapters/telegram-add.ts'
 
 export { REPLY }
@@ -98,7 +98,7 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
           const edited=answer.line?confirmedMessage({text:source.text,entities:source.entities},answer.line)
             :{text:source.text,entities:keptEntities(source.entities,source.text.length)}
           await bot.edit(chat,source.message_id,edited.text,
-            keyboardWithout(source.reply_markup,query.data,pressScope(outcome?.result)),edited.entities)
+            keyboardWithout(source.reply_markup,query.data,pressScope(outcome?.result)),edited.entities,keptPicture(link,source.link_preview_options))
         }
         if(followUp)await bot.send(chat,followUp.text,followUp.keyboard)
         return reply(true)
@@ -151,7 +151,7 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
         sealedChat:await sealDriveToken(key,'telegram-chat:'+hash,chat),label:accountLabel(message.from),
       })
       await bot.send(chat,result==='linked'?REPLY.linked:result==='taken'?REPLY.taken:REPLY.expired,
-        result==='linked'?open:undefined)
+        result==='linked'?open:undefined,result==='linked'&&link?telegramPicture(link,'telegram'):undefined)
       return reply(true)
     } catch {
       return reply(false,503)

@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import {Bell} from 'lucide-react'
 import {TextField} from '../../../components/TextField'
 import {Button,Card,Checkbox,Disclosure,Row,RowList,toast} from '../../../components/stage'
-import {InlineError,Skeleton} from '../../../components/stage/states'
+import {InlineError,SectionLoader} from '../../../components/stage/states'
 import {isGuest,type WorkspaceContext} from '../../auth/gateway'
 import {forgetRecordDrafts} from '../../auth/draftScope'
 import {useFinDecision} from '../../finance/DecisionMemory'
@@ -30,7 +30,7 @@ function RuleHub({api,term,identity,access}:{api:NotificationRulesApi;term:strin
    <Button variant="quiet" size="sm" disabled={locked} data-discard-edits onClick={()=>{forgetRecordDrafts(record);setOpen(false);setData(null);setNotice('')}}>Close</Button></header>
   <Disclosure title="How this works"><p className="rule-muted">Published settings decide when reminders go out: days before the due date, on the day, and how often once overdue. They apply from the next reminder run, every 15 minutes. Each person's own alert choice (right away, daily digest or off) still applies, and work always stays visible in the app.</p></Disclosure>
   {notice?<p className="rule-note rule-note--ok" role="status">{notice}</p>:null}
-  {status==='loading'?<Skeleton rows={3} variant="lines" label="Loading reminder settings"/>:null}
+  {status==='loading'?<SectionLoader rows={3} label="Loading reminder settings"/>:null}
   {status==='error'?<InlineError title="Couldn't load reminder settings" description="What you typed is still here. Check your connection and try again." onRetry={()=>setEpoch(n=>n+1)}/>:null}
   {status==='denied'?<p className="rule-note rule-note--warn" role="alert">Your unsaved changes were cleared because you no longer have access to reminder settings.</p>:null}
   {data&&status!=='denied'?<RuleEditor key={revision} api={api} data={data} term={term} identity={identity} record={record} disabled={status!=='ready'} onLock={setLocked} denied={denied} refresh={()=>setEpoch(n=>n+1)} saved={published=>{const text=published?'Settings published. They apply from the next reminder run.':'Draft saved.';setNotice(text);toast(text);setData(null);setRevision(n=>n+1);setEpoch(n=>n+1)}}/>:null}

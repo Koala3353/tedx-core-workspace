@@ -1,10 +1,12 @@
-import { validateTelegramOrigin,type TelegramButton,type TelegramEntity,type TelegramKeyboard } from './telegram.ts'
+import { validateTelegramOrigin,type TelegramButton,type TelegramButtonStyle,type TelegramEntity,type TelegramKeyboard } from './telegram.ts'
 
 // Every message the bot sends is built here, so the whole bot reads as one system:
+//   picture the same header the emails use, for the kind of news it is
 //   line 1  a bold headline that says what happened (no emoji or symbols anywhere)
-//   line 2  the item's name (member content, always HTML-escaped)
-//   line 3  an italic context line: who, committee, request code, status; the due date (Manila) gets its own line
-//   line 4  for replies, comments, mentions, reports and announcements: a short excerpt (quote)
+//   card    a quote block with the item's name in bold (member content, always HTML-escaped), then who,
+//           committee, request code and status, and the due date (Manila) on its own line
+//   words   for replies, comments, mentions, reports and announcements: a short excerpt in italics, in the card
+//   buttons green finishes something, red opens the workspace, and the rest keep the app's own colour
 // Several items go into one numbered message, never one message each. Messages use parse_mode HTML.
 
 // Reminder items returned by telegram_job_items / telegram_daily. Each callback button carries one
@@ -42,7 +44,7 @@ export type TelegramItem={
   status?:string
 }
 export type TelegramLink={origin:string;basePath:string}
-export type TelegramMessage={text:string;keyboard:TelegramKeyboard}
+export type TelegramMessage={text:string;keyboard:TelegramKeyboard;picture?:string}
 
 const uuid='[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}'
 const route=new RegExp('^(?:(?:tasks|deliverables|announcements)/'+uuid+'|(?:reviews|finance/reviews|publicity)/'+uuid+'/'+uuid+')$')
@@ -60,6 +62,15 @@ export function telegramLink(origin:string,basePath='/'):TelegramLink {
   validateTelegramOrigin(origin)
   if(!/^\/(?:[A-Za-z0-9._-]+\/)*$/.test(basePath))throw Error('Telegram frontend base path is invalid')
   return {origin,basePath}
+}
+
+// The email headers (public/email, drawn by scripts/email-headers.mjs), so both channels look the same.
+export type TelegramPicture='due'|'late'|'assigned'|'review'|'news'|'event'|'week'|'update'|'bell'|'telegram'
+export function telegramPicture(link:TelegramLink,name:TelegramPicture):string {return link.origin+link.basePath+'email/top'+name+'.jpg'}
+// The picture a message already has, so an edit after a button press keeps it. Only our own pictures.
+export function keptPicture(link:TelegramLink|null,options:unknown):string|undefined {
+  const at=(options as {url?:unknown}|null|undefined)?.url
+  return link&&typeof at==='string'&&at.startsWith(link.origin+link.basePath+'email/top')&&/^[^\s?#]{1,300}\.jpg$/.test(at)?at:undefined
 }
 
 function text(value:unknown,limit:number):string|null {
@@ -219,12 +230,34 @@ function context(item:TelegramItem,today:string,lead?:string):string|null {
     item.code??null,status]
     .filter((part):part is string=>!!part).join(', ')
   const lines=[facts,due].filter((part):part is string=>!!part)
-  return lines.length?'<i>'+html(lines.join('\n'))+'</i>':null
+  return lines.length?html(lines.join('\n')):null
 }
 
 function quote(item:TelegramItem,limit=200):string|null {
   const value=item.excerpt?excerpt(item.excerpt,limit):null
-  return value?'<blockquote>'+html(value)+'</blockquote>':null
+  return value?'<i>'+html(value)+'</i>':null
+}
+
+// One item's details as a card: Telegram draws a quote block with a coloured edge and its own background.
+function card(lines:(string|null)[]):string|null {
+  const kept=lines.filter((line):line is string=>!!line)
+  return kept.length?'<blockquote>'+kept.join('\n')+'</blockquote>':null
+}
+
+function pictureFor(item:TelegramItem,today:string):TelegramPicture {
+  if(item.kind==='approval')return 'review'
+  if(item.kind==='announcement'||/^announcements\//.test(item.path))return 'news'
+  if(item.kind==='update') {
+    if(item.event==='task.more_time')return 'due'
+    if(item.event==='task.stuck')return 'late'
+    if(item.event?.startsWith('calendar.'))return 'event'
+    if(/^review|^approval/.test(item.event??'')||openLabel(item).startsWith('Review'))return 'review'
+    return 'update'
+  }
+  if(item.reason==='assigned')return 'assigned'
+  if(item.reason==='review')return 'review'
+  if(item.reason&&['mention','comment','sent_back','accepted','updated'].includes(item.reason))return 'update'
+  return overdue(item,today)?'late':'due'
 }
 
 // The button names the exact item it opens.
@@ -256,7 +289,7 @@ function url(link:TelegramLink,path:string) {return link.origin+link.basePath+pa
 // ---------- Item messages (alerts, digests, "Your day") ----------
 
 export function telegramItemsMessage(link:TelegramLink,heading:string|{title:string},items:TelegramItem[],
-  options:{now?:Date;todayButton?:boolean}={}):TelegramMessage {
+  options:{now?:Date;todayButton?:boolean;picture?:TelegramPicture|null}={}):TelegramMessage {
   const today=manilaToday(options.now)
   const keyboard:TelegramKeyboard=[]
   let lines:string[]
@@ -264,37 +297,37 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{title:str
     // A single alert leads with what happened to the item, not with a generic heading.
     const item=items[0]
     const {headline}=look(item,today)
-    lines=['<b>'+headline+'</b>',itemName(item),context(item,today),quote(item)].filter((line):line is string=>!!line)
+    const name=itemName(item),words=quote(item),facts=context(item,today)
+    lines=['<b>'+headline+'</b>',card([name&&'<b>'+name+'</b>',facts,words&&(name||facts)?'\n'+words:words])].filter((line):line is string=>!!line)
     const actions:TelegramButton[]=[]
-    if(item.done)actions.push({text:'Mark done',callback_data:'a:'+item.done})
+    if(item.done)actions.push({text:'Mark done',callback_data:'a:'+item.done,style:'success'})
     if(item.more)actions.push({text:'More time',callback_data:'a:'+item.more})
     if(item.stuck)actions.push({text:"I'm stuck",callback_data:'a:'+item.stuck})
-    if(item.agree&&item.refuse)actions.push({text:'Agree',callback_data:'a:'+item.agree},{text:'Keep the old date',callback_data:'a:'+item.refuse})
-    if(item.ack)actions.push({text:"I've read it",callback_data:'a:'+item.ack})
+    if(item.agree&&item.refuse)actions.push({text:'Agree',callback_data:'a:'+item.agree,style:'success'},{text:'Keep the old date',callback_data:'a:'+item.refuse})
+    if(item.ack)actions.push({text:"I've read it",callback_data:'a:'+item.ack,style:'success'})
     const snooze:TelegramButton[]=item.snooze?[{text:'Snooze 1 day',callback_data:'a:'+item.snooze}]:[]
     // With only Done and Snooze (or Snooze alone) everything still fits on one row.
     if(actions.length<2)actions.push(...snooze.splice(0))
     if(actions.length)keyboard.push(actions)
-    keyboard.push([...snooze,{text:openLabel(item),url:url(link,item.path)}])
+    keyboard.push([...snooze,{text:openLabel(item),url:url(link,item.path),style:'danger'}])
   } else {
     lines=['<b>'+html(typeof heading==='string'?heading:heading.title)+'</b>']
     const numbered=items.length>1
-    // More than three tasks would bury the message under buttons, so long lists keep the short row.
-    const full=items.length<=3
+    // One row of buttons for each item in a list. Asking for more time or for help is behind Open.
+    const full=!numbered
     items.forEach((item,index)=>{
       const n=numbered?(index+1)+'. ':''
       const review=item.kind==='approval'&&!item.title
-      lines.push('',(numbered?(index+1)+'. ':'')+(item.title?'<b>'+html(item.title)+'</b>':review?'<b>A request needs your review</b>':item.kind==='update'?'<b>'+html(item.headline??'Workspace update')+'</b>':itemName(item)))
+      const name=item.title?html(item.title):review?'A request needs your review':item.kind==='update'?html(item.headline??'Workspace update'):itemName(item)
       // An update with a title leads with the title, so its headline becomes the context lead.
-      const line=review?null:context(item,today,item.kind==='update'&&!item.title?undefined:look(item,today).short)
-      if(line)lines.push(line)
-      const excerptLine=quote(item,120)
-      if(excerptLine)lines.push(excerptLine)
+      const facts=review?null:context(item,today,item.kind==='update'&&!item.title?undefined:look(item,today).short)
+      const entry=card(['<b>'+n+name+'</b>',facts,quote(item,120)])
+      if(entry)lines.push(entry)
       const row:TelegramButton[]=[]
-      if(item.done)row.push({text:n+(numbered?'Done':'Mark done'),callback_data:'a:'+item.done})
+      if(item.done)row.push({text:n+(numbered?'Done':'Mark done'),callback_data:'a:'+item.done,style:'success'})
       if(full&&item.more)row.push({text:n+'More time',callback_data:'a:'+item.more})
       if(full&&item.stuck)row.push({text:n+"I'm stuck",callback_data:'a:'+item.stuck})
-      if(item.agree&&item.refuse)row.push({text:n+'Agree',callback_data:'a:'+item.agree},{text:n+'Keep the old date',callback_data:'a:'+item.refuse})
+      if(item.agree&&item.refuse)row.push({text:n+'Agree',callback_data:'a:'+item.agree,style:'success'},{text:n+'Keep the old date',callback_data:'a:'+item.refuse})
       if(row.length>1)keyboard.push(row.splice(0))
       if(item.snooze)row.push({text:n+(numbered?'Snooze':'Snooze 1 day'),callback_data:'a:'+item.snooze})
       if(item.ack)row.push({text:n+(numbered?'Read it':"I've read it"),callback_data:'a:'+item.ack})
@@ -302,8 +335,8 @@ export function telegramItemsMessage(link:TelegramLink,heading:string|{title:str
       keyboard.push(row)
     })
   }
-  if(options.todayButton)keyboard.push([{text:'Open Today',url:url(link,'')}])
-  return {text:lines.join('\n'),keyboard}
+  if(options.todayButton)keyboard.push([{text:'Open Today',url:url(link,''),style:'danger'}])
+  return {text:lines.join('\n'),keyboard,...(options.picture===null?{}:{picture:telegramPicture(link,options.picture??(items.length===1?pictureFor(items[0],today):'bell'))})}
 }
 
 // Alert job (immediate or digest). One message per job, whatever the number of items.
@@ -316,7 +349,7 @@ export function telegramAlertItemsMessage(link:TelegramLink,mode:'immediate'|'di
 // Morning "Your day" message (telegram_daily): up to three things, most urgent first.
 export function telegramDayMessage(link:TelegramLink,items:TelegramItem[],now?:Date):TelegramMessage {
   const title='Your plan for '+shortDate(manilaToday(now))
-  return telegramItemsMessage(link,{title},items,{now,todayButton:true})
+  return telegramItemsMessage(link,{title},items,{now,todayButton:true,picture:'bell'})
 }
 
 export const OPEN_LABEL='Open the workspace'
@@ -324,7 +357,7 @@ export const OPEN_LABEL='Open the workspace'
 // One button under a message. path is relative to the app base ('' is Today).
 export function workspaceButton(link:TelegramLink,path='',label=OPEN_LABEL):TelegramKeyboard {
   if(path&&!/^[a-z0-9/-]{1,200}(?:\?view=[a-z-]{1,30})?$/.test(path))throw Error('Invalid workspace path')
-  return [[{text:label,url:url(link,path)}]]
+  return [[{text:label,url:url(link,path),style:'danger'}]]
 }
 
 // Fallback when none of the alert's items can be shown anymore (the member lost access, the item was
@@ -355,10 +388,10 @@ export const REPLY={
     'This bot tells you when work is assigned to you, when something is due, and when a review or announcement needs you. '+
     'Each morning it sends a short plan for your day, and heads also get a summary every Monday.\n\n'+
     '<b>Once you are connected, you can also ask it things:</b>\n'+
-    '/today shows what you need to do today and tomorrow.\n'+
+    '<blockquote>/today shows what you need to do today and tomorrow.\n'+
     '/week shows what is due in the next seven days.\n'+
     '/links opens your committee\'s links and folders.\n'+
-    '/add saves a new task, for example: /add Call the caterer Friday\n\n'+
+    '/add saves a new task, for example: /add Call the caterer Friday</blockquote>\n'+
     '<b>To connect</b>, open the workspace, go to '+SETTINGS+', and choose Connect Telegram.\n'+
     '<i>If you are already connected, there is nothing else to set up. Send /stop if you want to turn alerts off.</i>',
   unknown:'<b>Sorry, I don\'t know that one</b>\n'+
@@ -443,8 +476,9 @@ export function keyboardWithout(markup:unknown,pressed:string,scope:'row'|'butto
       const b=button as Record<string,unknown>|null
       const label=text(b?.text,64)
       if(!label)continue
-      if(typeof b?.callback_data==='string'&&callbackData.test(b.callback_data))buttons.push({text:label,callback_data:b.callback_data})
-      else if(typeof b?.url==='string'&&/^https:\/\//.test(b.url)&&b.url.length<=512)buttons.push({text:label,url:b.url})
+      const style=b?.style==='success'||b?.style==='danger'?{style:b.style as TelegramButtonStyle}:{}
+      if(typeof b?.callback_data==='string'&&callbackData.test(b.callback_data))buttons.push({text:label,callback_data:b.callback_data,...style})
+      else if(typeof b?.url==='string'&&/^https:\/\//.test(b.url)&&b.url.length<=512)buttons.push({text:label,url:b.url,...style})
     }
     if(buttons.length)parsed.push(buttons)
   }
@@ -482,10 +516,10 @@ function draftMessage(reply:Fields):TelegramMessage {
   const who=text(reply.who,60),committee=text(reply.committee,60),due=day(reply.due)
   const add=callback(reply.add),cancel=callback(reply.cancel),other=callback(reply.other)
   const keyboard:TelegramKeyboard=[]
-  if(add&&cancel)keyboard.push([{text:'Add',callback_data:add},{text:'Cancel',callback_data:cancel}])
+  if(add&&cancel)keyboard.push([{text:'Add',callback_data:add,style:'success'},{text:'Cancel',callback_data:cancel}])
   if(other)keyboard.push([{text:'Give it to someone else',callback_data:other}])
-  return {text:'<b>Add this task?</b>\n'+html(text(reply.title,200)??'')+'\n<i>'+
-    html('For '+(who?who+(committee?' in '+committee:''):'you')+(due?', due '+due:', with no due date'))+'</i>',keyboard}
+  return {text:'<b>Add this task?</b>\n'+card(['<b>'+html(text(reply.title,200)??'')+'</b>',
+    html('For '+(who?who+(committee?' in '+committee:''):'you')),due?'Due '+due:'No due date']),keyboard}
 }
 
 function peopleMessage(reply:Fields):TelegramMessage {
@@ -516,11 +550,11 @@ export function telegramFollowUp(link:TelegramLink|null,reply:Fields):TelegramMe
         return data&&date&&label?[{text:label+', '+date,callback_data:data}]:[]
       })
       if(!buttons.length)return {text:FAILED,keyboard:[]}
-      return {text:'<b>When can you finish it?</b>\n'+html(title??'Private task')+(day(reply.due)?'\n<i>'+html('Due '+day(reply.due))+'</i>':''),
+      return {text:'<b>When can you finish it?</b>\n'+card(['<b>'+html(title??'Private task')+'</b>',day(reply.due)?html('Due '+day(reply.due)):null]),
         keyboard:buttons.map(button=>[button])}
     }
     case 'ask_reason':
-      return {text:'<b>What is in the way?</b>\n'+html(title??'Private task')+'\n'+
+      return {text:'<b>What is in the way?</b>\n'+card(['<b>'+html(title??'Private task')+'</b>'])+'\n'+
         'Choose a reason or type your own, and the people who lead this work will see it. If you changed your mind, send /cancel.',
       keyboard:list(reply.reasons,5).flatMap(reason=>{
         const data=callback(reason.token),label=text(reason.text,64)
@@ -530,8 +564,8 @@ export function telegramFollowUp(link:TelegramLink|null,reply:Fields):TelegramMe
     case 'people':return peopleMessage(reply)
     case 'added': {
       const who=text(reply.who,60)
-      return {text:'<b>Added</b>\n'+html(title??'')+'\n<i>'+html(who?who+' can see it in their tasks now.':'It is in your tasks now.')+'</i>',
-        keyboard:link&&typeof reply.path==='string'&&route.test(reply.path)?[[{text:'Open task',url:url(link,reply.path)}]]:[]}
+      return {text:'<b>Added</b>\n'+card(['<b>'+html(title??'')+'</b>',html(who?who+' can see it in their tasks now.':'It is in your tasks now.')]),
+        keyboard:link&&typeof reply.path==='string'&&route.test(reply.path)?[[{text:'Open task',url:url(link,reply.path),style:'danger'}]]:[]}
     }
     default:return null
   }
@@ -566,12 +600,12 @@ export function telegramCommandMessage(link:TelegramLink|null,reply:Fields|null,
       const today=reply.result==='today',ok=count(reply.ok),total=count(reply.total)
       const items=Array.isArray(reply.items)?parseTelegramItems(reply.items.slice(0,MAX_ITEMS)):[]
       const review:TelegramKeyboard=ok&&link?[[{text:'See what needs my OK',url:url(link,'approve')}]]:[]
-      const waiting=ok?'\n\n'+(ok===1?'1 more thing is waiting for your OK.':ok+' more things are waiting for your OK.'):''
+      const waiting=ok?'\n'+(ok===1?'1 more thing is waiting for your OK.':ok+' more things are waiting for your OK.'):''
       if(!link||!items.length)return {text:today
         ?'<b>Nothing is due today or tomorrow</b>\nYou can send /week to see what is coming up.'+waiting
         :'<b>Nothing is due in the next seven days</b>\nIf you have something in mind, you can add it with /add.'+waiting,keyboard:review}
-      const message=telegramItemsMessage(link,{title:'You have '+things(total)+(today?' for today and tomorrow':' due in the next seven days')},items,{now})
-      const more=total>items.length?'\n\nThese are the first '+items.length+', and the rest are in My tasks.':''
+      const message=telegramItemsMessage(link,{title:'You have '+things(total)+(today?' for today and tomorrow':' due in the next seven days')},items,{now,picture:null})
+      const more=total>items.length?'\nThese are the first '+items.length+', and the rest are in My tasks.':''
       return {text:message.text+more+waiting,keyboard:[...message.keyboard,...review,
         ...(more?[[{text:'Open My tasks',url:url(link,'tasks')}]]:[])]}
     }
@@ -579,7 +613,7 @@ export function telegramCommandMessage(link:TelegramLink|null,reply:Fields|null,
     case 'ask_title':return {text:'<b>What needs to be done?</b>\nType the task here, and add a day at the end if it has one. For example: Call the caterer Friday',keyboard:[]}
     case 'draft':return draftMessage(reply)
     case 'people':return peopleMessage(reply)
-    case 'stuck':return {text:'<b>Marked as stuck</b>\n'+html(text(reply.title,120)??'Private task')+'\n<i>The people who lead this work have been told.</i>',keyboard:[]}
+    case 'stuck':return {text:'<b>Marked as stuck</b>\n'+card(['<b>'+html(text(reply.title,120)??'Private task')+'</b>','The people who lead this work have been told.']),keyboard:[]}
     case 'cancelled':return {text:'<b>Cancelled</b>\nNothing was changed.',keyboard:[]}
     case 'not_connected':return {text:REPLY.connectFirst,keyboard:[]}
     case 'failed':return {text:FAILED,keyboard:[]}
@@ -594,12 +628,13 @@ export function telegramWeekMessage(link:TelegramLink,value:unknown):TelegramMes
   if(!(due+late+unassigned+ok))return null
   const all=summary.scope==='all',lateTitle=late===1?text(summary.lateTitle,120):null
   const lines=[
-    due?(due===1?'1 task is due.':due+' tasks are due.'):null,
-    late?(late===1?'1 task is late'+(lateTitle?': <b>'+html(lateTitle)+'</b>':'.'):late+' tasks are late.'):null,
-    unassigned?(unassigned===1?'1 task has no person yet.':unassigned+' tasks have no person yet.'):null,
-    ok?(ok===1?'1 thing needs your OK.':ok+' things need your OK.'):null,
+    due?(due===1?'<b>1</b> task is due.':'<b>'+due+'</b> tasks are due.'):null,
+    late?(late===1?'<b>1</b> task is late'+(lateTitle?': <b>'+html(lateTitle)+'</b>':'.'):'<b>'+late+'</b> tasks are late.'):null,
+    unassigned?(unassigned===1?'<b>1</b> task has no person yet.':'<b>'+unassigned+'</b> tasks have no person yet.'):null,
+    ok?(ok===1?'<b>1</b> thing needs your OK.':'<b>'+ok+'</b> things need your OK.'):null,
   ].filter((line):line is string=>!!line)
-  return {text:'<b>'+html(all?'All committees this week':(text(summary.name,100)??'Your committee')+' this week')+'</b>\n\n'+lines.join('\n'),
+  return {text:'<b>'+html(all?'All committees this week':(text(summary.name,100)??'Your committee')+' this week')+'</b>\n'+card(lines),
+    picture:telegramPicture(link,'week'),
     keyboard:[...(ok?[[{text:'See what needs my OK',url:url(link,'approve')}]]:[]),
-      [{text:all?'Open all committees':'Open the committee',url:url(link,all?'committees':'committee')}]]}
+      [{text:all?'Open all committees':'Open the committee',url:url(link,all?'committees':'committee'),style:'danger'}]]}
 }

@@ -2,7 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react'
 import {useAutoRefresh} from '../../shared/useAutoRefresh'
 import {Link,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
 import {ArrowLeft,ArrowRight,ChevronLeft,FileText} from 'lucide-react'
-import {Card,RowList,Row,Skeleton,InlineError,StageEmptyState} from '../../../components/stage'
+import {Card,RowList,Row,SectionLoader,InlineError,StageEmptyState} from '../../../components/stage'
 import type {WorkspaceContext} from '../../auth/gateway'
 import type {ArchivedWork,ArchivePage as ArchiveResult,TurnoverApi} from './api'
 import {formatDateTime,formatDay} from '../../shared/dates'
@@ -43,7 +43,7 @@ function ArchiveBody({api,term,id}:{api:TurnoverApi;term:string;id?:string}){
       <h1>{id?'Archived work':'Work archive'}</h1>
       <p>This is the work handed over to you from past terms.</p>
     </header>
-    {checking?<Skeleton rows={id?2:3} label="Loading archive"/>:null}
+    {checking?<SectionLoader rows={id?2:3} label="Loading archive"/>:null}
     {failed?<InlineError title="Couldn't load the archive" description="Check your connection and try again." onRetry={load}/>:null}
     {!checking&&!failed&&id?(record?<Card className="turnover-record" aria-labelledby="archived-title">
       <h2 id="archived-title">{record.title}</h2>

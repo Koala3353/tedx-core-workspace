@@ -1,5 +1,5 @@
 import { formatDateTime } from '../../../lib/format'
-import { Button, Skeleton } from '../../../components/stage'
+import { Button, SectionLoader } from '../../../components/stage'
 import { AdminBar } from '../organization/AdminBack'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import {refreshKey,settled} from '../../shared/settled'
@@ -145,7 +145,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
               </td>
             })}
           </tr>)}</tbody>
-        </table> : <div className="data-grid__loading"><Skeleton rows={6} variant="rows" label="Loading sheet" /></div>}
+        </table> : <div className="data-grid__loading"><SectionLoader rows={6} label="Loading sheet" /></div>}
         {data && rows.length ? <ul className="data-cards" aria-label={`${datasets.find(d => d.id === sheet)?.label} records`}>{rows.slice(0, 200).map((row, r) => {
           const [first, ...rest] = data.columns
           return <li key={r}><button type="button" className="data-card press" onClick={() => setRecord(r)}>

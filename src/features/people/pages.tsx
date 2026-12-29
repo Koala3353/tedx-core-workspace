@@ -5,7 +5,7 @@ import { Search, Settings2 } from 'lucide-react'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { PageHeading } from '../../components/Page'
 import { matchesWords } from '../../components/list'
-import { Avatar, Button, Disclosure, InlineError, Row, RowList, SegmentedTabs, Sheet, Skeleton, StageEmptyState, announce, toast } from '../../components/stage'
+import { Avatar, Button, Disclosure, InlineError, Row, RowList, SegmentedTabs, Sheet, SectionLoader, StageEmptyState, announce, toast } from '../../components/stage'
 import { TextField } from '../../components/TextField'
 import type { PeopleGateway, Person } from './gateway'
 import { ContactLinks } from './ContactLinks'
@@ -79,7 +79,7 @@ export function PeoplePage({ api, termId, focusId }: { api: PeopleGateway; termI
   return <div className="people-page">
     <PageHeading title="People" description={data ? `${people.length} people in ${committees.length} committees` : 'Everyone on the core team this term.'} />
     {error && !data ? <InlineError title="Couldn't load People" description="Check your connection and try again." onRetry={() => setAttempt(n => n + 1)} />
-      : !data ? <Skeleton rows={6} label="Loading people" />
+      : !data ? <SectionLoader rows={6} label="Loading people" />
         : !people.length ? <StageEmptyState title="No one in the directory yet" description="The project managers haven't added this term's roster yet." art="nothingAssigned" />
           : <>
             <div className="people-search">

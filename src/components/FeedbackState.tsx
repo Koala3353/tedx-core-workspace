@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { InlineError, Skeleton, StageEmptyState } from './stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from './stage/states'
 
 /*
  * The app's long-standing feedback components, now drawn by the Stage states kit
@@ -28,5 +28,5 @@ export function ErrorState({ title, description, action }: FeedbackProps) {
 
 /** In-page loading: placeholder rows with a spotlight sweep, only after 300ms. */
 export function LoadingState({ title = 'Opening this page', rows = 3 }: { title?: string; rows?: number }) {
-  return <Skeleton label={title} rows={rows} variant="lines" />
+  return <SectionLoader label={title} rows={rows} />
 }

@@ -6,7 +6,7 @@ import { Package, Plus } from 'lucide-react'
 import type { WorkspaceContext } from '../auth/gateway'
 import { LoadingState, ErrorState, EmptyState } from '../../components/FeedbackState'
 import { EmptyResults, ListToolbar } from '../../components/list'
-import { Button, Row, RowList, SegmentedTabs, Skeleton, StatusPill, stateLabel } from '../../components/stage'
+import { Button, Row, RowList, SegmentedTabs, SectionLoader, StatusPill, stateLabel } from '../../components/stage'
 import { useShellServices } from '../../app/shellServices'
 import { formatDay, formatDue } from '../shared/dates'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -120,7 +120,7 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
     </header>
     {creating && canCreate ? <section className="tl-create" aria-label="New task"><h2>New task</h2>
       {/* Wait for the viewer's committees: the form reads its starting committee once, when it opens. */}
-      {!myUnits.ready ? <Skeleton rows={4} label="Opening the form" /> : <TaskEditor api={api} files={files} termId={context.termId} prefill={{ ...prefill, leadUnitId: prefill?.leadUnitId || committeeDefault?.leadUnitId }} onCancel={() => setCreating(false)} onSavedAnother={() => setReload(n => n + 1)} onSaved={id => void navigate('/tasks/' + id)} />}</section> : null}
+      {!myUnits.ready ? <SectionLoader rows={4} label="Opening the form" /> : <TaskEditor api={api} files={files} termId={context.termId} prefill={{ ...prefill, leadUnitId: prefill?.leadUnitId || committeeDefault?.leadUnitId }} onCancel={() => setCreating(false)} onSavedAnother={() => setReload(n => n + 1)} onSaved={id => void navigate('/tasks/' + id)} />}</section> : null}
     {api.list && !committee ? <div className="tl-chips" role="group" aria-label="Which tasks">
       {views.map(([value, label]) => <button key={value} type="button" className="tl-chip" aria-pressed={view === value} onClick={() => showView(value)}>
         {label}{typeof counts[value] === 'number' ? <span className="tl-chip__n" aria-label={`, ${counts[value]}`}>{counts[value]}</span> : null}
@@ -129,7 +129,7 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
     {api.list ? <ListToolbar filter={toolbar} label="Search tasks" placeholder="Search by title, TASK-012, person or committee" noun={['task', 'tasks']}
       actions={committee ? <div className="tl-layout"><SegmentedTabs as="radio" size="sm" label="Show tasks as" value={layout} onChange={value => { setLayout(value); safeStorage.set(layoutKey, value) }} options={layouts.map(l => ({ value: l.value, label: l.label }))} /></div> : undefined}
       count={!cards && !current ? 'hidden' : cards ? 'hidden' : current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
-    {cards ? waiting ? <Skeleton rows={5} label="Loading your committee's tasks" /> : <CommitteeBoard layout={layout === 'person' ? 'person' : 'board'} api={api} termId={context.termId} filters={filters} epoch={reload} onChanged={() => setReload(n => n + 1)} />
+    {cards ? waiting ? <SectionLoader rows={5} label="Loading your committee's tasks" /> : <CommitteeBoard layout={layout === 'person' ? 'person' : 'board'} api={api} termId={context.termId} filters={filters} epoch={reload} onChanged={() => setReload(n => n + 1)} />
       : !current ? <LoadingState title="Loading tasks" rows={4} />
       : current.error ? <ErrorState title="Couldn't load tasks" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />
       : <>

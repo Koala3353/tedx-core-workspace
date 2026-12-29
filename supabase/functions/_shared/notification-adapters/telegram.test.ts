@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { driveHash,importDriveKey,sealDriveToken } from '../../google-oauth/protocol.ts'
 import { parseTask } from './telegram-add.ts'
-import { keyboardWithout,parseTelegramItems,REPLY,telegramActionReply,telegramAlertItemsMessage,telegramCommandMessage,telegramFollowUp,telegramLink,
+import { keptPicture,keyboardWithout,parseTelegramItems,REPLY,telegramActionReply,telegramAlertItemsMessage,telegramCommandMessage,telegramFollowUp,telegramLink,
   telegramWeekMessage } from './telegram-items.ts'
 import { telegramBot,type TelegramKeyboard } from './telegram.ts'
 import { telegramDispatch } from './telegram-dispatch.ts'
@@ -32,7 +32,7 @@ test('task messages offer More time and stuck; long lists stay short',()=>{
   const item=(n:number)=>({kind:'task',title:'Task '+n,path,due:'2026-12-27',done:T(n*10),snooze:T(n*10+1),more:T(n*10+2),stuck:T(n*10+3)})
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'immediate',parseTelegramItems([item(1)]),now).keyboard),[['Mark done','More time',"I'm stuck"],['Snooze 1 day','Open task']])
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([item(1),item(2)]),now).keyboard).slice(0,2),
-    [['1. Done','1. More time',"1. I'm stuck"],['1. Snooze','1. Open']])
+    [['1. Done','1. Snooze','1. Open'],['2. Done','2. Snooze','2. Open']])
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'digest',parseTelegramItems([1,2,3,4].map(item)),now).keyboard)[0],['1. Done','1. Snooze','1. Open'])
   const old=parseTelegramItems([{kind:'task',title:'Old',path,done:T(1),snooze:T(2)}])
   assert.deepEqual(labels(telegramAlertItemsMessage(link,'immediate',old,now).keyboard),[['Mark done','Snooze 1 day'],['Open task']])
@@ -54,9 +54,9 @@ test('settling one item leaves the others alone',()=>{
 
 test('Monday summary counts, singulars and escaping',()=>{
   const message=telegramWeekMessage(link,{scope:'committee',name:'Stage',due:4,late:1,lateTitle:'Label <crates>',unassigned:2,ok:3})!
-  assert.equal(message.text,'<b>Stage this week</b>\n\n4 tasks are due.\n1 task is late: <b>Label &lt;crates&gt;</b>\n2 tasks have no person yet.\n3 things need your OK.')
+  assert.equal(message.text,'<b>Stage this week</b>\n<blockquote><b>4</b> tasks are due.\n<b>1</b> task is late: <b>Label &lt;crates&gt;</b>\n<b>2</b> tasks have no person yet.\n<b>3</b> things need your OK.</blockquote>')
   assert.deepEqual(message.keyboard.map(row=>'url'in row[0]&&row[0].url),['https://example.github.io/portal/approve','https://example.github.io/portal/committee'])
-  assert.match(telegramWeekMessage(link,{scope:'all',due:1})!.text,/All committees this week<\/b>\n\n1 task is due\.$/)
+  assert.match(telegramWeekMessage(link,{scope:'all',due:1})!.text,/All committees this week<\/b>\n<blockquote><b>1<\/b> task is due\.<\/blockquote>$/)
   assert.equal(telegramWeekMessage(link,{due:0}),null);assert.equal(telegramWeekMessage(link,null),null)
 })
 
@@ -70,7 +70,7 @@ test('bot copy has no dashes used as punctuation',()=>{
 
 test('the command menu lists the new commands',async()=>{
   let body:{commands:{command:string;description:string}[]}={commands:[]}
-  const bot=telegramBot('123456:'+'a'.repeat(35),(async(_:string,init:RequestInit)=>{body=JSON.parse(init.body as string);return Response.json({ok:true,result:true})}) as typeof fetch)
+  const bot=telegramBot('123456:'+'a'.repeat(35),(async(url:string,init:RequestInit)=>{if(String(url).endsWith('/setMyCommands'))body=JSON.parse(init.body as string);return Response.json({ok:true,result:true})}) as typeof fetch)
   assert.equal(await bot.commands!(),true)
   assert.deepEqual(body.commands.map(c=>c.command),['today','week','links','add','help','stop','start'])
 })
@@ -87,5 +87,21 @@ test('the dispatcher sends the Monday summary once and records it',async()=>{
   {origin:'https://example.github.io',basePath:'/portal/',secret,encryptionKey})
   const response=await handler(new Request('https://x/',{method:'POST',headers:{'x-telegram-dispatch-secret':secret}}))
   assert.deepEqual(await response.json(),{bot:'ok',checked:0,sent:0,deferred:0,daily:0,weekly:1,tests:0})
-  assert.deepEqual(finished,[['telegram_weekly','sent']]);assert.match(sent[0],/2 tasks are due\./)
+  assert.deepEqual(finished,[['telegram_weekly','sent']]);assert.match(sent[0],/<b>2<\/b> tasks are due\./)
+})
+
+test('a picture sits above the text, and without one there is no preview',async()=>{
+  const bodies:{link_preview_options:unknown}[]=[]
+  const bot=telegramBot('123456:'+'a'.repeat(35),(async(_:string,init:RequestInit)=>{bodies.push(JSON.parse(init.body as string));return Response.json({ok:true,result:{message_id:1}})}) as typeof fetch)
+  await bot.send('123','Hi',undefined,'https://example.github.io/portal/email/topdue.jpg')
+  await bot.send('123','Hi')
+  await bot.send('123','Hi',undefined,'http://not-secure.example/a.jpg')
+  assert.deepEqual(bodies.map(b=>b.link_preview_options),[
+    {url:'https://example.github.io/portal/email/topdue.jpg',prefer_large_media:true,show_above_text:true},{is_disabled:true},{is_disabled:true}])
+})
+
+test('an edit keeps only our own picture',()=>{
+  assert.equal(keptPicture(link,{url:'https://example.github.io/portal/email/topdue.jpg'}),'https://example.github.io/portal/email/topdue.jpg')
+  for(const url of ['https://evil.example/email/topdue.jpg','https://example.github.io/portal/email/top.html',null])assert.equal(keptPicture(link,{url}),undefined)
+  assert.equal(keptPicture(null,{url:'https://example.github.io/portal/email/topdue.jpg'}),undefined)
 })

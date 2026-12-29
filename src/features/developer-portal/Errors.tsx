@@ -3,7 +3,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router'
 import { AlertTriangle, Bug, CircleCheck, Inbox, RotateCcw, Search } from 'lucide-react'
 import { ChartCard, TrendChart } from '../../components/charts'
 import { Button, Card, Disclosure, SegmentedTabs, Sheet, SheetActions, TextAreaField, announce, toast } from '../../components/stage'
-import { InlineError, RefreshChip, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, RefreshChip, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { formatDate, formatDateTime, timeAgo } from '../../lib/format'
 import { FeatureRequestsDenied } from '../feature-requests/api'
 import { FeatureStatusText, newKey, plural } from '../feature-requests/parts'
@@ -138,7 +138,7 @@ export function ErrorsPanel({ api, termId, insights }: { api: DeveloperPortalApi
       <SegmentedTabs as="radio" size="sm" label="Last seen" value={range} onChange={r => change({ range: r === 'all' ? null : r })} options={windows} />
       {load.state === 'ready' ? <RefreshChip updating={load.refreshing} /> : null}
     </div>
-    {load.state === 'loading' ? <Skeleton rows={4} label="Loading errors" />
+    {load.state === 'loading' ? <SectionLoader rows={4} label="Loading errors" />
       : load.state === 'error' ? <InlineError title="Errors did not load" onRetry={refresh} />
         : load.data.items.length === 0 ? <StageEmptyState framed art={search ? 'noMatches' : 'allDone'} title={empty.title} description={empty.description} />
           : <ul className="dp-error-list" ref={listRef} tabIndex={-1} aria-label={`${plural(load.data.items.length, 'error group')}`}>

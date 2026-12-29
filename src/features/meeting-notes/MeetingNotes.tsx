@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Check } from 'lucide-react'
-import { Button, InlineError, SelectField, Skeleton, StageEmptyState, announce, stateLabel, toast } from '../../components/stage'
+import { Button, InlineError, SelectField, SectionLoader, StageEmptyState, announce, stateLabel, toast } from '../../components/stage'
 import { PersonPicker, personOptions, type PickerPerson } from '../../components/list'
 import type { CalendarApi, CalendarEvent } from '../calendar/api'
 import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
@@ -94,7 +94,7 @@ export function MeetingNotesPage({ api, calendar, tasks, termId }: { api: NotesA
   }
 
   if (failed) return <div className="mn"><h1>Meeting notes</h1><InlineError title="These notes didn't load" description={failed} onRetry={() => setRound(n => n + 1)} /></div>
-  if (notes === undefined) return <div className="mn"><h1>Meeting notes</h1><Skeleton rows={4} label="Loading notes" /></div>
+  if (notes === undefined) return <div className="mn"><h1>Meeting notes</h1><SectionLoader rows={4} label="Loading notes" /></div>
   if (notes === null) return <div className="mn"><h1>Meeting notes</h1><StageEmptyState title="You can't open these notes" description="This meeting belongs to another committee. Ask its head if you need the notes." /></div>
   const empty = !lines.some(l => l.text.trim())
   const created = notes.tasks, note = status === 'saving' ? 'Saving' : status === 'typing' ? 'Not saved yet' : status === 'saved' ? 'Saved' : notes.updatedBy && notes.updatedAt ? `Last changed by ${notes.updatedBy} on ${formatDay(notes.updatedAt)}` : ''

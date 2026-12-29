@@ -5,7 +5,7 @@ import {Link,useParams,useRouteLoaderData} from 'react-router'
 import {Clock,FileText,HelpCircle,MessageCircle,Search,Send,Users} from 'lucide-react'
 import {PageHeading} from '../../../components/Page'
 import {Button,Card,Disclosure,Row,RowList,StatusPill} from '../../../components/stage'
-import {InlineError,Skeleton,StageEmptyState} from '../../../components/stage/states'
+import {InlineError,SectionLoader,StageEmptyState} from '../../../components/stage/states'
 import {useAutoRefresh} from '../../shared/useAutoRefresh'
 import {refreshKey,settled} from '../../shared/settled'
 import {useListEnter} from '../../../components/useListEnter'
@@ -39,7 +39,7 @@ export function CatalogPage({api,process}:{api:CatalogApi;process?:ProcessApi}){
   <PageHeading title={typeId?entry?.label??'Service':'Request from another committee'} description={typeId?entry?.need:'Pick what you need, and each one shows who handles it and how long it usually takes.'}/>
   <nav className="request-nav" aria-label="Requests">{typeId?<Link className="button button--quiet button--sm" to="/requests">All services</Link>:null}<Link className="button button--secondary button--sm" to="/requests/mine"><FileText size={16} strokeWidth={1.75} aria-hidden="true"/>My requests</Link></nav>
   {!typeId&&current?.rows?.length?<div className="request-search"><label className="visually-hidden" htmlFor={searchId}>What do you need help with?</label><Search className="request-search__ic" size={18} strokeWidth={1.75} aria-hidden="true"/><input id={searchId} type="search" maxLength={100} value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search: room, mics, budget" autoComplete="off"/></div>:null}
-  {!current?<Skeleton rows={3} label="Loading services"/>
+  {!current?<SectionLoader rows={3} label="Loading services"/>
   :current.error?<InlineError title="Couldn't load services" description="Check your connection and try again." onRetry={()=>setRetry(n=>n+1)}/>
   :current.rows===null?<StageEmptyState framed art="noAccess" title="Requests aren't open to you" description="Only organizers on this term's roster can send requests. Ask your committee head." action={<Link className="button button--secondary" to="/team/ask">Who do I ask?</Link>}/>
   :!rows?.length?(search

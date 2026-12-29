@@ -3,7 +3,7 @@ import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { CalendarDays, Clock, History, LogOut, MapPin, Megaphone, MessageCircle, UserRound, KeyRound, ShieldCheck } from 'lucide-react'
 import { PageHeading } from '../../../components/Page'
-import { Card, ChoiceCards, InlineError, NoAccessState, RadioGroup, Row, RowList, SaveBar, SelectField, Skeleton, SwitchRow, confirmSheet, toast, type ChoiceOption } from '../../../components/stage'
+import { Card, ChoiceCards, InlineError, NoAccessState, RadioGroup, Row, RowList, SaveBar, SelectField, SectionLoader, SwitchRow, confirmSheet, toast, type ChoiceOption } from '../../../components/stage'
 import type { WorkspaceContext } from '../../auth/gateway'
 import { HiddenField, type HiddenBy } from './HiddenField'
 import { INHERIT, VisibilityError, openness, type SettingKey, type VisibilityApi, type VisibilitySettings } from './api'
@@ -123,7 +123,7 @@ export function VisibilityPage({ api }: { api: VisibilityApi }) {
     })()
   }
 
-  if (load.state === 'loading') return <div className="vis-page"><PageHeading title="Visibility and security" /><Skeleton rows={4} label="Loading visibility settings" /></div>
+  if (load.state === 'loading') return <div className="vis-page"><PageHeading title="Visibility and security" /><SectionLoader rows={4} label="Loading visibility settings" /></div>
   if (load.state === 'error') return <div className="vis-page"><PageHeading title="Visibility and security" />
     {load.denied
       ? <NoAccessState description="These settings are for committee heads and admins (PMs)." />

@@ -11,7 +11,7 @@ import { bestService, resolveNeed } from '../../features/who-to-ask/api'
 import { needs, type Need } from '../../features/who-to-ask/topics'
 import type { RequestList, RequestState } from '../../features/requests/api'
 import { openPalette } from '../../features/palette/events'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { useShellServices } from '../shellServices'
 import { usePeopleOptions } from '../../features/people/peopleOptions'
 import { AskTedxCard } from '../../features/tedx-assist/AskTedx'
@@ -156,7 +156,7 @@ function Answer({ choice, board, termId, memberId }: { choice: Choice; board: Bo
     if (board.unavailable) return <StageEmptyState level={3} compact title="Contacts aren't switched on yet" description="They appear once the latest workspace update is installed. In the meantime, check People."
       action={<Link className="button button--secondary" to="/people">People</Link>} />
     if (board.error) return <InlineError title="Couldn't load who to ask" description={board.error} onRetry={board.reload} />
-    return <Skeleton rows={2} label="Finding who to ask" />
+    return <SectionLoader rows={2} label="Finding who to ask" />
   }
   return <NeedAnswer need={choice} unit={resolveNeed(choice, board.board.units)} memberId={memberId} pms={pms} />
 }
@@ -227,7 +227,7 @@ function MyRequests({ termId, onAsk }: { termId: string; onAsk: () => void }) {
     <h2 className="help-group__title" id="help-mine">My requests{list && list.total ? <span className="help-group__count">{list.total}</span> : null}
       {list && list.total > shown.length ? <Link className="help-group__more" to="/requests/mine">See all</Link> : null}</h2>
     {error ? <InlineError title="Couldn't load your requests" description={error} onRetry={() => setTick(n => n + 1)} />
-      : !list ? <Skeleton rows={2} label="Loading your requests" />
+      : !list ? <SectionLoader rows={2} label="Loading your requests" />
       : !list.items.length ? <StageEmptyState level={3} compact art="noRequests" title="No requests yet"
         description="If you need a poster, a room or a budget, ask the right committee one time and track it here."
         action={<button type="button" className="button button--secondary" onClick={onAsk}>Who do I ask?</button>} />

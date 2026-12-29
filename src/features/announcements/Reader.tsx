@@ -11,7 +11,7 @@ import type {FilesApi} from '../files/api'
 import type {Announcement,AnnouncementPage,AnnouncementsApi} from './api'
 import {formatDateTime} from '../shared/dates'
 import {Pager} from '../shared/Pager'
-import {Button,RowList,Row,StatusPill,Skeleton,announce,confirmSheet,toast} from '../../components/stage'
+import {Button,RowList,Row,StatusPill,SectionLoader,announce,confirmSheet,toast} from '../../components/stage'
 import {EmptyState,ErrorState} from '../../components/FeedbackState'
 import {EmptyAnnouncements,EmptySearch,NoAccess} from '../../components/illustrations'
 import './announcements.css'
@@ -98,7 +98,7 @@ function AnnouncementList({api,context}:{api:AnnouncementsApi;context:WorkspaceC
   {searching||(result?.total??0)>5?<div className="ann-search"><TextField id="announcement-search" label="Find an announcement" type="search" maxLength={120} value={query} onChange={e=>search(e.target.value)}/></div>:null}
 
   {error&&!result?<ErrorState title="Couldn't load announcements" description="Check your connection, then try again." action={<button type="button" className="button button--secondary" onClick={()=>{setError(false);setEpoch(n=>n+1)}}>Try again</button>}/>
-  :!result?<Skeleton label="Loading announcements" rows={3} variant="lines"/>
+  :!result?<SectionLoader label="Loading announcements" rows={3}/>
   :<>
    {searching&&result.total?<p className="ann-total" role="status">{result.total} {result.total===1?'announcement matches':'announcements match'}</p>:null}
    {rows.length?<section aria-labelledby={top&&!searching?'ann-rest':undefined}>{top&&!searching?<h2 className="ann-section" id="ann-rest">Everything else</h2>:null}<ul className="ann-list">{rows.map(row=><li key={row.id}><article className="ann-card">
@@ -144,7 +144,7 @@ function Detail({api,files,term,id,access}:{api:AnnouncementsApi;files?:FilesApi
   finally{setFileBusy('')}
  }
  return <section className="ann ann--read">
-  {state==='loading'?<Skeleton label="Loading announcement" rows={3} variant="lines"/>
+  {state==='loading'?<SectionLoader label="Loading announcement" rows={3}/>
   :state==='missing'?<EmptyState illustration={<NoAccess/>} title="Announcement not found" description="It may have expired, or it isn't shared with you. Either way, all your announcements are on the list." action={<Link className="button button--secondary" to="/announcements">All announcements</Link>}/>
   :state==='error'?<ErrorState title="Couldn't load this announcement" description="Check your connection, then try again." action={<button type="button" className="button button--secondary" onClick={()=>{setState('loading');setEpoch(n=>n+1)}}>Try again</button>}/>
   :row?<article className="ann-article">

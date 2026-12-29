@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { AlertTriangle } from 'lucide-react'
 import { ChartCard, ChartGrid, RankedBars, Stats, TrendChart } from '../../components/charts'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { formatDate, timeAgo } from '../../lib/format'
 import { allFeatureKinds, featureStatuses, type FeatureRequestSummary } from '../feature-requests/api'
 import { byWait, waitsForDeveloper } from '../feature-requests/DeveloperInbox'
@@ -41,7 +41,7 @@ export function OverviewPanel({ data: o, tickets, insights, health, onRetry }: {
     <section className="fr-section" aria-labelledby="dp-now">
       <div className="fr-section__head"><h2 id="dp-now" className="fr-h2">Needs you now</h2>
         {waiting.length > SHOWN ? <Link className="fr-textbtn" to="?view=inbox&status=waiting">See all {waiting.length}</Link> : null}</div>
-      {tickets.state === 'loading' ? <Skeleton rows={3} label="Loading tickets" />
+      {tickets.state === 'loading' ? <SectionLoader rows={3} label="Loading tickets" />
         : tickets.state === 'error' ? <InlineError title="The tickets did not load" onRetry={onRetry} />
         : waiting.length === 0 && !weak.length ? <StageEmptyState compact title="Nobody is waiting for you" description="There are no new reports or answers right now." />
         : <ul className="fr-rows">
@@ -58,7 +58,7 @@ export function OverviewPanel({ data: o, tickets, insights, health, onRetry }: {
 
     {insights.state === 'error' ? <InlineError title="The statistics did not load" onRetry={onRetry} />
       : insights.state === 'ready' && !i ? <p className="fr-callout">More statistics show here once migration 20261227130000_developer_insights.sql is applied.</p> : null}
-    {insights.state === 'loading' ? <Skeleton rows={4} label="Loading statistics" /> : <ChartGrid>
+    {insights.state === 'loading' ? <SectionLoader rows={4} label="Loading statistics" /> : <ChartGrid>
       {i ? <Flow i={i} /> : null}
       <ChartCard title="Tickets by status" say={`${plural(o.counts.all - o.counts.done - o.counts.declined, 'ticket is', 'tickets are')} open out of ${o.counts.all}.`} empty={o.counts.all ? false : 'No tickets yet.'}
         table={{ head: ['Status', 'Tickets'], rows: featureStatuses.map(s => [statusText(s, undefined, true), o.counts[s]]) }}>

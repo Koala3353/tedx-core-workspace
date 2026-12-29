@@ -1,7 +1,7 @@
 import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { createSearchParams, useSearchParams, type SetURLSearchParams } from 'react-router'
-import { SegmentedTabs, Skeleton } from '../../components/stage'
+import { SegmentedTabs, SectionLoader } from '../../components/stage'
 import './views.css'
 
 /**
@@ -112,6 +112,6 @@ export function ViewPage({ title, description, actions, views, defaultView, labe
     {current ? <div className="view-panel" role={strip.length > 1 ? 'tabpanel' : undefined} id={strip.length > 1 ? `${idPrefix}-panel-${current.value}` : undefined}
       aria-labelledby={strip.length > 1 ? `${idPrefix}-tab-${current.value}` : undefined} key={current.value}>
       <ViewScope.Provider value={true}><ActionSlot.Provider value={slot}>{current.render()}</ActionSlot.Provider></ViewScope.Provider>
-    </div> : loading ? <Skeleton rows={3} label="Loading" /> : null}
+    </div> : loading ? <SectionLoader rows={3} label="Loading" /> : null}
   </div>
 }

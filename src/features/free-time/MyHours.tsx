@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent } from 'react'
 import { ClipboardPaste, ImageUp, Plus, X } from 'lucide-react'
-import { Button, Disclosure, InlineError, ProgressBar, SelectField, Sheet, SheetActions, Skeleton, TextAreaField, TextField, announce, confirmSheet, toast } from '../../components/stage'
+import { Button, Disclosure, InlineError, ProgressBar, SelectField, Sheet, SheetActions, SectionLoader, TextAreaField, TextField, announce, confirmSheet, toast } from '../../components/stage'
 import { formatDay } from './words'
 import type { Away, FreeTimeApi, MyHours as Hours } from './api'
 import { clean, dayNames, field, fromField, readText, readWords, type Block, type Columns } from './schedule'
@@ -97,7 +97,7 @@ export function MyHours({ api, termId, onSaved }: { api: FreeTimeApi; termId: st
   }
 
   if (failed) return <InlineError title="Your schedule didn't load" description={failed} onRetry={() => setRound(n => n + 1)} noDeveloper />
-  if (!saved) return <Skeleton rows={4} label="Loading your schedule" />
+  if (!saved) return <SectionLoader rows={4} label="Loading your schedule" />
 
   const empty = !draft.blocks.length
   const pick = <input ref={input} type="file" accept="image/*" multiple hidden onChange={e => { const files = [...(e.target.files ?? [])]; e.target.value = ''; void read(files) }} />

@@ -4,7 +4,7 @@ import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { Check, ExternalLink, Footprints, Hand, Plus, Sparkles, Users } from 'lucide-react'
 import { appPath, stripBase } from '../../lib/basePath'
 import { useShellServices } from '../../app/shellServices'
-import { Button, Card, CopyButton, Disclosure, InlineError, Row, RowList, Skeleton, StageEmptyState, StatusPill } from '../../components/stage'
+import { Button, Card, CopyButton, Disclosure, InlineError, Row, RowList, SectionLoader, StageEmptyState, StatusPill } from '../../components/stage'
 import { PersonPicker, personOptions } from '../../components/list'
 import { Reveal } from '../../components/Reveal'
 import { TextField } from '../../components/TextField'
@@ -85,7 +85,7 @@ function Guides({ current, page, selected, api, people, term, identity, edit, se
   api: ResourcesApi; people?: PeopleGateway; term: string; identity: string
   edit: Resource | null | undefined; setEdit: (next: Resource | null | undefined) => void; refresh: () => void
 }) {
-  if (!current) return <Skeleton rows={3} label="Loading guides" />
+  if (!current) return <SectionLoader rows={3} label="Loading guides" />
   if (!page) return <InlineError title="Couldn't load guides" description="Check your connection and try again. Everything else on this page still works." onRetry={refresh} />
   const guides = page.items.filter(guide => !selected || guide.id === selected)
   const canWrite = page.canPublishCore || page.managedUnits.length > 0

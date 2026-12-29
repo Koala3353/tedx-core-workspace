@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import '../shared/shared.css'
 import { useRevalidator } from 'react-router'
-import { Button, TextField, focusFirstInvalid, Skeleton } from '../../components/stage'
+import { Button, TextField, focusFirstInvalid, SectionLoader } from '../../components/stage'
 import { contactError, contactHandle, contactText, contactUrl } from '../people/contacts'
 import { invalidatePeopleOptions } from '../people/peopleOptions'
 import { cleanDisplayName, displayNameError, profileFields, visibleToCore, type OwnProfile, type ProfileGateway, type ProfileValues } from './gateway'
@@ -109,7 +109,7 @@ export function ProfileEditor({ api, termId, onDirtyChange, onSaved }: {
     <p role="alert">Couldn't load your profile. Check your connection and try again.</p>
     <Button variant="secondary" onClick={() => { setLoadError(false); setReload(n => n + 1) }}>Try again</Button>
   </div>
-  if (!current) return <div className="profile-editor"><Skeleton rows={4} /></div>
+  if (!current) return <div className="profile-editor"><SectionLoader rows={4} /></div>
 
   return <form ref={form} className="profile-editor" onSubmit={submit} noValidate data-edit-form data-unsaved-changes={dirty || undefined}>
     {canRename ? <TextField id="profile-display-name" label="Display name" maxLength={160} autoComplete="name" value={name}

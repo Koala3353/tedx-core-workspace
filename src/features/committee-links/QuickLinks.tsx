@@ -2,7 +2,7 @@ import { followRead, peekRead } from '../../lib/readCache'
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react'
 import { ArrowDown, ArrowUp, ExternalLink, Link2, Pencil, Pin, Plus, Trash2 } from 'lucide-react'
 import { Button, Card, confirmSheet, toast } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { celebrate, submitterOf } from '../../components/celebrate'
 import { ListToolbar, EmptyResults, useListFilter } from '../../components/list'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -81,7 +81,7 @@ export function QuickLinks({ api, termId, unitId, unitName, compact = false, ope
     target?.focus()
   })
 
-  if (!api || !current) return api && !compact ? <section className="quick-links" aria-busy="true" aria-label="Committee links"><Skeleton rows={2} label="Loading committee links" /></section> : null
+  if (!api || !current) return api && !compact ? <section className="quick-links" aria-busy="true" aria-label="Committee links"><SectionLoader rows={2} label="Loading committee links" /></section> : null
   if (current.read?.kind === 'denied' || current.read?.kind === 'unavailable') return null
   if (current.failed || !data) return <section className="quick-links" aria-labelledby={'ql-' + unitId}>
     <h2 id={'ql-' + unitId} className="quick-links__title">Committee links</h2>

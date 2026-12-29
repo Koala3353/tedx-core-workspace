@@ -4,7 +4,7 @@ import { Bug, CircleCheck, CloudOff, Inbox, Lightbulb, Mail } from 'lucide-react
 import { pageTitleFor } from '../../app/pageTitle'
 import { PageHeading } from '../../components/Page'
 import { Button, Card, Checkbox, ChoiceCards, Disclosure, SwitchRow, TextAreaField, TextField, announce, focusFirstInvalid, toast } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { developerContact } from '../../components/TedxLockup'
 import { appPath } from '../../lib/basePath'
 import { cleanPath, collectDiagnostics, deviceLine, fitDiagnostics, roleFromCapabilities, type Diagnostics } from '../../lib/diagnostics'
@@ -69,7 +69,7 @@ function ReportBody({ api, termId, memberId, heading, basePath, prefill, role }:
     return () => document.removeEventListener('visibilitychange', again)
   }, [refresh])
 
-  if (load.state === 'loading') return <div className="fr-page">{heading}<Skeleton rows={4} label="Loading your reports" /></div>
+  if (load.state === 'loading') return <div className="fr-page">{heading}<SectionLoader rows={4} label="Loading your reports" /></div>
   if (load.state === 'error') {
     if (load.error instanceof FeatureRequestsUnavailable) return <div className="fr-page">{heading}<StageEmptyState framed art="noRequests" title="Not switched on yet"
       description="Reports aren't ready in this workspace yet. For now, email the developer." action={emailDeveloper} /></div>

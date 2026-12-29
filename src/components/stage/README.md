@@ -156,12 +156,10 @@ wrong". The older `components/FeedbackState` (`EmptyState`, `ErrorState`, `Loadi
 so pages that use it already look right; use the kit directly when you need more.
 
 **Loading**
-- `<Skeleton rows={3} variant="rows|lines" label="Loading Today" />` placeholder shaped like rows, with a
-  spotlight sweep. Draws nothing for the first 300ms. `delay={0}` when you already waited.
-- `useLoadingPhase(loading)` returns `'wait' | 'skeleton' | 'ready'`: nothing for 300ms, then the skeleton,
-  which stays at least 500ms once shown so it never flickers.
-- `<DotRing mood="turning|broken|lost" />` is the page loader's ring. Use `<span className="dot-ring" />` next to text or inside a button.
-  long jobs: the red X draws itself, then becomes a green check. Change `step` and it animates in.
+- `<SectionLoader rows={3} label="Loading Today" />` the ring in the space the rows will fill, with the label under it.
+  Draws nothing for the first 300ms. Three rows or more get the large ring.
+- `<DotRing mood="turning|calm|broken|lost" />` the ring itself. Use `<span className="dot-ring" />` next to text or inside a button.
+- `<Button pending={busy}>`: buttons may share one `busy` flag. Only the pressed one shows the loader (oneSpinner.ts).
 - `<RefreshChip updating={refreshing} />` background refresh: "Updating", then "Up to date", then fades.
 
 **Empty**

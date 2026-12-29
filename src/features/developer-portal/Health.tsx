@@ -1,6 +1,6 @@
 import { CircleAlert, CircleCheck } from 'lucide-react'
 import { ChartCard, ChartGrid, RankedBars, Stats } from '../../components/charts'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { formatDate, timeAgo } from '../../lib/format'
 import { plural } from '../feature-requests/parts'
 import type { DeveloperHealth, DeveloperInsights } from './api'
@@ -11,7 +11,7 @@ import { channelName, msText, problems, sizeText, workerName } from './words'
 const sends = [{ key: 'sent', label: 'Sent' }, { key: 'failed', label: 'Failed' }]
 
 export function HealthPanel({ health, insights, onRetry }: { health: Part<DeveloperHealth>; insights: Part<DeveloperInsights>; onRetry: () => void }) {
-  if (health.state === 'loading') return <Skeleton rows={6} label="Checking jobs and the database" />
+  if (health.state === 'loading') return <SectionLoader rows={6} label="Checking jobs and the database" />
   if (health.state === 'error') return <InlineError title="The health check did not load" onRetry={onRetry} />
   const i = insights.state === 'ready' ? insights.data : null
   const h = health.data

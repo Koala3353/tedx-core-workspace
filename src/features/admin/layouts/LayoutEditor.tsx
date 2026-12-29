@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { RotateCcw } from 'lucide-react'
-import { Button, Card, Disclosure, InlineError, SaveBar, Skeleton, StatusPill, TextField, confirmSheet, toast } from '../../../components/stage'
+import { Button, Card, Disclosure, InlineError, SaveBar, SectionLoader, StatusPill, TextField, confirmSheet, toast } from '../../../components/stage'
 import { SectionEditor } from '../../overview/SectionEditor'
 import { TodayPhonePreview } from '../../overview/TodayPhonePreview'
 import { widgetInfo } from '../../overview/widgets'
@@ -137,7 +137,7 @@ export function LayoutEditor({ api, term, target, data, picker, refreshed, onLoc
 
       {unpublishedDraft && !dirty ? <Card raised className="lx-card" aria-labelledby="layout-publish-title">
         <div className="lx-card__head"><div><h2 className="lx-card__title" id="layout-publish-title">Ready to publish</h2><p className="lx-muted">Saved as a draft. Nobody sees it until you publish.</p></div></div>
-        {review.state === 'loading' || review.state === 'idle' ? <Skeleton rows={2} delay={0} label="Loading the check" />
+        {review.state === 'loading' || review.state === 'idle' ? <SectionLoader rows={2} delay={0} label="Loading the check" />
           : review.state === 'failed' ? <InlineError title="The check did not load" description="Your draft is saved." onRetry={() => void loadReview()} noDeveloper />
             : ready ? <>
               <div className="lx-compare">

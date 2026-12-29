@@ -1,6 +1,6 @@
 import {stateLabel} from '../../components/Status'
 import {Button,Disclosure,RowList,Row,StatusPill,toast} from '../../components/stage'
-import {InlineError,Skeleton} from '../../components/stage/states'
+import {InlineError,SectionLoader} from '../../components/stage/states'
 import {BadgeCheck,FileText,Download,RefreshCw} from 'lucide-react'
 import './publicity.css'
 import {LogoReviewUse} from '../admin/site/LogoReviewUse'
@@ -43,7 +43,7 @@ export function PublicityDesk({api}:{api:PublicityApi}){
  const cases=current?.value?.cases??[]
  return <div className="pub-page ev-page">
   <EventHead title="Publicity sign-off" description="Send a finished post or material to Publicity (MCD) to check before it goes out."/>
-  {!current?<Skeleton rows={3} label="Loading publicity sign-off"/>:!current.value?<InlineError title="Couldn't load publicity sign-off" description="Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>:<>
+  {!current?<SectionLoader rows={3} label="Loading publicity sign-off"/>:!current.value?<InlineError title="Couldn't load publicity sign-off" description="Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>:<>
   <RowList title="Sign-off requests" count={cases.length}>
    {cases.length?cases.map(r=>{const t=queueRowText(r,'draft');return <Row key={r.id} icon={<FileText size={18} strokeWidth={1.75}/>} to={'/publicity/'+c.termId+'/'+r.id} title={t.title} meta={t.meta} value={<StatusPill state={r.state}/>} label={`Open ${t.label}, ${stateLabel(r.state)}`}/>})
     :<Row title="No sign-off requests yet" meta="You haven't sent a request, and nobody has asked you to check one."/>}

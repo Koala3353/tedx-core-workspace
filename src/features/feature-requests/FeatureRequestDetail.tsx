@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } fro
 import { Link, Navigate, useParams } from 'react-router'
 import { ArrowLeft, CircleCheck, Lock, MessageSquareQuote, Reply, Trash2, Wrench } from 'lucide-react'
 import { Avatar, Button, Disclosure, SegmentedTabs, SelectField, Sheet, TextAreaField, announce, focusFirstInvalid, toast } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { stripBase } from '../../lib/basePath'
 import { deviceLine } from '../../lib/diagnostics'
 import { TicketDiagnostics } from '../developer-portal/Diagnostics'
@@ -61,7 +61,7 @@ export function TicketView({ api, requestId, inbox = false, inboxPath, onChange 
   const { id, termId, updatedAt } = data ?? {}
   useEffect(() => { if (api && id && termId && updatedAt) markSeen(api, { id, termId, updatedAt }) }, [api, id, termId, updatedAt])
 
-  if (load.state === 'loading') return <Skeleton rows={5} label="Loading the report" />
+  if (load.state === 'loading') return <SectionLoader rows={5} label="Loading the report" />
   if (load.state === 'error') {
     if (load.error instanceof FeatureRequestsDenied) return <StageEmptyState framed art="noAccess" title="You cannot open this report"
       description="Only the person who sent it and the developer can see a report." />

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useRouteLoaderData } from 'react-router'
 import { PageHeading } from '../../../components/Page'
-import { Card, InlineError, SelectField, Skeleton, StageEmptyState, confirmSheet } from '../../../components/stage'
+import { Card, InlineError, SelectField, SectionLoader, StageEmptyState, confirmSheet } from '../../../components/stage'
 import { isGuest, type WorkspaceContext } from '../../auth/gateway'
 import { forgetRecordDrafts } from '../../auth/draftScope'
 import { LayoutEditor } from './LayoutEditor'
@@ -92,14 +92,14 @@ function LayoutsHub({ api, term }: { api: LayoutAdminApi; term: string }) {
     <PageHeading title="Today layouts" description="Set what people see under their tasks on Today. This sets the default for a committee, a role or everyone. Members can still change their own Today." />
     <HowThisWorks><p>People get their committee’s layout first, then their role’s, then the whole workspace’s. If two layouts at the same level apply to someone, they get the next broader one. Tasks and anything waiting for someone’s OK always stay at the top. Members can still rearrange their own Today, and layouts never change what anyone can access.</p></HowThisWorks>
     {error && !targets ? <InlineError title="Layout settings did not load" description="Check your connection and try again." onRetry={() => setEpoch(n => n + 1)} />
-      : targets === null ? <Skeleton rows={4} label="Loading layouts" />
+      : targets === null ? <SectionLoader rows={4} label="Loading layouts" />
         : !targets.length ? <StageEmptyState compact title="No groups to set up yet" description="Layouts are set per committee or role, and this term doesn't have any of those yet." action={<Link className="button button--secondary" to="/admin?view=committees">Open committees</Link>} />
           : <>
             {error ? <InlineError title="This layout did not refresh" description="What you see may be out of date. Your changes are kept." onRetry={() => setEpoch(n => n + 1)} /> : null}
             {target && value ? <LayoutEditor key={selected + ':' + (value.drafts[0]?.version ?? 0) + ':' + value.version} api={api} term={term} target={target} data={value} picker={picker}
               refreshed={() => setEpoch(n => n + 1)} onLock={onLock} onMore={value.nextBefore ? more : undefined} />
               : <div className="lx-panes">
-                <div className="lx-main">{picker}{target ? <Skeleton rows={3} label="Loading this layout" /> : <p className="lx-muted lx-hint">Pick a group to see and change its default. The preview shows the built-in default until then.</p>}</div>
+                <div className="lx-main">{picker}{target ? <SectionLoader rows={3} label="Loading this layout" /> : <p className="lx-muted lx-hint">Pick a group to see and change its default. The preview shows the built-in default until then.</p>}</div>
                 <aside className="lx-side" aria-label="Live preview"><p className="lx-side__label">Built-in default</p><TodayPhonePreview layout={defaultLayout('member')} /></aside>
               </div>}
           </>}

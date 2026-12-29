@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
 import { PageHeading } from '../../components/Page'
 import { SegmentedTabs } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { FeatureRequestsUnavailable, type FeatureRequestSummary, type FeatureRequestsApi } from '../feature-requests/api'
 import { DeveloperInbox } from '../feature-requests/DeveloperInbox'
@@ -92,7 +92,7 @@ function PortalBody({ api, requests, termId }: { api: DeveloperPortalApi; reques
         : view === 'health' ? <HealthPanel health={health} insights={insights} onRetry={() => { reloadHealth(); reloadInsights() }} />
         : o ? <OverviewPanel data={o} tickets={tickets} insights={insights} health={health} onRetry={() => { reloadTickets(); reloadInsights(); reloadHealth() }} />
         : error ? <InlineError title="The overview did not load" onRetry={refresh} />
-        : <Skeleton rows={6} label="Loading the overview" />}
+        : <SectionLoader rows={6} label="Loading the overview" />}
     </div>
   </Page>
 }

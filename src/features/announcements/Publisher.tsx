@@ -3,7 +3,7 @@ import {flushSync} from 'react-dom'
 import {useNavigate,useParams,useRouteLoaderData,useSearchParams} from 'react-router'
 import {TextField,TextAreaField,SelectField} from '../../components/TextField'
 import {Button,Disclosure,SegmentedTabs,confirmSheet,toast} from '../../components/stage'
-import {InlineError,NoAccessState,Skeleton,StageEmptyState} from '../../components/stage/states'
+import {InlineError,NoAccessState,SectionLoader,StageEmptyState} from '../../components/stage/states'
 import {addDays} from '../timeline/dates'
 import {manilaToday} from '../../lib/format'
 import {isGuest,type WorkspaceContext} from '../auth/gateway'
@@ -37,7 +37,7 @@ function Write({api,term,self,id}:{api:AnnouncementsApi;term:string;self:string;
   {tabs?<SegmentedTabs size="sm" label="Announcements" idPrefix="ann" value={pane} onChange={v=>setParams(v==='access'?{view:'access'}:{},{replace:true})} options={[{value:'write',label:'Write'},{value:'access',label:'Who can post'}]}/>:null}
   <div id="ann-panel-write" role={tabs?'tabpanel':undefined} aria-labelledby={tabs?'ann-tab-write':undefined} hidden={tabs&&pane!=='write'}>
    {failed?<InlineError title="Couldn't open this" description="Check your connection, then try again." onRetry={()=>setEpoch(n=>n+1)}/>
-   :!options?<Skeleton rows={3} variant="lines" label="Opening the form"/>
+   :!options?<SectionLoader rows={3} label="Opening the form"/>
    :id&&!row?.edit?<NoAccessState title="You can't edit this announcement" description="It may have been removed. Otherwise, ask the person who posted it to make the change."/>
    :!options.targets.length?<StageEmptyState art="noAccess" title="You can't post announcements yet" description="Committee heads can post to their committee, and PMs can post to everyone. If you need to post too, ask a PM to allow it."/>
    :<Form key={row?.version} api={api} term={term} options={options} row={row}/>}

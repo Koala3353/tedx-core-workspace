@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { ArrowDown, ArrowUp, ChevronLeft, Pencil, Plus, X } from 'lucide-react'
-import { Button, Checkbox, Disclosure, InlineError, RowList, SelectField, Skeleton, TextAreaField, TextField, confirmSheet, toast } from '../../components/stage'
+import { Button, Checkbox, Disclosure, InlineError, RowList, SelectField, SectionLoader, TextAreaField, TextField, confirmSheet, toast } from '../../components/stage'
 import { PersonPicker, personOptions, type PickerPerson } from '../../components/list'
 import { manilaToday } from '../../lib/format'
 import { labelPeople, usePeopleOptions } from '../people/peopleOptions'
@@ -26,7 +26,7 @@ export function TemplatesPage({ api, tasks, freeTime, termId }: { api: Templates
   }, [api, termId, round])
   const units = useMemo(() => options.value?.units.filter(u => u.canManage) ?? [], [options.value])
   if (failed || options.error) return <InlineError title="Templates didn't load" description={failed || undefined} onRetry={() => setRound(n => n + 1)} />
-  if (!items || !options.value) return <Skeleton rows={4} label="Loading templates" />
+  if (!items || !options.value) return <SectionLoader rows={4} label="Loading templates" />
   const back = () => setOpen(null)
   if (open?.kind === 'use') return <UseTemplate key={open.mine?.id ?? open.from.name} api={api} termId={termId} from={open.from} mine={open.mine} options={options.value} units={units} freeTime={freeTime} onBack={back} onSaved={() => setRound(n => n + 1)} />
   if (open?.kind === 'edit') return <EditTemplate api={api} termId={termId} mine={open.mine} from={open.from} units={units} onBack={back} onSaved={() => { back(); setRound(n => n + 1) }} />

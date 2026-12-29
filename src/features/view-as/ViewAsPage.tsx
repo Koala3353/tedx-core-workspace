@@ -5,7 +5,7 @@ import { AppShell } from '../../app/AppShell'
 import { SamplePreviewContent, headNavigation, memberNavigation } from '../../app/MemberPreview'
 import { canPreviewAsHead, canViewRealMember, isFullAdmin, memberPreviewPath } from '../../app/memberPreviewAccess'
 import { PageHeading } from '../../components/Page'
-import { Button, InlineError, Skeleton, StageEmptyState, StatusPill } from '../../components/stage'
+import { Button, InlineError, SectionLoader, StageEmptyState, StatusPill } from '../../components/stage'
 import { dueState, formatDayLabel, relativeDue, timeAgo } from '../../lib/format'
 import type { WorkspaceContext } from '../auth/gateway'
 import type { OwnedTask } from '../tasks/api'
@@ -112,7 +112,7 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
   const retry = live && roster && !roster.ok && roster.reason === 'unavailable'
 
   let content: ReactNode
-  if (!context) content = <Skeleton rows={3} label="Loading the preview" />
+  if (!context) content = <SectionLoader rows={3} label="Loading the preview" />
   else content = <>
     <section className="view-as-banner" aria-label="Member preview">
       <div className="view-as-banner__row">
@@ -125,7 +125,7 @@ export function ViewAsPage({ api }: { api?: ViewAsApi }) {
       {hint ? <p className="view-as-banner__hint">{hint}{retry ? <> <Button variant="quiet" size="sm" onClick={() => setEpoch(n => n + 1)}>Try again</Button></> : null}</p> : null}
       <p className="visually-hidden" role="status">{loadingMember ? '' : `Viewing as ${name}, ${member ? 'read-only' : 'sample data'}`}</p>
     </section>
-    {loadingMember ? <Skeleton rows={3} label="Loading the member list" />
+    {loadingMember ? <SectionLoader rows={3} label="Loading the member list" />
       : member && api ? <MemberContent key={member.membershipId} api={api} termId={context.termId} member={member} path={path} onSample={toSample} admin={admin} />
         : <SamplePreviewContent path={path} role={asHead ? 'head' : 'member'} />}
   </>
@@ -172,7 +172,7 @@ function MemberContent({ path, ...shared }: Shared & { path: string }) {
 function Gate<V extends PreviewView>({ outcome, member, onRetry, onSample, children }: {
   outcome: ViewAsOutcome<MemberPreviewResult<V>> | null; member: DirectoryMember; onRetry: () => void; onSample: () => void; children: (ready: Ready<V>) => ReactNode
 }) {
-  if (!outcome) return <Skeleton rows={3} label={`Loading ${member.name}’s view`} />
+  if (!outcome) return <SectionLoader rows={3} label={`Loading ${member.name}’s view`} />
   if (!outcome.ok) {
     if (outcome.reason === 'not_deployed') return <StageEmptyState title="Viewing a real member is not set up yet" description="This needs a workspace update that hasn't been applied yet. Use the sample member for now."
       action={<Button variant="secondary" onClick={onSample}>Use the sample member</Button>} />

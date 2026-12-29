@@ -4,7 +4,7 @@ import { cachedRead, peekRead } from '../../lib/readCache'
 import { Link, useSearchParams } from 'react-router'
 import { ChartCard, ChartGrid, HeatMap, RankedBars, Stats, TrendChart, type Series } from '../../components/charts'
 import { Button, Row, RowList, StatusPill } from '../../components/stage'
-import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
+import { InlineError, SectionLoader, StageEmptyState } from '../../components/stage/states'
 import { HowThisWorks } from '../shared/HowThisWorks'
 import { RefreshButton } from '../shared/RefreshButton'
 import { useAutoRefresh } from '../shared/useAutoRefresh'
@@ -56,7 +56,7 @@ export function Insights({ read, onMissing }: { read: (unit: string | null, week
 
   const v = data.value
   if (!v) return data.problem === 'denied' ? <StageEmptyState framed art="noAccess" title="These numbers aren't open to you" description="Project managers see every committee, and heads see the committee they lead." action={unit ? <Button variant="secondary" onClick={() => change('unit', '')}>Show my committees</Button> : undefined} />
-    : data.problem ? <InlineError title="Couldn't load the dashboard" description="Check your connection and try again." onRetry={() => void reload()} /> : <Skeleton rows={8} label="Loading the dashboard" />
+    : data.problem ? <InlineError title="Couldn't load the dashboard" description="Check your connection and try again." onRetry={() => void reload()} /> : <SectionLoader rows={8} label="Loading the dashboard" />
   if (!v.units.length) return <StageEmptyState framed art="nothingAssigned" title="No committees yet" description="Add the committees first. Their progress follows after that." action={<Link className="button button--secondary" to="/admin?view=committees">Set up committees</Link>} />
   return <div className="ins" aria-busy={data.key !== key} data-stale={data.key !== key || undefined}>
     <div className="ins-filters" role="group" aria-label="Filters">

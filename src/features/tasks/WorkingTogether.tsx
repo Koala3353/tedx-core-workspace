@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { ArrowRight, Check, CircleDashed, Handshake, MessageSquare, PackageCheck, Users, Waypoints } from 'lucide-react'
 import { Button, Disclosure, Sheet } from '../../components/stage'
-import { InlineError, Skeleton } from '../../components/stage/states'
+import { InlineError, SectionLoader } from '../../components/stage/states'
 import { HandoffSubmission, TaskHandoffs } from '../handoffs/HandoffScreens'
 import type { HandoffsApi } from '../handoffs/api'
 import { SynergyForm } from '../synergies/SynergyForm'
@@ -108,7 +108,7 @@ function AskOption({ item, termId, api, headName, canManage, onGo, onEdit }: {
   </div>
 
   return <div className="tw-opt">
-    {!current ? <Skeleton rows={1} variant="lines" label="Checking if you can send a request" /> : null}
+    {!current ? <SectionLoader rows={1} label="Checking if you can send a request" /> : null}
     {current?.error ? <InlineError title="Couldn't check this" description="Nothing was sent. Please try again." onRetry={() => setReload(n => n + 1)} noDeveloper /> : null}
     {ready ? <p className="tw-what">They agree to do a piece of work for you. When their head accepts, it becomes a task on their side with a person on it, and you can follow it here.</p> : null}
     {current && !current.error && !ready ? <p className="tw-what">Only heads of the committee leading this deliverable can send requests. Post an update saying what you need, and {headName} can send it.</p> : null}
