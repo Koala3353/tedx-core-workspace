@@ -1,10 +1,9 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 /*
- * The workspace loader: a short title sequence on a black stage. Letterbox bars part, a stage
- * light strikes from above, and the official TEDxAteneodeManilaU artwork pulls into focus as a
- * soft edge of light sweeps it on, with a red glow blooming behind the x. Styles live in
- * public/boot.css.
+ * The workspace loader: the official TEDxAteneodeManilaU artwork pulls into focus on plain black, then a
+ * row of dots fills up over one line of status text. Styles live in public/boot.css, and the text and
+ * its timing in public/boot.js.
  *
  * Hand-off. index.html paints the same markup as a static screen in #boot, outside the React root,
  * so React never replaces it mid-sequence (it used to: the static screen inside #root was swapped
@@ -22,11 +21,12 @@ const SEEN_KEY = 'tedx-boot-intro-seen'
 /** Time from the start gate until the logo is fully revealed on a first visit (see public/boot.css). */
 const REVEAL_END = { full: 1650 } as const
 /** When the artwork starts to appear, per version. Before this only the empty stage has shown. */
-const LOGO_START = { full: 550, short: 250, reduced: 250 } as const
+const LOGO_START = { full: 300, short: 250, reduced: 250 } as const
 /** Never hold a ready app back by more than this, whatever the sequence is doing. */
 const MAX_HOLD = 1500
 
-type StaticBoot = { mode: 'full' | 'short'; start: number; released: boolean }
+type StaticBoot = { mode: 'full' | 'short'; start: number; released: boolean
+  progress?: (screen: HTMLElement | null, pace: number) => (done?: boolean) => void; finish?: (done?: boolean) => void }
 declare global { interface Window { __tedxBoot?: StaticBoot } }
 
 let holds = 0
@@ -47,6 +47,7 @@ function releaseStaticBoot() {
   const state = window.__tedxBoot ?? { mode: 'full' as const, start: -1, released: false }
   if (!element || state.released) return
   state.released = true
+  state.finish?.(true)
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   const now = performance.now()
   const version = reduced ? 'reduced' : state.mode
@@ -71,7 +72,7 @@ function fadeOut(element: HTMLElement, duration: number, reduced: boolean) {
   // A hidden tab runs no animation frames: just remove it, the app is already underneath.
   if (typeof element.animate !== 'function' || document.visibilityState === 'hidden') { done(); return }
   const fade = element.animate([{ opacity: 1 }, { opacity: 0 }], { duration, easing: 'cubic-bezier(0.4, 0, 0.2, 1)', fill: 'forwards' })
-  const mark = element.querySelector<HTMLElement>('.boot-loader__mark')
+  const mark = element.querySelector<HTMLElement>('.boot-loader__logo')
   if (mark && !reduced && duration > 200) {
     mark.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }], { duration, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'forwards' })
   }
@@ -115,32 +116,28 @@ function useArtworkReady(): boolean {
 
 export function BrandLoader({ label = 'Loading' }: { label?: string }) {
   return <div className="boot-loader" role="status" aria-label={label}>
-    <span className="boot-loader__mark" aria-hidden="true">
-      <span className="boot-loader__bloom" />
-      <img className="boot-loader__logo" src={LOGO_SRC} width={2087} height={322} alt="" decoding="async" fetchPriority="high" draggable={false} />
-      <span className="boot-loader__glint" />
-    </span>
+    <img className="boot-loader__logo" src={LOGO_SRC} width={2087} height={322} alt="" decoding="async" fetchPriority="high" draggable={false} />
+    <div className="boot-progress" aria-hidden="true">
+      <span className="boot-progress__dots" />
+      <span className="boot-progress__text">Opening the workspace</span>
+      <span className="boot-progress__count">0%</span>
+    </div>
   </div>
 }
 
 /**
- * Full-screen variant for route hydration and session checks: the lockup on a lit, letterboxed
- * stage. While the static boot screen from index.html is still up, this only holds it (and renders
+ * Full-screen variant for route hydration and session checks: the logo and its
+ * progress line on black. While the static boot screen from index.html is still up, this only holds it (and renders
  * a plain placeholder under it) so the sequence already playing is not restarted or skipped.
  */
 export function BootScreen({ label }: { label?: string }) {
   const [behindStatic] = useState(() => staticBootElement() !== null && window.__tedxBoot?.released !== true)
   useHoldStaticBoot(behindStatic)
   const ready = useArtworkReady()
+  const screen = useRef<HTMLElement>(null)
+  useEffect(() => ready && !behindStatic ? window.__tedxBoot?.progress?.(screen.current, 700) : undefined, [ready, behindStatic])
   if (behindStatic) return <main className="boot-screen boot-screen--behind" aria-busy="true" />
-  return <main className={`boot-screen${ready ? '' : ' is-waiting'}`}>
-    <div className="boot-stage" aria-hidden="true">
-      <span className="boot-stage__beam" />
-      <span className="boot-stage__pool" />
-      <span className="boot-stage__vignette" />
-      <span className="boot-stage__bar boot-stage__bar--top" />
-      <span className="boot-stage__bar boot-stage__bar--bottom" />
-    </div>
+  return <main ref={screen} className={`boot-screen${ready ? '' : ' is-waiting'}`}>
     <BrandLoader label={label} />
   </main>
 }

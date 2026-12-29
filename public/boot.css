@@ -1,27 +1,17 @@
 /*
- * Boot screen and brand loader: a short title sequence, like a stage going live.
- * Linked from index.html so it paints before the app bundle loads (the CSP allows only
- * same-origin stylesheets; no inline styles). The static screen lives in #boot, outside the React
- * root, so React never replaces it mid-sequence: it keeps playing until the app is ready, then
- * src/components/BrandLoader.tsx crossfades it out. The React BootScreen renders the same markup
- * and classes for any later loader.
+ * Boot screen and brand loader: the logo on plain black, a row of dots that fills up, and one line
+ * that says what is happening. Linked from index.html so it paints before the app bundle loads (the
+ * CSP allows only same-origin stylesheets; no inline styles). The static screen lives in #boot, outside
+ * the React root, so React never replaces it mid-sequence: it keeps playing until the app is ready, then
+ * src/components/BrandLoader.tsx crossfades it out. The React BootScreen renders the same markup.
  *
  * Start gate: public/boot.js holds every animation (html.boot-wait) until the logo artwork has
  * decoded and the tab is visible, so the reveal always plays from its first frame. The React
  * loader does the same with .is-waiting on its own screen.
  *
- * Full sequence (first visit on a device), after the 250ms show delay so fast loads never flash:
- *   0ms     letterbox bars part from the middle, like a shutter opening
- *   150ms   a stage light strikes from above (one soft dip) and pools on the centre
- *   300ms   the artwork pulls into focus while a soft edge of light sweeps it on, left to right
- *   520ms   a red glow blooms behind the x as the sweep passes it
- *   1450ms  a single light glint passes across the artwork
- *   1700ms  hold: the light breathes, the camera pushes in slowly, the glint returns every 4.8s
- * Short sequence (html[data-boot="short"], every later visit): the stage is already open, the
- * light and the artwork fade up together in about half a second.
- *
- * The stage is always black (cinematic), in both themes. Before the show delay the screen is the
- * page background, so a fast load in the light theme never flashes black.
+ * First visit on a device: the artwork pulls into focus as it is swept on from left to right (300ms to
+ * 1300ms), then the dots and the text come in. Later visits (html[data-boot="short"]): everything fades
+ * up together in about half a second. Nothing shows for the first 250ms, so fast loads never flash.
  */
 html { background: #111111; }
 html[data-theme='light'] { background: #ffffff; }
@@ -32,10 +22,7 @@ html[data-theme='light'] { background: #ffffff; }
 .boot-screen {
   --boot-base: 250ms;
   --boot-red: #eb0028;
-  --boot-light: 255 244 232;
-  --boot-out: cubic-bezier(0.16, 1, 0.3, 1);
   --boot-focus: cubic-bezier(0.22, 1, 0.36, 1);
-  --boot-shutter: cubic-bezier(0.76, 0, 0.24, 1);
   --boot-draw: cubic-bezier(0.65, 0, 0.35, 1);
   position: relative;
   isolation: isolate;
@@ -47,178 +34,65 @@ html[data-theme='light'] { background: #ffffff; }
   overflow: hidden;
   color: #f4f4f2;
 }
+/* The ground is always black, in both themes, and the logo may only sit on solid black. */
+.boot-screen::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #000000; }
 /* A React BootScreen mounted while the static screen still covers the page: plain, never animated. */
 .boot-screen--behind { background: transparent; }
+.boot-screen--behind::before { content: none; }
 
-/* Stage: beam, light pool, vignette and letterbox bars. Decorative, never interactive. */
-.boot-stage { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: #050505; }
-.boot-stage > span { position: absolute; display: block; }
-
-.boot-stage__beam {
-  left: 50%;
-  top: 0;
-  width: min(140vw, 1100px);
-  height: 62%;
-  margin-left: calc(min(140vw, 1100px) / -2);
-  /* A soft cone from a light above the frame, fading out as it reaches the lockup. */
-  background: conic-gradient(from 156deg at 50% -8%, transparent 0deg, rgb(var(--boot-light) / 0.15) 24deg, transparent 48deg);
-  -webkit-mask-image: linear-gradient(to bottom, #000 10%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 10%, transparent 100%);
-  transform-origin: 50% 0;
-}
-.boot-stage__pool {
-  left: 50%;
-  top: 50%;
-  width: min(130vw, 980px);
-  height: min(56vh, 420px);
-  margin: calc(min(56vh, 420px) / -2) 0 0 calc(min(130vw, 980px) / -2);
-  background: radial-gradient(closest-side, rgb(var(--boot-light) / 0.075), rgb(var(--boot-light) / 0.025) 55%, transparent);
-}
-.boot-stage__vignette { inset: 0; background: radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgb(0 0 0 / 0.75) 100%); }
-.boot-stage__bar { left: 0; right: 0; height: 50%; background: #000000; z-index: 1; }
-.boot-stage__bar--top { top: 0; transform: translateY(-82%); }
-.boot-stage__bar--bottom { bottom: 0; transform: translateY(82%); }
-
+.boot-loader { width: min(78vw, 440px); max-width: 100%; }
 /*
- * The lockup is the official TEDxAteneodeManilaU artwork (public/brand/tedx-logo-on-dark.png,
- * 2087x322, transparent), shown whole: nothing crops, masks or overlays it at rest. The reveal
- * effects (wipe mask, blur, scale) are only "from" states that fill backwards, so once they end
- * the image is back to its plain, unmasked, unfiltered self.
+ * The official TEDxAteneodeManilaU artwork (public/brand/tedx-logo-on-dark.png, 2087x322), shown whole:
+ * nothing crops, masks or overlays it at rest. The reveal effects are only "from" states that fill
+ * backwards, so once they end the image is back to its plain self.
  */
-.boot-loader {
-  display: grid;
-  place-items: center;
-  width: 100%;
-  max-width: 100%;
-}
-.boot-loader__mark {
-  position: relative;
-  display: block;
-  width: min(78vw, 560px);
-  max-width: 100%;
-  aspect-ratio: 2087 / 322;
-}
-.boot-loader__logo {
-  position: relative;
-  z-index: 1;
-  display: block;
-  width: 100%;
-  height: auto;
-  user-select: none;
-  -webkit-user-drag: none;
-}
-/* A red bloom behind the superscript x of "TEDx" (about 22% across, 24% down the artwork). */
-.boot-loader__bloom {
-  position: absolute;
-  z-index: 0;
-  left: 22%;
-  top: 24%;
-  width: 26%;
-  aspect-ratio: 1;
-  margin: -13% 0 0 -13%;
-  border-radius: 50%;
-  background: radial-gradient(closest-side, rgb(235 0 40 / 0.42), rgb(235 0 40 / 0.14) 50%, transparent);
-  opacity: 0.5;
-  pointer-events: none;
-}
-/* A band of light that passes over the artwork only: masked to the logo's own shape. */
-.boot-loader__glint {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  -webkit-mask: url('brand/tedx-logo-on-dark.png') 0 0 / 100% 100% no-repeat;
-  mask: url('brand/tedx-logo-on-dark.png') 0 0 / 100% 100% no-repeat;
-}
-.boot-loader__glint::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(100deg, transparent 32%, rgb(var(--boot-light) / 0.55) 50%, transparent 68%);
-  transform: translateX(-110%);
-}
+.boot-loader__logo { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 
-/* Show delay: nothing appears for the first 250ms, so fast loads never flash. */
-.boot-stage, .boot-loader { animation: boot-show 240ms ease-out var(--boot-base) both; }
+/* --boot-p runs from 0 to 1 and is set by public/boot.js. */
+.boot-progress {
+  --boot-p: 0;
+  display: grid; grid-template-columns: 1fr auto; gap: 12px 16px; margin-top: 36px;
+  color: #9a9a94; font: 500 13px/18px Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+.boot-progress__dots { grid-column: 1 / -1; position: relative; height: 4px; }
+.boot-progress__dots::before, .boot-progress__dots::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(circle at 2px 2px, #2e2e33 1.6px, transparent 2.1px) 0 0 / 10px 4px round no-repeat;
+  background-repeat: round no-repeat;
+}
+.boot-progress__dots::after {
+  background-image: radial-gradient(circle at 2px 2px, var(--boot-red) 1.6px, transparent 2.1px);
+  clip-path: inset(0 calc(100% - var(--boot-p) * 100%) 0 0);
+}
+.boot-progress__text { min-width: 0; }
+.boot-progress__count { font-variant-numeric: tabular-nums; }
+
+.boot-screen::before, .boot-loader { animation: boot-show 240ms ease-out var(--boot-base) both; }
+.boot-progress { animation: boot-show 420ms ease-out calc(var(--boot-base) + 500ms) both; }
+html[data-boot='short'] .boot-screen--static .boot-progress { animation-delay: var(--boot-base); }
 
 @media (prefers-reduced-motion: no-preference) {
-  .boot-stage__bar--top { animation: boot-bar-top 1000ms var(--boot-shutter) var(--boot-base) both; }
-  .boot-stage__bar--bottom { animation: boot-bar-bottom 1000ms var(--boot-shutter) var(--boot-base) both; }
-  .boot-stage__beam {
-    animation:
-      boot-beam-strike 1100ms var(--boot-out) calc(var(--boot-base) + 150ms) both,
-      boot-breathe 5200ms ease-in-out calc(var(--boot-base) + 1700ms) infinite;
-  }
-  .boot-stage__pool { animation: boot-pool 1200ms var(--boot-out) calc(var(--boot-base) + 300ms) both; }
-  /* The artwork pulls into focus while a soft edge of light sweeps it on from the left. */
   .boot-loader__logo {
     animation:
-      boot-focus 1000ms var(--boot-focus) calc(var(--boot-base) + 300ms) backwards,
-      boot-wipe 950ms var(--boot-draw) calc(var(--boot-base) + 300ms) backwards;
+      boot-focus 1000ms var(--boot-focus) calc(var(--boot-base) + 50ms) backwards,
+      boot-wipe 950ms var(--boot-draw) calc(var(--boot-base) + 50ms) backwards;
   }
-  .boot-loader__bloom {
-    animation:
-      boot-bloom 900ms ease-out calc(var(--boot-base) + 520ms) both,
-      boot-glow 5200ms ease-in-out calc(var(--boot-base) + 1420ms) infinite;
-  }
-  /* A slow camera push on the lockup while loading continues. */
-  .boot-loader__mark { animation: boot-push 9000ms ease-in-out calc(var(--boot-base) + 1700ms) infinite alternate; }
-  .boot-loader__glint::before { animation: boot-glint 4800ms var(--boot-shutter) calc(var(--boot-base) + 1450ms) infinite; }
-
-  /* Short version for repeat visits: no shutter, light and artwork rise together in ~0.5s. */
-  html[data-boot='short'] .boot-screen--static .boot-stage__bar { animation: none; transform: translateY(-100%); }
-  html[data-boot='short'] .boot-screen--static .boot-stage__bar--bottom { transform: translateY(100%); }
-  html[data-boot='short'] .boot-screen--static .boot-stage__beam {
-    animation:
-      boot-fade 420ms var(--boot-out) var(--boot-base) both,
-      boot-breathe 5200ms ease-in-out calc(var(--boot-base) + 900ms) infinite;
-  }
-  html[data-boot='short'] .boot-screen--static .boot-stage__pool { animation: boot-pool 520ms var(--boot-out) var(--boot-base) both; }
-  html[data-boot='short'] .boot-screen--static .boot-loader__logo { animation: boot-focus-short 520ms var(--boot-focus) var(--boot-base) backwards; }
-  html[data-boot='short'] .boot-screen--static .boot-loader__bloom {
-    animation:
-      boot-bloom 700ms ease-out calc(var(--boot-base) + 120ms) both,
-      boot-glow 5200ms ease-in-out calc(var(--boot-base) + 820ms) infinite;
-  }
-  html[data-boot='short'] .boot-screen--static .boot-loader__glint::before { animation: boot-glint 4800ms var(--boot-shutter) calc(var(--boot-base) + 700ms) infinite; }
+  html[data-boot='short'] .boot-screen--static .boot-loader__logo { animation: boot-focus-short 420ms var(--boot-focus) var(--boot-base) backwards; }
 }
 
 /* Start gate: hold every frame at the start until the artwork is decoded and the tab is visible. */
 html.boot-wait .boot-screen--static,
 html.boot-wait .boot-screen--static *,
-html.boot-wait .boot-screen--static *::before,
+html.boot-wait .boot-screen--static::before,
 .boot-screen.is-waiting,
 .boot-screen.is-waiting *,
-.boot-screen.is-waiting *::before { animation-play-state: paused !important; }
+.boot-screen.is-waiting::before { animation-play-state: paused !important; }
 
 @keyframes boot-show { from { opacity: 0; } }
-@keyframes boot-fade { from { opacity: 0; } }
-@keyframes boot-bar-top { from { transform: none; } }
-@keyframes boot-bar-bottom { from { transform: none; } }
-/* The light strikes: a quick rise, one soft dip, then it settles fully on. */
-@keyframes boot-beam-strike {
-  0% { opacity: 0; transform: scaleX(0.55); }
-  16% { opacity: 0.7; }
-  24% { opacity: 0.35; }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes boot-breathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
-@keyframes boot-pool { from { opacity: 0; transform: scale(0.8); } }
 @keyframes boot-focus { from { opacity: 0; filter: blur(10px); transform: scale(1.05); } }
 @keyframes boot-focus-short { from { opacity: 0; filter: blur(6px); transform: scale(1.02); } }
 /* mask-size 250%: position 100% shows only the clear end of the gradient, 0% only the solid end. */
 @keyframes boot-wipe {
   from { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 100% 0; mask-position: 100% 0; }
   to { -webkit-mask-image: linear-gradient(90deg, #000 40%, transparent 60%); mask-image: linear-gradient(90deg, #000 40%, transparent 60%); -webkit-mask-size: 250% 100%; mask-size: 250% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 0; mask-position: 0 0; }
-}
-@keyframes boot-bloom { 0% { opacity: 0; } 30% { opacity: 1; } 100% { opacity: 0.5; } }
-@keyframes boot-glow { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.85; } }
-@keyframes boot-push { to { transform: scale(1.03); } }
-@keyframes boot-glint { 0% { transform: translateX(-110%); } 20%, 100% { transform: translateX(110%); } }
-
-/* Reduced motion: a still, composed frame that fades up; only the stage light pulses gently. */
-@media (prefers-reduced-motion: reduce) {
-  .boot-stage__beam { animation: boot-breathe 2400ms ease-in-out infinite; }
-  .boot-loader__bloom { opacity: 0.5; }
 }

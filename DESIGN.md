@@ -152,7 +152,7 @@ Effectively none. `--shadow-sm: none`; `--shadow-md` is a 1px top line in dark. 
 - **Lists** (`components/list`): ListToolbar, GroupedList, SearchSelect, PersonPicker. Good foundations.
 - **EditSafety** (`components/EditSafety.tsx`): unsaved-work guard, renders its warning at the very top of the whole shell (see audit, Feedback out of view).
 - **Checkbox / radio** (`controls.css:234-300`): 20px, 1.5px border, red fill when checked; feature overrides at 18, 20, 22, 24 and 44px.
-- **BrandLoader** (`components/BrandLoader.tsx`, `public/boot.css`): letterbox bars part, a stage light strikes, the logo pulls into focus. Already the most "Stage" thing in the product. Keep.
+- **BrandLoader** (`components/BrandLoader.tsx`, `public/boot.css`): the whole logo pulls into focus on plain black, then a row of red dots fills over one status line. No stage lights or glow.
 - **Motion** (`motion.css`): press 140ms, hover 150ms, enter 200ms, `--ease-out cubic-bezier(0.23,1,0.32,1)`, list stagger 30ms to 150ms, skeleton sweep. No springs.
 
 ## Do's and Don'ts (incumbent)
