@@ -5,7 +5,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import process from 'node:process'
 const out = process.argv[2]
 const icons = { due: 'alarm-clock', late: 'hourglass', assigned: 'clipboard-list', review: 'stamp', news: 'megaphone', event: 'mic-vocal', week: 'calendar-days',
-  update: 'message-square-text', welcome: 'door-open', phone: 'smartphone', bell: 'bell-ring', telegram: 'send', code: 'key-round', report: 'chart-column' }
+  update: 'message-square-text', welcome: 'door-open', phone: 'smartphone', bell: 'bell-ring', telegram: 'send', code: 'key-round', report: 'chart-column',
+  links: 'folder-open', clear: 'circle-check-big' }
 const W = 560, H = 132, RED = '#EB0028', STEP = 8
 
 function icon(name, cx, cy, size) {

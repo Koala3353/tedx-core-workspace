@@ -2,7 +2,7 @@ import { bounded } from '../files/validation.ts'
 import { driveHash,importDriveKey,sealDriveToken } from '../google-oauth/protocol.ts'
 import { matchesTelegramSecret } from '../_shared/notification-adapters/backend.ts'
 import { telegramChat,type TelegramBot,type TelegramKeyboard } from '../_shared/notification-adapters/telegram.ts'
-import { callbackData,confirmedMessage,keptEntities,keptPicture,keyboardWithout,manilaToday,pressScope,REPLY,telegramActionReply,telegramCommandMessage,telegramFollowUp,
+import { ASK_ROWS,callbackData,commandData,confirmedMessage,keptEntities,keptPicture,keyboardWithout,manilaToday,pressScope,REPLY,telegramActionReply,telegramCommandMessage,telegramFollowUp,
   telegramLink,telegramPicture,workspaceButton,type TelegramLink } from '../_shared/notification-adapters/telegram-items.ts'
 import { parseTask } from '../_shared/notification-adapters/telegram-add.ts'
 
@@ -50,11 +50,31 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
   let link:TelegramLink|null=null
   try {link=config.origin?telegramLink(config.origin,config.basePath??'/'):null} catch {link=null}
   const open:TelegramKeyboard|undefined=link?workspaceButton(link,'account','Open Settings'):undefined
+  const home:TelegramKeyboard=link?workspaceButton(link):[]
+  const picture=link?telegramPicture(link,'telegram'):undefined
   const bytes=new TextEncoder()
   const hashKey=await crypto.subtle.importKey('raw',bytes.encode(config.encryptionKey),{name:'HMAC',hash:'SHA-256'},false,['sign'])
   async function chatHash(chat:string) {
     const hash=await crypto.subtle.sign('HMAC',hashKey,bytes.encode('TEDx.telegram.chat:'+chat))
     return Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('')
+  }
+  // A typed command, plain text, or one of the "Today / This week / Committee links" buttons.
+  async function answerCommand(chat:string,input:TypedCommand) {
+    const result=await backend.command(await chatHash(chat),input)
+    const answer=telegramCommandMessage(link,result,config.now?.())
+    if(answer) {
+      const connect=result?.result==='not_connected'
+      await bot.send(chat,answer.text,connect?open:answer.keyboard,connect?picture:answer.picture)
+    } else if(input.command==='cancel')await bot.send(chat,REPLY.nothingToCancel,ASK_ROWS)
+    else if(result?.result==='none')await bot.send(chat,REPLY.helpConnected,[...ASK_ROWS,...home],picture)
+    else await bot.send(chat,REPLY.help,open,picture)
+  }
+  // Someone who is connected gets what the bot can do, and everyone else gets how to connect. Reading the
+  // committee links changes nothing, so it is a safe way to ask; if it fails, the general help still goes out.
+  async function sendHelp(chat:string) {
+    const known=await backend.command(await chatHash(chat),{command:'links',text:null,title:null,due:null}).catch(()=>null)
+    const connected=known?.result==='links'
+    await bot.send(chat,connected?REPLY.helpConnected:REPLY.help,connected?[...ASK_ROWS,...home]:open,picture)
   }
   return async(request:Request)=>{
     const reply=(ok:boolean,status=200)=>Response.json({ok},{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}})
@@ -84,12 +104,19 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
       // Inline button press. Only a private chat with its own human user, and only our token shape.
       const source=query.message
       const match=typeof query.data==='string'?query.data.match(callbackData):null
+      const asks=typeof query.data==='string'?query.data.match(commandData)?.[1] as TypedCommand['command']|undefined:undefined
       if(typeof query.id!=='string'||query.from?.is_bot!==false||source?.chat?.type!=='private'
         ||!Number.isSafeInteger(source.chat.id)||query.from.id!==source.chat.id||!Number.isSafeInteger(source.message_id)
-        ||!match)return reply(true)
+        ||!match&&!asks)return reply(true)
       const chat=String(source.chat.id)
       if(!telegramChat.test(chat))return reply(true)
       try {
+        if(asks) {
+          await bot.answer(query.id,'')
+          await answerCommand(chat,{command:asks,text:null,title:null,due:null})
+          return reply(true)
+        }
+        if(!match)return reply(true)
         const outcome=await backend.action(await driveHash(match[1]),await chatHash(chat))
         const answer=telegramActionReply(outcome?.result,outcome?.repeat===true,outcome?.title,outcome?.due)
         await bot.answer(query.id,answer.toast)
@@ -100,7 +127,7 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
           await bot.edit(chat,source.message_id,edited.text,
             keyboardWithout(source.reply_markup,query.data,pressScope(outcome?.result)),edited.entities,keptPicture(link,source.link_preview_options))
         }
-        if(followUp)await bot.send(chat,followUp.text,followUp.keyboard)
+        if(followUp)await bot.send(chat,followUp.text,followUp.keyboard,followUp.picture)
         return reply(true)
       } catch {
         return reply(false,503)
@@ -118,7 +145,7 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
     try {
       if(/^\/stop(?:@[A-Za-z0-9_]{1,64})?$/.test(text)&&Number.isSafeInteger(message.date)&&message.date>0) {
         const stopped=await backend.block(await chatHash(chat),message.date)
-        await bot.send(chat,stopped?REPLY.stopped:REPLY.notConnected)
+        await bot.send(chat,stopped?REPLY.stopped:REPLY.notConnected,open,picture)
         return reply(true)
       }
       const start=text.match(startCommand)
@@ -128,12 +155,7 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
         if(asked||add||!text.startsWith('/')) {
           const typed=(add?add[1]??'':asked?'':text).trim().slice(0,1000)
           const task=typed?parseTask(typed,manilaToday(config.now?.())):{title:null,due:null}
-          const result=await backend.command(await chatHash(chat),{command:asked??(add?'add':'text'),text:typed.slice(0,500)||null,...task})
-          const answer=telegramCommandMessage(link,result,config.now?.())
-          if(answer) {
-            const connect=result?.result==='not_connected'
-            await bot.send(chat,answer.text,connect?open:answer.keyboard)
-          } else await bot.send(chat,asked==='cancel'?'<b>There is nothing to cancel</b>\nNo task or question is open in this chat.':REPLY.help,asked==='cancel'?undefined:open)
+          await answerCommand(chat,{command:asked??(add?'add':'text'),text:typed.slice(0,500)||null,...task})
           return reply(true)
         }
       }
@@ -141,8 +163,9 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
         // /start with a bad code: expired. /start or /help: what the bot is and how to connect.
         // An unknown command: a short "I don't know that one" that points to /help.
         if(!(start&&code)&&(start||helpCommand.test(text)))await bot.commands?.()
-        const copy=start&&code?REPLY.expired:!start&&!helpCommand.test(text)&&text.startsWith('/')?REPLY.unknown:REPLY.help
-        await bot.send(chat,copy,copy===REPLY.unknown?undefined:open)
+        if(start&&code)await bot.send(chat,REPLY.expired,open,picture)
+        else if(!start&&!helpCommand.test(text))await bot.send(chat,REPLY.unknown,ASK_ROWS)
+        else await sendHelp(chat)
         return reply(true)
       }
       const hash=await chatHash(chat)
@@ -151,7 +174,7 @@ export async function telegramWebhook(backend:WebhookBackend,bot:TelegramBot,
         sealedChat:await sealDriveToken(key,'telegram-chat:'+hash,chat),label:accountLabel(message.from),
       })
       await bot.send(chat,result==='linked'?REPLY.linked:result==='taken'?REPLY.taken:REPLY.expired,
-        result==='linked'?open:undefined,result==='linked'&&link?telegramPicture(link,'telegram'):undefined)
+        result==='linked'?[...ASK_ROWS,...(open??[])]:open,picture)
       return reply(true)
     } catch {
       return reply(false,503)

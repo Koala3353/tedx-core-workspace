@@ -12,7 +12,7 @@ const task='tasks/11111111-1111-4111-8111-111111111111'
 const now=()=>new Date('2026-12-26T02:00:00Z')
 
 async function setup(reply:{command?:ActionOutcome|null;action?:ActionOutcome|null}={}) {
-  const log={commands:[] as TypedCommand[],hashes:[] as string[],sent:[] as {text:string;keyboard?:TelegramKeyboard}[],
+  const log={commands:[] as TypedCommand[],hashes:[] as string[],sent:[] as {text:string;keyboard?:TelegramKeyboard;picture?:string}[],
     edits:[] as {text:string;keyboard:TelegramKeyboard}[],toasts:[] as string[],menus:0,connects:0,blocks:0}
   const handler=await telegramWebhook({
     async connect() {log.connects++;return 'linked'},
@@ -20,7 +20,7 @@ async function setup(reply:{command?:ActionOutcome|null;action?:ActionOutcome|nu
     async action(hash) {log.hashes.push(hash);return reply.action??null},
     async command(_,input) {log.commands.push(input);return reply.command??null},
   },{
-    async send(_,text,keyboard) {log.sent.push({text,keyboard});return {outcome:'sent'}},
+    async send(_,text,keyboard,picture) {log.sent.push({text,keyboard,picture});return {outcome:'sent'}},
     async answer(_,text) {log.toasts.push(text);return true},
     async edit(_,__,text,keyboard) {log.edits.push({text,keyboard});return true},
     async me() {return null},
@@ -49,8 +49,9 @@ test('/today shows the list and what needs an OK',async()=>{
   assert.equal(log.commands[0].command,'today')
   assert.match(log.sent[0].text,/You have 1 thing for today and tomorrow/)
   assert.match(log.sent[0].text,/A &lt;b&gt; title/)
-  assert.match(log.sent[0].text,/2 more things are waiting for your OK\./)
-  assert.deepEqual(labels(log.sent[0].keyboard).at(-1),['See what needs my OK'])
+  assert.match(log.sent[0].text,/<b>2<\/b> more things are waiting for your OK\./)
+  assert.deepEqual(labels(log.sent[0].keyboard).slice(-2),[['See what needs my OK'],['See this week','Open My tasks']])
+  assert.match(log.sent[0].picture??'',/email\/topdue\.jpg$/)
 })
 
 test('empty /today and /week still answer',async()=>{
@@ -77,7 +78,8 @@ test('a chat that is not connected is told how to connect',async()=>{
 test('plain text answers an open question, otherwise it gets the help',async()=>{
   const a=await setup({command:{result:'stuck',title:'Quotes'}});await a.say('The supplier has not replied')
   assert.equal(a.log.commands[0].command,'text');assert.match(a.log.sent[0].text,/Marked as stuck/)
-  const b=await setup({command:{result:'none'}});await b.say('hello');assert.equal(b.log.sent[0].text,REPLY.help)
+  const b=await setup({command:{result:'none'}});await b.say('hello');assert.equal(b.log.sent[0].text,REPLY.helpConnected)
+  assert.deepEqual(labels(b.log.sent[0].keyboard),[['Today','This week'],['Committee links'],['Open the workspace']])
 })
 
 test('groups, bots, forwards and wrong secrets never reach a command',async()=>{
@@ -94,7 +96,28 @@ test('/help registers the menu, unknown commands do nothing, /start and /stop st
   await say('/budget');assert.equal(log.sent[1].text,REPLY.unknown)
   await say('/start '+'A'.repeat(43));assert.equal(log.connects,1)
   await say('/stop');assert.equal(log.blocks,1)
-  assert.equal(log.commands.length,0)
+  assert.deepEqual(log.commands.map(c=>c.command),['links'])
+})
+
+test('/start tells a connected person what they can ask, and everyone else how to connect',async()=>{
+  const a=await setup({command:{result:'links',units:[]}});await a.say('/start')
+  assert.equal(a.log.sent[0].text,REPLY.helpConnected);assert.match(a.log.sent[0].picture??'',/toptelegram\.jpg$/)
+  const b=await setup({command:{result:'not_connected'}});await b.say('/start')
+  assert.equal(b.log.sent[0].text,REPLY.help);assert.deepEqual(labels(b.log.sent[0].keyboard),[['Open Settings']])
+})
+
+test('the Today, This week and Committee links buttons answer like the typed command',async()=>{
+  const {log,post}=await setup({command:{result:'week',ok:0,total:0,items:[]}})
+  const tap=(data:string)=>post({update_id:3,callback_query:{id:'q2',data,from:{id:42,is_bot:false},message:{message_id:9,text:'Original',chat:{id:42,type:'private'}}}})
+  await tap('c:week');await tap('c:stop')
+  assert.deepEqual(log.commands.map(c=>c.command),['week']);assert.deepEqual(log.toasts,['']);assert.equal(log.sent.length,1);assert.equal(log.edits.length,0)
+})
+
+test('/links groups several committees into cards with their links inside',async()=>{
+  const {log,say}=await setup({command:{result:'links',units:[{name:'Logistics',links:[{title:'Drive <1>',url:'https://drive.google.com/x?a=1&b=2'}]},{name:'Marketing',links:[{title:'Plan',url:'https://docs.google.com/y'}]},{name:'Empty',links:[]}]}})
+  await say('/links')
+  assert.match(log.sent[0].text,/<b>Logistics<\/b>\n<a href="https:\/\/drive\.google\.com\/x\?a=1&amp;b=2">Drive &lt;1&gt;<\/a>/)
+  assert.doesNotMatch(log.sent[0].text,/Empty/);assert.deepEqual(labels(log.sent[0].keyboard),[['Open Files and links']])
 })
 
 test('More time asks for a date, keeps the other buttons and hashes the token',async()=>{
