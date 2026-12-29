@@ -17,7 +17,7 @@ import {Pager} from '../shared/Pager'
 import {RefreshButton} from '../shared/RefreshButton'
 import {useAutoRefresh} from '../shared/useAutoRefresh'
 import {HowThisWorks} from '../shared/HowThisWorks'
-import { SlideConfirm } from '../../components/stage/SlideConfirm'
+import { SlideSheet } from '../../components/stage/SlideSheet'
 import type {FilesApi} from '../files/api'
 import type {HandoffsApi,HandoffView,HandoffList,SubmissionOptions,PackageFile,PackageLink} from './api'
 import {useHandoffDrafts,type Request} from './Drafts'
@@ -92,17 +92,20 @@ export function HandoffSubmission({api,sourceId,handoff,onSaved,onPendingChange,
  </>}</section>
 }
 function Actions({api,h,onRefresh,onPending}:{api:HandoffsApi;h:HandoffView;onRefresh:()=>void;onPending:(p:boolean)=>void}){
- const drafts=useHandoffDrafts(),key='action:'+h.id,cached=drafts?.get(key),pending=useRef<Request|null>(cached?.pending??null),[reason,setReason]=useState(cached?.fields.reason??''),[checked,setChecked]=useState(false),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(!!pending.current),[error,setError]=useState(''),[noteError,setNoteError]=useState(false)
+ const drafts=useHandoffDrafts(),key='action:'+h.id,cached=drafts?.get(key),pending=useRef<Request|null>(cached?.pending??null),[reason,setReason]=useState(cached?.fields.reason??''),[checked,setChecked]=useState(false),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(!!pending.current),[error,setError]=useState(''),[noteError,setNoteError]=useState(false),[accepting,setAccepting]=useState(false)
  useEffect(()=>{onPending(busy||uncertain);return()=>onPending(false)},[onPending,busy,uncertain]);useEffect(()=>setChecked(false),[h.version,h.revision])
  async function run(action:'accept'|'changes_requested'|'decline'|'cancel',sliding=false){if(!pending.current&&!reason.trim()){setNoteError(true);setError('');requestAnimationFrame(()=>{const el=document.getElementById('reason-'+h.id);if(el)focusFirstInvalid(el.parentElement??document)});return false}if(!pending.current&&action==='accept'&&!checked){setError('Tick the box to say you checked what was sent, then accept.');return false}
  const request=pending.current??(action==='accept'?{kind:'accept' as const,input:{handoffId:h.id,expectedVersion:h.version,expectedRevision:h.revision,notes:reason,requestId:crypto.randomUUID()}}:{kind:'respond' as const,input:{handoffId:h.id,action,expectedVersion:h.version,expectedRevision:h.revision,reason,requestId:crypto.randomUUID()}});pending.current=request;drafts?.set(key,{fields:{reason},pending:request});setBusy(true);setError('');const r=await execute(api,request);setBusy(false);if(!r.ok){setError(r.error.message);setUncertain(r.error.retryable);if(!r.error.retryable){pending.current=null;drafts?.set(key,{fields:{reason},pending:null})}if(r.error.kind==='permission_denied'){drafts?.delete(key);onRefresh()}return false}pending.current=null;drafts?.delete(key);setUncertain(false);if(sliding)return true;toast(action==='accept'?'Accepted. The work is yours now.':action==='changes_requested'?'Sent. They\'ll see what to change.':action==='decline'?'Declined. They\'ll see your note.':'Withdrawn.');onRefresh();return true}
+ // Say what is missing first; the pop-up only opens on an answer that can be sent.
+ const askAccept=()=>{if(reason.trim()&&checked)setAccepting(true);else void run('accept',true)}
  if(!h.canRespond&&!h.canWithdraw&&!pending.current)return null
- return <section className="handoff-respond" data-finish-stage aria-labelledby={'respond-'+h.id}><h2 id={'respond-'+h.id}>{h.canRespond?'Your answer':'Change your request'}</h2><fieldset className="handoff-actions" disabled={busy||uncertain}><TextField id={'reason-'+h.id} label={h.canRespond?'Note for the sender':'Why are you withdrawing it?'} required maxLength={2000} value={reason} error={noteError?'Add a short note first.':undefined} onChange={e=>{setNoteError(false);setReason(e.target.value);drafts?.set(key,{fields:{reason:e.target.value},pending:pending.current})}}/>
+ return <section className="handoff-respond" aria-labelledby={'respond-'+h.id}><h2 id={'respond-'+h.id}>{h.canRespond?'Your answer':'Change your request'}</h2><fieldset className="handoff-actions" disabled={busy||uncertain}><TextField id={'reason-'+h.id} label={h.canRespond?'Note for the sender':'Why are you withdrawing it?'} required maxLength={2000} value={reason} error={noteError?'Add a short note first.':undefined} onChange={e=>{setNoteError(false);setReason(e.target.value);drafts?.set(key,{fields:{reason:e.target.value},pending:pending.current})}}/>
  {h.canRespond?<label className="handoff-check"><input type="checkbox" checked={checked} onChange={e=>{setError('');setChecked(e.target.checked)}}/>I checked what was sent and what "done" means in version {h.revision}.</label>:null}</fieldset>
  {error?<p role="alert" className="handoff-alert">{error}</p>:null}
  <div className="handoff-acts">{uncertain?<Button variant="primary" pending={busy} pendingLabel="Trying again…" onClick={()=>run('accept')}>Try again</Button>:<>
-  {h.canRespond?<><SlideConfirm action="accept the work" doneLabel="Accepted" disabled={!checked} onConfirm={()=>run('accept',true)} onDone={()=>{toast('Accepted. The work is yours now.');onRefresh()}}/><Button variant="secondary" disabled={busy} onClick={()=>run('changes_requested')}>Ask for changes</Button><Button variant="danger" disabled={busy} onClick={()=>run('decline')}>Decline</Button></>:null}
-  {h.canWithdraw?<Button variant="danger" disabled={busy} onClick={()=>run('cancel')}>Withdraw it</Button>:null}</>}</div></section>
+  {h.canRespond?<><Button variant="primary" disabled={busy} onClick={askAccept}>Accept the work</Button><Button variant="secondary" disabled={busy} onClick={()=>run('changes_requested')}>Ask for changes</Button><Button variant="danger" disabled={busy} onClick={()=>run('decline')}>Decline</Button></>:null}
+  {h.canWithdraw?<Button variant="danger" disabled={busy} onClick={()=>run('cancel')}>Withdraw it</Button>:null}</>}</div>
+  {h.canRespond?<SlideSheet open={accepting} onClose={()=>setAccepting(false)} title="Accept this work?" description="Your committee takes it over from here, and the sender hears that you accepted." action="accept the work" doneLabel="Accepted" onConfirm={()=>run('accept',true)} onDone={()=>{toast('Accepted. The work is yours now.');onRefresh()}}/>:null}</section>
 }
 export function HandoffPage({api,files}:{api:HandoffsApi;files?:FilesApi}){
  const{handoffId=''}=useParams(),context=useRouteLoaderData('workspace')as WorkspaceContext,drafts=useHandoffDrafts(),[state,setState]=useState<{key:string;h:HandoffView|null;error:boolean}>(),[epoch,setEpoch]=useState(0),[pending,setPending]=useState(false)

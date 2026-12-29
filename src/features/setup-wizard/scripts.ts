@@ -44,7 +44,7 @@ export function placesScript(role: LearnerRole, nav: DemoNav[], wide: boolean, h
     goals: ['Open a task', 'Finish it', 'Find your folder'],
     beats: [
       { screen: 'today', say: `Today shows what needs you. ${tap} the task that is due.`, target: 'task', goal: true },
-      { screen: 'task', say: `Say the tags are printed. Slide to mark it done.`, target: 'done', goal: true, cheer: `Done. ${head ?? 'Your head'} sees it without you having to message.` },
+      { screen: 'task', say: `Say the tags are printed. ${tap} Mark done, then slide to finish it.`, target: 'done', goal: true, cheer: `Done. ${head ?? 'Your head'} sees it without you having to message.` },
       ...open(nav, 'today', 'files', 'Files and links', wide, 'Your committee keeps its folder in Files'),
       { screen: 'files', say: `${tap} the Drive folder.`, target: 'folder', goal: true, cheer: 'It opens in Google Drive, in your committee\'s folder.' },
     ],
@@ -57,7 +57,7 @@ export function leadScript(role: LearnerRole, nav: DemoNav[], wide: boolean): Sc
   const tap = wide ? 'Press' : 'Tap'
   const approve: Beat[] = [
     ...open(nav, 'today', 'approve', 'To approve', wide, 'Pia sent you finished work to check'),
-    { screen: 'approve', say: `It looks right. Slide to accept it. You could also send it back with a note.`, target: 'accept', goal: true, cheer: 'Accepted. Pia hears about it right away.' },
+    { screen: 'approve', say: `It looks right. ${tap} Accept, then slide to confirm. You could also send it back with a note.`, target: 'accept', goal: true, cheer: 'Accepted. Pia hears about it right away.' },
   ]
   if (role === 'checker') return { goals: ['Check finished work'], beats: approve, done: 'Anything waiting for your OK lands in To approve, and Today reminds you too.' }
   if (role === 'head') return {
@@ -76,7 +76,7 @@ export function leadScript(role: LearnerRole, nav: DemoNav[], wide: boolean): Sc
       ...open(nav, 'today', 'committees', 'All committees', wide, wide ? 'Every committee is on one page, listed under All committees in the menu' : 'Every committee is on one page'),
       { screen: 'committees', say: `The one that needs you is on top. ${tap} Logistics.`, target: 'unit', goal: true, cheer: 'You see who is late and can message the head from there.' },
       ...open(nav, 'committees', 'approve', 'To approve', wide, 'Pia sent you finished work to check'),
-      { screen: 'approve', say: `It looks right. Slide to accept it. You could also send it back with a note.`, target: 'accept', goal: true, cheer: 'Accepted. Pia hears about it right away.' },
+      { screen: 'approve', say: `It looks right. ${tap} Accept, then slide to confirm. You could also send it back with a note.`, target: 'accept', goal: true, cheer: 'Accepted. Pia hears about it right away.' },
       ...open(nav, 'approve', 'setup', 'Checklist', wide, 'What is left to set up is listed under Setup in the menu'),
       { screen: 'setup', say: `${tap} what is still missing.`, target: 'setup-item', goal: true, cheer: 'Each line opens the place that fixes it.' },
     ],

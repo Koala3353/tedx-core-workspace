@@ -197,14 +197,17 @@ Dev only: `/__error-preview` always throws, to look at the error page in the rea
 
 ## SlideConfirm
 
-Slide to finish, for moments that are final: marking a task done, approving, accepting. The slide is the
-confirmation, so there is no "Are you sure?" sheet in front of it. Everything else stays a `Button`.
+Slide to finish, for moments that are final: marking a task done, approving, accepting. A page never
+shows the slider by itself: it shows a `Button`, and pressing that opens the slider in a pop-up. The Today page has none.
 
 ```tsx
-import { SlideConfirm } from '../../components/stage/SlideConfirm'
-<SlideConfirm action="mark done" onConfirm={save} onDone={() => close()} />
+import { SlideSheet } from '../../components/stage/SlideSheet'
+<Button onClick={() => setOpen(true)}>Mark done</Button>
+<SlideSheet open={open} onClose={() => setOpen(false)} title="Mark this done?" description="It can't be reopened after that."
+  action="mark done" onConfirm={save} onDone={reload} />
 ```
 
+- Use `SlideConfirm` directly only inside a pop-up that already has its own fields.
 - `onConfirm` saves and resolves `false` when it didn't work; the knob then slides back.
 - `onDone` runs after the finish has played. Close, move on or reload there, not in `onConfirm`.
 - The finish covers the pop-up the slider is in, or the closest `data-finish-stage`, or else the page.

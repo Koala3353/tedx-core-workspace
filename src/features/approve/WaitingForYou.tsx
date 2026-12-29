@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link, useRouteLoaderData, useSearchParams } from 'react-router'
-import { ArrowLeft, CalendarClock, Eye, FileCheck2, Package, RotateCcw } from 'lucide-react'
+import { ArrowLeft, CalendarClock, Check, Eye, FileCheck2, Package, RotateCcw } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { Avatar, Button, TextAreaField, toast } from '../../components/stage'
 import { InlineError, Skeleton, StageEmptyState } from '../../components/stage/states'
 import { onPageReturn } from '../../lib/pageReturn'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { formatDue } from '../shared/dates'
-import { SlideConfirm } from '../../components/stage/SlideConfirm'
+import { SlideSheet } from '../../components/stage/SlideSheet'
 import type { TaskItem, TasksApi } from '../tasks/api'
 import { moreTimeRead, type MoreTimeRequest } from '../tasks/moreTime'
 import { buildSections } from '../today/model'
@@ -69,7 +69,7 @@ function Body({ termId }: { termId: string }) {
         {item.late ? <span className="approve__late">Late</span> : null}
       </button>
     </li>)}</ul>
-    <section className="approve__detail" data-finish-stage aria-label={shown.title}>
+    <section className="approve__detail" aria-label={shown.title}>
       <button type="button" className="approve__back" onClick={() => pick(null)}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
       {shown.ask && gateway?.tasks?.moreTime ? <DateAnswer key={shown.key} ask={shown.ask} api={gateway.tasks.moreTime} onAnswered={() => done(shown.key)} />
         : shown.taskId && gateway?.tasks?.detail && gateway.tasks.execute
@@ -116,6 +116,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
   const [state, setState] = useState<{ task: TaskItem | null; error: boolean } | null>(null)
   const [tick, setTick] = useState(0)
   const [returning, setReturning] = useState(false)
+  const [approving, setApproving] = useState(false)
   const [note, setNote] = useState('')
   const detail = api.detail!, execute = api.execute!
   useEffect(() => {
@@ -143,7 +144,7 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
       if (stale) setTick(n => n + 1)
       return false
     }
-    // Approving moves on by itself once the check has formed (see the slider below).
+    // Approving moves on by itself once the check has formed (see the pop-up below).
     if (to === 'in_progress') { toast('Sent back. It\'s in progress again.'); window.setTimeout(onAnswered, 500) }
     return true
   }
@@ -164,11 +165,13 @@ function TaskAnswer({ id, api, termId, onAnswered }: { id: string; api: TasksApi
         <Button pendingLabel="Sending back…" successLabel="Sent back" onClick={() => answer('in_progress')}>Send back</Button>
         <Button variant="quiet" onClick={() => setReturning(false)}>Cancel</Button>
       </> : <>
-        {canAccept ? <SlideConfirm className="approve__slide" action="approve" doneLabel="Approved" onConfirm={() => answer('done')} onDone={() => { toast('Approved. It counts as done.'); onAnswered() }} /> : null}
+        {canAccept ? <Button icon={<Check aria-hidden="true" />} onClick={() => setApproving(true)}>Approve</Button> : null}
         {canReturn ? <Button variant="secondary" icon={<RotateCcw aria-hidden="true" />} onClick={() => setReturning(true)}>Send back</Button> : null}
         <Link className="button button--quiet" to={'/tasks/' + id}>Open the task</Link>
       </>}
     </div>
+    {canAccept ? <SlideSheet open={approving} onClose={() => setApproving(false)} title="Approve this task?" description="It counts as done once you approve it, and it can't be reopened after that."
+      action="approve" doneLabel="Approved" onConfirm={() => answer('done')} onDone={() => { toast('Approved. It counts as done.'); onAnswered() }} /> : null}
     {!canAccept ? <p className="approve__lead">{task.state === 'ready_for_review' ? 'Some checks on this one aren\'t finished. Open the task to see what is left.' : 'This task has already been answered.'}</p> : null}
   </>
 }

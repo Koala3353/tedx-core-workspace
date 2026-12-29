@@ -29,7 +29,8 @@ const HOLD_MS = 760
 
 /**
  * Slide to confirm, for the few moments that are final: finishing a task, approving, accepting.
- * Everything else stays a Button. The slide is the confirmation, so don't put a "sure?" sheet before it.
+ * Everything else stays a Button. Never leave one sitting on a page: show a button, and let it open the
+ * slider in a pop-up (SlideSheet).
  *
  * Dragging is never the only way. A tap, Enter or a screen reader's click asks for a second one
  * ("Tap again to mark done"), and that confirms too.

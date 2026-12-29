@@ -3,6 +3,7 @@ import { ArrowRight, Flag, Hand, RotateCcw } from 'lucide-react'
 import { Link } from 'react-router'
 import { Button, RadioGroup, Sheet, SheetActions, StatusPill, TextAreaField, announce, toast } from '../../components/stage'
 import { SlideConfirm } from '../../components/stage/SlideConfirm'
+import { SlideSheet } from '../../components/stage/SlideSheet'
 import type { CommandError } from '../../lib/commands'
 import type { TaskItem, TaskState, TasksApi, TaskInput } from './api'
 
@@ -91,6 +92,8 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
   const [reviewOpen, setReviewOpen] = useState(false)
   // Ordinary tasks that aren't simple (linked to a deliverable, or someone else's): the server needs a short note to close them.
   const [finishOpen, setFinishOpen] = useState(false)
+  // Finishing and accepting are final, so the button opens a pop-up with the slider.
+  const [slideOpen, setSlideOpen] = useState(false)
   const needsNote = !!spot && spot.kind === 'finish' && item.canCompleteDirectly === false
   const [reason, setReason] = useState<Reason | null>(null)
   const [stuckNote, setStuckNote] = useState('')
@@ -165,7 +168,6 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     return true
   }
 
-  /** Finishing and accepting are final, so they are slid. The slide is the confirmation. */
   const slides = !!spot && !gated && !needsNote && (spot.kind === 'finish' || spot.kind === 'accept')
   async function slideSpot() {
     if (!spot) return false
@@ -184,6 +186,7 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     }
     if (spot.kind === 'review') { setReviewError(''); setReviewOpen(true); return }
     if (needsNote) { setReviewError(''); setFinishOpen(true); return }
+    if (slides) { setSlideOpen(true); return }
     return runSpot()
   }
 
@@ -233,11 +236,9 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
     {gated ? null : hintEl}
     {conflict ? <div className="td-dock__conflict" role="alert"><p><b>This task changed while you had it open.</b> Load the latest, then try again. Nothing you typed is lost.</p>
       <Button block variant="inverse" onClick={onReload}>Load the latest</Button></div> : null}
-    {spot && !conflict && slides ? <SlideConfirm key={item.id + spot.kind} className="td-dock__spot" action={spot.kind === 'accept' ? 'accept' : 'mark done'} doneLabel={spot.success}
-      aria-describedby={`dock-hint-${item.id}`} onConfirm={slideSpot} onDone={() => onChanged(item.state, spot.done, spot.to)} /> : null}
-    {spot && !conflict && !slides ? <Button block variant={gated ? 'secondary' : 'primary'} className="button td-dock__spot" data-gated={gated || undefined} onClick={onSpot} pendingLabel={spot.pending}
+    {spot && !conflict ? <Button block variant={gated ? 'secondary' : 'primary'} className="button td-dock__spot" data-gated={gated || undefined} onClick={onSpot} pendingLabel={spot.pending}
       aria-describedby={gated ? `dock-hint-${item.id}` : undefined}
-      successLabel={spot.kind === 'review' ? undefined : spot.success}>{gated ? <>{spot.label}<span className="td-dock__left">{left} left</span></> : spot.label}</Button> : null}
+      successLabel={spot.kind === 'review' || slides ? undefined : spot.success}>{gated ? <>{spot.label}<span className="td-dock__left">{left} left</span></> : spot.label}</Button> : null}
     {showNextTask ? (nextTask
       ? <Link className="button button--primary button--block td-dock__spot td-dock__next" to={nextTask.href}>
         <span className="td-dock__next-text"><span>Next task</span><span className="td-dock__next-title">{nextTask.title}{nextTask.when ? ` · ${nextTask.when}` : ''}</span></span>
@@ -272,6 +273,10 @@ export function TaskDock({ item, api, termId, done, total, people, guest, confli
       <TextAreaField id={`review-${item.id}`} label="What did you do?" hint="Add links to the work if you have them." required maxLength={4000}
         value={reviewNote_} error={reviewError || undefined} onChange={e => { setReviewNote(e.target.value); setReviewError('') }} />
     </Sheet>
+
+    {spot && slides && !conflict ? <SlideSheet open={slideOpen} onClose={() => setSlideOpen(false)} title={spot.kind === 'accept' ? 'Accept this work?' : 'Mark this done?'}
+      description={spot.kind === 'accept' ? 'It counts as done once you accept it, and it can\'t be reopened after that.' : 'It counts as done right away, and it can\'t be reopened after that.'}
+      action={spot.kind === 'accept' ? 'accept' : 'mark done'} doneLabel={spot.success} onConfirm={slideSpot} onDone={() => onChanged(item.state, spot.done, spot.to)} /> : null}
 
     <Sheet open={finishOpen} onClose={() => setFinishOpen(false)} title="Mark done"
       description="A short note goes with this task because it's part of bigger work. It counts as done right away and can't be reopened."

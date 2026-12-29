@@ -14,7 +14,6 @@
 .handoff-files { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
 .handoff-files li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); min-width: 0; }
 .handoff-files li > span { min-width: 0; overflow-wrap: anywhere; }
-.handoff-acts > .st-slide { flex: 1 1 100%; max-width: 26rem; }
 .handoff-links, .handoff-acts { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); margin-top: var(--sp-3); }
 .handoff-receipt { margin: var(--sp-3) 0 0; color: var(--ink-2); }
 .handoff-tech { margin-top: var(--sp-3); font-size: var(--fs-sm); }

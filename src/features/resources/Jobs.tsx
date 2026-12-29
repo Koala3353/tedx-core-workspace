@@ -10,7 +10,7 @@ const leads: LearnerRole[] = ['head', 'pm']
 
 /** The most common jobs, answered in one line each. Every row opens the screen that does it. */
 const jobs: Job[] = [
-  { icon: ListChecks, title: 'Finish a task', how: 'Open it, do the work, then slide to mark it done.', to: '/tasks' },
+  { icon: ListChecks, title: 'Finish a task', how: 'Open it, do the work, then press Mark done and slide to confirm.', to: '/tasks' },
   { icon: Flag, title: 'Say you are stuck', how: 'Open the task and press I\'m stuck, and your head sees why.', to: '/tasks' },
   { icon: UserPlus, title: 'Assign work', how: 'Write the task, pick who does it and when it is due.', to: '/tasks?new=1', for: leads },
   { icon: CircleCheckBig, title: 'Approve work', how: 'Accept it, or send it back with a note.', to: '/approve', for: ['head', 'pm', 'checker'] },

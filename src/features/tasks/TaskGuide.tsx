@@ -72,7 +72,7 @@ function stepFor(item: TaskItem, me: string | null, people: TaskPeople, done: nu
   if (left > 0) return { tone: 'neutral', icon: <PlayCircle />, title: 'Keep going', body: <p>{left} of {total} checklist {total === 1 ? 'item' : 'items'} left. Tick each one as you finish it.</p>, go: { label: 'Go to the checklist', to: 'checklist' } }
   const how = item.taskType === 'review_required' ? <p>Press <b>I'm done, send for review</b>. {cap(reviewer.long)} {reviewer.long === 'you' ? 'check' : 'checks'} it before it counts as done.</p>
     : item.taskType === 'governed' ? <p>It counts as done once its Budget or Publicity sign-off is approved.</p>
-    : <p>When it's all done, <b>slide to mark it done</b>. Done tasks can't be reopened.</p>
+    : <p>When it's all done, press <b>Mark done</b> and slide to confirm. Done tasks can't be reopened.</p>
   // No checklist: right after Start work this is simply "working on it", not a nudge to finish.
   return total ? { tone: 'ok', icon: <CheckCircle2 />, title: 'Ready to finish?', body: how }
     : { tone: 'neutral', icon: <PlayCircle />, title: 'Working on it', body: how }

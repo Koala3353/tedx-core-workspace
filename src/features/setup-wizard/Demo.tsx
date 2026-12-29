@@ -17,9 +17,12 @@ function Hit({ id, stage, className, label, children }: { id: string; stage: Sta
     aria-label={label} onClick={event => stage.press(id, event.currentTarget)}>{children}</button>
 }
 
-/** The same slider as on the real pages. It only finishes when it is the control to use now. */
-function Slide({ id, stage, action, doneLabel }: { id: string; stage: Stage; action: string; doneLabel?: string }) {
-  return <SlideConfirm action={action} doneLabel={doneLabel} className="demo-slide" data-hit={id} data-next={stage.next === id || undefined}
+/** As on the real pages: a button first, and the slider once it is pressed. It only finishes when it is the control to use now. */
+function Slide({ id, stage, action, label, doneLabel }: { id: string; stage: Stage; action: string; label: string; doneLabel?: string }) {
+  const [asked, setAsked] = useState(false)
+  if (!asked) return <button type="button" className="demo-hit demo-btn" data-hit={id} data-next={stage.next === id || undefined}
+    onClick={event => { if (stage.next === id) setAsked(true); else stage.press(id, event.currentTarget) }}>{label}</button>
+  return <SlideConfirm autoFocus action={action} doneLabel={doneLabel} className="demo-slide" data-hit={id} data-next={stage.next === id || undefined}
     onConfirm={() => { if (stage.next === id) return true; stage.press(id, null); return false }} onDone={() => stage.press(id, null)} />
 }
 
@@ -120,7 +123,7 @@ function Page({ screen, stage, committee, nav }: { screen: Screen; stage: Stage;
       <h3>Print the name tags</h3>
       <p className="demo-note">Due Friday, for {committee}</p>
       <p>Eighty tags in the sample layout, cut and sorted by surname.</p>
-      <div className="demo-actions"><Slide id="done" stage={stage} action="mark done" /><Hit id="stuck" stage={stage} className="demo-btn demo-btn--quiet">I'm stuck</Hit></div>
+      <div className="demo-actions"><Slide id="done" stage={stage} action="mark done" label="Mark done" /><Hit id="stuck" stage={stage} className="demo-btn demo-btn--quiet">I'm stuck</Hit></div>
     </>
     case 'files': return <>
       <h3>Files and links</h3>
@@ -139,7 +142,7 @@ function Page({ screen, stage, committee, nav }: { screen: Screen; stage: Stage;
       return <>
         <h3>To approve</h3>
         <div className="demo-line"><Line icon={<Avatar name="Pia Sample" size="sm" />} title="Stage plan, second draft" meta={accepted ? 'Accepted just now' : 'Pia sent this an hour ago'} struck={accepted}>{accepted ? <Check className="demo-line__end is-ok" size={18} strokeWidth={2.5} aria-hidden="true" /> : null}</Line></div>
-        {accepted ? null : <div className="demo-actions"><Slide id="accept" stage={stage} action="accept" doneLabel="Accepted" /><Hit id="back" stage={stage} className="demo-btn demo-btn--quiet">Send back</Hit></div>}
+        {accepted ? null : <div className="demo-actions"><Slide id="accept" stage={stage} action="accept" label="Accept" doneLabel="Accepted" /><Hit id="back" stage={stage} className="demo-btn demo-btn--quiet">Send back</Hit></div>}
       </>
     }
     case 'committee': {
