@@ -144,3 +144,32 @@ test('a personal message can never go to a group, and a group post never to a pe
   assert.deepEqual(await bot.send('-1001234567890','Hi'),{outcome:'failed'})
   assert.deepEqual(await bot.post!({chat:'42',thread:null},'Hi',[]),{outcome:'failed'})
 })
+
+test('an edit rewrites the group post, and a removal deletes it or says so once Telegram refuses',async()=>{
+  const encryptionKey=Buffer.alloc(32,7).toString('base64url'),secret='d'.repeat(40),chat='-1001234567890'
+  const row={id:randomUUID(),chat,thread:2,title:'GA',body:'Hello',confirm:false,who:'Ana',message:9}
+  const jobs=[{...row,lease:randomUUID(),message:null,removed:false},{...row,lease:randomUUID(),removed:false},{...row,lease:randomUUID(),removed:true},{...row,lease:randomUUID(),message:10,removed:true},null]
+  const finished:unknown[]=[],calls:[string,Record<string,unknown>][]=[]
+  const bot=telegramBot('123456:'+'a'.repeat(35),(async(url:string,init:RequestInit)=>{
+    const method=String(url).split('/').pop()!,body=JSON.parse(init.body as string)
+    if(method==='getMe')return Response.json({ok:true,result:{is_bot:true,username:'TestingBot'}})
+    calls.push([method,body])
+    if(method==='deleteMessage'&&body.message_id===10)return Response.json({ok:false,error_code:400,description:"Bad Request: message can't be deleted"},{status:400})
+    return Response.json({ok:true,result:method==='deleteMessage'?true:{message_id:9,chat:{id:Number(chat)}}})}) as typeof fetch)
+  const handler=await telegramDispatch(async(name,fields)=>{
+    if(name==='telegram_bot_seen')return true
+    if(fields.p_action==='finish'){finished.push([fields.p_outcome,fields.p_message]);return {recorded:true}}
+    return name==='telegram_group'?jobs.shift()??null:null
+  },bot,{origin:'https://example.github.io',basePath:'/portal/',secret,encryptionKey})
+  await handler(new Request('https://x/',{method:'POST',headers:{'x-telegram-dispatch-secret':secret}}))
+  assert.deepEqual(calls.map(c=>c[0]),['sendMessage','editMessageText','deleteMessage','deleteMessage','editMessageText'])
+  assert.deepEqual(finished,[['sent',9],['sent',null],['sent',null],['sent',null]])
+  assert.match(calls[1][1].text as string,/^<b>Updated announcement/);assert.match(calls[4][1].text as string,/was removed/)
+})
+
+test('changing a post that is already right, or already gone, counts as done',async()=>{
+  const answer=(description:string)=>telegramBot('123456:'+'a'.repeat(35),(async()=>Response.json({ok:false,error_code:400,description},{status:400})) as unknown as typeof fetch)
+  assert.deepEqual(await answer('Bad Request: message is not modified').repost!('-1001234567890',9,'Hi',[]),{outcome:'sent'})
+  assert.deepEqual(await answer('Bad Request: message to delete not found').unpost!('-1001234567890',9),{outcome:'sent'})
+  assert.deepEqual(await answer('Bad Request: other').repost!('-1001234567890',9,'Hi',[]),{outcome:'failed'})
+})

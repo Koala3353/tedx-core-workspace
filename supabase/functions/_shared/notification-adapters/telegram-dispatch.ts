@@ -1,7 +1,7 @@
 import { importDriveKey,isDriveUuid,openDriveToken } from '../../google-oauth/protocol.ts'
 import { matchesTelegramSecret,type TelegramRpc } from './backend.ts'
 import { validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
-import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramGroupMessage,telegramLink,telegramPicture,
+import { parseTelegramItems,REMOVED_POST,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramGroupMessage,telegramLink,telegramPicture,
   telegramWeekMessage,workspaceButton,type TelegramLink } from './telegram-items.ts'
 
 type Delivery={id:string;lease:string;chatHash:string;sealedChat:string;mode:'immediate'|'digest'}
@@ -167,14 +167,21 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
       // Core team announcements, posted once each in the team's group. Best effort: personal alerts never wait on it.
       let group=0
       try {
-        for(let attempt=0;attempt<5&&bot.post&&Date.now()-started<dailyBudget;attempt++) {
-          const job=await rpc('telegram_group',{p_action:'prepare'}) as {id:string;lease:string;chat:string;thread:number|null}|null
+        for(let attempt=0;attempt<5&&bot.post&&bot.repost&&bot.unpost&&Date.now()-started<dailyBudget;attempt++) {
+          const job=await rpc('telegram_group',{p_action:'prepare'}) as {id:string;lease:string;chat:string;thread:number|null;message:number|null;removed:boolean}|null
           if(job===null)break
           if(!isDriveUuid(job.id)||!isDriveUuid(job.lease)||typeof job.chat!=='string')break
-          const message=telegramGroupMessage(link,job)
-          const result:TelegramOutcome=message?await bot.post({chat:job.chat,thread:job.thread??null},message.text,message.keyboard,message.picture):{outcome:'failed'}
+          let result:TelegramOutcome={outcome:'failed'}
+          if(job.removed&&job.message) {
+            result=await bot.unpost(job.chat,job.message)
+            if(result.outcome==='failed')result=await bot.repost(job.chat,job.message,REMOVED_POST,[])
+          } else {
+            const message=telegramGroupMessage(link,job)
+            if(message)result=job.message?await bot.repost(job.chat,job.message,message.text,message.keyboard,message.picture)
+              :await bot.post({chat:job.chat,thread:job.thread??null},message.text,message.keyboard,message.picture)
+          }
           const recording=await rpc('telegram_group',{p_action:'finish',p_id:job.id,p_lease:job.lease,p_outcome:result.outcome,
-            p_delay:result.outcome==='retry'?result.delay:null}) as {recorded?:boolean}|null
+            p_delay:result.outcome==='retry'?result.delay:null,p_message:result.outcome==='sent'?result.message??null:null}) as {recorded?:boolean}|null
           if(recording?.recorded!==true)break
           if(result.outcome==='sent')group++
           else deferred++

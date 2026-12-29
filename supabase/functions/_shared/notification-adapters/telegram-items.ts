@@ -360,7 +360,7 @@ export function telegramDayMessage(link:TelegramLink,items:TelegramItem[],now?:D
 // An announcement for the whole core team, as posted in the team's group. It has no private buttons, because
 // everyone in the group sees the same message: confirming happens in the workspace. Null when it is malformed.
 export function telegramGroupMessage(link:TelegramLink,value:unknown):TelegramMessage|null {
-  const row=value as {id?:unknown;title?:unknown;body?:unknown;who?:unknown;confirm?:unknown}|null
+  const row=value as {id?:unknown;title?:unknown;body?:unknown;who?:unknown;confirm?:unknown;message?:unknown}|null
   const title=text(row?.title,200),who=text(row?.who,60)
   if(!title||typeof row?.body!=='string'||typeof row.id!=='string'||!new RegExp('^'+uuid+'$').test(row.id))return null
   // Paragraphs stay as they were written. A long one is cut at a word, and Telegram folds it.
@@ -370,12 +370,15 @@ export function telegramGroupMessage(link:TelegramLink,value:unknown):TelegramMe
   const facts=who?'From '+html(who)+', for the core team':'For the core team'
   const quoteTag=words.length>700?'<blockquote expandable>':'<blockquote>'
   return {
-    text:'<b>New announcement</b>\n'+quoteTag+'<b>'+html(title)+'</b>\n'+facts+'\n\n'+html(words)+'</blockquote>'
+    text:'<b>'+(row.message==null?'New':'Updated')+' announcement</b>\n'+quoteTag+'<b>'+html(title)+'</b>\n'+facts+'\n\n'+html(words)+'</blockquote>'
       +(row.confirm===true?'\nPlease open it in the workspace to confirm that you have read it.':''),
     keyboard:workspaceButton(link,'announcements/'+row.id,row.confirm===true?'Open and confirm':'Open announcement'),
     picture:telegramPicture(link,'news'),
   }
 }
+
+// Telegram lets the bot delete a post for 48 hours only. After that, the post says that it was removed.
+export const REMOVED_POST='<b>This announcement was removed</b>\n'+note('Please disregard it. The latest ones are in the workspace.')
 
 export const OPEN_LABEL='Open the workspace'
 

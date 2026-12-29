@@ -54,6 +54,7 @@ function Form({api,term,options,row}:{api:AnnouncementsApi;term:string;options:O
  const value=JSON.parse(m.fields.definition)as Bulletin,target=options.targets.find(t=>key(t)===m.fields.target)
  const change=(patch:Partial<Bulletin>)=>m.change({...m.fields,definition:JSON.stringify({...value,...patch})})
  const today=manilaToday(),day=value.expiresAt.slice(0,10),marks=/[<>]/,audience=row?.audience.name??target?.name
+ const posted=row?.audience.kind==='core'?options.targets.find(t=>t.kind==='term')?.telegram:undefined
  const errors={target:!row&&!target?'Choose who this is for.':'',title:!value.title.trim()?'Add a title.':marks.test(value.title)?'Take out the < and > signs.':'',body:!value.body.trim()?'Write the announcement.':marks.test(value.body)?'Take out the < and > signs.':'',day:!day?'Choose a date.':day<today?'Choose today or a later date.':''}
  const shown=(k:keyof typeof errors)=>tried&&errors[k]?errors[k]:undefined
  const dirty=m.fields.definition!==m.fields.start
@@ -102,7 +103,7 @@ function Form({api,term,options,row}:{api:AnnouncementsApi;term:string;options:O
     {options.guests.length?<fieldset className="ann-checks"><legend>Guests you invited</legend>{options.guests.map(g=><label key={g.id}><input type="checkbox" checked={value.guests?.includes(g.id)??false} onChange={e=>pick('guests',g.id,e.target.checked)}/><span>{g.name}</span></label>)}</fieldset>:null}
    </Disclosure>:null}
   </fieldset>
-  {row?<p className="ann-meta">People won't be notified again.{value.requiredAck?' If you change the title, message or files, they\'re asked to confirm it again.':''}</p>:target?.kind==='unit'?<p className="ann-meta">Everyone in {target.name} and the PMs can see it.</p>:target?.telegram?<p className="ann-meta">It will also be posted in {target.telegram} on Telegram.</p>:null}
+  {row?<p className="ann-meta">People won't be notified again.{value.requiredAck?' If you change the title, message or files, they\'re asked to confirm it again.':''}{posted?` The post in ${posted} on Telegram changes too.`:''}</p>:target?.kind==='unit'?<p className="ann-meta">Everyone in {target.name} and the PMs can see it.</p>:target?.telegram?<p className="ann-meta">It will also be posted in {target.telegram} on Telegram.</p>:null}
   {m.error?<p className="ann-notice" role="alert">{m.error}</p>:null}
   <div className="ann-actions">
    {m.pending?<Button disabled={m.busy} onClick={()=>send()} pendingLabel="Trying…" successLabel="Done">Try again</Button>

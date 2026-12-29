@@ -1,6 +1,6 @@
 import { bounded } from '../../files/validation.ts'
 
-export type TelegramOutcome={outcome:'sent'|'relink'|'failed'|'uncertain'}|{outcome:'retry';delay:number}
+export type TelegramOutcome={outcome:'sent';message?:number}|{outcome:'relink'|'failed'|'uncertain'}|{outcome:'retry';delay:number}
 // style colours the button in Telegram apps that support it (Bot API 9.4): success is green, danger is red. Others ignore it.
 export type TelegramButtonStyle='success'|'danger'
 export type TelegramButton=({text:string;callback_data:string}|{text:string;url:string})&{style?:TelegramButtonStyle}
@@ -12,6 +12,9 @@ export interface TelegramBot {
   send(chat:string,text:string,keyboard?:TelegramKeyboard,picture?:string):Promise<TelegramOutcome>
   // Posts in one topic of a group. Kept apart from send, so a personal message can never reach a group.
   post?(group:{chat:string;thread:number|null},text:string,keyboard:TelegramKeyboard,picture?:string):Promise<TelegramOutcome>
+  // Rewrites one of the bot's own posts in a group, or takes it down. Safe to repeat.
+  repost?(chat:string,message:number,text:string,keyboard:TelegramKeyboard,picture?:string):Promise<TelegramOutcome>
+  unpost?(chat:string,message:number):Promise<TelegramOutcome>
   // Best effort: a failed answer or edit never changes what the button already did.
   answer(callbackId:string,text:string):Promise<boolean>
   // Plain text plus explicit entities (no parse_mode), so the original formatting survives the edit.
@@ -46,6 +49,24 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
     })
     return {response,result:JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))}
   }
+  function refusal(status:number,result:{ok?:unknown;error_code?:unknown;parameters?:{retry_after?:unknown}}|null):TelegramOutcome {
+    if(result?.ok!==false||result.error_code!==status)return {outcome:'uncertain'}
+    if(status===403)return {outcome:'relink'}
+    if(status===429) {
+      const delay=result.parameters?.retry_after as number
+      return Number.isSafeInteger(delay)&&delay>=1&&delay<=3600?{outcome:'retry',delay}:{outcome:'failed'}
+    }
+    return [400,401,404].includes(status)?{outcome:'failed'}:{outcome:'uncertain'}
+  }
+  // A change to a post that is already there. Telegram answers 400 when there is nothing left to do.
+  async function change(method:string,chat:string,message:number,body:Record<string,unknown>,settled:RegExp):Promise<TelegramOutcome> {
+    if(!telegramGroup.test(chat)||!Number.isSafeInteger(message)||message<1)return {outcome:'failed'}
+    try {
+      const {response,result}=await call(method,{chat_id:chat,message_id:message,...body})
+      if(response.ok&&result?.ok===true||response.status===400&&settled.test(String(result?.description)))return {outcome:'sent'}
+      return refusal(response.status,result)
+    } catch {return {outcome:'uncertain'}}
+  }
   async function deliver(chat:string,text:string,keyboard:TelegramKeyboard|undefined,picture:string|undefined,extra:Record<string,unknown>):Promise<TelegramOutcome> {
     try {
       const response=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{
@@ -56,17 +77,8 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
       // Telegram repeats the whole message back, buttons included.
       const result=JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))
       if(response.ok&&result?.ok===true&&Number.isSafeInteger(result.result?.message_id)
-        &&String(result.result?.chat?.id)===chat) return {outcome:'sent'}
-      if(result?.ok===false&&result.error_code===response.status) {
-        if(response.status===403) return {outcome:'relink'}
-        if(response.status===429) {
-          const delay=result.parameters?.retry_after
-          if(Number.isSafeInteger(delay)&&delay>=1&&delay<=3600) return {outcome:'retry',delay}
-          return {outcome:'failed'}
-        }
-        if([400,401,404].includes(response.status)) return {outcome:'failed'}
-      }
-      return {outcome:'uncertain'}
+        &&String(result.result?.chat?.id)===chat) return {outcome:'sent',...(telegramGroup.test(chat)?{message:result.result.message_id}:{})}
+      return refusal(response.status,result)
     } catch {
       // Telegram has no send idempotency key. The same alert cannot safely be sent again.
       return {outcome:'uncertain'}
@@ -134,6 +146,12 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
     async post(group,text,keyboard,picture) {
       if(!telegramGroup.test(group.chat)||group.thread!==null&&(!Number.isSafeInteger(group.thread)||group.thread<1))return {outcome:'failed'}
       return deliver(group.chat,text,keyboard,picture,group.thread===null?{}:{message_thread_id:group.thread})
+    },
+    async repost(chat,message,text,keyboard,picture) {
+      return change('editMessageText',chat,message,{text,parse_mode:'HTML',link_preview_options:preview(picture),reply_markup:{inline_keyboard:keyboard}},/message is not modified/i)
+    },
+    async unpost(chat,message) {
+      return change('deleteMessage',chat,message,{},/message to delete not found/i)
     },
   }
 }
