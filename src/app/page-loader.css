@@ -1,7 +1,7 @@
 /* Fills the space between the header, the bottom bar and the menu (measured in PageLoader), below all three. */
 .page-loader { position: fixed; right: 0; z-index: 19; display: grid; place-items: center; background: var(--app-bg); animation: motion-fade var(--d-fast) ease-out both; }
 .page-loader__mark { display: grid; justify-items: center; gap: 4px; }
-.page-loader canvas { width: 132px; height: 132px; }
+.page-loader .dot-shape { width: 92px; margin-bottom: 14px; }
 .page-loader p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; text-align: center; }
 /* The ring opens outwards as the page comes through it. */
 .page-loader[data-leaving] { opacity: 0; pointer-events: none; animation: none; transition: opacity var(--d-base) ease-out; }

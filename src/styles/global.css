@@ -11,6 +11,8 @@ a { color: var(--color-ink); text-decoration-color: var(--color-line-strong); te
 a:hover { text-decoration-color: currentColor; }
 :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 :where([tabindex='-1']):focus:not(:focus-visible) { outline: none; }
+/* The app moves focus to the page or its heading by itself, so an outline there is only a stray line across the screen. */
+#main-content:focus-visible, :is(h1, h2, h3, legend)[tabindex='-1']:focus-visible { outline: none; }
 h1, h2, h3, h4, p { margin-top: 0; }
 h1, h2, h3, h4 { font-family: var(--font-display); text-wrap: balance; }
 p, li, dd, blockquote { text-wrap: pretty; }

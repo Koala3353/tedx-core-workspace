@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { MessageSquareText, Search, TriangleAlert } from 'lucide-react'
 import { openDeveloperMessage, type DeveloperMessageDetails } from '../../../features/developer-message/request'
-import { NoAccessArt, OfflineArt } from './StageArt'
 import { Button } from '../Button'
 import { DotRing } from '../DotRing'
 import { toast } from '../../Toast'
@@ -161,7 +160,7 @@ export function InlineError({ title, description = 'The rest of the page still w
 
 /** You're offline. Say what is still showing and what waits on the phone. */
 export function OfflineState({ savedAt, waiting = 0, onRetry, level = 2 }: { savedAt?: string; waiting?: number; onRetry?: () => void; level?: 2 | 3 }) {
-  return <StageEmptyState level={level} art={<OfflineArt />} title="You're offline"
+  return <StageEmptyState level={level} art="offline" title="You're offline"
     description={`${savedAt ? `Showing what was saved at ${savedAt}.` : 'You can still read what\'s here.'} Anything you change waits on this phone and sends when you're back.`}
     action={<>{waiting > 0 ? <span className="st-chip">{waiting} {waiting === 1 ? 'change' : 'changes'} waiting</span> : null}
       {onRetry ? <button type="button" className="button button--secondary" onClick={onRetry}>Try again</button> : null}</>} />
@@ -255,7 +254,7 @@ export function NoAccessState({ title = "You don't have access to this page", de
   level?: 2 | 3
 }) {
   const first = contact?.name.split(' ')[0]
-  return <StageEmptyState level={level} art={<NoAccessArt />} title={title} description={description}
+  return <StageEmptyState level={level} art="noAccess" title={title} description={description}
     action={<>{contact ? contact.href.startsWith('/') ? <Link className="button button--secondary" to={contact.href}>Message {first}</Link>
       : <a className="button button--secondary" href={contact.href}>Message {first}</a> : null}
       <Link className="button button--quiet" to={todayHref}>Go to Today</Link></>} />

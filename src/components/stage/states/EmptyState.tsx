@@ -1,12 +1,24 @@
 import { useId, type ReactNode } from 'react'
-import { stageArt, type StageArtName } from './StageArt'
+import { CalendarDays, ClipboardList, Lock, Megaphone, Search, Send, UserSearch, WifiOff } from 'lucide-react'
+import { DotShape, type DotPicture } from '../DotShape'
+
+/** Every picture is made of the same red dots as the loader. They come up once, settle, and stay put. */
+const pictures = {
+  nothingAssigned: ClipboardList, allDone: 'done', noRequests: Send, nothingOnDay: CalendarDays, noAnnouncements: Megaphone,
+  noMatches: Search, offline: WifiOff, noOneMatches: UserSearch, noAccess: Lock,
+} satisfies Record<string, DotPicture>
+export type StageArtName = keyof typeof pictures
+
+export function StatePicture({ name, small = false }: { name: StageArtName; small?: boolean }) {
+  return <DotShape className={'st-picture' + (small ? ' st-picture--small' : '')} picture={pictures[name]} motion="none" enter="rise" dots={small ? 200 : 280} rest={3} />
+}
 
 export type StageEmptyProps = {
   title: string
   description?: ReactNode
   /** One next step (a button or link). A second, quieter one is fine; never two red ones. */
   action?: ReactNode
-  /** A scene name from the Stage set, or your own <StageArt> scene. Leave out for a quiet one-line state. */
+  /** The name of a dot picture, or your own drawing. Leave out for a quiet one-line state. */
   art?: StageArtName | ReactNode
   /** A small line icon in a round tile, for section-level states that don't need a full scene. */
   icon?: ReactNode
@@ -19,12 +31,11 @@ export type StageEmptyProps = {
   className?: string
 }
 
-/** Says what happened in plain words and offers one next step. The art draws itself in once. */
+/** Says what happened in plain words and offers one next step. The dots form the picture once. */
 export function StageEmptyState({ title, description, action, art, icon, level = 2, framed = false, compact = false, className }: StageEmptyProps) {
   const id = useId()
   const Heading = level === 3 ? 'h3' : 'h2'
-  const Scene = typeof art === 'string' ? stageArt[art as StageArtName] : null
-  const drawing = Scene ? <Scene width={compact ? 168 : 220} /> : art
+  const drawing = typeof art === 'string' && art in pictures ? <StatePicture name={art as StageArtName} small={compact} /> : art
   const classes = ['st-empty', drawing ? '' : icon ? 'st-empty--icon' : 'st-empty--plain', framed ? 'st-empty--framed' : '', compact ? 'st-empty--compact' : '', className ?? ''].filter(Boolean).join(' ')
   return <section className={classes} aria-labelledby={id}>
     {drawing ?? (icon ? <span className="st-empty__icon" aria-hidden="true">{icon}</span> : null)}

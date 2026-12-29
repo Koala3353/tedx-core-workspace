@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useRouteLoaderData } from 'react-router'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Bell, ClipboardCheck, Mic, Network, Smartphone, Users } from 'lucide-react'
 import { useShellServices } from '../../app/shellServices'
 import { isStandalone } from '../../app/InstallWorkspace'
 import { setupNavigation, type NavigationCapability, type NavigationContext } from '../../app/navigation'
-import { Button } from '../../components/stage'
+import { Button, DotShape, type DotPicture } from '../../components/stage'
 import { safeStorage } from '../../lib/clientState'
 import { isGuest, type WorkspaceContext } from '../auth/gateway'
 import { learnerRole, type LearnerRole } from '../onboarding/role'
@@ -33,6 +33,8 @@ function stepsFor(role: LearnerRole): StepId[] {
   return sequence.filter(id => id === 'reminders' ? role !== 'guest' : id === 'install' ? installApplies() && !isStandalone()
     : id === 'lead' ? role === 'head' || role === 'pm' || role === 'checker' : true)
 }
+
+const stepPictures: Record<StepId, DotPicture> = { you: Users, reminders: Bell, install: Smartphone, places: ClipboardCheck, lead: Network, finish: 'done' }
 
 const laterKey = (who: string) => 'tedx-setup-later:' + who
 
@@ -123,6 +125,7 @@ function Wizard({ identity, from, record, cameFor = null, onClose }: {
   const [direction, setDirection] = useState<'forward' | 'back'>('forward')
   const [busy, setBusy] = useState(false)
   const [ready, setReady] = useState(() => !waits.includes(steps[index]))
+  const [cheers, setCheers] = useState(0)
   const [name, setName] = useState(identity.name)
   const [landing, setLanding] = useState<Landing | null>(null)
   const placement = usePlacement(role === 'guest' ? undefined : termId, who)
@@ -201,7 +204,10 @@ function Wizard({ identity, from, record, cameFor = null, onClose }: {
     else if (!event.shiftKey && document.activeElement === lastEl) { event.preventDefault(); firstEl.focus() }
   }
 
-  const props = { headingId, registerCommit, onReady: setReady }
+  // Something on the step just worked, such as a reminder turned on: the picture ripples.
+  const onReady = useCallback((next: boolean) => { setReady(was => { if (next && !was && waits.includes(step)) window.setTimeout(() => setCheers(n => n + 1)); return next }) }, [step])
+  const pictures = role === 'guest' ? { ...stepPictures, you: Mic } : stepPictures
+  const props = { headingId, registerCommit, onReady }
   const last = step === 'finish', home = role === 'guest' ? '/my-part' : '/'
   return <div className="setup-scrim" role="presentation">
     <div ref={dialog} className="setup-dialog" role="dialog" aria-modal="true" aria-labelledby={headingId} onKeyDown={keys}>
@@ -214,6 +220,8 @@ function Wizard({ identity, from, record, cameFor = null, onClose }: {
         {!last ? <button type="button" className="setup-later" onClick={later} aria-keyshortcuts="Escape">{record ? 'Finish later' : 'Close'}</button> : null}
       </header>
       <div className="setup-body" ref={body}>
+        {/* One set of dots for the whole setup: they fly from each step's picture into the next. */}
+        <DotShape className="setup-picture" picture={pictures[step]} motion={step === 'reminders' ? 'swing' : step === 'install' ? 'float' : 'breathe'} nudge={cheers} />
         <section key={step} className="setup-step" data-direction={direction} aria-labelledby={headingId}>
           {step === 'you' ? <YouStep {...props} api={role === 'guest' ? undefined : gateway?.profile} termId={termId} name={name} role={role} placement={placement} onRenamed={setName} />
             : step === 'reminders' ? <RemindersStep {...props} api={gateway?.notifications} termId={termId} />

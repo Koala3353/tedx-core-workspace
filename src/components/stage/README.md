@@ -158,14 +158,16 @@ so pages that use it already look right; use the kit directly when you need more
 **Loading**
 - `<SectionLoader rows={3} label="Loading Today" />` the ring in the space the rows will fill, with the label under it.
   Draws nothing for the first 300ms. Three rows or more get the large ring.
-- `<DotRing mood="turning|calm|broken|lost" />` the ring itself. Use `<span className="dot-ring" />` next to text or inside a button.
+- `<DotRing mood="turning|broken|lost" />` the ring itself. Use `<span className="dot-ring" />` next to text or inside a button.
+- `<DotShape picture={Icon | 'ring' | 'done'} motion="swing|float|breathe|none" nudge={n} />` the same dots forming any lucide icon. Change `picture`
+  and they fly into the next one; raise `nudge` for a ripple. Pass `rest` when it only sits on a page.
 - `<Button pending={busy}>`: buttons may share one `busy` flag. Only the pressed one shows the loader (oneSpinner.ts).
 - `<RefreshChip updating={refreshing} />` background refresh: "Updating", then "Up to date", then fades.
 
 **Empty**
 - `<StageEmptyState title description? action? art? icon? level={2|3} framed? compact? />`. `art` is a scene name:
   `nothingAssigned`, `allDone`, `noRequests`, `nothingOnDay`, `noAnnouncements`, `noMatches`, `offline`,
-  `noOneMatches`, `noAccess`, or your own `<StageArt>` drawing. No art gives a quiet one-line state.
+  `noOneMatches`, `noAccess`, all drawn with `<DotShape>`, or your own drawing. No art gives a quiet one-line state.
   `icon={<LucideIcon />}` is the compact section variant (a line icon in a round tile, centred); use it with
   `framed compact` for an empty section card. `framed` without art or icon still keeps card padding.
   One next step; never a red button here unless it is the page's only action.

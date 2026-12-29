@@ -24,6 +24,10 @@
 .setup-step__head h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h1); font-weight: 700; line-height: 1.12; letter-spacing: var(--track-head); text-wrap: balance; outline: none; }
 .setup-step__lead { margin: 0; color: var(--ink-2); line-height: 1.5; }
 
+.setup-picture { width: 88px; max-width: 34rem; margin: 10px 0 22px; }
+@media (min-width: 40rem) { .setup-picture { width: 100px; } }
+@media (max-height: 640px) { .setup-picture { width: 60px; margin: 0 0 12px; } }
+
 /* You */
 .setup-you { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 14px; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e2); }
 .setup-you__text { flex: 1; display: grid; gap: 2px; min-width: 8rem; }
@@ -64,10 +68,6 @@
 .setup-copy, .setup-install { justify-self: start; }
 
 /* Finish: the check, the first real thing, and what is set up */
-.setup-ready { position: relative; width: 112px; height: 112px; margin: 0 0 -4px -14px; }
-.setup-ready canvas, .setup-ready svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.setup-ready svg { padding: 25%; box-sizing: border-box; fill: none; stroke: var(--on-accent); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-.setup-ready path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: setup-check 380ms cubic-bezier(0.65, 0, 0.35, 1) 1050ms forwards; }
 .setup-recap { display: grid; margin: 0; padding: 0; list-style: none; }
 .setup-recap li { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 0; }
 .setup-recap li + li { border-top: 1px solid var(--line); }
@@ -97,14 +97,12 @@
   .setup-foot { padding: 14px 20px; }
 }
 
-@keyframes setup-check { to { stroke-dashoffset: 0; } }
 @keyframes setup-step-in { from { opacity: 0; transform: translateX(16px); } }
 @keyframes setup-step-back { from { opacity: 0; transform: translateX(-16px); } }
 @keyframes setup-rise { from { transform: translateY(100%); } }
 @keyframes setup-rise-wide { from { opacity: 0; transform: translateY(16px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) {
   .setup-dialog, .setup-step, .setup-step[data-direction='back'] { animation-name: motion-fade; animation-duration: 160ms; }
-  .setup-ready path { animation-duration: 1ms; animation-delay: 0ms; }
   .setup-later, .setup-skip, .setup-back, .setup-dots::after { transition: none; }
 }
 .setup-channel .telegram-connect { display: grid; gap: 8px; }

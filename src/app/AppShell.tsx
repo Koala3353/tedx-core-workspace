@@ -365,7 +365,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
             {/* The current page stays mounted while the next one loads, so filters, scroll and drafts survive. */}
             {navigation.state !== 'idle' && !goingTo ? <div className="route-progress" aria-hidden="true" /> : null}
             {/* Only for another page: a filter or a tab on this one keeps just the thin line. */}
-            <PageLoader active={goingTo !== null} name={goingTo === null ? '' : openingWords(pageTitleFor(withoutPreview(goingTo.pathname), worded).title)} />
+            <PageLoader active={goingTo !== null} name={goingTo === null ? '' : openingWords(pageTitleFor(withoutPreview(goingTo.pathname), worded).title)} icon={goingTo === null || !active ? undefined : navIcon(active)} />
             {siteEditor ? <div className="site-editor-slot" ref={siteSlot} hidden={!siteEditing}
               onClickCapture={event => { if (event.target instanceof Element && event.target.closest('[data-discard-edits]')) window.setTimeout(() => setSiteEditing(false)) }}>{siteEditor}</div> : null}
             <div key={location.pathname} className="view-enter">{content ?? <Outlet />}</div>

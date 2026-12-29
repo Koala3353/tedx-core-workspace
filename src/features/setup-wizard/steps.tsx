@@ -22,7 +22,6 @@ import { buildSections, type TodayItem } from '../today/model'
 import type { LearnerRole } from '../onboarding/role'
 import { EVENT_LABEL, daysUntilEvent } from '../welcome/eventDate'
 import { Demo } from './Demo'
-import { ReadyMark } from './ReadyMark'
 import { leadScript, placesScript, type DemoNav } from './scripts'
 import '../shared/shared.css'
 
@@ -356,7 +355,6 @@ export function FinishStep({ headingId, name, role, termId, cameFor, onLanding, 
     : item ? { href: item.href, action: item.kind === 'task' && !item.review ? 'Open the task' : 'Open it' } : { href: rest.href, action: rest.action }, [cameFor, item, rest])
   useEffect(() => { onLanding(landing) }, [landing, onLanding])
   return <>
-    <ReadyMark />
     <StepHeading id={headingId} lead={cameFor ? 'The page you came for is open behind this.' : item ? 'Here is what comes first.' : undefined}>
       {role === 'guest' ? 'You are ready.' : `You are ready, ${firstName(name)}.`}
     </StepHeading>

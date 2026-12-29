@@ -1,6 +1,0 @@
-/* Stage line style for the legacy spot illustrations: ink lines, no red in the drawing itself
- * (the carpet under it is the one red). Layout and draw-in come from stage/states/states.css. */
-.illo { flex: none; margin-inline: auto; }
-.illo .illo-lines { color: var(--ink-2, var(--color-ink-secondary)); }
-.illo .illo-accent { stroke: var(--ink, var(--color-ink)); }
-.illo .illo-dot { fill: var(--muted, var(--color-muted)); stroke: none; }
