@@ -69,7 +69,7 @@ function Body({ termId }: { termId: string }) {
         {item.late ? <span className="approve__late">Late</span> : null}
       </button>
     </li>)}</ul>
-    <section className="approve__detail" aria-label={shown.title}>
+    <section className="approve__detail" data-finish-stage aria-label={shown.title}>
       <button type="button" className="approve__back" onClick={() => pick(null)}><ArrowLeft size={18} aria-hidden="true" />Back to the list</button>
       {shown.ask && gateway?.tasks?.moreTime ? <DateAnswer key={shown.key} ask={shown.ask} api={gateway.tasks.moreTime} onAnswered={() => done(shown.key)} />
         : shown.taskId && gateway?.tasks?.detail && gateway.tasks.execute

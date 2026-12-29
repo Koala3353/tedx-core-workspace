@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type PointerEvent } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { announce } from './announce'
-import { CHECK_PATH, checkParticles } from './checkParticles'
+import { finishStage } from './finishStage'
 import { clamp, kick, later, prefersReducedMotion, spring, stop, type SpringComp } from './springs'
 import './slide-confirm.css'
 
@@ -23,9 +23,9 @@ const ENOUGH = .82
 /** The knob's width and the gap around it, as in slide-confirm.css. */
 const KNOB = 56, INSET = 4
 const ARMED_MS = 4000
-/** The dots need a moment to be seen, even when the server answers at once. */
-const LEAST_DRIFT_MS = 380
-const HOLD_MS = 620
+/** The particles need a moment to be seen, even when the server answers at once. */
+const LEAST_CIRCLE_MS = 760
+const HOLD_MS = 760
 
 /**
  * Slide to confirm, for the few moments that are final: finishing a task, approving, accepting.
@@ -36,7 +36,7 @@ const HOLD_MS = 620
  */
 export function SlideConfirm({ action, onConfirm, onDone, doneLabel = 'Done', className, disabled, ...rest }: SlideConfirmProps) {
   const [phase, setPhase] = useState<Phase>('idle')
-  const root = useRef<HTMLButtonElement>(null), check = useRef<SVGSVGElement>(null)
+  const root = useRef<HTMLButtonElement>(null)
   const live = useRef<Phase>('idle')
   const drag = useRef<{ id: number; startX: number; from: number; moved: boolean } | null>(null)
   const swallowClick = useRef(false)
@@ -62,16 +62,17 @@ export function SlideConfirm({ action, onConfirm, onDone, doneLabel = 'Done', cl
     slideTo(1)
     go('pending')
     if (!reduced) { try { navigator.vibrate?.(12) } catch { /* Not every phone has it. */ } }
-    const dots = !reduced && root.current && check.current ? checkParticles(root.current, check.current) : null
-    const seen = dots ? later(LEAST_DRIFT_MS) : null
-    const back = () => { dots?.scatter(); go('idle'); slideTo(0) }
+    const stage = !reduced && root.current ? finishStage(root.current, doneLabel) : null
+    const seen = stage ? later(LEAST_CIRCLE_MS) : null
+    const back = () => { stage?.back(); go('idle'); slideTo(0) }
     try { if (await onConfirm() === false) { back(); return } } catch (error) { back(); throw error }
     await seen
-    await dots?.gather()
+    await stage?.gather()
     go('success')
     announce(doneLabel)
     await later(HOLD_MS)
     onDone?.()
+    stage?.leave()
   }
 
   function press() {
@@ -125,7 +126,7 @@ export function SlideConfirm({ action, onConfirm, onDone, doneLabel = 'Done', cl
     <span className="st-slide__knob" aria-hidden="true"><ArrowRight size={20} strokeWidth={2} /></span>
     <span className="st-slide__saving" aria-hidden="true">Saving…</span>
     <span className="st-slide__done" aria-hidden="true">
-      <svg ref={check} viewBox="0 0 24 24"><path d={CHECK_PATH} /></svg>
+      <svg viewBox="0 0 24 24"><path d="M5 12.75l4.5 4.5L19 7.5" /></svg>
       <span>{doneLabel}</span>
     </span>
   </button>

@@ -75,7 +75,7 @@ function NextUp({ item, tasks, spotlight, termId, epoch, onChanged }: { item: To
   const finishing = !!tasks?.execute && !!detail.value && nextMove(detail.value)?.to === 'done'
   const chip = item.late ? item.when : item.when.replace(/^Due today/, 'Due today')
   const sub = [item.committee, stateWords(item)].filter(Boolean).join(' · ')
-  return <section className="today-next" aria-labelledby="today-next-title">
+  return <section className="today-next" data-finish-stage aria-labelledby="today-next-title">
     <p className="today-next__label">{item.kind === 'task' && item.state === 'blocked' ? <StatusPill state="blocked" /> : null}{chip ? <span className={`today-chip${item.late || /today/i.test(chip) ? ' today-chip--warn' : ''}`}>{chip}</span> : null}Next up</p>
     <h2 className="today-next__title" id="today-next-title">{item.title}</h2>
     {sub ? <p className="today-next__sub">{sub}</p> : null}

@@ -83,7 +83,7 @@ export function Demo({ script, nav, committee, onDone }: { script: Script; nav: 
       {cheer ? <span className="demo-say__cheer"><Check size={16} strokeWidth={2.5} aria-hidden="true" />{cheer}</span> : null}
       <span>{beat ? beat.say : script.done}</span>
     </p>
-    <div className="demo-app" ref={frame} data-nudge={nudge ? nudge % 2 ? 'a' : 'b' : undefined} role="group" aria-label="Sample portal, nothing here is real">
+    <div className="demo-app" data-finish-stage ref={frame} data-nudge={nudge ? nudge % 2 ? 'a' : 'b' : undefined} role="group" aria-label="Sample portal, nothing here is real">
       <p className="demo-app__tag" aria-hidden="true">Sample</p>
       <div className="demo-app__page" key={screen}><Page screen={screen} stage={stage} committee={committee} nav={nav} /></div>
       <div className="demo-nav">

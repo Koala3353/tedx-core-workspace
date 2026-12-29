@@ -206,5 +206,6 @@ import { SlideConfirm } from '../../components/stage/SlideConfirm'
 ```
 
 - `onConfirm` saves and resolves `false` when it didn't work; the knob then slides back.
-- `onDone` runs after the particles have formed the check. Close, move on or reload there, not in `onConfirm`.
+- `onDone` runs after the finish has played. Close, move on or reload there, not in `onConfirm`.
+- The finish covers the pop-up the slider is in, or the closest `data-finish-stage`, or else the page.
 - A tap, Enter or a screen reader's click asks for a second one, so nobody has to drag.
