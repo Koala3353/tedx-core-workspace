@@ -1,10 +1,9 @@
-/* Centred on the screen, or on the page beside the menu on a laptop. It never blocks a tap. */
-.page-loader { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none; animation: pageLoaderIn 180ms ease-out both; }
-/* The page behind steps back a little so the dots are easy to see over text. */
-.page-loader::before { content: ''; position: absolute; inset: 0; background: var(--app-bg); opacity: .72; }
-.page-loader canvas { position: relative; width: 132px; height: 132px; }
-.page-loader[data-leaving] { opacity: 0; transition: opacity 220ms ease-out; animation: none; }
-@keyframes pageLoaderIn { from { opacity: 0; } }
-/* The thing you tapped answers straight away, before the page does. */
-.nav-link:active, .spotlight a:active { opacity: .7; }
-@media (min-width: 960px) { .page-loader { left: var(--sidebar-width, 0px); } }
+/* Fills the space between the header, the bottom bar and the menu (measured in PageLoader), below all three. */
+.page-loader { position: fixed; right: 0; z-index: 19; display: grid; place-items: center; background: var(--app-bg); animation: motion-fade var(--d-fast) ease-out both; }
+.page-loader__mark { display: grid; justify-items: center; gap: 4px; }
+.page-loader canvas { width: 132px; height: 132px; }
+.page-loader p { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.4; text-align: center; }
+/* The ring opens outwards as the page comes through it. */
+.page-loader[data-leaving] { opacity: 0; pointer-events: none; animation: none; transition: opacity var(--d-base) ease-out; }
+.page-loader[data-leaving] .page-loader__mark { transform: scale(1.18); transition: transform var(--d-base) var(--ease-out); }
+.page-loader[data-leaving] p { visibility: hidden; }

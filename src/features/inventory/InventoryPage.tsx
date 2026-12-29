@@ -171,7 +171,7 @@ function InventoryBody({api,term,loanId,termQuery,focusItem=null}:{api:Inventory
     {!workspace&&!checking&&!failed?<EmptyState illustration={<NotSwitchedOn />} title="Inventory isn't switched on yet" description="Borrowing isn't open for this term yet. Ask Logistics if you need equipment."
       action={<Link className="button button--secondary" to="/people">Find a contact</Link>}/>:null}
     {workspace?<div className="inventory-stack" hidden={failed}>
-      {loud&&!pressed?<p role="status" className="refreshing-hint"><span className="pending-spinner" aria-hidden="true"/>Updating stock and bookings…</p>:null}
+      {loud&&!pressed?<p role="status" className="refreshing-hint"><span className="dot-ring" aria-hidden="true"/>Updating stock and bookings…</p>:null}
       {loanId&&workspace.loans[0]?<LoanSummary loan={workspace.loans[0]} item={itemForLoan} term={term}
         termQuery={termQuery} choose={choose} editing={!!choice} editable={workspace.editable}/>:null}
       {choice&&retained?<div ref={editor} tabIndex={-1} className="inventory-anchor">

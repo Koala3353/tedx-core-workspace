@@ -36,5 +36,5 @@ export function PendingButton({ className = 'button', ...props }: Props) {
 
 /** Inline spinner + label for buttons that aren't PendingButton (keeps markup consistent). */
 export function Pending({ when, label, children }: { when: boolean; label?: ReactNode; children: ReactNode }) {
-  return <>{when ? <span className="pending-spinner" aria-hidden="true" /> : null}{when && label ? label : children}</>
+  return <>{when ? <span className="dot-ring" aria-hidden="true" /> : null}{when && label ? label : children}</>
 }

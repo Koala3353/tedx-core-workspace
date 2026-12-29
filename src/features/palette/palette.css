@@ -31,8 +31,6 @@
 .palette__panel:has(.palette__input:focus-visible) .palette__search { box-shadow: inset 0 -2px 0 var(--focus); }
 .palette__clear, .palette__close { min-width: var(--tap); min-height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-1); color: var(--muted); }
 .palette__close-text { display: none; }
-.palette__spinner { width: 16px; height: 16px; border: 2px solid var(--line-strong); border-top-color: var(--ink); border-radius: 50%; animation: palette-spin .8s linear infinite; flex: none; }
-@keyframes palette-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .palette__spinner { animation: none; border-top-color: var(--muted); } }
 
 .palette__mode { margin: 0; padding: var(--sp-2) var(--sp-4); color: var(--ink-2); font-size: var(--fs-sm); border-bottom: 1px solid var(--line); }

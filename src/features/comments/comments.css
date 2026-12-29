@@ -8,8 +8,7 @@
 .cm__list { margin: 0; padding: 0; list-style: none; }
 .cm__row { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 10px 4px; }
 .cm__row + .cm__row { box-shadow: 0 -1px 0 var(--line); }
-.cm__row[data-new] { animation: cmRise var(--d-snappy) var(--spring-snappy) both; }
-@keyframes cmRise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.cm__row[data-new] { animation: motion-rise var(--d-snappy) var(--spring-snappy) both; }
 .cm__who { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 0; font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); color: var(--ink); }
 .cm__who small { font-family: var(--font-body); font-weight: 500; font-size: var(--fs-xs); color: var(--muted); }
 .cm__text { margin: 2px 0 0; font-size: var(--fs-body); line-height: 1.45; color: var(--ink-2); overflow-wrap: anywhere; }
@@ -32,4 +31,4 @@
 .cm-form__search .button { margin-bottom: 4px; }
 .cm-form__note { margin: 8px 0 0; font-size: var(--fs-sm); }
 .cm-form__actions { display: grid; gap: 8px; }
-@media (prefers-reduced-motion: reduce) { .cm__row[data-new] { animation: cmFade 160ms ease both; } @keyframes cmFade { from { opacity: 0; } to { opacity: 1; } } }
+@media (prefers-reduced-motion: reduce) { .cm__row[data-new] { animation: motion-fade 160ms ease both; } }

@@ -164,7 +164,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, onStep, s
           {emailError ? <p className="field-error" id={`${id}-email-error`}>{emailError}</p> : null}
         </div>
         <button className={second ? 'si-btn si-btn--line' : 'si-btn si-btn--primary'} type="submit" disabled={!busy && waitSeconds > 0} aria-disabled={busy || undefined} aria-busy={busy || undefined}>
-          {busy ? <span className="si-spin" aria-hidden="true" /> : null}
+          {busy ? <span className="dot-ring" aria-hidden="true" /> : null}
           {busy ? 'Sending your code…' : waitSeconds > 0 ? `Try again in ${clock(waitSeconds)}` : 'Email me a code'}
         </button>
       </form> : <form className="email-code__form" onSubmit={submitCode} noValidate>
@@ -179,7 +179,7 @@ export function EmailCodeSignIn({ requestCode, verifyCode, onSignedIn, onStep, s
           {codeInvalid ? <p className="field-error" id={errorId} role="alert">{notice.title}{notice.body ? '. ' + notice.body : ''}</p> : null}
         </div>
         <button className="si-btn si-btn--primary" type="submit" aria-disabled={busy || undefined} aria-busy={busy || undefined}>
-          {busy ? <span className="si-spin" aria-hidden="true" /> : null}{busy ? 'Checking…' : 'Sign in'}
+          {busy ? <span className="dot-ring" aria-hidden="true" /> : null}{busy ? 'Checking…' : 'Sign in'}
         </button>
         <div className="email-code__actions">
           <Button variant="quiet" disabled={busy || waitSeconds > 0} onClick={() => { void send(sentTo) }}>

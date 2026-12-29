@@ -26,7 +26,7 @@
 .ask-log { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
 .ask-msg--user { display: flex; justify-content: flex-end; }
 .ask-bubble { max-width: 85%; margin: 0; padding: 10px 14px; border-radius: var(--r-lg) var(--r-lg) var(--r-xs) var(--r-lg); background: var(--fill-2);
-  color: var(--ink); font-size: var(--fs-body); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; animation: askIn var(--d-settle) var(--spring-settle) both; }
+  color: var(--ink); font-size: var(--fs-body); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; animation: motion-rise var(--d-settle) var(--spring-settle) both; }
 
 .ask-answer { display: grid; gap: 10px; min-width: 0; }
 .ask-md { min-width: 0; color: var(--ink); font-size: var(--fs-body); line-height: 1.55; overflow-wrap: anywhere; }
@@ -123,7 +123,6 @@
   .ask-launcher { bottom: calc(24px + var(--dock-h, 0px) + var(--safe-b, 0px)); }
 }
 
-@keyframes askIn { from { opacity: 0; transform: translateY(6px); } }
 @keyframes askDot { 0%, 80%, 100% { opacity: .25; transform: none; } 40% { opacity: 1; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) {
   .ask-bubble { animation: none; }

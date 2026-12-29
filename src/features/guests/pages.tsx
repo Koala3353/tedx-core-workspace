@@ -172,9 +172,9 @@ export function RedeemPage({gateway}:{gateway:AuthGateway}) {
           {auth.state==='unavailable'?<p className="si-note si-note--alert" role="status">Google sign-in isn't working right now. Ask the organizer who invited you.</p>:null}
           {error?<p className="si-note si-note--alert" role="alert">{error}</p>:null}
           {token?<button type="button" className="si-btn si-btn--primary" aria-disabled={!!busy||!gateway.guests||['unavailable','signed_out','error'].includes(auth.state)||undefined} aria-busy={busy==='redeem'||undefined}
-            onClick={()=>{if(!busy&&gateway.guests&&!['unavailable','signed_out','error'].includes(auth.state))void redeem()}}>{busy==='redeem'?<><span className="si-spin" aria-hidden="true"/>Accepting…</>:'Accept invitation'}</button>:null}
+            onClick={()=>{if(!busy&&gateway.guests&&!['unavailable','signed_out','error'].includes(auth.state))void redeem()}}>{busy==='redeem'?<><span className="dot-ring" aria-hidden="true"/>Accepting…</>:'Accept invitation'}</button>:null}
           <button type="button" className={token?'si-btn si-btn--line':'si-btn si-btn--primary'} aria-disabled={!!busy||auth.state==='unavailable'||undefined} aria-busy={busy==='signin'||undefined}
-            onClick={()=>{if(!busy&&auth.state!=='unavailable')void signIn()}}>{busy==='signin'?<><span className="si-spin" aria-hidden="true"/>Opening Google…</>:<><span className="si-g"><GoogleG/></span>Sign in or switch Google account</>}</button>
+            onClick={()=>{if(!busy&&auth.state!=='unavailable')void signIn()}}>{busy==='signin'?<><span className="dot-ring" aria-hidden="true"/>Opening Google…</>:<><span className="si-g"><GoogleG/></span>Sign in or switch Google account</>}</button>
           {otherShared?<Link className="si-btn si-btn--line" to="/shared">Open work already shared with you</Link>:null}
           <Link className="si-guest" to="/login">Back to sign-in</Link>
         </div>

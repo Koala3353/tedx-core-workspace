@@ -140,7 +140,7 @@ export function ImagePicker({ picker, label = 'Screenshots or photos', hint, com
           <span className="fr-thumb__size">{formatBytes(item.blob.size)}</span>
           <button type="button" className="fr-thumb__remove" onClick={() => picker.remove(item.id)} aria-label={`Remove ${item.name}`}><X size={16} aria-hidden="true" /></button>
         </li>)}
-        {picker.busy ? <li className="fr-thumb fr-thumb--busy" aria-label="Preparing image"><span className="fr-spinner" aria-hidden="true" /></li> : null}
+        {picker.busy ? <li className="fr-thumb fr-thumb--busy" aria-label="Preparing image"><span className="dot-ring" aria-hidden="true" /></li> : null}
       </ul> : picker.busy ? <p className="fr-drop__hint" role="status">Preparing image…</p> : null}
       <button type="button" className="button button--secondary button--sm fr-drop__add" onClick={() => input.current?.click()} disabled={full}
         aria-describedby={compact ? undefined : id}>

@@ -18,10 +18,8 @@
 .ann-toread__more { display: grid; margin: 8px 0 0; padding: 0; list-style: none; }
 .ann-toread__more a { display: flex; align-items: center; gap: 10px; min-height: var(--tap); padding: 6px 4px; border-radius: var(--r-sm); color: var(--ink); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); text-decoration: none; }
 .ann-toread__dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--warn); }
-@media (prefers-reduced-motion: no-preference) { .ann-toread__top { animation: ann-in var(--d-settle, 320ms) var(--spring-settle, cubic-bezier(.23, 1, .32, 1)) both; } }
-@media (prefers-reduced-motion: reduce) { .ann-toread__top { animation: ann-fade 160ms ease both; } }
-@keyframes ann-in { from { opacity: 0; transform: translateY(8px); } }
-@keyframes ann-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: no-preference) { .ann-toread__top { animation: motion-rise var(--d-settle, 320ms) var(--spring-settle, cubic-bezier(.23, 1, .32, 1)) both; } }
+@media (prefers-reduced-motion: reduce) { .ann-toread__top { animation: motion-fade 160ms ease both; } }
 
 .ann-search input[type='search'] { border-radius: var(--r-sm); }
 .ann-total { margin: 0; color: var(--muted); font-family: var(--font-display); font-weight: 600; font-size: var(--fs-sm); }

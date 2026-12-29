@@ -132,33 +132,6 @@ export const NoAccessArt = (p: A) => <StageArt {...p}>
   <path className="ln" pathLength={1} d="M58 110h20M122 110h20" />
 </StageArt>
 
-/** The error page: a stage lamp knocked off its rig, its cable trailing to the floor. */
-export const BrokenLampArt = (p: A) => <StageArt {...p} bare viewBox="0 0 200 150">
-  <rect className="ln" pathLength={1} x="86" y="6" width="28" height="20" rx="5" />
-  <path className="ln" pathLength={1} d="M112 20c26 8 40 40 30 72s-16 30-6 36" />
-  <rect className="ln" pathLength={1} x="131" y="124" width="12" height="8" rx="2" />
-  <rect className="ln" pathLength={1} x="54" y="124" width="16" height="8" rx="2" />
-  <path className="dsh" d="M76 118l-4-6M82 116l2-7M74 126h-7" />
-</StageArt>
-
-/**
- * The offline page: the red TEDx dot sending a signal that fades before it reaches anyone. The inner
- * ring holds, the outer rings break and flicker out, the dot breathes. Static under reduced motion.
- * Drawn for the dark error scene (no cone or carpet).
- */
-export function SignalLostArt({ width = 220, className }: { width?: number; className?: string }) {
-  return <svg className={`st-signal${className ? ' ' + className : ''}`} viewBox="0 0 200 130" width={width} style={{ maxWidth: '100%', height: 'auto' }} aria-hidden="true" focusable="false">
-    <path className="st-signal__floor" d="M40 116h120" />
-    <path className="st-signal__stand" d="M100 92v24M88 116h24" />
-    <circle className="st-signal__halo" cx="100" cy="84" r="14" />
-    <circle className="st-signal__dot" cx="100" cy="84" r="7" />
-    <path className="st-signal__ring st-signal__ring--1" d="M84 70a22 22 0 0 1 32 0" />
-    <path className="st-signal__ring st-signal__ring--2" d="M72 58a38 38 0 0 1 22-11M106 47a38 38 0 0 1 22 11" />
-    <path className="st-signal__ring st-signal__ring--3" d="M60 46a54 54 0 0 1 20-13M92 27.5a54 54 0 0 1 8-.5M120 33a54 54 0 0 1 20 13" />
-    <path className="st-signal__spark" d="M146 30l6-6M150 38l8-2M140 22l2-8" />
-  </svg>
-}
-
 /** Every scene by name, for EmptyState's `art` prop and the README contact sheet. */
 export const stageArt = {
   nothingAssigned: NothingAssignedArt,

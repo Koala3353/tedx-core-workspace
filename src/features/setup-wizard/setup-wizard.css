@@ -1,6 +1,6 @@
 /* First-run setup, Stage look. Phones: a full-screen sheet. Wider screens: a centred dialog with a
    soft spotlight from the rig. Steps slide a short way in the direction of travel. */
-.setup-scrim { position: fixed; inset: var(--vv-top, 0px) 0 var(--kb, 0px); z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: setup-fade 200ms var(--ease-out) both; }
+.setup-scrim { position: fixed; inset: var(--vv-top, 0px) 0 var(--kb, 0px); z-index: 80; display: grid; place-items: stretch; background: var(--scrim); animation: motion-fade 200ms var(--ease-out) both; }
 .setup-dialog { position: relative; isolation: isolate; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 100%; height: 100%; overflow: hidden; background: var(--s2); color: var(--ink); animation: setup-rise 420ms var(--ease-drawer) both; }
 .setup-dialog::before { content: ''; position: absolute; inset: 0 0 auto; height: 260px; z-index: -1; pointer-events: none; background: radial-gradient(60% 100% at 50% 0%, var(--fill-2), transparent 70%); }
 
@@ -77,11 +77,10 @@
 
 @keyframes setup-step-in { from { opacity: 0; transform: translateX(16px); } }
 @keyframes setup-step-back { from { opacity: 0; transform: translateX(-16px); } }
-@keyframes setup-fade { from { opacity: 0; } }
 @keyframes setup-rise { from { transform: translateY(100%); } }
 @keyframes setup-rise-wide { from { opacity: 0; transform: translateY(16px) scale(.98); } }
 @media (prefers-reduced-motion: reduce) {
-  .setup-dialog, .setup-step, .setup-step[data-direction='back'] { animation-name: setup-fade; animation-duration: 160ms; }
+  .setup-dialog, .setup-step, .setup-step[data-direction='back'] { animation-name: motion-fade; animation-duration: 160ms; }
   .setup-later, .setup-skip, .setup-back { transition: none; }
 }
 .setup-channel .telegram-connect { display: grid; gap: 8px; }

@@ -210,7 +210,7 @@ export function RoomBookingPanel({api,term,request,files,refreshToken,autoOpen=t
       <div className="room-head"><span className="room-head__ic" aria-hidden="true"><DoorOpen size={18}/></span>
         <div><h2 id={prefix+'title'}>Room booking</h2><p className="room-muted">{w.requestTitle} · {w.reference.value} · {w.reference.termLabel}</p></div></div>
     </div>
-    {availability.pending?<p role="status" className="refreshing-hint"><span className="pending-spinner" aria-hidden="true"/>Checking rooms at this time…</p>:null}
+    {availability.pending?<p role="status" className="refreshing-hint"><span className="dot-ring" aria-hidden="true"/>Checking rooms at this time…</p>:null}
     {readFailed?<div role="alert" className="room-note"><p>Couldn't load the room booking. What you typed is still here.</p>
       <Button variant="secondary" size="sm" pending={checking} pendingLabel="Trying again…" onClick={()=>load()}>Try again</Button></div>:null}
     {problem&&!edit?<p role="alert" className="field-error">{problem}</p>:null}

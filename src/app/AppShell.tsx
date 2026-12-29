@@ -96,6 +96,9 @@ function PlainLink({ item, compact = false }: { item: NavigationItem; compact?: 
   </NavLink>
 }
 
+/** "Workspace" is the title of an address with no name of its own. */
+const openingWords = (title: string) => title === 'Workspace' ? 'Opening the page' : `Opening ${title}`
+
 type Spring = { x: number; v: number; t: number; k: number; c: number }
 const spring = (): Spring => ({ x: 0, v: 0, t: 0, k: 520, c: 34 })
 const POP = 'linear(0, 0.174, 0.541, 0.919, 1.187, 1.301, 1.282, 1.182, 1.062, 0.966, 0.914, 0.908, 0.932, 0.969, 1.002, 1.023, 1.029, 1.024, 1.014, 1.003, 0.995, 0.991, 0.992, 0.995, 0.998, 1.001, 1.002, 1.003, 1)'
@@ -222,8 +225,12 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const welcomeSettled = useWelcomeSettled()
 
   const destination = (href: string) => memberPreviewPath ? memberPreviewPath + (href === '/' ? '' : href) : href
-  const path = memberPreviewPath && location.pathname.toLowerCase().startsWith(memberPreviewPath)
-    ? location.pathname.slice(memberPreviewPath.length) || '/' : location.pathname
+  const withoutPreview = (pathname: string) => memberPreviewPath && pathname.toLowerCase().startsWith(memberPreviewPath)
+    ? pathname.slice(memberPreviewPath.length) || '/' : pathname
+  const path = withoutPreview(location.pathname)
+  // The page someone just asked for. The menu and the bottom bar move to it at once, before it has opened.
+  const goingTo = navigation.state !== 'idle' && navigation.location.pathname !== location.pathname ? navigation.location : null
+  const headed = goingTo ?? location
   const visible = getVisibleNavigation(context)
   const presentation = validSitePresentation(sitePresentation) ? sitePresentation : undefined
   const worded = presentation ? applyNavigationPresentation(visible, presentation) : visible
@@ -233,7 +240,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
   const units = useShellUnits(live && !guest ? gateway?.tasks?.myUnits : undefined, workspace?.termId, workspace?.memberId)
   const menu = getMenu(context, units).map(group => ({ ...group, entries: group.entries.map(entry => ({ ...entry, href: destination(entry.href), label: presentation?.labels[entry.id] ?? entry.label })) }))
   const bar = getPhoneBar(context, menu)
-  const active = activeEntry(path, location.search, menu)
+  const active = activeEntry(withoutPreview(headed.pathname), headed.search, menu)
   const approving = useApproveCount(live && menu.some(group => group.entries.some(entry => entry.id === 'approve')) ? gateway : undefined, workspace?.termId, path)
   const counts: Record<string, number> = { approve: approving, developer: developerBadge.attention }
   const [allPages, setAllPages] = useState(false)
@@ -342,7 +349,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
               <Search className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /><span className="header-search__label">{guest ? 'Find a page' : 'Find anything, or ask TEDx a question'}</span><kbd className="header-search__kbd">{shortcut}</kbd>
             </button> : null}
             <div className="account-summary">
-              {checking && live ? <span className="access-check" aria-hidden="true"><span className="access-check__line" />Checking access</span> : null}
+              {checking && live ? <span className="access-check" aria-hidden="true"><span className="dot-ring" />Checking access</span> : null}
               {/* The one spoken announcement for the session check; the visual chip above is hidden from screen readers. */}
               {live ? <span className="visually-hidden" role="status">{checking ? 'We\'re checking your access. You can\'t save for a moment, but your edits stay here.' : ''}</span> : null}
               {signOutError ? <span className="access-check access-check--error" role="alert">Sign-out failed. Please try again from Settings.</span> : null}
@@ -356,9 +363,9 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
           </header>
           <main className="workspace-main" id="main-content" tabIndex={-1} ref={mainRef} aria-busy={navigation.state !== 'idle'}>
             {/* The current page stays mounted while the next one loads, so filters, scroll and drafts survive. */}
-            {navigation.state !== 'idle' ? <div className="route-progress" aria-hidden="true" /> : null}
+            {navigation.state !== 'idle' && !goingTo ? <div className="route-progress" aria-hidden="true" /> : null}
             {/* Only for another page: a filter or a tab on this one keeps just the thin line. */}
-            <PageLoader active={navigation.state !== 'idle' && navigation.location.pathname !== location.pathname} />
+            <PageLoader active={goingTo !== null} name={goingTo === null ? '' : openingWords(pageTitleFor(withoutPreview(goingTo.pathname), worded).title)} />
             {siteEditor ? <div className="site-editor-slot" ref={siteSlot} hidden={!siteEditing}
               onClickCapture={event => { if (event.target instanceof Element && event.target.closest('[data-discard-edits]')) window.setTimeout(() => setSiteEditing(false)) }}>{siteEditor}</div> : null}
             <div key={location.pathname} className="view-enter">{content ?? <Outlet />}</div>
@@ -375,7 +382,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
         entries={guest ? guestItems.map(item => ({ key: item.id, href: item.href, label: item.label, icon: item.id }))
           : [...bar.map(place => ({ key: place.id, href: place.href, label: place.bar ?? place.label, count: counts[place.id], tour: 'nav-' + place.id })),
             { key: 'more', label: 'More', tour: 'nav-more', expanded: allPages, onPress: () => setAllPages(true) }]}
-        active={guest ? guestActive(guestItems, location.pathname) : active === null ? -1 : bar.some(place => place.id === active) ? bar.findIndex(place => place.id === active) : bar.length} />
+        active={guest ? guestActive(guestItems, headed.pathname) : active === null ? -1 : bar.some(place => place.id === active) ? bar.findIndex(place => place.id === active) : bar.length} />
       {!guest ? <Sheet open={allPages} onClose={() => setAllPages(false)} title="All pages" className="all-pages">
         <nav aria-label="All pages"><MenuGroups groups={menu} active={active} counts={counts} onPick={() => setAllPages(false)} /></nav>
       </Sheet> : null}

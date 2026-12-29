@@ -116,7 +116,7 @@ function SearchBody({ api, term, member }: { api: SearchApi; term: string; membe
           placeholder="Try a task, a name, TASK-012 or a room" role="combobox" aria-expanded={flat.length > 0} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           onChange={event => { setQ(event.target.value); setActive(-1) }} onKeyDown={keys} />
-        {searching ? <span className="find-spinner" aria-hidden="true" /> : null}
+        {searching ? <span className="dot-ring" aria-hidden="true" /> : null}
         {q ? <button type="button" className="icon-button find-page__clear" aria-label="Clear the search" onClick={() => { setQ(''); setActive(-1); box.current?.focus() }}><X className="icon" size={18} strokeWidth={1.75} aria-hidden="true" /></button> : null}
       </div>
       <div className="find-page__filters" role="radiogroup" aria-label="Show">

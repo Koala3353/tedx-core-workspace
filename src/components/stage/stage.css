@@ -15,9 +15,9 @@
 .st-morph__icon svg { width: 20px; height: 20px; }
 .button--sm .st-morph__icon svg { width: 16px; height: 16px; }
 .st-morph__spin {
-  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; opacity: 0; pointer-events: none;
-  background: conic-gradient(from 0deg, transparent 0 12%, currentColor 88%, transparent 88%);
-  -webkit-mask: radial-gradient(circle closest-side, transparent 66%, #000 70%); mask: radial-gradient(circle closest-side, transparent 66%, #000 70%);
+  position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; opacity: 0; pointer-events: none;
+  background: conic-gradient(color-mix(in srgb, currentColor 16%, transparent) 8%, currentColor 96%, color-mix(in srgb, currentColor 16%, transparent));
+  -webkit-mask: var(--dot-ring) center / 100% no-repeat; mask: var(--dot-ring) center / 100% no-repeat;
 }
 .st-morph__done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; color: var(--ink); pointer-events: none; }
 .st-morph__done-in { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }

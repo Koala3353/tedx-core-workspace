@@ -26,12 +26,11 @@
 .fr-submit { padding-top: var(--sp-2); }
 .fr-picker__label { margin: 0 0 var(--sp-2); font-weight: 600; color: var(--ink); }
 
-.fr-sent { display: grid; justify-items: start; gap: var(--sp-3); animation: frIn var(--d-soft) var(--spring-soft) both; }
+.fr-sent { display: grid; justify-items: start; gap: var(--sp-3); animation: motion-card var(--d-soft) var(--spring-soft) both; }
 .fr-sent__icon { color: var(--ok); }
 .fr-sent h2 { margin: 0; font-family: var(--font-display); font-size: var(--fs-h2); letter-spacing: var(--track-head); outline: none; }
 .fr-sent p { margin: 0; color: var(--ink-2); }
 .fr-sent .fr-actions { width: 100%; }
-@keyframes frIn { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 
 /* Images */
 .fr-drop { display: grid; gap: var(--sp-3); justify-items: start; padding: var(--sp-4); border: 1px dashed var(--line-strong); border-radius: var(--r-md); background: var(--fill-1);
@@ -56,8 +55,6 @@
 .fr-thumb__open:active { transform: scale(.96); }
 .fr-thumb__open:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--r-sm); }
 .fr-thumb--busy { display: grid; place-items: center; }
-.fr-spinner { inline-size: 22px; block-size: 22px; border-radius: 50%; border: 2px solid var(--line-strong); border-top-color: var(--ink); animation: frSpin 800ms linear infinite; }
-@keyframes frSpin { to { transform: rotate(360deg); } }
 
 .fr-viewer { display: grid; gap: var(--sp-3); justify-items: center; }
 .fr-viewer__img { display: block; max-inline-size: 100%; padding: 0; border: 0; background: var(--fill-1); border-radius: var(--r-sm); cursor: zoom-in; overflow: hidden; }
@@ -72,11 +69,10 @@
 .fr-viewer__bar .button { gap: var(--sp-1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .fr-sent { animation: frFade 160ms ease both; }
+  .fr-sent { animation: motion-fade 160ms ease both; }
   .fr-thumb__open:active { transform: none; }
   .fr-spinner { animation-duration: 2s; }
 }
-@keyframes frFade { from { opacity: 0; } }
 
 
 /* Report page: the form and My reports side by side on laptops, stacked on phones. */

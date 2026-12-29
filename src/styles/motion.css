@@ -36,15 +36,14 @@
 button:disabled { cursor: not-allowed; }
 button[aria-busy="true"], button[data-pending] { cursor: progress; opacity: .8; }
 
-/* ── Pending state ──────────────────────────────────────────
- * A small ring that inherits the button's text colour. Spins fast: faster spinners feel faster. */
-.pending-spinner {
-  display: inline-block; flex-shrink: 0; width: 1em; height: 1em; border-radius: 50%;
-  border: 2px solid currentColor; border-right-color: transparent; opacity: .9;
-  animation: pending-spin 600ms linear infinite;
-}
+/* ── The small loader ───────────────────────────────────────
+ * Eight dots in a ring with a bright arc running round them: the page loader (DotRing) at text size.
+ * It takes the colour and size of the text next to it. */
+:root { --dot-ring: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Ccircle cx='12' cy='3' r='2.4'/%3E%3Ccircle cx='18.36' cy='5.64' r='2.4'/%3E%3Ccircle cx='21' cy='12' r='2.4'/%3E%3Ccircle cx='18.36' cy='18.36' r='2.4'/%3E%3Ccircle cx='12' cy='21' r='2.4'/%3E%3Ccircle cx='5.64' cy='18.36' r='2.4'/%3E%3Ccircle cx='3' cy='12' r='2.4'/%3E%3Ccircle cx='5.64' cy='5.64' r='2.4'/%3E%3C/svg%3E"); }
+.dot-ring { position: relative; display: inline-block; flex: none; width: 1.15em; height: 1.15em; overflow: hidden; vertical-align: -.2em; -webkit-mask: var(--dot-ring) center / 100% no-repeat; mask: var(--dot-ring) center / 100% no-repeat; }
+.dot-ring::before { content: ''; position: absolute; inset: 0; background: conic-gradient(color-mix(in srgb, currentColor 16%, transparent) 8%, currentColor 96%, color-mix(in srgb, currentColor 16%, transparent)); animation: dot-ring 900ms linear infinite; }
 .pending-label { display: inline-flex; align-items: center; gap: 8px; }
-@keyframes pending-spin { to { transform: rotate(360deg); } }
+@keyframes dot-ring { to { transform: rotate(360deg); } }
 
 /* ── Focus ─────────────────────────────────────────────────── */
 :where(.button, .icon-button, .view-tabs__tab, .status-card):focus-visible { outline: 2px solid var(--color-focus); outline-offset: 3px; }
@@ -66,11 +65,11 @@ button[aria-busy="true"], button[data-pending] { cursor: progress; opacity: .8; 
 }
 .view-tabs__tab[aria-selected="true"]::after { transform: scaleX(1); opacity: 1; }
 
-/* ── Panels, editors, dialogs: enter with fade + small rise ── */
+/* ── Entrances, shared by the whole portal ──────────────────
+ * rise: pages, rows, messages. card: a panel or an answer. fade: covers, and everything under reduced motion. */
 @keyframes motion-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes motion-pop { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: none; } }
+@keyframes motion-card { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
 @keyframes motion-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes motion-sheet { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 .reveal-enter { animation: motion-rise var(--motion-enter) var(--ease-out) both; }
 /* Inline status lines and alerts that appear after an action. */
 .workspace-main [role="alert"] { animation: motion-rise 180ms var(--ease-out) both; }
@@ -93,15 +92,11 @@ summary { transition: color var(--motion-hover) ease; }
 
 /* Background refresh: keep content, dim nothing, just a thin hint in the corner. */
 .refreshing-hint { display: inline-flex; align-items: center; gap: 8px; color: var(--color-muted); font-size: .875rem; }
-.refreshing-hint .pending-spinner { width: 12px; height: 12px; border-width: 1.5px; }
-
-/* ── Skeletons: a soft sweep rather than a blink ──────────── */
-@keyframes motion-sweep { from { background-position: 100% 0; } to { background-position: -100% 0; } }
 
 @media (prefers-reduced-motion: reduce) {
   .reveal-enter, .list-enter > li, .workspace-main [role="alert"], details[open] > :not(summary) { animation: none !important; }
   .button:active:not(:disabled):not([aria-busy='true']), .view-tabs__tab:active, .icon-button:active:not(:disabled), .press:active:not(:disabled) { transform: none; }
-  .pending-spinner { animation: pending-spin 1.2s linear infinite !important; }
+  .dot-ring::before { animation: dot-ring 2s linear infinite !important; }
 }
 
 /* ── Phones: long unbroken words (emails, references, URLs) wrap instead of widening the page ── */

@@ -10,7 +10,7 @@
 .hs-unit__heads { margin: 0; color: var(--muted); font-size: var(--fs-sm); line-height: 1.45; }
 
 .hs-list { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; border-radius: var(--r-lg); background: var(--s1); box-shadow: var(--e1); overflow: hidden; }
-.hs-list > li { animation: hs-row-in var(--d-soft, 500ms) var(--spring-soft) both; animation-delay: calc(var(--i, 0) * 24ms); }
+.hs-list > li { animation: motion-rise var(--d-soft, 500ms) var(--spring-soft) both; animation-delay: calc(var(--i, 0) * 24ms); }
 .hs-list > li + li { border-top: 1px solid var(--line); }
 .hs-list--done { background: transparent; box-shadow: none; }
 
@@ -58,10 +58,8 @@
 .hs-card .hs-unit + .hs-unit { padding-top: 8px; }
 .hs-card .hs-list:not(.hs-list--done) { background: transparent; box-shadow: inset 0 0 0 1px var(--line); }
 
-@keyframes hs-fade { from { opacity: 0; } }
 @keyframes hs-pop { from { opacity: 0; transform: scale(.8); } }
-@keyframes hs-row-in { from { opacity: 0; transform: translateY(8px); } }
 @media (prefers-reduced-motion: reduce) {
-  .hs-list > li, .hs-mark--done { animation-name: hs-fade; animation-duration: 120ms; animation-delay: 0ms; animation-timing-function: ease; }
+  .hs-list > li, .hs-mark--done { animation-name: motion-fade; animation-duration: 120ms; animation-delay: 0ms; animation-timing-function: ease; }
   .hs-row, .hs-row__chev { transition: none; }
 }

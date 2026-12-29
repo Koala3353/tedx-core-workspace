@@ -1,17 +1,18 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { MessageSquareText, Search, TriangleAlert } from 'lucide-react'
 import { openDeveloperMessage, type DeveloperMessageDetails } from '../../../features/developer-message/request'
-import { BrokenLampArt, NoAccessArt, OfflineArt, SignalLostArt } from './StageArt'
+import { NoAccessArt, OfflineArt } from './StageArt'
 import { Button } from '../Button'
+import { DotRing } from '../DotRing'
 import { toast } from '../../Toast'
 import { StageEmptyState } from './EmptyState'
 
 /*
  * When something goes wrong (prototype "When something goes wrong"). One family:
- *  - ErrorPage: a whole page failed. Small dark stage, plain words, Try again (the one red
+ *  - ErrorPage: a whole page failed. The loader's ring, come apart, then plain words, Try again (the one red
  *    button), Go to Today, Message the developer (prefilled). Render it inside the app shell.
- *  - NotFoundPage: the 404. An empty stage where a spotlight keeps looking for the page.
+ *  - NotFoundPage: the 404. The same ring with a piece missing.
  *  - InlineError: one section failed; the rest of the page still works.
  *  - OfflineState and NoAccessState: the smaller versions.
  * "Message the developer" opens Request a feature prefilled as a bug report via openDeveloperMessage()
@@ -23,40 +24,6 @@ export function MessageDeveloperButton({ details, label = 'Message the developer
   return <button type="button" className={className} onClick={() => openDeveloperMessage({ topic: 'broken', details })}>
     <MessageSquareText size={16} strokeWidth={1.75} aria-hidden="true" />{label}
   </button>
-}
-
-/** A stage light: a lamp on a rig, one soft beam, haze, a pool of light and the carpet glow. Pauses off screen. */
-export function StageLight({ swing = false, dim = false, haze = 6, pool = true, rig = false }: { swing?: boolean; dim?: boolean; haze?: number; pool?: boolean; rig?: boolean }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const dots = useMemo(() => {
-    let seed = 7
-    const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280
-    return Array.from({ length: haze }, () => ({
-      left: `${(40 + rnd() * 20).toFixed(1)}%`, top: `${(18 + rnd() * 62).toFixed(1)}%`,
-      ['--s' as string]: `${(2 + rnd() * 2.5).toFixed(1)}px`, ['--d' as string]: `${(11 + rnd() * 9).toFixed(1)}s`,
-      ['--dl' as string]: `${(-rnd() * 18).toFixed(1)}s`, ['--dx' as string]: `${(rnd() * 24 - 12).toFixed(1)}px`, ['--o' as string]: (.25 + rnd() * .35).toFixed(2),
-    }))
-  }, [haze])
-  useEffect(() => {
-    const node = ref.current
-    if (!node) return
-    // The pool follows the beam's swing: reach = tan(17deg) x scene height.
-    const fit = () => node.style.setProperty('--reach', (Math.tan(17 * Math.PI / 180) * node.offsetHeight * .86).toFixed(1) + 'px')
-    fit()
-    const size = new ResizeObserver(fit)
-    size.observe(node)
-    const view = new IntersectionObserver(entries => node.classList.toggle('is-paused', !entries.some(e => e.isIntersecting)))
-    view.observe(node)
-    return () => { size.disconnect(); view.disconnect() }
-  }, [])
-  return <div ref={ref} className={`st-light${swing ? ' st-light--swing' : ''}${dim ? ' st-light--dim' : ''}`} aria-hidden="true">
-    <div className="st-light__carpet" />
-    {pool ? <div className="st-light__pool" /> : null}
-    <div className="st-light__beam" />
-    <div className="st-light__haze">{dots.map((style, i) => <i key={i} style={style} />)}</div>
-    <div className="st-light__vig" />
-    {rig ? <><div className="st-light__rig" /><div className="st-light__lamp" /></> : null}
-  </div>
 }
 
 export type ErrorPageProps = {
@@ -96,14 +63,13 @@ export function ErrorPage({ title = "That didn't load.", body = 'Something broke
   const time = new Date().toLocaleTimeString('en-PH', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
   return <section className={`st-error${className ? ' ' + className : ''}`} aria-labelledby={id} role="alert">
     <div className="st-error__scene">
-      <StageLight dim pool={false} haze={6} />
-      <BrokenLampArt width={250} />
+      <DotRing mood="broken" />
     </div>
     <h1 className="st-error__title" id={id} ref={headingRef} tabIndex={-1}>{title}</h1>
     <p className="st-error__body">{body}</p>
     <div className="st-error__actions">
       {onRetry ? <button type="button" className="button" onClick={() => void retry()} disabled={trying} aria-busy={trying || undefined}>
-        {trying ? <><span className="pending-spinner" aria-hidden="true" />Trying again…</> : 'Try again'}
+        {trying ? <><span className="dot-ring" aria-hidden="true" />Trying again…</> : 'Try again'}
       </button> : null}
       <Link className={onRetry ? 'button button--secondary' : 'button'} to={todayHref}>Go to Today</Link>
       <MessageDeveloperButton details={details} />
@@ -148,7 +114,7 @@ export function NotFoundPage({ address, onSearch, todayHref = '/', className }: 
   </div>
   return <section ref={host} className={`st-404${wide ? ' st-404--wide' : ''}${className ? ' ' + className : ''}`} aria-labelledby={id}>
     <div className="st-404__frame">
-      <div className="st-404__scene"><StageLight swing rig haze={wide ? 10 : 6} /></div>
+      <div className="st-404__scene"><DotRing mood="lost" /></div>
       {wide ? copy : null}
     </div>
     {wide ? null : copy}
@@ -185,7 +151,7 @@ export function InlineError({ title, description = 'The rest of the page still w
     </div>
     {onRetry || action || !noDeveloper ? <div className="st-inline__actions">
       {onRetry ? <button type="button" className="button button--secondary" onClick={() => void retry()} disabled={busy} aria-busy={busy || undefined}>
-        {busy ? <><span className="pending-spinner" aria-hidden="true" />Loading…</> : 'Try again'}
+        {busy ? <><span className="dot-ring" aria-hidden="true" />Loading…</> : 'Try again'}
       </button> : null}
       {action}
       {noDeveloper ? null : <MessageDeveloperButton details={{ title, error: details?.error ?? (typeof description === 'string' ? description : undefined), ...details }} />}
@@ -260,8 +226,7 @@ export function OfflinePage({ onRetry, onToday, lastSyncedAt, onSignOut, signing
   }, [])
   return <section className={`st-error st-offline${className ? ' ' + className : ''}`} aria-labelledby={id}>
     <div className="st-error__scene st-offline__scene">
-      <StageLight dim pool={false} haze={5} />
-      <SignalLostArt />
+      <DotRing mood="broken" />
     </div>
     <h1 className="st-error__title" id={id} ref={headingRef} tabIndex={-1}>You're offline.</h1>
     <p className="st-error__body">This device lost its internet connection. Your work here is safe, and we'll reconnect as soon as you're back.</p>

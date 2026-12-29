@@ -298,7 +298,7 @@ function PaletteDialog({ items, seed, initialMode, onClose }: { items: Navigatio
             role="combobox" aria-expanded={options.length > 0} aria-controls={listId} aria-activedescendant={options.length ? `${listId}-${current}` : undefined}
             aria-autocomplete="list" aria-label={mode === 'add' ? 'New task title' : 'Search the workspace'} aria-describedby={statusId}
             maxLength={200} onChange={event => { setQuery(event.target.value); setActive(0) }} />
-          {searching ? <span className="palette__spinner" aria-hidden="true" /> : null}
+          {searching ? <span className="dot-ring" aria-hidden="true" /> : null}
           {query ? <button className="icon-button palette__clear" type="button" aria-label="Clear the search" onClick={() => { setQuery(''); setActive(0); input.current?.focus() }}><RotateCcw className="icon" size={16} strokeWidth={1.75} aria-hidden="true" /></button> : null}
           <button className="icon-button palette__close" type="button" aria-label="Close" onClick={onClose}><X className="icon" size={20} strokeWidth={1.75} aria-hidden="true" /><span className="palette__close-text">Cancel</span></button>
         </div>

@@ -1,64 +1,49 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { useDelayedFlag } from '../lib/useDelayedFlag'
+import { DotRing } from '../components/stage/DotRing'
 import './page-loader.css'
 
 /** Pages that open faster than this never show it. */
 const WAIT = 180
-/** Once it shows, it stays long enough to be seen, so it never flickers. */
-const STAY = 360
-const DOTS = 84
+/** How long the closing fade keeps it mounted. */
+const LEAVE = 260
+
+/** The free space between the header, the bottom bar and the menu: the part of the screen the next page will fill. */
+function freeSpace() {
+  const header = document.querySelector('.workspace-header')?.getBoundingClientRect()
+  const bar = document.querySelector('.spot-bar')?.getBoundingClientRect()
+  return { top: Math.max(0, header?.bottom ?? 0), left: Math.max(0, header?.left ?? 0), bottom: bar?.height ? window.innerHeight - bar.top : 0 }
+}
 
 /**
- * The next page is taking a moment: TEDx-red dots gather into a turning ring in the middle of the screen,
- * the same dots that finish a slide. The current page stays usable underneath, so a tap elsewhere still works.
+ * The next page is taking a moment: the old one clears, and red dots gather into a turning ring in the
+ * middle of the space it left. The header, the menu and the bottom bar stay, so a tap elsewhere still works.
  */
-export function PageLoader({ active }: { active: boolean }) {
+export function PageLoader({ active, name }: { active: boolean; name: string }) {
   const late = useDelayedFlag(active, WAIT)
   const [held, setHeld] = useState(false)
+  // Kept while it fades, because `name` has already moved on by then.
+  const [words, setWords] = useState('')
   useEffect(() => {
-    if (late) { setHeld(true); return }
-    const timer = window.setTimeout(() => setHeld(false), STAY)
+    if (late) { setHeld(true); setWords(name); return }
+    const timer = window.setTimeout(() => setHeld(false), LEAVE)
     return () => clearTimeout(timer)
-  }, [late])
+  }, [late, name])
   return <>
-    <span className="visually-hidden" role="status">{late ? 'Opening the page' : ''}</span>
-    {late || held ? <div className="page-loader" data-leaving={late ? undefined : ''} aria-hidden="true"><Ring /></div> : null}
+    <span className="visually-hidden" role="status">{late ? name : ''}</span>
+    {late || held ? <Curtain leaving={!late} words={late ? name : words} /> : null}
   </>
 }
 
-function Ring() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current, ctx = canvas?.getContext('2d')
-    if (!canvas || !ctx) return
-    const side = canvas.clientWidth, ratio = Math.min(window.devicePixelRatio || 1, 2), mid = side / 2, radius = side * .29
-    canvas.width = canvas.height = Math.round(side * ratio)
-    ctx.scale(ratio, ratio)
-    const style = getComputedStyle(canvas), red = style.getPropertyValue('--accent').trim() || '#EB0028', ink = style.getPropertyValue('--ink').trim() || '#fff'
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const dots = Array.from({ length: DOTS }, (_, i) => ({
-      angle: i / DOTS * Math.PI * 2, far: radius * (i % 6 ? .94 + Math.random() * .14 : 1.14 + Math.random() * .3),
-      size: .9 + Math.random() * 1.2, start: .5 + Math.random() * 1.1, sway: Math.random() * 6.3, colour: i % 7 ? red : ink,
-    }))
-    const began = performance.now()
-    let frame = 0
-    const draw = (now: number) => {
-      const t = still ? 1 : (now - began) / 1000, gather = 1 - Math.pow(1 - Math.min(1, t / .5), 3)
-      ctx.clearRect(0, 0, side, side)
-      for (const d of dots) {
-        // A bright arc runs round the ring, so it reads as moving even at a glance.
-        const turn = still ? 0 : t * 1.5, lead = still ? 1 : (((d.angle - t * 2.6) / (Math.PI * 2)) % 1 + 1) % 1
-        const r = d.far * (1 + (d.start) * (1 - gather)) + (still ? 0 : Math.sin(t * 3 + d.sway) * 1.6)
-        ctx.globalAlpha = gather * (.28 + .72 * lead * lead)
-        ctx.fillStyle = d.colour
-        ctx.beginPath()
-        ctx.arc(mid + Math.cos(d.angle + turn) * r, mid + Math.sin(d.angle + turn) * r, d.size * (.75 + .6 * lead), 0, Math.PI * 2)
-        ctx.fill()
-      }
-      if (!still) frame = requestAnimationFrame(draw)
-    }
-    frame = requestAnimationFrame(draw)
-    return () => cancelAnimationFrame(frame)
+function Curtain({ leaving, words }: { leaving: boolean; words: string }) {
+  const [space, setSpace] = useState(freeSpace)
+  useLayoutEffect(() => {
+    const fit = () => setSpace(freeSpace())
+    fit()
+    window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
   }, [])
-  return <canvas ref={ref} />
+  return <div className="page-loader" data-leaving={leaving ? '' : undefined} style={space} aria-hidden="true">
+    <div className="page-loader__mark"><DotRing /><p>{words}</p></div>
+  </div>
 }

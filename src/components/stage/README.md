@@ -160,7 +160,7 @@ so pages that use it already look right; use the kit directly when you need more
   spotlight sweep. Draws nothing for the first 300ms. `delay={0}` when you already waited.
 - `useLoadingPhase(loading)` returns `'wait' | 'skeleton' | 'ready'`: nothing for 300ms, then the skeleton,
   which stays at least 500ms once shown so it never flickers.
-- `<ProcessingMotif title="Importing 42 people" step="Checking 42 school emails…" progress={0.4} state="running|done" note? />`
+- `<DotRing mood="turning|broken|lost" />` is the page loader's ring. Use `<span className="dot-ring" />` next to text or inside a button.
   long jobs: the red X draws itself, then becomes a green check. Change `step` and it animates in.
 - `<RefreshChip updating={refreshing} />` background refresh: "Updating", then "Up to date", then fades.
 

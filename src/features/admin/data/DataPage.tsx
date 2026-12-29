@@ -114,7 +114,7 @@ export function DataPage({ api }: { api: AdminDataApi }) {
         <input type="search" value={query} placeholder="Search this sheet" onChange={e => setParam('q', e.target.value)} /></label>
       <span className="data-badge st-chip"><Lock size={14} aria-hidden="true" />View only</span>
       <span className="data-toolbar__spacer" />
-      <Button variant="secondary" size="sm" className="data-tool" icon={<RefreshCw size={16} className={busy ? 'data-spin' : undefined} />} onClick={() => setReload(n => n + 1)} disabled={busy}>Refresh</Button>
+      <Button variant="secondary" size="sm" className="data-tool" icon={busy ? <span className="dot-ring" /> : <RefreshCw size={16} />} onClick={() => setReload(n => n + 1)} disabled={busy}>Refresh</Button>
       <Button variant="secondary" size="sm" className="data-tool" icon={<Download size={16} />} onClick={download} disabled={!data || !rows.length}>Download CSV</Button>
     </div>
 

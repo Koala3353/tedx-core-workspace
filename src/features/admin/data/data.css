@@ -9,8 +9,6 @@
 .data-search input { flex: 1; min-width: 0; height: 40px; border: 0; background: none; color: var(--ink); font: inherit; outline: none; }
 .data-badge { min-height: 36px; padding: 0 12px; }
 .data-tool { display: inline-flex; align-items: center; gap: 8px; }
-.data-spin { animation: dataSpin 900ms linear infinite; }
-@keyframes dataSpin { to { transform: rotate(360deg); } }
 
 .data-formula { display: grid; grid-template-columns: 64px 32px minmax(0, 1fr); align-items: center; min-height: 36px;
   border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--s1); font-size: var(--fs-sm); }

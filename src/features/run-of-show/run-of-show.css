@@ -55,7 +55,7 @@
   position: fixed; inset: 0; z-index: 1000; display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--live-bg); color: var(--live-ink); padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
   max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); overflow: auto;
-  animation: ros-fade 200ms var(--ros-ease-out) both;
+  animation: motion-fade 200ms var(--ros-ease-out) both;
 }
 .ros-live__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
 .ros-live__phase { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-weight: 700; font-size: 1.125rem; }
@@ -83,7 +83,7 @@
 .ros-live__tabular { font-variant-numeric: tabular-nums; }
 
 /* Segment changes slide up and fade in; interruptible because each swap is a fresh element. */
-.ros-live__swap { animation: ros-enter 240ms var(--ros-ease-out) both; }
+.ros-live__swap { animation: motion-rise 240ms var(--ros-ease-out) both; }
 
 .ros-live__foot { display: grid; gap: 12px; }
 .ros-live__controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: 12px; }
@@ -102,12 +102,10 @@
 .ros-live__meta { margin: 0; color: var(--live-muted); font-size: var(--fs-sm); }
 .ros-live__meta strong { color: #fbbf24; }
 
-@keyframes ros-fade { from { opacity: 0; } }
-@keyframes ros-enter { from { opacity: 0; transform: translateY(8px); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .ros-live { animation: ros-fade 120ms ease both; }
-  .ros-live__swap { animation: ros-fade 150ms ease both; }
+  .ros-live { animation: motion-fade 120ms ease both; }
+  .ros-live__swap { animation: motion-fade 150ms ease both; }
   .ros-live__control { transition: none; }
   .ros-live__control:active:not(:disabled) { transform: none; }
 }

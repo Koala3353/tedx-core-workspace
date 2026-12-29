@@ -73,7 +73,7 @@ export function AccessDenied({ email, method, onSignOut }: { email?: string; met
     {problem ? <p className="si-note si-note--alert" role="alert">{problem}</p> : null}
     <div className="si-denied__actions">
       <button type="button" className="si-btn si-btn--primary" aria-disabled={busy !== null || undefined} aria-busy={busy === 'switch' || undefined} onClick={() => void leave('switch')}>
-        {busy === 'switch' ? <span className="si-spin" aria-hidden="true" /> : null}
+        {busy === 'switch' ? <span className="dot-ring" aria-hidden="true" /> : null}
         {busy === 'switch' ? 'Signing out…' : 'Try a different account'}
       </button>
       <a className="si-btn si-btn--line" href={developerMailto({ email, method, page: window.location.href })}>Message the developer</a>

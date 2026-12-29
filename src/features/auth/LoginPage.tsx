@@ -49,7 +49,7 @@ export function LoginPage({ gateway }: { gateway: AuthGateway }) {
   // Someone who has used it on this device sees it first; everyone else finds it under Google.
   const hereFirst = passkeys && usedHere && !guestEntry
   const passkeyButton = (look: string) => <button type="button" className={'si-btn ' + look} aria-disabled={keyBusy || undefined} aria-busy={keyBusy || undefined} onClick={() => void usePasskey()}>
-    {keyBusy ? <span className="si-spin" aria-hidden="true" /> : <Fingerprint size={20} strokeWidth={1.9} aria-hidden="true" />}
+    {keyBusy ? <span className="dot-ring" aria-hidden="true" /> : <Fingerprint size={20} strokeWidth={1.9} aria-hidden="true" />}
     {keyBusy ? 'Follow the prompt…' : 'Face ID or fingerprint'}
   </button>
   return <SignInFrame>
@@ -77,7 +77,7 @@ export function LoginPage({ gateway }: { gateway: AuthGateway }) {
             {codeSent ? null : <>
             {!guestEntry ? <p className="si-or">or</p> : null}
             <button type="button" className={guestEntry ? 'si-btn si-btn--primary' : 'si-btn si-btn--line'} aria-disabled={busy || undefined} aria-busy={busy || undefined} onClick={() => void start(denied)}>
-              {busy ? <span className="si-spin" aria-hidden="true" /> : <span className="si-g"><GoogleG /></span>}
+              {busy ? <span className="dot-ring" aria-hidden="true" /> : <span className="si-g"><GoogleG /></span>}
               {busy ? 'Opening Google…' : denied ? 'Use another Google account' : 'Continue with Google'}
             </button>
             {passkeys && !hereFirst && !guestEntry ? passkeyButton('si-btn--line') : null}

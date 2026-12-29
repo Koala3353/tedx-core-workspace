@@ -7,9 +7,6 @@
 .find-page__input:focus, .find-page__input:focus-visible { outline: none; box-shadow: none; }
 .find-page__input::-webkit-search-cancel-button { display: none; }
 .find-page__clear { min-width: var(--tap); min-height: var(--tap); color: var(--muted); }
-.find-spinner { width: 16px; height: 16px; flex: none; border: 2px solid var(--line-strong); border-top-color: var(--ink); border-radius: 50%; animation: find-spin .8s linear infinite; }
-@keyframes find-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .find-spinner { animation: none; border-top-color: var(--muted); } }
 
 /* Filter chips scroll sideways on phones instead of wrapping into a wall. */
 .find-page__filters { display: flex; gap: var(--sp-2); overflow-x: auto; scrollbar-width: none; margin-inline: calc(-1 * var(--sp-1)); padding: 2px var(--sp-1); }
