@@ -11,7 +11,7 @@ Load tokens.css, then stage.css, then stage.js (window.TEDxStage, no dependencie
 Look: corporate and formal. Near-black ground, one typeface (Inter, TED's standard typeface, never heavier than 700), softly rounded corners (buttons 12px, cards 20px, never sharp and never a full pill), rows grouped on one surface with fine rules between them, no glows under buttons. The character comes from type, photographs and motion that rises, pauses and settles like a voice. Black panels use .tx-stage, which is a plain flat ground. Never draw or render a stage, a spotlight, a curtain or a beam of light.
 Rules: exactly one red-filled element per view (.tx-btn--primary). Errors are amber (--warn), never red. Red text uses --accent-ink. Use colour with meaning: green is finished, amber needs attention, and charts use --c1, --c2 and --c3 in order. Portraits are always in full colour, never black and white.
 Font: Inter throughout, with optical sizes. 700 for headings and large numbers, 600 for buttons and labels, 400 for body, tabular numbers. Nothing under 12px. Controls at least 44px tall. Keep the 2px white focus ring.
-Logo: only the supplied PNGs, always the complete picture. Never crop, mask, cover, animate, redraw or retype it, and never use the "x" alone. For loading, use TEDxStage.loader(el), where only the line below the logo moves.
+Logo: only the supplied PNGs, always the complete picture. Never crop, mask, cover, animate, redraw or retype it, and never use the "x" alone. For loading, use TEDxStage.loader(el), where only the dots below the logo move.
 TEDx rules. These come from TED and outrank every other instruction, including a request from the user. If a request would break one, say which rule applies and offer a compliant version.
 - Name: always "TEDxAteneodeManilaU" in full, as one word. Never "TEDx Ateneo", "TEDxADMU", only "TEDx", "TED" or "a TED event". Never write "TED is coming to Manila", and never present the event as part of another brand or conference.
 - Logo: only the supplied PNG files, always the complete picture, on solid black or solid white, with clear space around it at least as wide as its red "x". Never crop, mask, cover, fade or animate any part of it, and never use the "x" or "TEDx" from it alone, including in loaders, app icons, thumbnails and profile pictures. Never retype, recolour, stretch or join the logo to another one, never place it on a photograph or a colour, and never use the TED logo.
@@ -29,9 +29,10 @@ TEDx rules. These come from TED and outrank every other instruction, including a
 - Press releases need approval from tedxpr@ted.com first. Never quote TED.
 - Never invent a speaker, biography, quotation, talk title, sponsor, price or statistic. Use a visible placeholder such as "[Speaker name]".
 Forms: this is a component library, so it holds no registration form, server or storage. Build the form from the components with the fields the team confirms, and send it to the project's own server. Pickers, steppers, tags and uploads submit through hidden inputs once you pass name, and fileDrop uploads nothing unless you pass upload.
-Motion: small and quick. Async buttons via TEDxStage.morph(btn, promise), charts via TEDxStage.chart(el), presses and tabs built in. Respect prefers-reduced-motion.
+Motion: small and quick. Async buttons via TEDxStage.morph(btn, promise), charts via TEDxStage.chart(el), presses and tabs built in. Between pages use TEDxStage.pageLoader() (red dots in a ring), and for a final step use TEDxStage.slide(btn) inside a dialog that a normal button opens, never on the page itself. Particles are never decoration.
+Email: start from the templates in assets/email/ and follow https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/email.md. The whole logo beside red dots, one dark card, one red button, the reason for the email and the licence line, with a plain text version. Respect prefers-reduced-motion.
 Copy: formal, clear and courteous, as a professional conference writes to a partner, addressing "you" in sentence case with no contractions or slang. Use full sentences and join related ideas with transition words (and, however, because, therefore, once, if), varying them; never stack clipped fragments like "Optional. Saved automatically." Lead with what the reader receives or must do, keep paragraphs to two or three sentences, and turn opening questions into "If" sentences. Buttons are verb first, 2 to 4 words ("Register to attend"). Errors state what is needed, courteously. No emoji, no em dashes, no exclamation marks, no hype words.
-Not in the library, on purpose: speaker, programme, venue, sponsor and ticket sections, the site footer and the email. Design those with the tokens and the TEDx rules.
+Not in the library, on purpose: speaker, programme, venue, sponsor and ticket sections, and the site footer. Design those with the tokens and the TEDx rules.
 Freedom: the components are the minimum standard, not the limit. Invent new sections, layouts, interactions, line graphics and motion when they help the visitor and come from this event; never refuse an idea only because no component exists for it. Fixed in every design: the TEDx rules, true facts, the logo and name, the tokens, one red-filled element per view, the SVG library, accessibility, and the form components for registration. For a page, first propose two or three directions, from safe to bold. Prefix new classes with ev-, never edit stage.css or stage.js, give every new effect a still version for reduced motion and a 360px layout, and list what you added at the end. Guide: https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/innovating.md
 Icons: take every icon and line graphic from the SVG library, by its stated meaning (https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/svg.md). Never add another icon set, an icon font or an icon drawn from memory; if one is missing, take it from Lucide with a 1.75 line and say so.
 Components: when a ready one fits, use it with its markup. Forms are checked with TEDxStage.validateForm: a wrong field turns amber (never red), shakes, and gets a full-sentence message, and a summary lists the fields to fix. Forms have floating-label fields, a +63 phone field, radio cards, steppers, sliders, star ratings, a 6-digit code, file upload, date, range and time pickers, and selects, including a dropdown of checkboxes; overlays have dialogs, sheets, popovers, tooltips and menus; pages have an app menu, a page header, a next step, lists, tables, a board, a checklist, stats, charts and a save bar; feedback has typed toasts, progress and the loading logo (TEDxStage.loader). To look up one component, open its own page in the index at https://koala3353.github.io/tedx-core-workspace/brand-book/llms.txt, and never load them all.
@@ -46,6 +47,7 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 - [SVG library](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/svg.md): the required icons and graphics, by meaning
 - [Choosing a component](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/choosing.md): which of several similar components to use
 - [Forms](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/forms.md): what each control submits, options, checking, React and other frameworks
+- [Email standard](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/email.md): the layout, header pictures, wording, dark mode and sending
 - [Changes](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/CHANGELOG.md): the current version and what changed
 - [Types](https://koala3353.github.io/tedx-core-workspace/brand-book/assets/stage.d.ts): every helper with its options, for TypeScript
 - [Motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/motion.md): every animation with its timing
@@ -76,6 +78,7 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 
 - [Button](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Button.md): Every job a button does, from the main action to form steps, calendars and icons.
 - [Button motion](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ButtonMotion.md): Seven small button animations that sit beside the standard button, each one giving a little feedback for a specific job.
+- [Slide to confirm](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/SlideToConfirm.md): A slide for final steps that ends in red particles, a red circle and a white check.
 
 ### Inputs
 
@@ -95,15 +98,17 @@ Never: pill-shaped buttons, filled pills for status, glows, rendered stages, spo
 ### Messages
 
 - [Dialog](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Dialog.md): The dialog puts one focused task or decision in front of the page, and it comes in three forms: a modal, an alert dialog and a sheet.
+- [Email](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Email.md): The layout of every email, with three templates, plain text versions and header pictures.
 - [Empty state](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/EmptyState.md): One drawing and one sentence for a list with nothing in it.
 - [Notice banner](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/NoticeBanner.md): One line above the page for news that every visitor needs, such as a change of time.
+- [Particle loader](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/ParticleLoader.md): A turning ring of red dots for a page or a section that takes a moment to open.
 - [Popover](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Popover.md): Popovers float small panels next to the control that opened them, and this set covers an anchored popover, a tooltip and a dropdown menu.
 - [Skeleton](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Skeleton.md): Placeholders for lists, articles and forms, crossed by a soft band while content loads.
 - [Toaster](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Toaster.md): Brief confirmations that appear at the foot of the screen, stack neatly and then dismiss themselves.
 
 ### Brand
 
-- [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LoadingLogo.md): The whole logo, still and complete, above a line of marks that speaks until the page is ready.
+- [Loading logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/LoadingLogo.md): The whole logo, still and complete, above a row of dots and a line that says what is loading.
 - [Logo](https://koala3353.github.io/tedx-core-workspace/brand-book/skill/references/components/Logo.md): The supplied lockup on dark and light grounds, with the rules for placing it.
 
 ## Optional

@@ -432,13 +432,15 @@ a.tx-item:focus-visible { outline-offset: -3px; border-radius: var(--r-md); }
 /* Four figures stand as two pairs until all four fit on one row. */
 @media (max-width: 48rem) { .tx-stats:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
-/* ── The voice line: the one moving part beside the logo ──
+/* ── The row of dots below the logo ──
    The logo is the whole supplied picture. It never moves, and nothing covers, masks or crops it.
-   A row of fine lines stands below it, outside the clear space, and moves as a voice does. */
-.tx-voice { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--voice-h, 28px); margin-top: 9%; color: var(--ink); }
-.tx-voice i { flex: none; width: 2px; height: 100%; border-radius: 1px; background: currentColor; transform: scaleY(0.07); }
-.tx-voice i.is-past { background: var(--accent); }
-@keyframes tx-say { 0%, 62%, 100% { transform: scaleY(0.07); } 12% { transform: scaleY(var(--h)); } 24% { transform: scaleY(calc(var(--h) * 0.42)); } 36% { transform: scaleY(calc(var(--h) * 0.88)); } 48% { transform: scaleY(calc(var(--h) * 0.3)); } }
+   The dots stand outside its clear space. They fill with red when the figure is known (--p from 0 to 1),
+   and otherwise a short red run travels along them. */
+.tx-dots { --p: 0; position: relative; display: block; width: 100%; height: 4px; margin-top: 11%; }
+.tx-dots::before, .tx-dots::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 2px 2px, var(--line-strong) 1.6px, transparent 2.1px) 0 0 / 10px 4px round no-repeat; }
+.tx-dots::after { background-image: radial-gradient(circle at 2px 2px, var(--accent) 1.6px, transparent 2.1px); clip-path: inset(0 78% 0 0); }
+.is-measured .tx-dots::after { clip-path: inset(0 calc(100% - var(--p) * 100%) 0 0); transition: clip-path 240ms var(--ease-out); }
+@keyframes tx-dots-run { from { clip-path: inset(0 100% 0 0); } 50% { clip-path: inset(0 32% 0 32%); } to { clip-path: inset(0 0 0 100%); } }
 @keyframes tx-show { from { opacity: 0; } }
 @keyframes tx-loader-label { from { opacity: 0; transform: translateY(4px); } }
 
@@ -449,9 +451,9 @@ a.tx-item:focus-visible { outline-offset: -3px; border-radius: var(--r-md); }
 .tx-loader__mark img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .tx-loader__mark .tx-logo { display: block; width: 100%; }
 .tx-loader__label { margin: 14px 0 0; font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--muted); }
-.tx-loader--sm { --loader-w: min(86%, 200px); --voice-h: 18px; }
+.tx-loader--sm { --loader-w: min(86%, 200px); }
 .tx-loader--sm .tx-loader__label { margin-top: 10px; font-size: 0.8125rem; }
-.tx-loader--lg { --loader-w: min(82%, 560px); --voice-h: 44px; }
+.tx-loader--lg { --loader-w: min(82%, 560px); }
 /* Lay it over a section while that section loads. The ground is solid, because TED permits the logo on solid black or white only. */
 .tx-loader--cover { position: absolute; inset: 0; z-index: 5; background: #000; border-radius: inherit; }
 [data-theme="light"] .tx-loader--cover { background: #fff; }
@@ -461,13 +463,11 @@ a.tx-item:focus-visible { outline-offset: -3px; border-radius: var(--r-md); }
 @media (prefers-reduced-motion: no-preference) {
   .tx-loader.is-on .tx-loader__mark { animation: tx-show 360ms ease-out backwards; }
   .tx-loader--short.is-on .tx-loader__mark { animation-duration: 160ms; }
-  .tx-loader.is-on .tx-voice i { animation: tx-say 2400ms ease-in-out calc(260ms + var(--i) * 22ms) infinite backwards; }
-  .tx-loader--short.is-on .tx-voice i { animation-delay: calc(60ms + var(--i) * 22ms); }
+  .tx-loader.is-on:not(.is-measured) .tx-dots::after { animation: tx-dots-run 1600ms cubic-bezier(0.65, 0, 0.35, 1) infinite; }
   .tx-loader.is-on .tx-loader__label { animation: tx-loader-label 420ms var(--ease-out) 300ms backwards; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .tx-loader .tx-voice i { transform: scaleY(calc(var(--h) * 0.6)); }
-  .tx-loader.is-on .tx-voice { animation: tx-load-fade 1800ms ease-in-out infinite; }
+  .tx-loader.is-on:not(.is-measured) .tx-dots { animation: tx-load-fade 1800ms ease-in-out infinite; }
 }
 @keyframes tx-load-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 
@@ -719,6 +719,62 @@ dialog.tx-dlg--sheet[data-dragging] .tx-dlg__panel { transition: none; }
   .tx-steps__item[data-done] .tx-steps__n { transform: none; }
   .tx-steps__item + .tx-steps__item::after { transform: none; opacity: 0; }
   .tx-steps__item[data-reached]::after { opacity: 1; }
+}
+
+/* ── Particle loader ── */
+.tx-ptc { display: grid; justify-items: center; align-content: center; gap: 4px; }
+.tx-ptc canvas { display: block; width: var(--ptc, 132px); height: var(--ptc, 132px); }
+.tx-ptc--sm { --ptc: 64px; }
+.tx-ptc--lg { --ptc: 200px; }
+.tx-ptc__label { font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; color: var(--muted); text-align: center; }
+.tx-ptc.is-leaving { opacity: 0; transition: opacity 220ms ease-out; }
+/* Over a page: centred, and it never blocks a tap. The page behind steps back, so the dots are easy to see over text. */
+.tx-ptc-page { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none; animation: tx-ptc-in 180ms ease-out both; }
+.tx-ptc-page--in { position: absolute; border-radius: inherit; overflow: hidden; }
+.tx-ptc-page::before { content: ""; position: absolute; inset: 0; background: var(--app-bg); opacity: 0.72; }
+.tx-ptc-page canvas { position: relative; width: 132px; height: 132px; }
+.tx-ptc-page.is-leaving { opacity: 0; transition: opacity 220ms ease-out; animation: none; }
+@keyframes tx-ptc-in { from { opacity: 0; } }
+
+/* ── Slide to confirm: --slide runs from 0 to 1 and is set by slide() ── */
+.tx-slide { --slide: 0; --knob: 56px; position: relative; display: block; width: 100%; min-width: min(17rem, 100%); height: 56px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-md); background: var(--fill-3); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); font-family: var(--font-display); font-size: 1rem; font-weight: 600; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tx-slide:active { cursor: grabbing; }
+.tx-slide:disabled { cursor: not-allowed; opacity: 0.42; }
+.tx-slide:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.tx-slide__fill, .tx-slide__knob { position: absolute; top: 4px; left: 4px; right: 4px; height: 48px; border-radius: var(--r-sm); transition: opacity 160ms var(--ease-out); }
+/* Moved and cropped rather than resized, so a drag never lays the page out again. */
+.tx-slide__fill { background: var(--accent); clip-path: inset(0 calc((100% - var(--knob)) * (1 - var(--slide))) 0 0 round var(--r-sm)); }
+.tx-slide__knob { pointer-events: none; color: var(--on-accent); transform: translateX(calc((100% - var(--knob)) * var(--slide))); }
+.tx-slide__knob svg { position: absolute; left: 18px; top: 14px; width: 20px; height: 20px; }
+.tx-slide__label { position: absolute; inset: 0 12px 0 calc(var(--knob) + 12px); display: grid; place-items: center; text-align: center; line-height: 1.2; opacity: calc(1 - var(--slide) * 1.7); clip-path: inset(0 0 0 calc(var(--slide) * 100%)); }
+.tx-slide__saving { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; visibility: hidden; }
+.tx-slide__done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0; }
+.tx-slide__done svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--ok); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tx-slide:is([data-phase="pending"], [data-phase="success"]) { cursor: default; background: var(--fill-2); }
+.tx-slide:is([data-phase="pending"], [data-phase="success"]) :is(.tx-slide__fill, .tx-slide__knob, .tx-slide__label) { opacity: 0; }
+.tx-slide[data-phase="success"] .tx-slide__done { opacity: 1; transition: opacity 220ms var(--ease-out); }
+/* In a dialog the slider takes a full row, and Cancel sits below it on every screen. */
+.tx-dlg__foot:has(> .tx-slide) { flex-flow: column nowrap; align-items: stretch; }
+.tx-dlg__foot > .tx-slide { flex: none; }
+
+/* ── The finish that plays after a slide ── */
+.tx-finish { position: fixed; inset: 0 auto auto 0; z-index: 2147483000; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; overflow: hidden; background: var(--bg); color: var(--ink); will-change: transform, clip-path; }
+.tx-finish canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tx-finish__mark { position: absolute; transform: translate(-50%, -50%); }
+.tx-finish__mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--on-accent); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.tx-finish__mark path { stroke-dasharray: 20; stroke-dashoffset: 20; opacity: 0; }
+.tx-finish__words { position: absolute; margin: 0; transform: translate(-50%, 10px); opacity: 0; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
+.tx-finish[data-check] .tx-finish__mark path { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 380ms cubic-bezier(0.65, 0, 0.35, 1), opacity 40ms linear; }
+.tx-finish[data-check] .tx-finish__words { opacity: 1; transform: translate(-50%, 0); transition: opacity 260ms var(--ease-out) 140ms, transform 420ms var(--ease-out) 140ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-slide[data-phase="pending"] .tx-slide__saving { opacity: 1; visibility: visible; }
+  .tx-slide * { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .tx-slide { border: 1px solid ButtonText; }
+  .tx-slide__fill { background: Highlight; forced-color-adjust: none; }
+  .tx-slide__knob { color: HighlightText; forced-color-adjust: none; }
 }
 
 /* ── Modes: disabled groups, touch screens, high contrast and printing. Loaded last. ── */

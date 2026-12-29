@@ -1,4 +1,4 @@
-<!-- @dsCard group="Brand" height=900 subtitle="The whole logo stays still while a line of marks speaks below it" -->
+<!-- @dsCard group="Brand" height=900 subtitle="The whole logo stays still above a row of dots and one line of text" -->
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loading logo</title>
@@ -24,11 +24,14 @@
 </div>
 <script>
 var S = window.TEDxStage, logo = document.querySelector('#over .tx-logo').cloneNode(true), timer;
-var big = S.loader('#big', { label: 'Loading the page' }), small = S.loader('#small', { label: 'Loading your tasks' });
+var big = S.loader('#big', { label: 'Opening the site' }), small = S.loader('#small', { label: 'Loading your tasks' });
 var known = S.loader('#known', { label: 'Loading your files' }), over = S.loader('#over', { label: 'Loading your tasks', short: true });
 /* The figures here are only an example. On a real page they come from the request. */
 function count() { var p = 0; clearInterval(timer); known.progress(0); timer = setInterval(function () { p += 0.04; known.progress(p); if (p >= 1) clearInterval(timer); }, 140); }
 function cover() { setTimeout(function () { over.done(); }, 2600); }
+/* Change the words when the work really moves on. */
+var lines = ['Opening the site', 'Loading the programme', 'Almost ready'], at = 0;
+setInterval(function () { big.say(lines[at = (at + 1) % lines.length]); }, 2200);
 count(); cover();
 document.querySelector('[data-replay]').onclick = function () {
   big.replay(); small.replay(); known.replay(); count();

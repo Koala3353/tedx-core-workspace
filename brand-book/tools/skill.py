@@ -46,6 +46,7 @@ This file is enough to start. Open the others only when the task calls for them,
 | A new section, component or effect that is not in the book, or a request for something original | `references/innovating.md` |
 | Any wording | `references/language.md` |
 | Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
+| Any email | `references/email.md`, then a template in `assets/email/` |
 | Animation or timing | `references/motion.md` |
 | An exact colour, size or spacing value | search `references/tokens.json`, or read `assets/tokens.css` |
 
@@ -160,7 +161,10 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.multiChoice(el, {{ empty, all }})` for a dropdown of checkboxes, `TEDxStage.combobox(el, {{ options }})`, `TEDxStage.tags(el, {{ options, max }})` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, {{ onConfirm }})`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Placeholders | `.tx-skel` with `TEDxStage.skeleton(el).done(content)` |
-| Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, {{ label, short }})`, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |
+| A page or section is opening | `TEDxStage.pageLoader({{ label }})` with `.start()` and `.stop()`, or `TEDxStage.particles(el, {{ label }})` inside an element |
+| A final step | a normal button that opens a dialog holding `<button class="tx-slide">` + `TEDxStage.slide(btn, {{ action, onConfirm, onDone, doneLabel, onError }})`. Never leave the slider on the page |
+| Email | templates in `assets/email/`, with the rules in `references/email.md` |
+| Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, {{ label, short }})`, `.say(text)` for the line below it, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |
 
 ## Before you finish
 
@@ -185,7 +189,8 @@ for g in dict.fromkeys(i['group'] for i in ix['icons']):
     guide += '\n### %s\n\n' % g + '\n'.join('- `%s`: %s' % (i['name'], i['use']) for i in ix['icons'] if i['group'] == g) + '\n'
 guide += '\n### Graphics\n\n' + '\n'.join('- `%s`: %s' % (x['name'], x['use']) for x in ix['graphics']) + '\n'
 (K/'references'/'svg.md').write_text(guide)
-for n in ('innovating.md', 'choosing.md', 'forms.md', 'CHANGELOG.md'): shutil.copy(P/n, K/'references'/n)
+shutil.rmtree(K/'assets'/'email', ignore_errors=True); shutil.copytree(P/'email', K/'assets'/'email', ignore=shutil.ignore_patterns('small', '.DS_Store'))
+for n in ('innovating.md', 'choosing.md', 'forms.md', 'email.md', 'CHANGELOG.md'): shutil.copy(P/n, K/'references'/n)
 shutil.copy(P/'stage.d.ts', K/'assets'/'stage.d.ts')
 shutil.copy(P/'motion.md', K/'references'/'motion.md')
 shutil.copy(P/'language.md', K/'references'/'language.md')

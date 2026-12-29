@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Slide to confirm</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612291519">
+<link rel="stylesheet" href="../assets/stage.css?v=202612291519">
+<link rel="stylesheet" href="../preview.css?v=202612291519">
+<script src="../assets/stage.js?v=202612291519"></script>
+<style>
+.demo-pop { box-sizing: border-box; width: min(100%, 440px); margin-inline: auto; padding: 24px; border-radius: var(--r-lg); background: var(--s2); box-shadow: var(--e3); }
+</style></head>
+<body>
+<div class="tx-frame">
+  <div class="demo-pop" data-finish>
+    <h3 class="tx-dlg__title">Confirm that you will attend</h3>
+    <p class="tx-dlg__text">Your seat is then held for you. If your plans change, you may still release it.</p>
+    <div class="tx-dlg__foot"><button class="tx-slide" type="button" id="inline"></button></div>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="open">Confirm attendance</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="fail">See a save that fails</button>
+  </div>
+  <p class="tx-cap">The panel shows what the pop-up holds. On a page, a button like the one above opens it.</p>
+</div>
+
+<dialog class="tx-dlg" id="d" aria-labelledby="dt" aria-describedby="dd">
+  <div class="tx-dlg__panel">
+    <h2 class="tx-dlg__title" id="dt">Confirm that you will attend</h2>
+    <p class="tx-dlg__text" id="dd">Your seat is then held for you. If your plans change, you may still release it.</p>
+    <div class="tx-dlg__foot">
+      <button class="tx-slide" type="button" id="slide"></button>
+      <button class="tx-btn tx-btn--quiet tx-btn--block" type="button" data-close data-autofocus>Cancel</button>
+    </div>
+  </div>
+</dialog>
+<script>
+var S = window.TEDxStage, broken = false, dialog = S.dialog('#d');
+/* This wait stands in for your own server. */
+function save() { return new Promise(function (ok, no) { setTimeout(function () { if (broken) no(new Error('offline')); else ok(); }, 900); }); }
+var inline = S.slide('#inline', { action: 'confirm attendance', doneLabel: 'Confirmed', onConfirm: function () { broken = false; return save(); }, onDone: function () { setTimeout(function () { inline.reset(); }, 300); } });
+var slide = S.slide('#slide', {
+  action: 'confirm attendance', doneLabel: 'Confirmed', onConfirm: save,
+  onDone: function () { dialog.close(); },
+  onError: function () { dialog.close(); S.toaster.error('Your attendance was not saved, because the connection failed. Please try again.'); }
+});
+document.getElementById('open').onclick = function () { broken = false; slide.reset(); dialog.open(this); };
+document.getElementById('fail').onclick = function () { broken = true; slide.reset(); dialog.open(this); };
+</script>
+</body>
+</html>

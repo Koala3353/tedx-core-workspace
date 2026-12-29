@@ -1,0 +1,18 @@
+Your seat is reserved
+
+Thank you for registering, {{first_name}}. Your place is confirmed, and the details for the day are set out below.
+
+TEDxAteneodeManilaU 2027
+Saturday, 17 April 2027
+Leong Hall, Ateneo de Manila University
+
+Doors open: 1:00 PM, Manila time
+Name: {{full_name}}
+Reference: {{reference}}
+
+View your registration: {{registration_url}}
+
+--
+TEDxAteneodeManilaU
+You received this email because you registered for TEDxAteneodeManilaU.
+This independent TEDx event is operated under license from TED.

@@ -1,4 +1,4 @@
-/* Photograph every preview for the library cards. Needs Google Chrome and the local preview server.
+/* Photograph every preview for the library cards. Needs a headless browser in CHROME (never your everyday Google Chrome) and the local preview server.
    Usage: node tools/thumbs.mjs http://localhost:5191/brand-book/ [Name ...]   then rebuild with tools/site.py.
    If Chrome closes part way through, run it again with the names that are left. */
 import { spawn } from 'node:child_process';
@@ -14,7 +14,7 @@ const OPEN = { Dialog: '#o1', Popover: '#mt', Toast: '#t1', Toaster: '#ok,#info,
 const WAIT = { LoadingLogo: 1500, DateRangePicker: 1800 };
 const names = only.length ? only : readdirSync(join(ROOT, 'project', 'components')).filter((n) => /^[A-Z]/.test(n) && n !== 'Cover');
 const tmp = mkdtempSync(join(tmpdir(), 'thumbs-')), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--user-data-dir=' + join(tmp, 'p'), '--remote-debugging-port=' + PORT + '', 'about:blank'], { stdio: 'ignore' });
+const chrome = spawn(process.env.CHROME, ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--user-data-dir=' + join(tmp, 'p'), '--remote-debugging-port=' + PORT + '', 'about:blank'], { stdio: 'ignore' });
 try {
   let list; for (let i = 0; i < 40 && !list; i++) { await sleep(250); list = await fetch('http://127.0.0.1:' + PORT + '/json').then((r) => r.json()).catch(() => null); }
   const ws = new WebSocket(list.find((t) => t.type === 'page').webSocketDebuggerUrl); await new Promise((r) => { ws.onopen = r; });

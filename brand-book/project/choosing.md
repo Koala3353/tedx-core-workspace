@@ -22,6 +22,7 @@ Several components do similar work, so this page says which one suits each situa
 | The last step of a form | **Button**, primary, with the result as its label | "Submit" |
 | Saving the date | `addToCalendar()`, in **Button** | A link to only one calendar |
 | Several settings on one page | **Save bar** | A Save button beside each setting |
+| A final step, such as finishing or approving | A button that opens a dialog with **Slide to confirm** | A slider left on the page |
 | Something that is hard to undo | Hold to confirm, in **Button motion** | A quiet button with no question |
 | Several actions for one item | A menu, in **Popover** | Four small buttons in a row |
 | A choice between views | **Tabs** | Buttons that look pressed |
@@ -73,7 +74,8 @@ Several components do similar work, so this page says which one suits each situa
 | A button is working | The busy state of **Button** |
 | The page or a section is loading, and its layout is known | **Skeleton** |
 | The length of the wait is known | **Progress** |
-| The layout is not known, the first visit, or a wait of more than two seconds | **Loading logo** |
+| Another page is opening, or the layout is not known | **Particle loader** |
+| The first visit, when the whole site is loading | **Loading logo** |
 
 ## How many at once
 

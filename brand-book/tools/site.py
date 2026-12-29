@@ -32,7 +32,10 @@ BLURB = {
     'Countdown': 'The time that remains until the event, in three sizes.',
     'EmptyState': 'One drawing and one sentence for a list with nothing in it.',
     'Logo': 'The supplied lockup on dark and light grounds, with the rules for placing it.',
-    'LoadingLogo': 'The whole logo, still and complete, above a line of marks that speaks until the page is ready.',
+    'LoadingLogo': 'The whole logo, still and complete, above a row of dots and a line that says what is loading.',
+    'ParticleLoader': 'A turning ring of red dots for a page or a section that takes a moment to open.',
+    'SlideToConfirm': 'A slide for final steps that ends in red particles, a red circle and a white check.',
+    'Email': 'The layout of every email, with three templates, plain text versions and header pictures.',
     'Skeleton': 'Placeholders for lists, articles and forms, crossed by a soft band while content loads.',
     'Status': 'A word with a small mark, so that status never relies on colour alone.',
     'Tabs': 'Underlined tabs that switch between views of the same page.',
@@ -298,6 +301,11 @@ pages.insert(1, {'id': 'svg', 'title': 'SVG library', 'kicker': 'Foundations',
 pages.insert(1, {'id': 'innovating', 'title': 'Designing beyond the book', 'kicker': 'Foundations',
      'lead': 'The components are the minimum standard, not the limit. This page says what stays fixed, what is open, and how to add something new safely.',
      'html': md(re.sub(r'^# .*\n\n[^\n]*\n', '', (P / 'innovating.md').read_text()), 0)})
+pages.append({'id': 'email', 'title': 'Email standard', 'kicker': 'Foundations',
+              'lead': 'Every email uses one layout: the whole logo beside red dots, one dark card and one red button. This page sets the standard and holds the templates.',
+              'html': '<h2 id="templates">Templates</h2><p>The download holds the three templates, their plain text versions and every header picture. The <a href="#/c/email">Email component</a> shows how they look.</p><div class="dl"><a class="tx-btn tx-btn--inverse" href="tedx-email-templates.zip" download>Download the templates (.zip)</a></div>'
+                      + '<h2 id="headers">Header pictures</h2><div class="mailheads">' + ''.join('<figure><img src="assets/email/headers/%s.jpg" width="1120" height="264" loading="lazy" alt="The %s header, with the logo beside red dots"><figcaption>%s.jpg</figcaption></figure>' % (f.stem, f.stem, f.stem) for f in sorted((P / 'email' / 'headers').glob('*.jpg'))) + '</div>'
+                      + md(re.sub(r'^# .*\n\n[^\n]*\n', '', (P / 'email.md').read_text()), 0)})
 pages.append({'id': 'changes', 'title': 'Version and changes', 'kicker': 'Foundations',
               'lead': 'The current version is %s. This page lists what changed, and what to check before you update.' % (P / 'VERSION').read_text().strip(),
               'html': md(re.sub(r'^# .*\n', '', (P / 'CHANGELOG.md').read_text()), 0)})
@@ -336,10 +344,16 @@ with zipfile.ZipFile(OUT / 'tedx-svg-library.zip', 'w', zipfile.ZIP_DEFLATED) as
     for f in sorted((P / 'svg').rglob('*')):
         if f.is_file() and f.name != '.DS_Store': z.write(f, 'tedx-svg-library/' + str(f.relative_to(P / 'svg')))
 
+shutil.copytree(P / 'email', OUT / 'assets' / 'email', ignore=shutil.ignore_patterns('small', '.DS_Store'))
+with zipfile.ZipFile(OUT / 'tedx-email-templates.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+    z.write(P / 'email.md', 'tedx-email-templates/README.md')
+    for f in sorted((OUT / 'assets' / 'email').rglob('*')):
+        if f.is_file(): z.write(f, 'tedx-email-templates/' + str(f.relative_to(OUT / 'assets' / 'email')))
+
 theme_js = "document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));"
 for c in comps:
     raw = (P / 'components' / c['dir'] / 'preview.html').read_text().split('\n', 1)[1]
-    raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Calendar and time',) or c['dir'] in ('Select', 'Dialog', 'Popover') else ''))
+    raw = raw.replace('<html lang="en">', '<html lang="en" data-theme="dark"%s>' % (' data-align="top"' if c['group'] in ('Calendar and time',) or c['dir'] in ('Select', 'Dialog', 'Popover', 'Email') else ''))
     raw = raw.replace('</title>', '</title>\n<meta name="robots" content="noindex">\n<script>%s</script>\n<link rel="stylesheet" href="../assets/tokens.css?v=%s">\n<link rel="stylesheet" href="../assets/stage.css?v=%s">\n<link rel="stylesheet" href="../preview.css?v=%s">\n<script src="../assets/stage.js?v=%s"></script>' % (theme_js, VERSION, VERSION, VERSION, VERSION), 1)
     raw = raw.replace('/_sample/', '../assets/samples/').replace(LOGO_DARK, '../assets/tedx-logo-on-dark.png').replace(LOGO_LIGHT, '../assets/tedx-logo-on-light.png')
     (OUT / 'previews' / (c['dir'] + '.html')).write_text(raw)
@@ -401,6 +415,7 @@ llms = ['# TEDxAteneodeManilaU Stage', '',
         '- [SVG library](%ssvg.md): the required icons and graphics, by meaning' % REF,
         '- [Choosing a component](%schoosing.md): which of several similar components to use' % REF,
         '- [Forms](%sforms.md): what each control submits, options, checking, React and other frameworks' % REF,
+        '- [Email standard](%semail.md): the layout, header pictures, wording, dark mode and sending' % REF,
         '- [Changes](%sCHANGELOG.md): the current version and what changed' % REF,
         '- [Types](%sassets/stage.d.ts): every helper with its options, for TypeScript' % SITE,
         '- [Motion](%smotion.md): every animation with its timing' % REF,
@@ -414,7 +429,7 @@ llms += ['## Optional', '',
          '- [Starter kit](%stedx-stage-starter.zip): for a repository' % SITE]
 (OUT / 'llms.txt').write_text('\n'.join(llms) + '\n')
 comp_files = [f.read_text() for f in sorted((K / 'references' / 'components').glob('*.md')) if f.name != 'INDEX.md']
-full = [skill_md, '\n---\n', tedx_md, '\n---\n', readme, '\n---\n', (P / 'innovating.md').read_text(), '\n---\n', (K / 'references' / 'svg.md').read_text(), '\n---\n', language_md, '\n---\n', (P / 'choosing.md').read_text(), '\n---\n', (P / 'forms.md').read_text(), '\n---\n', motion_md, '\n---\n', '\n\n'.join(comp_files),
+full = [skill_md, '\n---\n', tedx_md, '\n---\n', readme, '\n---\n', (P / 'innovating.md').read_text(), '\n---\n', (K / 'references' / 'svg.md').read_text(), '\n---\n', language_md, '\n---\n', (P / 'choosing.md').read_text(), '\n---\n', (P / 'forms.md').read_text(), '\n---\n', (P / 'email.md').read_text(), '\n---\n', motion_md, '\n---\n', '\n\n'.join(comp_files),
         '\n---\n# Tokens (JSON)\n\n```json\n' + json.dumps(tokens, indent=1) + '\n```\n']
 (OUT / 'llms-full.txt').write_text('\n'.join(full))
 

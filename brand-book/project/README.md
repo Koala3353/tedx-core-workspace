@@ -55,7 +55,7 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 
 Motion carries the character of the brand, so it is deliberate: things rise, come into focus and settle. Around it, the layout stays still and formal. The full catalogue is in the **Motion** section, and these are the essentials.
 
-- Charts, skeletons and the loading logo use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`). Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
+- Particles mark a page that is opening and a final step that has been saved, and nothing else (see the particle standard in **Motion**). Charts and skeletons use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`). Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
 - A press scales to 0.97 in `d-press` (110ms) and springs back. Hover changes colour only, and only with a mouse.
 - Animate only `transform`, `opacity`, `filter`, `clip-path` and stroke dash offsets.
 - Loops stop when they are no longer needed, and the countdown pauses when the tab is hidden.

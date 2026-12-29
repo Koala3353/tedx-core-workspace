@@ -90,7 +90,13 @@ export interface TEDxStageApi {
   steps(el: Target): Handle & { el: HTMLElement; go(index: number): unknown; next(): unknown; back(): unknown; index(): number };
 
   /* Loading */
-  loader(el: Target, options?: { label?: string; short?: boolean }): Handle & { replay(): void; progress(value: number): void; done(): Promise<void> };
+  particles(el: Target, options?: { label?: string | false }): Handle & { done(): Promise<void> };
+  /** Call start() on every page change. The ring appears only when the wait is noticeable. */
+  pageLoader(options?: { label?: string; within?: Target; wait?: number; stay?: number }): Handle & { start(): void; stop(): void };
+  /** The check forms only after onConfirm resolves. Reject, or resolve false, when the work was not saved. */
+  slide(button: Target<HTMLButtonElement>, options: { action: string; doneLabel?: string; cover?: Target; onConfirm(): Promise<unknown> | boolean | void; onDone?(): void; onError?(error: unknown): void }): Handle & { reset(): void; confirm(): void };
+  finish(from: Target, options?: { label?: string; cover?: Target }): Handle & { gather(): Promise<void>; back(): void; leave(): void };
+  loader(el: Target, options?: { label?: string; short?: boolean }): Handle & { say(text: string): void; replay(): void; progress(value: number): void; done(): Promise<void> };
   skeleton(el: Target, options?: { delay?: number; min?: number; label?: string }): Handle & { done(content?: Target): Promise<HTMLElement | null> };
 
   /* Form fields */

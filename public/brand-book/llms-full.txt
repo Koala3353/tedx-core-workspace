@@ -42,6 +42,7 @@ This file is enough to start. Open the others only when the task calls for them,
 | A new section, component or effect that is not in the book, or a request for something original | `references/innovating.md` |
 | Any wording | `references/language.md` |
 | Homepage, sponsors, email, social, photographs, video, press | `references/tedx-rules.md` |
+| Any email | `references/email.md`, then a template in `assets/email/` |
 | Animation or timing | `references/motion.md` |
 | An exact colour, size or spacing value | search `references/tokens.json`, or read `assets/tokens.css` |
 
@@ -156,7 +157,10 @@ Each row below has its own file in `references/components/`, with the guidelines
 | Selects | `TEDxStage.select(el)` (wraps a real select), `TEDxStage.multiChoice(el, { empty, all })` for a dropdown of checkboxes, `TEDxStage.combobox(el, { options })`, `TEDxStage.tags(el, { options, max })` |
 | Button motion | `TEDxStage.magnetic(btn)`, `TEDxStage.hold(btn, { onConfirm })`, `TEDxStage.copyButton(btn, text)`, `TEDxStage.burst(btn)`, `.tx-btn--shine`, `.tx-btn--arrow`, `.tx-share` |
 | Placeholders | `.tx-skel` with `TEDxStage.skeleton(el).done(content)` |
-| Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |
+| A page or section is opening | `TEDxStage.pageLoader({ label })` with `.start()` and `.stop()`, or `TEDxStage.particles(el, { label })` inside an element |
+| A final step | a normal button that opens a dialog holding `<button class="tx-slide">` + `TEDxStage.slide(btn, { action, onConfirm, onDone, doneLabel, onError })`. Never leave the slider on the page |
+| Email | templates in `assets/email/`, with the rules in `references/email.md` |
+| Loading logo | `.tx-loader` holding the lockup + `TEDxStage.loader(el, { label, short })`, `.say(text)` for the line below it, `.progress(0 to 1)` when the real figure is known, then `.done()` when data arrives. The logo stays whole and still |
 
 ## Before you finish
 
@@ -390,7 +394,7 @@ The event is always "TEDxAteneodeManilaU", written as one word with that casing,
 
 Motion carries the character of the brand, so it is deliberate: things rise, come into focus and settle. Around it, the layout stays still and formal. The full catalogue is in the **Motion** section, and these are the essentials.
 
-- Charts, skeletons and the loading logo use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`). Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
+- Particles mark a page that is opening and a final step that has been saved, and nothing else (see the particle standard in **Motion**). Charts and skeletons use `ease-stage` (`cubic-bezier(0.16, 1, 0.3, 1)`). Interface feedback uses the four springs in `bundle.css`: `spring-snappy` for tabs and press release, `spring-settle` for toggles and values landing, `spring-soft` for sheets and cards opening, and `spring-pop` for a tick appearing.
 - A press scales to 0.97 in `d-press` (110ms) and springs back. Hover changes colour only, and only with a mouse.
 - Animate only `transform`, `opacity`, `filter`, `clip-path` and stroke dash offsets.
 - Loops stop when they are no longer needed, and the countdown pauses when the tab is hidden.
@@ -763,6 +767,7 @@ Several components do similar work, so this page says which one suits each situa
 | The last step of a form | **Button**, primary, with the result as its label | "Submit" |
 | Saving the date | `addToCalendar()`, in **Button** | A link to only one calendar |
 | Several settings on one page | **Save bar** | A Save button beside each setting |
+| A final step, such as finishing or approving | A button that opens a dialog with **Slide to confirm** | A slider left on the page |
 | Something that is hard to undo | Hold to confirm, in **Button motion** | A quiet button with no question |
 | Several actions for one item | A menu, in **Popover** | Four small buttons in a row |
 | A choice between views | **Tabs** | Buttons that look pressed |
@@ -814,7 +819,8 @@ Several components do similar work, so this page says which one suits each situa
 | A button is working | The busy state of **Button** |
 | The page or a section is loading, and its layout is known | **Skeleton** |
 | The length of the wait is known | **Progress** |
-| The layout is not known, the first visit, or a wait of more than two seconds | **Loading logo** |
+| Another page is opening, or the layout is not known | **Particle loader** |
+| The first visit, when the whole site is loading | **Loading logo** |
 
 ## How many at once
 
@@ -895,6 +901,66 @@ useEffect(() => {
 
 ---
 
+# Email standard
+
+Every email comes from the same layout, so a visitor recognises it before reading the sender. The templates are in `assets/email/`, and the **Email** component shows them.
+
+## The layout
+
+| Part | Standard |
+|---|---|
+| Header | One picture, 560 by 132, on solid black. The whole logo stands on the left, and red dots grow into solid red on the right with one white icon on top |
+| Small line above the heading | Optional. A red square marks something that is late or due soon, while everything else stays grey |
+| Heading | One short line that states the news, 32px on laptops and 28px on phones |
+| Text | One to three sentences, 17px |
+| Detail | One block, or two at most: an item with its date as a calendar leaf, a list of facts, numbered steps, or a code |
+| Button | One red button with a verb first. It fills the width on phones |
+| Footer | The event name, why the reader received the email, and the licence line |
+
+The email is a single column of at most 560px. The page is `#000000`, the card is `#141416` with 24px corners, and the blocks inside it are `#1a1a1d` with 16px corners.
+
+## The header picture
+
+- Use one of the supplied pictures in `assets/email/headers/`: `event`, `code`, `reminder`, `welcome`, `news` and `update`. Choose it by the purpose of the email.
+- The logo sits beside the dots, never above them on its own and never on top of them. It is always complete.
+- Never place words, a photograph or a sponsor in the header, and never draw a stage or a light.
+- If the picture cannot be attached, leave the header out and open with the event name in plain text. Never retype the logo.
+
+## Wording
+
+- The subject line states the news in under 50 characters: "Your registration is confirmed".
+- The preview line adds something new, and it does not repeat the subject.
+- Put what the reader needs on the day, such as the date, the time and the venue, in live text and never only in a picture.
+- Follow **Language and tone**: full sentences, joined with transition words, with no emoji, dashes or exclamation marks.
+
+## Dark in every mail app
+
+The email is dark in both light and dark mode, and it is built to survive the changes that mail apps make to colours.
+
+- `color-scheme` is declared as `dark` only, so Apple Mail leaves the email alone.
+- Each background is repeated as a flat `linear-gradient`, because Gmail on iPhone inverts plain colours but not images.
+- Text sits inside the `gmail-screen` and `gmail-diff` pair, which turns inverted text back.
+- Never use red for text. A red square beside light text marks urgency instead, since inverted red cannot be read.
+- Layout uses tables and inline styles, because several mail apps ignore anything newer. Scripts, web fonts and hover effects do not work in email.
+
+## Sending
+
+- Attach the header picture with the content ID `header`. Never load pictures from a web address, because many apps block them.
+- Send HTML and plain text together, and keep the HTML below 100 KB, because Gmail cuts longer messages.
+- Escape every value that a person typed before it goes into the HTML.
+- An email that people can switch off carries a link to that setting in the footer. Confirmations and codes do not need one.
+- The mailing list is used only for this event, and it is never shared with a sponsor.
+
+## Before sending
+
+1. Fill in every `{{field}}`, and search the result for `{{`.
+2. Send a test to Gmail on a phone and on a laptop, and to Apple Mail, in light and dark mode.
+3. Read the plain text version on its own.
+4. Check the date, the time and every link against the website.
+
+
+---
+
 # Motion
 
 This page lists every animation in the library with its timing. Use the helper or class named in each row rather than inventing new curves.
@@ -928,10 +994,19 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 | Moment | What happens | Timing | Helper |
 |---|---|---|---|
-| Loading logo | the logo stays still while the marks below it speak a phrase and pause; `done()` brings them to rest and fades out | 2.4s a phrase, loops | `loader(el, { label, short })` |
-| Loading logo, measured | the marks turn red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
+| Loading logo | the logo stays still while a short red run travels along the dots below it; `done()` fades it out | 1.6s a run, loops | `loader(el, { label, short })` |
+| Loading logo, measured | the dots fill with red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
+| Particle loader | 84 red and white dots gather into a ring, and a bright arc runs round it | waits 180ms, gathers in 500ms, stays for at least 360ms, leaves in 220ms | `pageLoader({ label })`, `particles(el)` |
+| Finish | the red bar breaks into 620 particles that circle while the work is saved, then settle into a red circle; a white check is drawn, and one ripple runs through | about 2.6s in all | `slide(btn, { onConfirm })`, `finish(el)` |
 
-The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the line below it, outside the clear space.
+### The particle standard
+
+- Particles mean one of two things: something is opening, or something final has been saved. They are never decoration.
+- They are small round dots in the accent red, with about one in seven in the text colour. There is no glow, no trail and no other colour.
+- They always form a circle, in the centre of what they cover, and they come to rest or disappear.
+- They are drawn on one canvas, and they stop when the work ends.
+
+The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the dots below it, outside the clear space.
 
 ## Feedback
 
@@ -966,6 +1041,7 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
 - Entrances become a short fade, and bars appear at full length.
 - Skeleton sweeps are hidden, while confetti and nudges are skipped.
+- The particle ring stands still, and the finish is replaced by a plain check.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.
 
@@ -1658,6 +1734,105 @@ document.getElementById('d3f').onsubmit = function (e) {
 ```
 
 
+# Email
+
+The standard layout for every email that the event sends: the whole logo beside red dots, one card, and one red button. It is the layout that the core team dashboard sends with, prepared for the event website.
+
+Three templates are ready in `assets/email/`: a confirmation, a reminder and a code. Each has an HTML file, a plain text version and a header picture. The markup on this page is the confirmation. Read the **Email standard** in the guides before changing one.
+
+**What you provide**
+- A value for each `{{field}}`, escaped for HTML by your own server.
+- The header picture, attached to the message with the content ID `header`, so that nothing loads from the web.
+- The plain text version, sent as the alternative part of the same message.
+
+**Rules**
+- Keep the header, the footer and the licence line in every email.
+- One email has one purpose and one red button.
+- The look is dark in every mail app. Never remove the repeated gradients or the `gmail-screen` wrappers, because they keep the text readable when an app changes the colours.
+- These files are templates only. The library contains no mailing list and sends nothing.
+
+## Working markup
+
+```html
+<!doctype html>
+<!-- Attach headers/event.jpg with the content ID "header". Replace every {{field}} and escape its value. -->
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml" style="color-scheme:dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="format-detection" content="telephone=no,date=no,address=no,email=no">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
+<title>Your registration is confirmed</title>
+<style>
+:root{color-scheme:dark;supported-color-schemes:dark}
+body{margin:0;padding:0;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+a{color:inherit}
+@media (max-width:600px){.px{padding-left:20px!important;padding-right:20px!important}.outer{padding:18px 8px 24px!important}.h1{font-size:28px!important;line-height:33px!important}.btn{width:100%!important;box-sizing:border-box!important;display:block!important}table.btn{display:table!important}}
+/* Gmail on iOS: undo its full colour inversion on text. */
+u + .body .gmail-screen{background:#000;mix-blend-mode:screen}
+u + .body .gmail-diff{background:#000;mix-blend-mode:difference}
+/* Outlook.com dark mode: keep the designed colours. */
+[data-ogsc] .tx{color:#f5f5f2!important}
+[data-ogsc] .t2{color:#cbcbc6!important}
+[data-ogsc] .mt{color:#9a9a94!important}
+[data-ogsb] .bg{background-color:#000000!important}
+[data-ogsb] .card{background-color:#141416!important}
+[data-ogsb] .box{background-color:#1a1a1d!important}
+[data-ogsb] .chip{background-color:#212125!important}
+</style>
+</head>
+<body class="body bg" bgcolor="#000000" style="margin:0;padding:0;background-color:#000000;background-image:linear-gradient(#000000,#000000)">
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;font-size:1px;line-height:1px;color:#000000">Please keep this email, because it holds the details that you need on the day.&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;&#847;&zwnj;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" bgcolor="#000000" style="background-color:#000000;background-image:linear-gradient(#000000,#000000)">
+<tr><td class="outer" align="center" style="padding:32px 12px 40px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px">
+
+<tr><td class="card" bgcolor="#141416" style="background-color:#141416;background-image:linear-gradient(#141416,#141416);border:1px solid #2a2a2f;border-radius:24px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+<tr><td style="background:#000000;border-radius:23px 23px 0 0"><img src="cid:header" width="560" alt="TEDxAteneodeManilaU, x = independently organized TED event" style="display:block;width:100%;height:auto;border:0;border-radius:23px 23px 0 0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:16px;line-height:24px;font-weight:700;color:#f5f5f2"></td></tr>
+<tr><td class="px" style="padding:24px 32px 16px">
+
+<div class="gmail-screen"><div class="gmail-diff"><h1 class="tx h1" style="margin:0 0 12px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:32px;line-height:38px;font-weight:800;letter-spacing:-0.8px;color:#f5f5f2">Your seat is reserved</h1>
+<p class="t2" style="margin:0 0 16px;font-family:Karla,Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:27px;color:#cbcbc6">Thank you for registering, <strong class="tx" style="font-weight:700;color:#f5f5f2">{{first_name}}</strong>. Your place is confirmed, and the details for the day are set out below.</p></div></div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="#1a1a1d" style="margin:4px 0 24px;background-color:#1a1a1d;background-image:linear-gradient(#1a1a1d,#1a1a1d);border:1px solid #2a2a2f;border-radius:18px"><tr><td width="86" valign="middle" style="padding:16px 0 16px 16px"><table role="presentation" width="70" cellpadding="0" cellspacing="0" border="0">
+<tr><td align="center" bgcolor="#EB0028" style="background-color:#EB0028;background-image:linear-gradient(#EB0028,#EB0028);border-radius:12px 12px 0 0;padding:4px 0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:18px;font-weight:700;color:#ffffff">Apr</td></tr>
+<tr><td class="chip" align="center" bgcolor="#2a2a2f" style="background-color:#2a2a2f;background-image:linear-gradient(#2a2a2f,#2a2a2f);border-radius:0 0 12px 12px;padding:4px 0 7px"><div class="gmail-screen"><div class="gmail-diff"><div class="tx" style="font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:28px;line-height:32px;font-weight:800;color:#f5f5f2">17</div><div class="t2" style="font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:16px;color:#cbcbc6">Sat</div></div></div></td></tr></table></td>
+<td width="100%" valign="middle" style="padding:16px 18px"><div class="gmail-screen"><div class="gmail-diff"><div class="tx" style="font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:25px;font-weight:700;letter-spacing:-0.2px;color:#f5f5f2;word-break:break-word;overflow-wrap:anywhere">TEDxAteneodeManilaU 2027</div>
+<div class="mt" style="margin-top:4px;font-family:Karla,Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;color:#9a9a94">Leong Hall, Ateneo de Manila University</div></div></div></td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="box" bgcolor="#1a1a1d" style="margin:4px 0 24px;background-color:#1a1a1d;background-image:linear-gradient(#1a1a1d,#1a1a1d);border:1px solid #2a2a2f;border-radius:16px">
+<tr><td style="padding:3px 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+<td class="mt" style="padding:13px 0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#9a9a94"><div class="gmail-screen"><div class="gmail-diff">Doors open</div></div></td>
+<td class="tx" align="right" style="padding:13px 0 13px 12px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;font-weight:600;color:#f5f5f2;word-break:break-word;overflow-wrap:anywhere"><div class="gmail-screen"><div class="gmail-diff">1:00 PM, Manila time</div></div></td>
+</tr><tr>
+<td class="mt" style="padding:13px 0;border-top:1px solid #2a2a2f;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#9a9a94"><div class="gmail-screen"><div class="gmail-diff">Name</div></div></td>
+<td class="tx" align="right" style="padding:13px 0 13px 12px;border-top:1px solid #2a2a2f;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;font-weight:600;color:#f5f5f2;word-break:break-word;overflow-wrap:anywhere"><div class="gmail-screen"><div class="gmail-diff">{{full_name}}</div></div></td>
+</tr><tr>
+<td class="mt" style="padding:13px 0;border-top:1px solid #2a2a2f;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:22px;color:#9a9a94"><div class="gmail-screen"><div class="gmail-diff">Reference</div></div></td>
+<td class="tx" align="right" style="padding:13px 0 13px 12px;border-top:1px solid #2a2a2f;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:22px;font-weight:600;color:#f5f5f2;word-break:break-word;overflow-wrap:anywhere"><div class="gmail-screen"><div class="gmail-diff">{{reference}}</div></div></td>
+</tr></table></td></tr></table>
+
+<table role="presentation" class="btn" cellpadding="0" cellspacing="0" border="0" style="margin:4px 0 20px"><tr>
+<td align="center" bgcolor="#EB0028" style="background-color:#EB0028;background-image:linear-gradient(#EB0028,#EB0028);border-radius:12px">
+<a href="{{registration_url}}" target="_blank" class="btn" style="display:inline-block;padding:15px 32px;background-color:#EB0028;background-image:linear-gradient(#EB0028,#EB0028);border-radius:12px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:17px;line-height:22px;font-weight:700;color:#ffffff;text-decoration:none">View your registration</a>
+</td></tr></table>
+<div class="gmail-screen"><div class="gmail-diff"><p class="mt" style="margin:0 0 12px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;color:#9a9a94">If the button does not open, <a class="mt" href="{{registration_url}}" target="_blank" style="color:#9a9a94;text-decoration:underline">use this link instead</a>.</p></div></div>
+</td></tr>
+</table>
+</td></tr>
+<tr><td class="px" align="center" style="padding:24px 24px 8px"><div class="gmail-screen"><div class="gmail-diff">
+<p class="t2" style="margin:0 0 8px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:13px;line-height:20px;font-weight:600;color:#cbcbc6">TEDxAteneodeManilaU</p>
+<p class="mt" style="margin:0 0 8px;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#9a9a94">You received this email because you registered for TEDxAteneodeManilaU.</p>
+<p class="mt" style="margin:0;font-family:Inter,system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:12px;line-height:19px;color:#9a9a94">This independent TEDx event is operated under license from TED.</p></div></div>
+</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>
+```
+
+
 # EmptyState
 
 The empty state appears when a list has nothing in it yet. It shows a row of empty seats in fine lines, a title that states the fact, and one sentence that says what happens next.
@@ -1797,24 +1972,25 @@ A list shows items of one kind, one to a row. It is the main way the dashboard s
 
 # Loading logo
 
-The whole logo stays still, and a line of fine marks below it moves as a voice does: it speaks a phrase, pauses, and speaks again until the content is ready. When the length of the wait is known, the marks turn red from left to right instead.
+The whole logo stays still above a row of small dots and one line of text that says what is happening. A short red run travels along the dots while the wait is unknown, and the dots fill with red from left to right when the progress is known. It matches the opening screen of the core team dashboard.
 
 Use it wherever people wait for more than about half a second, such as the first load of the site, a section that fetches tasks, or the moment after someone submits a form. For shorter waits use a skeleton, because a logo that appears only for an instant looks like a fault.
 
 **What you provide:** a `div` with `tx-loader` that holds the logo (`.tx-logo` with both images), and then a call to `TEDxStage.loader(el, { label, short })`. Add `tx-loader--sm` inside cards, `tx-loader--lg` on a full page, and `tx-loader--cover` to lay it over a section while that section loads.
 
 **What it returns**
-- `done()` brings the voice to rest, fades the loader out and removes it. Call it as soon as the data arrives.
-- `progress(0.4)` shows a real figure, both as red marks and in the label. Never call it with an estimate.
+- `say('Loading the programme')` changes the line of text as the work moves on.
+- `done()` fades the loader out and removes it. Call it as soon as the data arrives.
+- `progress(0.4)` shows a real figure, both as red dots and in the label. Never call it with an estimate.
 - `replay()` starts it again.
 
 **Rules**
-- The logo is always the complete supplied picture. It is never cropped, masked, covered, wiped on or shown in parts, and it does not move. Only the line below it moves, outside the clear space.
+- The logo is always the complete supplied picture. It is never cropped, masked, covered, wiped on or shown in parts, and it does not move. Only the dots below it move, outside the clear space.
 - It sits on solid black, or on solid white in the light theme, because TED permits no other ground.
 - Always give a label that says what is loading, such as "Loading your tasks", since screen readers announce it.
-- In a space narrower than 160px, use a loader from **Loaders** instead, because the logo would be too small to read.
+- In a space narrower than 160px, or between two pages, use the **Particle loader** instead, because the logo would be too small to read.
 
-**Reduced motion:** the marks stand still at their full shape and fade gently.
+**Reduced motion:** the dots stand still and fade gently.
 
 ## Working markup
 
@@ -1840,11 +2016,14 @@ Use it wherever people wait for more than about half a second, such as the first
 </div>
 <script>
 var S = window.TEDxStage, logo = document.querySelector('#over .tx-logo').cloneNode(true), timer;
-var big = S.loader('#big', { label: 'Loading the page' }), small = S.loader('#small', { label: 'Loading your tasks' });
+var big = S.loader('#big', { label: 'Opening the site' }), small = S.loader('#small', { label: 'Loading your tasks' });
 var known = S.loader('#known', { label: 'Loading your files' }), over = S.loader('#over', { label: 'Loading your tasks', short: true });
 /* The figures here are only an example. On a real page they come from the request. */
 function count() { var p = 0; clearInterval(timer); known.progress(0); timer = setInterval(function () { p += 0.04; known.progress(p); if (p >= 1) clearInterval(timer); }, 140); }
 function cover() { setTimeout(function () { over.done(); }, 2600); }
+/* Change the words when the work really moves on. */
+var lines = ['Opening the site', 'Loading the programme', 'Almost ready'], at = 0;
+setInterval(function () { big.say(lines[at = (at + 1) % lines.length]); }, 2200);
 count(); cover();
 document.querySelector('[data-replay]').onclick = function () {
   big.replay(); small.replay(); known.replay(); count();
@@ -2114,6 +2293,71 @@ The page header states where the reader is, what the state is and what they can 
   <div class="tx-sect"><h2>Tasks<small>5</small></h2><a href="#">See all</a></div>
 </div>
 <script>document.addEventListener('click', function (e) { if (e.target.closest('a[href^="#"]')) e.preventDefault(); }); /* preview only */</script>
+```
+
+
+# Particle loader
+
+A ring of small red and white dots gathers in the centre and turns while the next page or a section opens. It is the loader of the core team dashboard, and its dots are the same ones that finish **Slide to confirm**.
+
+Use it when a page change or a section takes a noticeable moment and the layout is not known. When the layout is known, use **Skeleton**, and for the first load of the whole site, use **Loading logo**.
+
+**Over a page:** create one with `var loader = TEDxStage.pageLoader({ label })`, call `loader.start()` when someone selects a link, and call `loader.stop()` when the new page is ready. Pass `within` to cover one section, which needs `position: relative`.
+
+- A page that opens within 180ms never shows it, and once it appears it stays for at least 360ms. It therefore never flickers, so call `start()` every time and let the helper decide.
+- The page behind dims a little, and it still accepts taps, so a visitor may change their mind.
+
+**Inside an element:** call `TEDxStage.particles(el, { label })` on an empty element, and then `done()` when the content arrives. Add `tx-ptc--sm` (64px) for a card or `tx-ptc--lg` (200px) for an empty page. The label is shown below the ring, and `label: false` hides it from sight while screen readers still announce the wait.
+
+**Rules**
+- Show one ring at a time, always in the centre of what is loading.
+- The dots are the accent red with a few in the text colour. Never recolour them, add a glow or place the logo inside the ring.
+- Never use it inside a button, because **Button** has its own busy state.
+- Never keep it on screen for effect. It disappears as soon as the content is ready.
+
+**Reduced motion:** the ring appears complete and stands still.
+
+## Working markup
+
+```html
+<style>
+.demo-sizes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 48px; }
+.demo-page { position: relative; min-height: 236px; display: grid; align-content: start; gap: 6px; }
+.demo-page h3, .demo-page p { margin: 0; }
+</style>
+<div class="tx-frame">
+  <div class="demo-sizes">
+    <div class="tx-ptc--sm" id="small"></div>
+    <div id="medium"></div>
+    <div class="tx-ptc--lg" id="large"></div>
+  </div>
+  <div class="tx-card demo-page" id="page">
+    <h3 class="tx-h" id="title">Programme</h3>
+    <p id="text">Doors open at 1:00 PM on Saturday, 17 April 2027.</p>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="slow">Open a slow page</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="fast">Open a fast page</button>
+  </div>
+  <p class="tx-cap">The fast page opens within 180ms, so the ring never appears.</p>
+</div>
+<script>
+var S = window.TEDxStage;
+S.particles('#small', { label: false }); S.particles('#medium', { label: 'Opening the page' }); S.particles('#large', { label: false });
+var loader = S.pageLoader({ within: '#page', label: 'Opening the page' }), venue = false;
+/* The waits here are only an example. On a real page, call stop() when the new page is ready. */
+function open(ms) {
+  loader.start();
+  setTimeout(function () {
+    venue = !venue;
+    document.getElementById('title').textContent = venue ? 'Venue' : 'Programme';
+    document.getElementById('text').textContent = venue ? 'Leong Hall, Ateneo de Manila University.' : 'Doors open at 1:00 PM on Saturday, 17 April 2027.';
+    loader.stop();
+  }, ms);
+}
+document.getElementById('slow').onclick = function () { open(2200); };
+document.getElementById('fast').onclick = function () { open(90); };
+</script>
 ```
 
 
@@ -2440,6 +2684,80 @@ function load() {
   setTimeout(function () { sk.done(slot.querySelector('.tx-list')); }, 2400);
 }
 document.getElementById('again').onclick = load; load();
+</script>
+```
+
+
+# Slide to confirm
+
+A slider for the few actions that are final. When the slide is complete, the red bar breaks into particles that circle while the work is saved, and they then settle into a red circle with a white check that fills the pop-up.
+
+Use it for something finished or accepted, such as completing a task, approving a request or confirming attendance. Everything else remains a **Button**, and an action that removes something uses hold to confirm in **Button motion**, because the finish celebrates and a cancellation does not.
+
+**Never leave a slider on a page.** Show a normal button first, and let it open a **Dialog** that says what will happen and holds the slider with a Cancel button. The slider appears only once someone has chosen the action.
+
+**What you provide:** an empty `<button class="tx-slide">` and then `TEDxStage.slide(btn, { action, onConfirm, onDone, doneLabel, onError })`.
+
+- `action` completes the words "Slide to", for example "confirm attendance".
+- `onConfirm` saves the work and returns a promise. The check forms only after that promise resolves. If it rejects or resolves to `false`, the particles run back into the slider and nothing is marked as done.
+- `onDone` runs once the check has been seen. Close the pop-up or move to the next page there, and never in `onConfirm`.
+- `onError` receives the reason, so tell the visitor what happened and what to do next.
+- `doneLabel` is one or two words below the check, such as "Confirmed".
+
+**What it covers:** the finish fills the dialog, card or next step that holds the slider, or an element marked `data-finish`. Otherwise, it fills the screen. `cover` names another element.
+
+**Rules**
+- The slider counts as the red element of the view, so nothing else in that pop-up is red.
+- Say beforehand whether the action can be undone.
+- Never show the check for work that has not been saved.
+
+**Keyboard and screen readers:** dragging is never required, and the slider announces itself when it needs a second press. A tap, Enter or Space asks for a second press within four seconds, and that second press confirms.
+
+**Reduced motion:** the particles are skipped. The slider shows "Saving" and then a check with the label.
+
+**Without the slider:** `TEDxStage.finish(el, { label })` plays the same finish from any element. Call `gather()` when the work is saved, `back()` when it is not, and `leave()` to fade it out.
+
+## Working markup
+
+```html
+<style>
+.demo-pop { box-sizing: border-box; width: min(100%, 440px); margin-inline: auto; padding: 24px; border-radius: var(--r-lg); background: var(--s2); box-shadow: var(--e3); }
+</style>
+<div class="tx-frame">
+  <div class="demo-pop" data-finish>
+    <h3 class="tx-dlg__title">Confirm that you will attend</h3>
+    <p class="tx-dlg__text">Your seat is then held for you. If your plans change, you may still release it.</p>
+    <div class="tx-dlg__foot"><button class="tx-slide" type="button" id="inline"></button></div>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="open">Confirm attendance</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="fail">See a save that fails</button>
+  </div>
+  <p class="tx-cap">The panel shows what the pop-up holds. On a page, a button like the one above opens it.</p>
+</div>
+
+<dialog class="tx-dlg" id="d" aria-labelledby="dt" aria-describedby="dd">
+  <div class="tx-dlg__panel">
+    <h2 class="tx-dlg__title" id="dt">Confirm that you will attend</h2>
+    <p class="tx-dlg__text" id="dd">Your seat is then held for you. If your plans change, you may still release it.</p>
+    <div class="tx-dlg__foot">
+      <button class="tx-slide" type="button" id="slide"></button>
+      <button class="tx-btn tx-btn--quiet tx-btn--block" type="button" data-close data-autofocus>Cancel</button>
+    </div>
+  </div>
+</dialog>
+<script>
+var S = window.TEDxStage, broken = false, dialog = S.dialog('#d');
+/* This wait stands in for your own server. */
+function save() { return new Promise(function (ok, no) { setTimeout(function () { if (broken) no(new Error('offline')); else ok(); }, 900); }); }
+var inline = S.slide('#inline', { action: 'confirm attendance', doneLabel: 'Confirmed', onConfirm: function () { broken = false; return save(); }, onDone: function () { setTimeout(function () { inline.reset(); }, 300); } });
+var slide = S.slide('#slide', {
+  action: 'confirm attendance', doneLabel: 'Confirmed', onConfirm: save,
+  onDone: function () { dialog.close(); },
+  onError: function () { dialog.close(); S.toaster.error('Your attendance was not saved, because the connection failed. Please try again.'); }
+});
+document.getElementById('open').onclick = function () { broken = false; slide.reset(); dialog.open(this); };
+document.getElementById('fail').onclick = function () { broken = true; slide.reset(); dialog.open(this); };
 </script>
 ```
 

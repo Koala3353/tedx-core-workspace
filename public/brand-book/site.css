@@ -353,3 +353,8 @@ td:first-child { color: var(--ink); font-weight: 600; font-family: var(--font-di
 .gfx__art { display: grid; place-items: center; width: 100%; height: 190px; margin-bottom: 12px; padding: 20px; box-sizing: border-box; border-radius: var(--r-lg); background: #000; color: #f5f5f2; }
 .gfx__art svg { width: 100%; height: 100%; max-height: 150px; } .gfx b { color: var(--ink); } .prose .gfx p { margin: 0 0 12px; font-size: 14px; }
 @media (max-width: 60rem) { .svgs__cols { grid-template-columns: minmax(0, 1fr); gap: 0; } .svgs__one { order: -1; top: 72px; z-index: 3; grid-template-columns: 56px minmax(0, 1fr); gap: 12px; padding: 12px; box-shadow: 0 0 0 1px var(--line-strong); } .svgs__big { height: 56px; border: 0; } .svgs__big svg { width: 36px; height: 36px; } .svgs__acts { grid-column: 1 / -1; grid-template-columns: repeat(3, 1fr); } .svgs__acts .tx-btn { padding-inline: 6px; font-size: 13px; } }
+/* Header pictures on the Email standard page. */
+.mailheads { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; margin: 8px 0 24px; }
+.mailheads figure { margin: 0; }
+.mailheads img { display: block; width: 100%; height: auto; border-radius: var(--r-md); box-shadow: 0 0 0 1px var(--line-strong); }
+.mailheads figcaption { margin-top: 8px; color: var(--muted); font: 500 13px/1.3 var(--font-display); }

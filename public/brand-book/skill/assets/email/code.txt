@@ -1,0 +1,12 @@
+Confirm your email address
+
+Please enter this code on the registration page to continue.
+
+Confirmation code: {{code}}
+
+The code is valid for {{minutes}} minutes. If you did not request it, you may ignore this email, and nothing will change.
+
+--
+TEDxAteneodeManilaU
+You received this email because this address was entered on the TEDxAteneodeManilaU website.
+This independent TEDx event is operated under license from TED.

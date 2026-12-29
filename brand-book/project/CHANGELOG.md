@@ -2,6 +2,19 @@
 
 Version numbers have three parts. The first changes when existing code may need an edit, the second when something is added, and the third when something is fixed. `TEDxStage.version` returns the version in use.
 
+## 6.1.0 (29 December 2026)
+
+The library now has the particles and the email layout that the core team dashboard uses. Existing code needs no edits.
+
+**Added**
+- **Particle loader**: a ring of red dots for a page or a section that takes a moment, with `pageLoader()` and `particles()`.
+- **Slide to confirm**: a slider for final steps that ends in a red circle with a white check, with `slide()` and `finish()`.
+- **Email**: three templates with plain text versions and six header pictures, and the **Email standard** page.
+- `say()` on the loading logo, which changes the line of text.
+
+**Changed**
+- **Loading logo**: a row of dots replaces the line of marks below the logo, so it matches the opening screen of the dashboard.
+
 ## 6.0.0 (27 December 2026)
 
 The library now holds the pieces of the core team dashboard, the buttons and the inputs, and nothing else.

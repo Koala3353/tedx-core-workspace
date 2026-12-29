@@ -1,0 +1,55 @@
+/* ── Particle loader ── */
+.tx-ptc { display: grid; justify-items: center; align-content: center; gap: 4px; }
+.tx-ptc canvas { display: block; width: var(--ptc, 132px); height: var(--ptc, 132px); }
+.tx-ptc--sm { --ptc: 64px; }
+.tx-ptc--lg { --ptc: 200px; }
+.tx-ptc__label { font-family: var(--font-display); font-size: 0.875rem; font-weight: 500; color: var(--muted); text-align: center; }
+.tx-ptc.is-leaving { opacity: 0; transition: opacity 220ms ease-out; }
+/* Over a page: centred, and it never blocks a tap. The page behind steps back, so the dots are easy to see over text. */
+.tx-ptc-page { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; pointer-events: none; animation: tx-ptc-in 180ms ease-out both; }
+.tx-ptc-page--in { position: absolute; border-radius: inherit; overflow: hidden; }
+.tx-ptc-page::before { content: ""; position: absolute; inset: 0; background: var(--app-bg); opacity: 0.72; }
+.tx-ptc-page canvas { position: relative; width: 132px; height: 132px; }
+.tx-ptc-page.is-leaving { opacity: 0; transition: opacity 220ms ease-out; animation: none; }
+@keyframes tx-ptc-in { from { opacity: 0; } }
+
+/* ── Slide to confirm: --slide runs from 0 to 1 and is set by slide() ── */
+.tx-slide { --slide: 0; --knob: 56px; position: relative; display: block; width: 100%; min-width: min(17rem, 100%); height: 56px; padding: 0; overflow: hidden; border: 0; border-radius: var(--r-md); background: var(--fill-3); box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); font-family: var(--font-display); font-size: 1rem; font-weight: 600; cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.tx-slide:active { cursor: grabbing; }
+.tx-slide:disabled { cursor: not-allowed; opacity: 0.42; }
+.tx-slide:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.tx-slide__fill, .tx-slide__knob { position: absolute; top: 4px; left: 4px; right: 4px; height: 48px; border-radius: var(--r-sm); transition: opacity 160ms var(--ease-out); }
+/* Moved and cropped rather than resized, so a drag never lays the page out again. */
+.tx-slide__fill { background: var(--accent); clip-path: inset(0 calc((100% - var(--knob)) * (1 - var(--slide))) 0 0 round var(--r-sm)); }
+.tx-slide__knob { pointer-events: none; color: var(--on-accent); transform: translateX(calc((100% - var(--knob)) * var(--slide))); }
+.tx-slide__knob svg { position: absolute; left: 18px; top: 14px; width: 20px; height: 20px; }
+.tx-slide__label { position: absolute; inset: 0 12px 0 calc(var(--knob) + 12px); display: grid; place-items: center; text-align: center; line-height: 1.2; opacity: calc(1 - var(--slide) * 1.7); clip-path: inset(0 0 0 calc(var(--slide) * 100%)); }
+.tx-slide__saving { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; visibility: hidden; }
+.tx-slide__done { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0; }
+.tx-slide__done svg { flex: none; width: 34px; height: 34px; fill: none; stroke: var(--ok); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.tx-slide:is([data-phase="pending"], [data-phase="success"]) { cursor: default; background: var(--fill-2); }
+.tx-slide:is([data-phase="pending"], [data-phase="success"]) :is(.tx-slide__fill, .tx-slide__knob, .tx-slide__label) { opacity: 0; }
+.tx-slide[data-phase="success"] .tx-slide__done { opacity: 1; transition: opacity 220ms var(--ease-out); }
+/* In a dialog the slider takes a full row, and Cancel sits below it on every screen. */
+.tx-dlg__foot:has(> .tx-slide) { flex-flow: column nowrap; align-items: stretch; }
+.tx-dlg__foot > .tx-slide { flex: none; }
+
+/* ── The finish that plays after a slide ── */
+.tx-finish { position: fixed; inset: 0 auto auto 0; z-index: 2147483000; margin: 0; padding: 0; border: 0; max-width: none; max-height: none; overflow: hidden; background: var(--bg); color: var(--ink); will-change: transform, clip-path; }
+.tx-finish canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tx-finish__mark { position: absolute; transform: translate(-50%, -50%); }
+.tx-finish__mark svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--on-accent); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.tx-finish__mark path { stroke-dasharray: 20; stroke-dashoffset: 20; opacity: 0; }
+.tx-finish__words { position: absolute; margin: 0; transform: translate(-50%, 10px); opacity: 0; font-family: var(--font-display); font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; white-space: nowrap; }
+.tx-finish[data-check] .tx-finish__mark path { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 380ms cubic-bezier(0.65, 0, 0.35, 1), opacity 40ms linear; }
+.tx-finish[data-check] .tx-finish__words { opacity: 1; transform: translate(-50%, 0); transition: opacity 260ms var(--ease-out) 140ms, transform 420ms var(--ease-out) 140ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tx-slide[data-phase="pending"] .tx-slide__saving { opacity: 1; visibility: visible; }
+  .tx-slide * { transition: none !important; }
+}
+@media (forced-colors: active) {
+  .tx-slide { border: 1px solid ButtonText; }
+  .tx-slide__fill { background: Highlight; forced-color-adjust: none; }
+  .tx-slide__knob { color: HighlightText; forced-color-adjust: none; }
+}

@@ -26,6 +26,10 @@ It is a component library for the event website. It holds no registration form, 
    node tools/check.mjs
    ```
 
+   Set `CHROME` to a headless browser first, such as Playwright's `chrome-headless-shell`. Never use your everyday Google Chrome.
+
 5. When a component looks different, take its library picture again with `node tools/thumbs.mjs http://localhost:5191/brand-book Name`, and then build once more.
+
+The email templates come from the portal's own layout, `supabase/functions/email-adapter/layout.ts`. After that layout changes, run `node tools/email.mjs` before step 3.
 
 `tools/design_system.py` prepares the same content for the Claude design system.

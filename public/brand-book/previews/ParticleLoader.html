@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Particle loader</title>
+<meta name="robots" content="noindex">
+<script>document.documentElement.dataset.theme=new URLSearchParams(location.search).get('theme')==='light'?'light':'dark';(function(c){if(c)addEventListener('load',function(){c.split(',').forEach(function(s,i){setTimeout(function(){var e=document.querySelector(s);if(e)e.click();},300+i*200);});});})(new URLSearchParams(location.search).get('open'));</script>
+<link rel="stylesheet" href="../assets/tokens.css?v=202612291519">
+<link rel="stylesheet" href="../assets/stage.css?v=202612291519">
+<link rel="stylesheet" href="../preview.css?v=202612291519">
+<script src="../assets/stage.js?v=202612291519"></script>
+<style>
+.demo-sizes { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 24px 48px; }
+.demo-page { position: relative; min-height: 236px; display: grid; align-content: start; gap: 6px; }
+.demo-page h3, .demo-page p { margin: 0; }
+</style></head>
+<body>
+<div class="tx-frame">
+  <div class="demo-sizes">
+    <div class="tx-ptc--sm" id="small"></div>
+    <div id="medium"></div>
+    <div class="tx-ptc--lg" id="large"></div>
+  </div>
+  <div class="tx-card demo-page" id="page">
+    <h3 class="tx-h" id="title">Programme</h3>
+    <p id="text">Doors open at 1:00 PM on Saturday, 17 April 2027.</p>
+  </div>
+  <div class="tx-row">
+    <button class="tx-btn tx-btn--secondary" type="button" id="slow">Open a slow page</button>
+    <button class="tx-btn tx-btn--quiet" type="button" id="fast">Open a fast page</button>
+  </div>
+  <p class="tx-cap">The fast page opens within 180ms, so the ring never appears.</p>
+</div>
+<script>
+var S = window.TEDxStage;
+S.particles('#small', { label: false }); S.particles('#medium', { label: 'Opening the page' }); S.particles('#large', { label: false });
+var loader = S.pageLoader({ within: '#page', label: 'Opening the page' }), venue = false;
+/* The waits here are only an example. On a real page, call stop() when the new page is ready. */
+function open(ms) {
+  loader.start();
+  setTimeout(function () {
+    venue = !venue;
+    document.getElementById('title').textContent = venue ? 'Venue' : 'Programme';
+    document.getElementById('text').textContent = venue ? 'Leong Hall, Ateneo de Manila University.' : 'Doors open at 1:00 PM on Saturday, 17 April 2027.';
+    loader.stop();
+  }, ms);
+}
+document.getElementById('slow').onclick = function () { open(2200); };
+document.getElementById('fast').onclick = function () { open(90); };
+</script>
+</body>
+</html>

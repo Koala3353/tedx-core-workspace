@@ -31,10 +31,19 @@ The four springs are CSS `linear()` curves in `components/bundle.css`, with a cu
 
 | Moment | What happens | Timing | Helper |
 |---|---|---|---|
-| Loading logo | the logo stays still while the marks below it speak a phrase and pause; `done()` brings them to rest and fades out | 2.4s a phrase, loops | `loader(el, { label, short })` |
-| Loading logo, measured | the marks turn red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
+| Loading logo | the logo stays still while a short red run travels along the dots below it; `done()` fades it out | 1.6s a run, loops | `loader(el, { label, short })` |
+| Loading logo, measured | the dots fill with red from left to right with the real figure | follows the figure | `loader(el).progress(0.4)` |
+| Particle loader | 84 red and white dots gather into a ring, and a bright arc runs round it | waits 180ms, gathers in 500ms, stays for at least 360ms, leaves in 220ms | `pageLoader({ label })`, `particles(el)` |
+| Finish | the red bar breaks into 620 particles that circle while the work is saved, then settle into a red circle; a white check is drawn, and one ripple runs through | about 2.6s in all | `slide(btn, { onConfirm })`, `finish(el)` |
 
-The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the line below it, outside the clear space.
+### The particle standard
+
+- Particles mean one of two things: something is opening, or something final has been saved. They are never decoration.
+- They are small round dots in the accent red, with about one in seven in the text colour. There is no glow, no trail and no other colour.
+- They always form a circle, in the centre of what they cover, and they come to rest or disappear.
+- They are drawn on one canvas, and they stop when the work ends.
+
+The logo itself never moves, and it is never cropped, masked or covered. Motion happens only in the dots below it, outside the clear space.
 
 ## Feedback
 
@@ -69,5 +78,6 @@ The logo itself never moves, and it is never cropped, masked or covered. Motion 
 - Under `prefers-reduced-motion: reduce`, spring durations become 0ms, and `d-base` and `d-fast` become 120ms.
 - Entrances become a short fade, and bars appear at full length.
 - Skeleton sweeps are hidden, while confetti and nudges are skipped.
+- The particle ring stands still, and the finish is replaced by a plain check.
 - Spinners slow down rather than stop, so people can still tell something is happening.
 - Script motion listens for the setting to change (`TEDxStage.onReduced`) and stops or starts with it.
