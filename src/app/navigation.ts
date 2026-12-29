@@ -154,7 +154,7 @@ export function getMenu(context: NavigationContext, units: MenuUnits = null): Me
       approve,
       { id: 'deliverables', label: 'Deliverables', href: '/deliverables', description: 'Event outputs and who owns them', icon: 'deliverables' },
       speakers,
-      { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages to the whole team', icon: 'announcements' },
+      { id: 'announcements', label: 'Announcements', href: '/announcements', description: 'Messages to the team and to committees', icon: 'announcements' },
       ...(has(context, 'reports.view') ? [{ id: 'reports', label: 'Reports', href: '/reports', description: 'Charts of how the work is going', icon: 'reports' }] : []),
     ] })
     groups.push({ id: 'setup', label: 'Setup', entries: [
@@ -186,7 +186,7 @@ export function getPhoneBar(context: NavigationContext, menu: MenuGroup[]): Menu
 
 // Which entry a page lights up: the first id in the list that is in this person's menu.
 const placeOf: [RegExp, string[]][] = [
-  [/^\/(?:announcements|admin\/announcements)(?:\/|$)/, ['announcements', 'overview']],
+  [/^\/announcements(?:\/|$)/, ['announcements', 'overview']],
   [/^\/(?:notifications|overview|search)(?:\/|$)/, ['overview']],
   [/^\/tasks(?:\/|$)/, ['tasks']],
   [/^\/committee\/tasks(?:\/|$)/, ['committee-tasks']],

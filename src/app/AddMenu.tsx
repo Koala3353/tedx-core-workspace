@@ -17,7 +17,7 @@ export function AddMenu({ capabilities }: { capabilities: readonly string[] }) {
       { kind: 'link' as const, label: 'Event or meeting', hint: 'It goes on the shared schedule', to: '/calendar?compose=1', icon: <CalendarPlus {...icon} /> },
     ] : []),
     { kind: 'link', label: 'Request', hint: 'Ask another committee for something', to: '/requests', icon: <Send {...icon} /> },
-    ...(capabilities.includes('admin.configure') ? [{ kind: 'link' as const, label: 'Announcement', hint: 'A message to the whole team', to: '/admin/announcements', icon: <Megaphone {...icon} /> }] : []),
+    ...(manages ? [{ kind: 'link' as const, label: 'Announcement', hint: capabilities.includes('admin.configure') ? 'A message to everyone or one committee' : 'A message to your committee', to: '/announcements/new', icon: <Megaphone {...icon} /> }] : []),
   ]
   return <Menu label="Add something" className="add-menu" triggerClassName="add-menu__button" tour="add" entries={entries}
     trigger={<><Plus className="icon" size={18} strokeWidth={2} aria-hidden="true" /><span className="add-menu__label">Add</span></>} />

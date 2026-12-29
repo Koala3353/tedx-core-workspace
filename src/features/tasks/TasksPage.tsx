@@ -128,7 +128,7 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
     </div> : null}
     {api.list ? <ListToolbar filter={toolbar} label="Search tasks" placeholder="Search by title, TASK-012, person or committee" noun={['task', 'tasks']}
       actions={committee ? <div className="tl-layout"><SegmentedTabs as="radio" size="sm" label="Show tasks as" value={layout} onChange={value => { setLayout(value); safeStorage.set(layoutKey, value) }} options={layouts.map(l => ({ value: l.value, label: l.label }))} /></div> : undefined}
-      count={cards ? 'hidden' : current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
+      count={!cards && !current ? 'hidden' : cards ? 'hidden' : current && !current.error ? { shown: current.total, total: current.unfilteredTotal ?? current.total } : undefined} /> : null}
     {cards ? waiting ? <Skeleton rows={5} label="Loading your committee's tasks" /> : <CommitteeBoard layout={layout === 'person' ? 'person' : 'board'} api={api} termId={context.termId} filters={filters} epoch={reload} onChanged={() => setReload(n => n + 1)} />
       : !current ? <LoadingState title="Loading tasks" rows={4} />
       : current.error ? <ErrorState title="Couldn't load tasks" description="Check your connection and try again." action={<Button variant="secondary" onClick={() => setReload(n => n + 1)}>Try again</Button>} />

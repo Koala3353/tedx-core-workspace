@@ -35,12 +35,12 @@ export function PublisherAccess({api,term,self,initial,changed}:{api:Announcemen
  }
  return <section className="publisher-access" aria-labelledby="publisher-access-title">
   <h2 id="publisher-access-title">Who can post</h2>
-  <p className="ann-meta">PMs can always post to the Core team. You can allow anyone else here and stop it any time.</p>
+  <p className="ann-meta">PMs can post to everyone, and heads can post to their own committee. You can allow anyone else here and stop it any time.</p>
   {access.publishers.length?<ul className="st-list publisher-access__list">{access.publishers.map(p=><li key={p.membershipId+p.targetKind+p.targetId}><div className="st-row">
    <span className="st-row__ic"><Avatar name={p.name} size="sm"/></span>
    <span className="st-row__txt"><span className="st-row__title">{p.name} posts to {p.audience}</span><span className="st-row__meta">Allowed by {p.allowedBy}{p.allowedAt?', '+formatDateTime(p.allowedAt):''}</span></span>
    <Button variant="danger" size="sm" disabled={busy} onClick={()=>stop(p)} aria-label={`Stop ${p.name} posting to ${p.audience}`}>Stop</Button>
-  </div></li>)}</ul>:<p className="publisher-access__none">Only PMs can post right now.</p>}
+  </div></li>)}</ul>:<p className="publisher-access__none">Nobody else has been allowed yet.</p>}
   <div className="publisher-access__form card">
    <h3>Allow someone to post</h3>
    <div className="form-field"><label htmlFor="publisher-person">Person</label>

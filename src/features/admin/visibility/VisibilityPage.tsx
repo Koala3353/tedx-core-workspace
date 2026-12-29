@@ -210,7 +210,7 @@ export function VisibilityPage({ api }: { api: VisibilityApi }) {
       <h2 id={scopeId + '-sec'}><ShieldCheck aria-hidden="true" /> Security</h2>
       <RowList title="Your account" headingLevel={3}>
         <Row icon={<LogOut />} title="Sign out my other devices" meta="Use this if you signed in on a shared or lost phone" onClick={signOutOthers} disabled={!api.signOutOthers} />
-        {d.canManageOrg ? <Row icon={<Megaphone />} title="Who can post announcements" meta="Set on the Announcements page" to="/admin/announcements" /> : null}
+        {d.canManageOrg ? <Row icon={<Megaphone />} title="Who can post announcements" meta="Set on the Announcements page" to="/announcements/new?view=access" /> : null}
       </RowList>
       <RowList title="Change history" count={d.history.length} headingLevel={3}>
         {d.history.length ? d.history.slice(0, 20).map(h => <Row key={h.id} icon={<History />} chevron={false}

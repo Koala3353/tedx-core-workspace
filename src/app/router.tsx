@@ -169,7 +169,7 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/working-together\/handoffs/, HandoffsPage.preload],
   [/^\/working-together\/?$/, WorkingTogetherPage.preload],
   [/^\/announcements\/?$/, Announcements.preload],
-  [/^\/announcements\/[^/]+\/?$/, AnnouncementDetail.preload],
+  [/^\/announcements\/(?!new)[^/]+\/?$/, AnnouncementDetail.preload],
   [/^\/requests\/?$/, CatalogPage.preload],
   [/^\/requests\/mine\/?$/, MyRequestsPage.preload],
   [/^\/search\/?$/, Search.preload],
@@ -197,7 +197,7 @@ const prefetchRules: ReadonlyArray<readonly [RegExp, Preload]> = [
   [/^\/admin\/process\/?$/, ProcessPage.preload],
   [/^\/admin\/layouts\/?$/, LayoutsPage.preload],
   [/^\/admin\/visibility\/?$/, VisibilityPage.preload],
-  [/^\/admin\/announcements\/?$/, AnnouncementPublisher.preload],
+  [/^\/announcements\/(?:new|[^/]+\/edit)\/?$/, AnnouncementPublisher.preload],
 ]
 
 /** Starts downloading the page a navigation opens, alongside its access check instead of after it. */
@@ -577,7 +577,8 @@ export function createAppRoutes(environment: ClientEnvironment, gateway: AuthGat
       ...(gateway.inventory?[{path:'inventory/:inventoryLoanId',element:<InventoryPage api={gateway.inventory} requests={gateway.requests} catalog={gateway.catalog}/>}]:[]),
       {path:'announcements',element:gateway.announcements?<Announcements api={gateway.announcements}/>:<Unavailable title="Announcements"/>},
       {path:'announcements/:announcementId',element:gateway.announcements?<AnnouncementDetail api={gateway.announcements} files={gateway.files}/>:<Unavailable title="Announcement"/>},
-      {path:'admin/announcements',element:gateway.announcements?<AnnouncementPublisher api={gateway.announcements}/>:<Unavailable title="Publishing"/>},
+      ...['announcements/new','announcements/:announcementId/edit'].map(path=>({path,element:gateway.announcements?<AnnouncementPublisher api={gateway.announcements}/>:<Unavailable title="Announcements"/>})),
+      {path:'admin/announcements',element:<MovedPage to="/announcements/new"/>},
       {path:'shared',element:<><PageHeading title="Shared with me" description="Work shared with you."/>
         <SharedWork api={gateway.guests}/><nav className="auth-actions" aria-label="Guest help"><Link className="button button--secondary" to="/account#guest-contacts">Find guest contacts</Link></nav><ContextAnnouncements api={gateway.announcements}/></>},
       {path:'admin/process',element:<><SetupStrip at="/admin/process"/>{gateway.process?<ProcessPage api={gateway.process}/>:<Unavailable title="Process setup"/>}</>},

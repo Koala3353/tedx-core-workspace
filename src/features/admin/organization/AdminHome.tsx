@@ -128,7 +128,7 @@ export function AdminHome({ term, data, process, extraAreas }: {
         {gateway?.turnover ? <Row icon={<Archive />} title="Handover" meta="Pass work to the next person in charge" to="/handover" /> : null}
       </RowList>
       <RowList title="Communication">
-        <Row icon={<Megaphone />} title="Announcements" meta="Post decisions and deadlines" to="/admin/announcements" />
+        <Row icon={<Megaphone />} title="Announcements" meta="Post decisions and deadlines" to="/announcements/new" />
       </RowList>
       {extraAreas}
     </div>

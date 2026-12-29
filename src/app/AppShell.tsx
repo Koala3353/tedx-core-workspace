@@ -12,6 +12,7 @@ import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
 import { Suspense, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { PageLoader } from './PageLoader'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { useDeveloperBadge } from '../features/developer-portal/status'
 import { AddMenu } from './AddMenu'
@@ -352,7 +353,9 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
           </header>
           <main className="workspace-main" id="main-content" tabIndex={-1} ref={mainRef} aria-busy={navigation.state !== 'idle'}>
             {/* The current page stays mounted while the next one loads, so filters, scroll and drafts survive. */}
-            {navigation.state !== 'idle' ? <div className="route-progress" role="progressbar" aria-label="Opening page" /> : null}
+            {navigation.state !== 'idle' ? <div className="route-progress" aria-hidden="true" /> : null}
+            {/* Only for another page: a filter or a tab on this one keeps just the thin line. */}
+            <PageLoader active={navigation.state !== 'idle' && navigation.location.pathname !== location.pathname} />
             {siteEditor ? <div className="site-editor-slot" ref={siteSlot} hidden={!siteEditing}
               onClickCapture={event => { if (event.target instanceof Element && event.target.closest('[data-discard-edits]')) window.setTimeout(() => setSiteEditing(false)) }}>{siteEditor}</div> : null}
             <div key={location.pathname} className="view-enter">{content ?? <Outlet />}</div>
