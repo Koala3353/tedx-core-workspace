@@ -357,6 +357,26 @@ export function telegramDayMessage(link:TelegramLink,items:TelegramItem[],now?:D
   return telegramItemsMessage(link,{title},items,{now,todayButton:true,picture:'bell'})
 }
 
+// An announcement for the whole core team, as posted in the team's group. It has no private buttons, because
+// everyone in the group sees the same message: confirming happens in the workspace. Null when it is malformed.
+export function telegramGroupMessage(link:TelegramLink,value:unknown):TelegramMessage|null {
+  const row=value as {id?:unknown;title?:unknown;body?:unknown;who?:unknown;confirm?:unknown}|null
+  const title=text(row?.title,200),who=text(row?.who,60)
+  if(!title||typeof row?.body!=='string'||typeof row.id!=='string'||!new RegExp('^'+uuid+'$').test(row.id))return null
+  // Paragraphs stay as they were written. A long one is cut at a word, and Telegram folds it.
+  let words=row.body.split('\n').map(line=>line.replace(CONTROL,' ').trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim()
+  if(!words)return null
+  if(words.length>2500)words=words.slice(0,2500).replace(/\s+\S*$/,'')+String.fromCharCode(0x2026)
+  const facts=who?'From '+html(who)+', for the core team':'For the core team'
+  const quoteTag=words.length>700?'<blockquote expandable>':'<blockquote>'
+  return {
+    text:'<b>New announcement</b>\n'+quoteTag+'<b>'+html(title)+'</b>\n'+facts+'\n\n'+html(words)+'</blockquote>'
+      +(row.confirm===true?'\nPlease open it in the workspace to confirm that you have read it.':''),
+    keyboard:workspaceButton(link,'announcements/'+row.id,row.confirm===true?'Open and confirm':'Open announcement'),
+    picture:telegramPicture(link,'news'),
+  }
+}
+
 export const OPEN_LABEL='Open the workspace'
 
 // One button under a message. path is relative to the app base ('' is Today).

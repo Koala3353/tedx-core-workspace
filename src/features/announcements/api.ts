@@ -2,7 +2,7 @@ import type {createSupabaseClient} from '../../lib/supabase'
 import {mapCommandError,type CommandResult} from '../../lib/commands'
 export type Bulletin={version:1|2;title:string;body:string;requiredAck:boolean;pinned:boolean;expiresAt:string;attachments?:string[];guests?:string[]}
 /** `people` is how many others the announcement reaches. */
-export type Target={kind:'term'|'unit';id:string;name:string;people?:number}
+export type Target={kind:'term'|'unit';id:string;name:string;people?:number;/** The Telegram group that gets it too. */telegram?:string}
 export type Options={targets:Target[];attachments:{id:string;name:string;workTitle:string}[];guests:{id:string;name:string;expiresAt:string}[]}
 export type Announcement={id:string;revisionId:string;materialRevisionId:string;version:number;title:string;body?:string;requiredAck:boolean;acknowledged:boolean;acknowledgedAt:string|null;pinned:boolean;expired:boolean;expiresAt:string;publishedAt:string;editedAt?:string|null;publisherName:string;audience:{kind:'core'|'unit'|'shared';id:string|null;name:string};attachments:{assetId:string;workId:string;name:string}[]
  /** Only for people who can change it: what they would edit, and how many people have confirmed it. */

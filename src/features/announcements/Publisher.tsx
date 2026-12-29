@@ -78,7 +78,7 @@ function Form({api,term,options,row}:{api:AnnouncementsApi;term:string;options:O
   if(row)return send({action:'edit',term,id:row.id,definition,version:row.version})
   if(!target)return false
   const reach=target.people===undefined?'':target.people?people(target.people)+' will get a notification.':'Nobody else is in this group yet, so nobody will be notified.'
-  if(!await confirmSheet({title:'Post to '+target.name+'?',body:reach,confirmLabel:'Post',cancelLabel:'Keep editing'}))return false
+  if(!await confirmSheet({title:'Post to '+target.name+'?',body:reach+(target.telegram?' It will also be posted in '+target.telegram+' on Telegram within about 15 minutes.':''),confirmLabel:'Post',cancelLabel:'Keep editing'}))return false
   return send({action:'post',term,target:{kind:target.kind,id:target.id},definition})
  }
 
@@ -102,7 +102,7 @@ function Form({api,term,options,row}:{api:AnnouncementsApi;term:string;options:O
     {options.guests.length?<fieldset className="ann-checks"><legend>Guests you invited</legend>{options.guests.map(g=><label key={g.id}><input type="checkbox" checked={value.guests?.includes(g.id)??false} onChange={e=>pick('guests',g.id,e.target.checked)}/><span>{g.name}</span></label>)}</fieldset>:null}
    </Disclosure>:null}
   </fieldset>
-  {row?<p className="ann-meta">People won't be notified again.{value.requiredAck?' If you change the title, message or files, they\'re asked to confirm it again.':''}</p>:target?.kind==='unit'?<p className="ann-meta">Everyone in {target.name} and the PMs can see it.</p>:null}
+  {row?<p className="ann-meta">People won't be notified again.{value.requiredAck?' If you change the title, message or files, they\'re asked to confirm it again.':''}</p>:target?.kind==='unit'?<p className="ann-meta">Everyone in {target.name} and the PMs can see it.</p>:target?.telegram?<p className="ann-meta">It will also be posted in {target.telegram} on Telegram.</p>:null}
   {m.error?<p className="ann-notice" role="alert">{m.error}</p>:null}
   <div className="ann-actions">
    {m.pending?<Button disabled={m.busy} onClick={()=>send()} pendingLabel="Trying…" successLabel="Done">Try again</Button>

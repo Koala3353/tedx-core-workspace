@@ -10,6 +10,8 @@ export interface TelegramBot {
   // text is Telegram HTML (parse_mode HTML); callers escape member content with html() from telegram-items.ts.
   // picture is the address of a header picture, shown above the text. Without it, or if it cannot load, only the text shows.
   send(chat:string,text:string,keyboard?:TelegramKeyboard,picture?:string):Promise<TelegramOutcome>
+  // Posts in one topic of a group. Kept apart from send, so a personal message can never reach a group.
+  post?(group:{chat:string;thread:number|null},text:string,keyboard:TelegramKeyboard,picture?:string):Promise<TelegramOutcome>
   // Best effort: a failed answer or edit never changes what the button already did.
   answer(callbackId:string,text:string):Promise<boolean>
   // Plain text plus explicit entities (no parse_mode), so the original formatting survives the edit.
@@ -23,6 +25,7 @@ export interface TelegramBot {
 }
 export const telegramBotName=/^[A-Za-z][A-Za-z0-9_]{1,28}bot$/i
 export const telegramChat=/^[1-9][0-9]{0,15}$/
+export const telegramGroup=/^-100[0-9]{5,15}$/
 
 // A header picture is drawn as a large link preview above the text, so the message itself stays plain, editable text.
 const preview=(picture?:string)=>picture&&/^https:\/\/[^\s]{1,400}$/.test(picture)
@@ -42,6 +45,32 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
       body:JSON.stringify(body),
     })
     return {response,result:JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))}
+  }
+  async function deliver(chat:string,text:string,keyboard:TelegramKeyboard|undefined,picture:string|undefined,extra:Record<string,unknown>):Promise<TelegramOutcome> {
+    try {
+      const response=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{
+        method:'POST',headers:{'content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(5000),
+        body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',...extra,link_preview_options:preview(picture),
+          ...(keyboard&&keyboard.length?{reply_markup:{inline_keyboard:keyboard}}:{})}),
+      })
+      // Telegram repeats the whole message back, buttons included.
+      const result=JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))
+      if(response.ok&&result?.ok===true&&Number.isSafeInteger(result.result?.message_id)
+        &&String(result.result?.chat?.id)===chat) return {outcome:'sent'}
+      if(result?.ok===false&&result.error_code===response.status) {
+        if(response.status===403) return {outcome:'relink'}
+        if(response.status===429) {
+          const delay=result.parameters?.retry_after
+          if(Number.isSafeInteger(delay)&&delay>=1&&delay<=3600) return {outcome:'retry',delay}
+          return {outcome:'failed'}
+        }
+        if([400,401,404].includes(response.status)) return {outcome:'failed'}
+      }
+      return {outcome:'uncertain'}
+    } catch {
+      // Telegram has no send idempotency key. The same alert cannot safely be sent again.
+      return {outcome:'uncertain'}
+    }
   }
   return {
     async commands() {
@@ -100,30 +129,11 @@ export function telegramBot(token:string,fetcher:typeof fetch=fetch):TelegramBot
     },
     async send(chat,text,keyboard,picture) {
       if(!telegramChat.test(chat)) return {outcome:'failed'}
-      try {
-        const response=await fetcher('https://api.telegram.org/bot'+token+'/sendMessage',{
-          method:'POST',headers:{'content-type':'application/json'},redirect:'error',signal:AbortSignal.timeout(5000),
-          body:JSON.stringify({chat_id:chat,text,parse_mode:'HTML',protect_content:true,link_preview_options:preview(picture),
-            ...(keyboard&&keyboard.length?{reply_markup:{inline_keyboard:keyboard}}:{})}),
-        })
-        // Telegram repeats the whole message back, buttons included.
-        const result=JSON.parse(new TextDecoder().decode(await bounded(response.body,65536)))
-        if(response.ok&&result?.ok===true&&Number.isSafeInteger(result.result?.message_id)
-          &&String(result.result?.chat?.id)===chat) return {outcome:'sent'}
-        if(result?.ok===false&&result.error_code===response.status) {
-          if(response.status===403) return {outcome:'relink'}
-          if(response.status===429) {
-            const delay=result.parameters?.retry_after
-            if(Number.isSafeInteger(delay)&&delay>=1&&delay<=3600) return {outcome:'retry',delay}
-            return {outcome:'failed'}
-          }
-          if([400,401,404].includes(response.status)) return {outcome:'failed'}
-        }
-        return {outcome:'uncertain'}
-      } catch {
-        // Telegram has no send idempotency key. The same alert cannot safely be sent again.
-        return {outcome:'uncertain'}
-      }
+      return deliver(chat,text,keyboard,picture,{protect_content:true})
+    },
+    async post(group,text,keyboard,picture) {
+      if(!telegramGroup.test(group.chat)||group.thread!==null&&(!Number.isSafeInteger(group.thread)||group.thread<1))return {outcome:'failed'}
+      return deliver(group.chat,text,keyboard,picture,group.thread===null?{}:{message_thread_id:group.thread})
     },
   }
 }

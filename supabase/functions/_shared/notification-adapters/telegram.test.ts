@@ -86,7 +86,7 @@ test('the dispatcher sends the Monday summary once and records it',async()=>{
   },{async send(_,text){sent.push(text);return {outcome:'sent'}},async answer(){return true},async edit(){return true},async me(){return 'TestingBot'}},
   {origin:'https://example.github.io',basePath:'/portal/',secret,encryptionKey})
   const response=await handler(new Request('https://x/',{method:'POST',headers:{'x-telegram-dispatch-secret':secret}}))
-  assert.deepEqual(await response.json(),{bot:'ok',checked:0,sent:0,deferred:0,daily:0,weekly:1,tests:0})
+  assert.deepEqual(await response.json(),{bot:'ok',checked:0,sent:0,deferred:0,daily:0,weekly:1,group:0,tests:0})
   assert.deepEqual(finished,[['telegram_weekly','sent']]);assert.match(sent[0],/<b>2<\/b> tasks are due\./)
 })
 
@@ -118,4 +118,29 @@ test('the bot gets its picture only when it has none',async()=>{
     assert.deepEqual(asked,has?['getUserProfilePhotos']:['getUserProfilePhotos','telegram-bot.jpg','setMyProfilePhoto'])
     if(!has){assert.deepEqual(JSON.parse(form!.get('photo') as string),{type:'static',photo:'attach://picture'});assert.equal((form!.get('picture') as File).size,3)}
   }
+})
+
+test('a core team announcement is posted once in the group topic, escaped and without private buttons',async()=>{
+  const encryptionKey=Buffer.alloc(32,7).toString('base64url'),secret='d'.repeat(40),id=randomUUID()
+  const jobs=[{id,lease:randomUUID(),chat:'-1001234567890',thread:2,title:'GA <moved>',body:'Hello & hi\n\nSee you',confirm:true,who:'Ana'},null]
+  const finished:unknown[]=[],posts:Record<string,unknown>[]=[]
+  const bot=telegramBot('123456:'+'a'.repeat(35),(async(url:string,init:RequestInit)=>{
+    if(!String(url).endsWith('/sendMessage'))return Response.json({ok:true,result:{is_bot:true,username:'TestingBot'}})
+    posts.push(JSON.parse(init.body as string));return Response.json({ok:true,result:{message_id:1,chat:{id:-1001234567890}}})}) as typeof fetch)
+  const handler=await telegramDispatch(async(name,fields)=>{
+    if(name==='telegram_bot_seen')return true
+    if(fields.p_action==='finish'){finished.push(fields.p_outcome);return {recorded:true}}
+    return name==='telegram_group'?jobs.shift()??null:null
+  },bot,{origin:'https://example.github.io',basePath:'/portal/',secret,encryptionKey})
+  const response=await handler(new Request('https://x/',{method:'POST',headers:{'x-telegram-dispatch-secret':secret}}))
+  assert.equal((await response.json()).group,1);assert.deepEqual(finished,['sent']);assert.equal(posts.length,1)
+  assert.equal(posts[0].message_thread_id,2);assert.equal('protect_content' in posts[0],false)
+  assert.match(posts[0].text as string,/GA &lt;moved&gt;[\s\S]*From Ana, for the core team\n\nHello &amp; hi\n\nSee you/)
+  assert.deepEqual((posts[0].reply_markup as {inline_keyboard:unknown}).inline_keyboard,[[{text:'Open and confirm',url:'https://example.github.io/portal/announcements/'+id,style:'danger'}]])
+})
+
+test('a personal message can never go to a group, and a group post never to a person',async()=>{
+  const bot=telegramBot('123456:'+'a'.repeat(35),(async()=>{throw Error('must not be called')}) as unknown as typeof fetch)
+  assert.deepEqual(await bot.send('-1001234567890','Hi'),{outcome:'failed'})
+  assert.deepEqual(await bot.post!({chat:'42',thread:null},'Hi',[]),{outcome:'failed'})
 })

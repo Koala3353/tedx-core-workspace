@@ -1,7 +1,7 @@
 import { importDriveKey,isDriveUuid,openDriveToken } from '../../google-oauth/protocol.ts'
 import { matchesTelegramSecret,type TelegramRpc } from './backend.ts'
 import { validateTelegramOrigin,type TelegramBot,type TelegramOutcome } from './telegram.ts'
-import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramLink,telegramPicture,
+import { parseTelegramItems,TEST_MESSAGE,telegramAlertItemsMessage,telegramAlertMessage,telegramDayMessage,telegramGroupMessage,telegramLink,telegramPicture,
   telegramWeekMessage,workspaceButton,type TelegramLink } from './telegram-items.ts'
 
 type Delivery={id:string;lease:string;chatHash:string;sealedChat:string;mode:'immediate'|'digest'}
@@ -164,6 +164,22 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(result.outcome==='sent')weekly++
         else deferred++
       }
+      // Core team announcements, posted once each in the team's group. Best effort: personal alerts never wait on it.
+      let group=0
+      try {
+        for(let attempt=0;attempt<5&&bot.post&&Date.now()-started<dailyBudget;attempt++) {
+          const job=await rpc('telegram_group',{p_action:'prepare'}) as {id:string;lease:string;chat:string;thread:number|null}|null
+          if(job===null)break
+          if(!isDriveUuid(job.id)||!isDriveUuid(job.lease)||typeof job.chat!=='string')break
+          const message=telegramGroupMessage(link,job)
+          const result:TelegramOutcome=message?await bot.post({chat:job.chat,thread:job.thread??null},message.text,message.keyboard,message.picture):{outcome:'failed'}
+          const recording=await rpc('telegram_group',{p_action:'finish',p_id:job.id,p_lease:job.lease,p_outcome:result.outcome,
+            p_delay:result.outcome==='retry'?result.delay:null}) as {recorded?:boolean}|null
+          if(recording?.recorded!==true)break
+          if(result.outcome==='sent')group++
+          else deferred++
+        }
+      } catch {deferred++}
       // Test messages the app could not release right away (or that are waiting to retry).
       for(let attempt=0;attempt<3;attempt++) {
         const result=await sendTest(rpc,bot,key,link)
@@ -171,7 +187,7 @@ export async function telegramDispatch(rpc:TelegramRpc,bot:TelegramBot,
         if(result)tests++
         else deferred++
       }
-      return reply({bot:await botCheck,checked,sent,deferred,daily,weekly,tests})
+      return reply({bot:await botCheck,checked,sent,deferred,daily,weekly,group,tests})
     } catch {
       return reply({error:'dispatch_unavailable'},503)
     }
