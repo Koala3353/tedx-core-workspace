@@ -57,13 +57,16 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
   const [reload, setReload] = useState(0)
   const [creating, setCreating] = useState(params.get('new') === '1' || params.get('compose') === '1')
   // Quick add hands off here as ?compose=1&title=&due=&committee=<unitId>; read once, then drop the params.
-  const [prefill] = useState(() => params.get('compose') === '1' ? { title: (params.get('title') ?? '').slice(0, 240), dueOn: /^\d{4}-\d{2}-\d{2}$/.test(params.get('due') ?? '') ? params.get('due')! : '', leadUnitId: params.get('committee') ?? '' } : undefined)
+  const [prefill, setPrefill] = useState(() => params.get('compose') === '1' ? { title: (params.get('title') ?? '').slice(0, 240), dueOn: /^\d{4}-\d{2}-\d{2}$/.test(params.get('due') ?? '') ? params.get('due')! : '', leadUnitId: params.get('committee') ?? '' } : undefined)
   useEffect(() => {
     if (params.get('compose') !== '1') return
+    // "Add" is on every page, this one included: open the form here too, and leave one that is already open alone.
+    if (!creating) { setPrefill(params.get('compose') === '1' ? { title: (params.get('title') ?? '').slice(0, 240), dueOn: /^\d{4}-\d{2}-\d{2}$/.test(params.get('due') ?? '') ? params.get('due')! : '', leadUnitId: params.get('committee') ?? '' } : undefined); setCreating(true) }
+    window.scrollTo({ top: 0 })
     const next = new URLSearchParams(params)
     for (const k of ['compose', 'title', 'due', 'committee']) next.delete(k)
     setParams(next, { replace: true })
-  }, [params, setParams])
+  }, [params, setParams, creating])
   // Search, committee and status narrow every view on the server. "Committee tasks" is already a view here.
   const myUnits = useMyUnits(api.list ? api.myUnits : undefined, context.termId)
   // In the Committee view a new task is for the committee you head, not a personal one (UX proposal 2026-12).
@@ -114,7 +117,7 @@ export function TasksPage({ api, files, exportCsv, committee = false }: { api: T
   return <div className="tl">
     <header className={`tl-head${committee ? ' tl-head--committee' : ''}`}>
       <h1>{committee ? 'Committee tasks' : member ? 'My tasks' : 'Tasks'}</h1>
-      <ViewActions>{canCreate ? <Button variant={creating ? 'secondary' : 'primary'} icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>New task</Button> : null}
+      <ViewActions>{canCreate ? <Button variant={creating ? 'secondary' : 'primary'} className="covered-by-add" icon={<Plus aria-hidden="true" />} aria-expanded={creating} onClick={() => setCreating(c => !c)}>New task</Button> : null}
       {exportCsv ? <OverflowMenu><WorkCsvDownload api={exportCsv} context={context} kind="task" /></OverflowMenu> : null}</ViewActions>
       {committee ? null : <p>What you're working on, and what's shared with you.</p>}
     </header>

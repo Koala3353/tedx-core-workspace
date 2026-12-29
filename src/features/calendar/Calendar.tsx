@@ -139,7 +139,7 @@ function CalendarBrowse({api}:{api:CalendarApi}){
    <div><h1>Calendar</h1><p className="mcal-sub">Manila time.</p></div>
    <ViewActions><div className="mcal-head__actions">
     {!isGuest(c)?<TeamCalendarLink term={c.termId} compact/>:null}
-    {canCreate?<Button icon={<Plus aria-hidden="true"/>} onClick={()=>openNew(day)}>Add event</Button>:null}
+    {canCreate?<Button variant="primary" className="covered-by-add" icon={<Plus aria-hidden="true"/>} onClick={()=>openNew(day)}>Add event</Button>:null}
    </div></ViewActions>
   </header>
   <div className="mcal-bar">
@@ -245,7 +245,7 @@ function Agenda({id,items,days,day,todayKey,canCreate,unit,onCreate,onOpen}:{id:
  useEffect(()=>setAll(false),[day])
  const shownLater=all?later:later.slice(0,LATER_DAYS),hiddenDays=later.length-shownLater.length
  if(!items.length)return <section className="mcal-agenda" id={id} aria-label="Agenda"><StageEmptyState art="nothingOnDay" framed title={unit?'Nothing for this committee this month':'Nothing this month yet'}
-  description={canCreate?'Nothing is on the calendar for these dates. Use Add event to put a meeting, deadline or event date on it.':'Nothing is on the calendar for these dates. Try another month, or ask your committee head what is planned.'}/></section>
+  description={canCreate?'Nothing is on the calendar for these dates. Use Add to put a meeting, deadline or event date on it.':'Nothing is on the calendar for these dates. Try another month, or ask your committee head what is planned.'}/></section>
  return <section className="mcal-agenda" id={id} aria-labelledby={headingId}>
   <div className="mcal-group">
    <h2 className="mcal-group__h" id={headingId}>{dayHeading(day,todayKey)}{list.length?<span className="mcal-group__n">{list.length}</span>:null}</h2>

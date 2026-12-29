@@ -156,3 +156,28 @@ button.spot-bar__tab { padding-inline: 0; padding-bottom: 0; border: 0; backgrou
 .heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 /* The smallest phones: 'Committees' and 'Approve' would touch at 13px. */
 @media (max-width: 22rem) { .spot-bar .spot-bar__lbl { font-size: 0.6875rem; letter-spacing: -0.02em; } }
+
+/* ── Phones: "Add" lives in the bottom bar, within reach of either thumb ── */
+.spot-bar__add { display: none; }
+@media (max-width: 60rem) {
+  .spot-bar__add { flex: 0 0 52px; display: grid; place-items: center; }
+  .spot-bar__add .add-menu__button { width: 44px; min-height: 44px; margin: 0; border-radius: 14px; }
+  .spot-bar__add .add-menu__button .icon { width: 22px; height: 22px; transition: transform var(--d-base, 220ms) var(--ease-out, ease-out); }
+  .spot-bar__add .add-menu__button[aria-expanded="true"] .icon { transform: rotate(45deg); }
+  .spot-bar__add .menu.add-menu .menu__list { top: auto; bottom: calc(100% + 10px); left: 0; right: 0; margin-inline: auto; width: min(320px, calc(100vw - 24px)); transform-origin: bottom center; }
+  /* Two "Add" buttons on one screen is one too many. */
+  body:has(.spot-bar__add) .workspace-header .add-menu { display: none; }
+  /* Five names and Add share the row, so the names follow the width of the phone. */
+  .spot-bar:has(.spot-bar__add) .spot-bar__lbl { font-size: clamp(10.5px, 3.05vw, 14px); }
+}
+/* The page's own New task and Add event step aside on phones, and the list starts higher. */
+@media (max-width: 40rem) {
+  body:has(.spot-bar__add) .covered-by-add { display: none; }
+  .tl-head:has(.covered-by-add) p, .view-page:has(.covered-by-add) .view-page__title p { display: none; }
+  .view-page:has(.covered-by-add) { position: relative; }
+  .view-page:has(.covered-by-add) .view-page__title { padding-right: 160px; }
+  .view-page:has(.tl .covered-by-add, .view-bar__actions > .overflow-menu) .view-page__title { padding-right: 52px; }
+  .view-page:has(.covered-by-add) .view-bar__actions { position: absolute; top: -2px; right: 0; width: auto; margin: 0; }
+  /* The tabs already carry each count; it stays for screen readers. */
+  .tl > .list-toolbar .list-toolbar__count:last-child { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

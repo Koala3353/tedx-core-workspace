@@ -11,7 +11,7 @@ import { CountdownChip } from '../components/Countdown'
 import { Menu, type MenuEntry } from '../components/Menu'
 import { barIcons, navIcon } from './navIcons'
 import { applyNavigationPresentation, validSitePresentation, type SitePresentation } from '../features/admin/site/presentation'
-import { Suspense, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { Fragment, Suspense, isValidElement, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { PageLoader } from './PageLoader'
 import { Link, NavLink, Outlet, useLocation, useNavigate, useNavigation, useRevalidator, useRouteLoaderData } from 'react-router'
 import { useDeveloperBadge } from '../features/developer-portal/status'
@@ -177,7 +177,7 @@ function guestActive(items: { href: string }[], path: string): number {
 }
 
 type BarEntry = { key: string; href?: string; label: string; icon?: string; tour?: string; count?: number; onPress?: () => void; expanded?: boolean }
-function SpotlightBar({ entries, active, guest }: { entries: BarEntry[]; active: number; guest: boolean }) {
+function SpotlightBar({ entries, active, guest, add }: { entries: BarEntry[]; active: number; guest: boolean; add?: ReactNode }) {
   const row = useRef<HTMLDivElement>(null)
   const line = useRef<HTMLSpanElement>(null)
   useSpotlight(row, line, active)
@@ -192,9 +192,11 @@ function SpotlightBar({ entries, active, guest }: { entries: BarEntry[]; active:
           <span className="spot-bar__lbl">{entry.label}</span>
         </>
         const name = entry.count ? `${entry.label}, ${entry.count} waiting for you` : undefined
-        return entry.href !== undefined
-          ? <Link key={entry.key} className="spot-bar__tab" to={entry.href} data-bar-tab aria-current={index === active ? 'page' : undefined} aria-label={name} data-tour={entry.tour}>{inside}</Link>
-          : <button key={entry.key} type="button" className="spot-bar__tab" data-bar-tab data-current={index === active || undefined} aria-haspopup="dialog" aria-expanded={entry.expanded} onClick={entry.onPress} data-tour={entry.tour}>{inside}</button>
+        const tab = entry.href !== undefined
+          ? <Link className="spot-bar__tab" to={entry.href} data-bar-tab aria-current={index === active ? 'page' : undefined} aria-label={name} data-tour={entry.tour}>{inside}</Link>
+          : <button type="button" className="spot-bar__tab" data-bar-tab data-current={index === active || undefined} aria-haspopup="dialog" aria-expanded={entry.expanded} onClick={entry.onPress} data-tour={entry.tour}>{inside}</button>
+        // "Add" sits in the middle of the row, where either thumb reaches it.
+        return <Fragment key={entry.key}>{add && index === Math.floor(entries.length / 2) ? <div className="spot-bar__add">{add}</div> : null}{tab}</Fragment>
       })}
     </div>
   </nav>
@@ -378,7 +380,7 @@ export function AppShell({ context: baseContext = setupNavigation, identity, con
           </main>
         </div>
       </div>
-      <SpotlightBar guest={guest}
+      <SpotlightBar guest={guest} add={!guest && !preview && !memberPreviewPath ? <AddMenu capabilities={context.capabilities} /> : null}
         entries={guest ? guestItems.map(item => ({ key: item.id, href: item.href, label: item.label, icon: item.id }))
           : [...bar.map(place => ({ key: place.id, href: place.href, label: place.bar ?? place.label, count: counts[place.id], tour: 'nav-' + place.id })),
             { key: 'more', label: 'More', tour: 'nav-more', expanded: allPages, onPress: () => setAllPages(true) }]}
