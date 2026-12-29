@@ -91,7 +91,7 @@ function linkLine(items:Array<[string,string]>):string {
 }
 
 function page(title:string,preheader:string,heading1:string,sub:string,rows:string,reason:string):string {
-  return shell({subject:title,preheader,art:'report',reason,width:640,inner:`<tr><td class="px" style="padding:8px 32px 4px">${keep(`
+  return shell({subject:title,preheader,art:'report',reason,width:640,inner:`<tr><td class="px" style="padding:22px 32px 4px">${keep(`
 <h1 class="tx h1" style="margin:0 0 4px;font-family:${SANS};font-size:30px;line-height:36px;font-weight:800;letter-spacing:-0.8px;color:${INK}">${esc(heading1)}</h1>
 <p class="mt" style="margin:0;font-family:${SANS};font-size:15px;line-height:22px;color:${MUTED}">${esc(sub)}</p>`)}</td></tr>
 ${rows}`})

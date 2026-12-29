@@ -140,10 +140,10 @@ function send_(message, cache) {
 }
 
 // Pictures. The email HTML carries two versions between comments: <!--art--> parts that point at an attached
-// picture (src="cid:due") and <!--plain--> parts that replace them. The pictures are attached to the message,
+// picture (src="cid:topdue") and <!--plain--> parts that replace them. The pictures are attached to the message,
 // so mail apps load nothing from the web. If any picture cannot be fetched, the plain version is sent instead.
 var ART_URL = 'https://koala3353.github.io/tedx-core-workspace/email/';
-var ART_NAMES = ['logo', 'due', 'late', 'assigned', 'review', 'news', 'event', 'week', 'update', 'welcome', 'phone', 'bell',
+var ART_NAMES = ['due', 'late', 'assigned', 'review', 'news', 'event', 'week', 'update', 'welcome', 'phone', 'bell',
   'telegram', 'code', 'report'];
 
 function withPictures_(options, html) {
@@ -163,7 +163,8 @@ function pictures_(html) {
   try {
     for (var i = 0; i < found.length; i++) {
       var name = found[i].slice(9, -1);
-      if (ART_NAMES.indexOf(name) === -1) return null;
+      // "topdue" is the header with the logo in it. The older pictures ("due" and "logo") still work for emails already on their way.
+      if (name !== 'logo' && ART_NAMES.indexOf(name.replace(/^top/, '')) === -1) return null;
       if (images[name]) continue;
       var type = name === 'logo' ? 'image/png' : 'image/jpeg', file = name + (name === 'logo' ? '.png' : '.jpg');
       var saved = cache.get('art1:' + name);

@@ -84,7 +84,7 @@ properties. Sends fail with `denied` between the two steps, so do it outside 08:
 
 ## Pictures in emails
 
-The email HTML points at attached pictures (`cid:due`), and `withPictures_` in `Code.gs` attaches them from
+The email HTML points at attached pictures (`cid:topdue`), and `withPictures_` in `Code.gs` attaches them from
 `public/email/` on the live site. Turn it on in this order: push the site, publish a new version of this
 script, set the Supabase secret `EMAIL_PICTURES=true`, then deploy `email-adapter`, `send-auth-email`,
 `developer-message` and `ops-report`. Until the secret is set, emails use the same design without pictures.

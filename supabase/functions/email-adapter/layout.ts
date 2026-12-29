@@ -1,7 +1,7 @@
 // Shared HTML layout for every workspace email. Table-based with inline styles so Gmail, Apple Mail and
 // Outlook all render it, single column, max 560px wide.
 //
-// Fixed dark theme, matching the workspace (a stage picture, black ground, raised cards, white type, TEDx red). It is dark in
+// Fixed dark theme, matching the workspace (logo and red dots across the top, black ground, raised cards, white type, TEDx red). It is dark in
 // every mail app, light mode included, and is built to come through each app's own dark mode unchanged:
 // - Apple Mail and iOS Mail: color-scheme is declared dark only, so they leave it alone.
 // - Gmail on Android and Outlook mobile only darken light colours; nothing here is light except type.
@@ -30,8 +30,9 @@ export type Detail=
   |{kind:'quote';text:string}
   |{kind:'steps';items:string[]}
   |{kind:'code';label:string;code:string}
-// Pictures live in public/email/<name>.jpg (logo.png for the logo). The Apps Script relay fetches them and
-// attaches them to the message, so the mail app loads nothing from the web. Its ART_NAMES must match this list.
+// One header picture per name, in public/email/top<name>.jpg, with the logo in it (drawn by scripts/email-headers.mjs).
+// The Apps Script relay fetches it and attaches it to the message, so the mail app loads nothing from the web.
+// Its ART_NAMES must match this list.
 export const artNames=['due','late','assigned','review','news','event','week','update','welcome','phone','bell','telegram','code','report'] as const
 export type ArtName=typeof artNames[number]
 export type EmailLayout={
@@ -40,7 +41,7 @@ export type EmailLayout={
   // A few words above the heading. The accent tone is for things that are late, due today or waiting.
   eyebrow?:{label:string;tone?:'accent'}
   heading:string
-  // The stage picture at the top. Defaults to 'update'.
+  // The header picture, named for its icon. Defaults to 'update'.
   art?:ArtName
   body:Paragraph[]
   detail?:Detail|Detail[]
@@ -167,7 +168,7 @@ const plain=(html:string)=>`<!--plain-->${html}<!--/plain-->`
 export const plainArt=(html:string)=>html.replace(/<!--art-->[\s\S]*?<!--\/art-->/g,'').replace(/<!--\/?plain-->/g,'')
 export const pictureArt=(html:string)=>html.replace(/<!--plain-->[\s\S]*?<!--\/plain-->/g,'').replace(/<!--\/?art-->/g,'')
 
-// The page around the card: logo, stage picture, card and footer. inner is rows of the card's table.
+// The page around the card: header picture (or the logo as text without pictures), card and footer. inner is rows of the card's table.
 export function shell(e:{subject:string;preheader:string;art:ArtName;inner:string;reason:string;manage?:Manage;width?:number}):string {
   // Zero-width padding keeps inbox previews from pulling in body text after the preheader.
   const pad='&#847;&zwnj;&nbsp;'.repeat(40),width=e.width??560
@@ -204,16 +205,16 @@ u + .body .gmail-diff{background:#000;mix-blend-mode:difference}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="bg" bgcolor="${PAGE}" style="${fill(PAGE)}">
 <tr><td class="outer" align="center" style="padding:32px 12px 40px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:${width}px">
-<tr><td align="center" style="padding:0 6px 20px">${art(`<img src="cid:logo" width="260" height="40" alt="TEDxAteneodeManilaU, x = independently organized TED event" style="display:block;width:260px;height:40px;border:0;font-family:${SANS};font-size:16px;font-weight:700;color:${INK}">`)}${plain(`<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+${plain(`<tr><td align="center" style="padding:0 6px 20px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="font-family:${SANS};font-size:20px;line-height:24px;font-weight:800;letter-spacing:-0.3px;color:${RED}">TEDx</td>
 <td style="font-family:${SANS};font-size:20px;line-height:24px;font-weight:700;letter-spacing:-0.3px">${keep(`<span class="tx" style="color:${INK}">AteneodeManilaU</span>`)}</td>
 </tr><tr><td colspan="2" style="padding-top:2px;font-family:${SANS};font-size:11px;line-height:16px"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
 <td style="color:${RED};font-weight:700;font-family:${SANS};font-size:11px;line-height:16px">x</td>
 <td style="font-family:${SANS};font-size:11px;line-height:16px">${keep(`<span class="mt" style="color:${MUTED}">&nbsp;= independently organized TED event</span>`)}</td>
-</tr></table></td></tr></table>`)}</td></tr>
+</tr></table></td></tr></table></td></tr>`)}
 <tr><td class="card" bgcolor="${CARD}" style="${fill(CARD)};border:1px solid ${LINE};border-radius:24px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${art(`<tr><td style="font-size:0;line-height:0"><img src="cid:${e.art}" width="${width}" alt="" style="display:block;width:100%;height:auto;border:0;border-radius:23px 23px 0 0"></td></tr>`)}${plain('<tr><td style="height:22px;font-size:0;line-height:22px">&nbsp;</td></tr>')}
+${art(`<tr><td style="background:#000000;border-radius:23px 23px 0 0"><img src="cid:top${e.art}" width="${width}" alt="TEDxAteneodeManilaU, x = independently organized TED event" style="display:block;width:100%;height:auto;border:0;border-radius:23px 23px 0 0;font-family:${SANS};font-size:16px;line-height:24px;font-weight:700;color:${INK}"></td></tr>`)}${plain('<tr><td style="height:8px;font-size:0;line-height:8px">&nbsp;</td></tr>')}
 ${e.inner}
 </table>
 </td></tr>
@@ -231,7 +232,7 @@ ${e.inner}
 
 export function renderEmail(e:EmailLayout):string {
   const details=e.detail?Array.isArray(e.detail)?e.detail:[e.detail]:[]
-  return shell({subject:e.subject,preheader:e.preheader,art:e.art??'update',reason:e.reason,manage:e.manage,inner:`<tr><td class="px" style="padding:12px 32px 16px">
+  return shell({subject:e.subject,preheader:e.preheader,art:e.art??'update',reason:e.reason,manage:e.manage,inner:`<tr><td class="px" style="padding:24px 32px 16px">
 ${e.eyebrow?eyebrow(e.eyebrow):''}
 ${keep(`<h1 class="tx h1" style="margin:0 0 ${e.body.length?12:18}px;font-family:${SANS};font-size:32px;line-height:38px;font-weight:800;letter-spacing:-0.8px;color:${INK}">${esc(e.heading)}</h1>
 ${paragraphs(e.body)}`)}
